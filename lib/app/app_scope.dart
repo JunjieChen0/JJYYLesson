@@ -5,6 +5,7 @@ import '../repositories/exams_repository.dart';
 import '../repositories/schedule_repository.dart';
 import '../repositories/scores_repository.dart';
 import '../repositories/settings_repository.dart';
+import '../services/app_update_service.dart';
 import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/njust_session.dart';
@@ -19,6 +20,8 @@ class AppController {
   AppController._({
     required this.diagnosticLog,
     required this.session,
+    required this.updateService,
+    required this.enableAutoUpdateCheck,
     required this.settingsViewModel,
     required this.scheduleViewModel,
     required this.scoresViewModel,
@@ -28,15 +31,21 @@ class AppController {
 
   final DiagnosticLog diagnosticLog;
   final NjustSession session;
+  final AppUpdateService updateService;
+  final bool enableAutoUpdateCheck;
   final SettingsViewModel settingsViewModel;
   final ScheduleViewModel scheduleViewModel;
   final ScoresViewModel scoresViewModel;
   final ExamsViewModel examsViewModel;
   final LoginViewModel loginViewModel;
 
-  static Future<AppController> create({bool loadAssets = true}) async {
+  static Future<AppController> create({
+    bool loadAssets = true,
+    bool? enableAutoUpdateCheck,
+  }) async {
     final log = DiagnosticLog();
     final session = NjustSession(log: log);
+    final updateService = AppUpdateService();
     final settingsRepo = SettingsRepository();
     final scheduleRepo = ScheduleRepository();
     final scoresRepo = ScoresRepository();
@@ -77,6 +86,8 @@ class AppController {
     return AppController._(
       diagnosticLog: log,
       session: session,
+      updateService: updateService,
+      enableAutoUpdateCheck: enableAutoUpdateCheck ?? loadAssets,
       settingsViewModel: settingsVm,
       scheduleViewModel: scheduleVm,
       scoresViewModel: scoresVm,
@@ -87,6 +98,7 @@ class AppController {
 
   void dispose() {
     session.dispose();
+    updateService.dispose();
     settingsViewModel.dispose();
     scheduleViewModel.dispose();
     scoresViewModel.dispose();

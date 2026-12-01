@@ -1,0 +1,77 @@
+name: Build and Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Decode Release keystore
+        if: ${{ secrets.JJYY_KEYSTORE_BASE64 != '' }}
+        env:
+          JJYY_KEYSTORE_BASE64: ${{ secrets.JJYY_KEYSTORE_BASE64 }}
+          JJYY_KEYSTORE_PASSWORD: ${{ secrets.JJYY_KEYSTORE_PASSWORD }}
+          JJYY_KEY_ALIAS: ${{ secrets.JJYY_KEY_ALIAS }}
+          JJYY_KEY_PASSWORD: ${{ secrets.JJYY_KEY_PASSWORD }}
+        run: |
+          echo "$JJYY_KEYSTORE_BASE64" | base64 --decode > android/app/jjyy_release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$JJYY_KEYSTORE_PASSWORD
+          keyPassword=$JJYY_KEY_PASSWORD
+          keyAlias=${JJYY_KEY_ALIAS:-jjyy_release}
+          storeFile=jjyy_release.jks
+          EOF
+
+      - name: Analyze & Run Tests
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build Split Release APKs
+        run: flutter build apk --release --split-per-abi
+
+      - name: Compute SHA-256 Checksums
+        id: hashes
+        run: |
+          cd build/app/outputs/flutter-apk
+          {
+            echo "## 下载与校验"
+            echo ""
+            echo "在 App 内点击 **检查更新** 即可自动匹配设备架构下载并校验覆盖安装。"
+            echo ""
+            echo "\`\`\`text"
+            sha256sum app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk
+            echo "\`\`\`"
+          } > "${{ runner.temp }}/release_notes.md"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: ${{ runner.temp }}/release_notes.md
+          files: |
+            build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+            build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
+            build/app/outputs/flutter-apk/app-x86_64-release.apk

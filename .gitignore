@@ -50,3 +50,9 @@ app.*.map.json
 # Local SDK paths
 android/local.properties
 
+# Release signing credentials (never commit)
+android/key.properties
+android/app/*.jks
+android/app/*.keystore
+
+

@@ -1,0 +1,300 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../models/update_info.dart';
+import '../services/app_update_service.dart';
+
+class UpdateDialog extends StatefulWidget {
+  const UpdateDialog({
+    super.key,
+    required this.result,
+    required this.service,
+    this.allowIgnore = false,
+  });
+
+  final UpdateCheckResult result;
+  final AppUpdateService service;
+  final bool allowIgnore;
+
+  static Future<void> show(
+    BuildContext context, {
+    required UpdateCheckResult result,
+    required AppUpdateService service,
+    bool allowIgnore = false,
+  }) {
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => UpdateDialog(
+        result: result,
+        service: service,
+        allowIgnore: allowIgnore,
+      ),
+    );
+  }
+
+  @override
+  State<UpdateDialog> createState() => _UpdateDialogState();
+}
+
+enum _UpdatePhase { idle, downloading, readyToInstall, needsPermission, error }
+
+class _UpdateDialogState extends State<UpdateDialog> {
+  _UpdatePhase _phase = _UpdatePhase.idle;
+  int _receivedBytes = 0;
+  int _totalBytes = 0;
+  String? _downloadedPath;
+  String? _errorText;
+  bool _cancelled = false;
+
+  UpdateInfo get _info => widget.result.latest!;
+
+  String _formatSize(int bytes) {
+    if (bytes <= 0) return '未知大小';
+    final mb = bytes / (1024 * 1024);
+    if (mb >= 1) return '${mb.toStringAsFixed(1)} MB';
+    final kb = bytes / 1024;
+    return '${kb.toStringAsFixed(0)} KB';
+  }
+
+  Future<void> _startDownloadAndInstall() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      await _openInBrowser();
+      return;
+    }
+
+    if (_downloadedPath != null) {
+      await _triggerInstall(_downloadedPath!);
+      return;
+    }
+
+    setState(() {
+      _phase = _UpdatePhase.downloading;
+      _receivedBytes = 0;
+      _totalBytes = _info.apkAsset?.sizeBytes ?? 0;
+      _errorText = null;
+      _cancelled = false;
+    });
+
+    try {
+      final path = await widget.service.downloadApk(
+        _info,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(() {
+            _receivedBytes = received;
+            if (total > 0) _totalBytes = total;
+          });
+        },
+        isCancelled: () => _cancelled,
+      );
+      if (!mounted) return;
+      _downloadedPath = path;
+      await _triggerInstall(path);
+    } on StateError catch (e) {
+      if (e.message == 'DOWNLOAD_CANCELLED') {
+        if (mounted) {
+          setState(() => _phase = _UpdatePhase.idle);
+        }
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _phase = _UpdatePhase.error;
+          _errorText = e.toString();
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _UpdatePhase.error;
+        _errorText = e.toString();
+      });
+    }
+  }
+
+  Future<void> _triggerInstall(String path) async {
+    final canInstall = await widget.service.canRequestPackageInstalls();
+    if (!mounted) return;
+    if (!canInstall) {
+      setState(() => _phase = _UpdatePhase.needsPermission);
+      return;
+    }
+    setState(() => _phase = _UpdatePhase.readyToInstall);
+    try {
+      await widget.service.installApk(path);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _UpdatePhase.error;
+        _errorText = '拉起安装器失败: $e';
+      });
+    }
+  }
+
+  Future<void> _openInBrowser() async {
+    final uri = Uri.tryParse(_info.htmlUrl) ??
+        Uri.parse(AppUpdateService.releasesPageUrl);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final asset = _info.apkAsset;
+    final progress = (_totalBytes > 0)
+        ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0)
+        : null;
+
+    return AlertDialog(
+      title: Row(
+        children: [
+          Icon(Icons.system_update_rounded, color: scheme.primary),
+          const SizedBox(width: 8),
+          const Expanded(child: Text('发现新版本')),
+        ],
+      ),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 360, minWidth: 280),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Chip(
+                    label: Text(
+                      'v${widget.result.currentVersion.displayName} → v${_info.version.displayName}',
+                    ),
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  if (asset != null)
+                    Text(
+                      _formatSize(asset.sizeBytes),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                ],
+              ),
+              if (asset != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  asset.name,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                _info.releaseNotes.isNotEmpty
+                    ? _info.releaseNotes
+                    : '修复已知问题并优化使用体验。',
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              if (_phase == _UpdatePhase.downloading) ...[
+                const SizedBox(height: 16),
+                LinearProgressIndicator(value: progress),
+                const SizedBox(height: 6),
+                Text(
+                  _totalBytes > 0
+                      ? '正在下载 ${_formatSize(_receivedBytes)} / ${_formatSize(_totalBytes)} (${((progress ?? 0) * 100).round()}%)'
+                      : '正在下载 ${_formatSize(_receivedBytes)}...',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+              if (_phase == _UpdatePhase.needsPermission) ...[
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '安装包已下载就绪。请点击下方「去授权安装」，开启「允许安装来自此来源的应用」后返回，再点「立即安装」。',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: scheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+              if (_phase == _UpdatePhase.readyToInstall) ...[
+                const SizedBox(height: 12),
+                Text(
+                  '安装包已下载完毕，系统安装器正在打开。如未自动弹出，可点击「立即安装」。',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                ),
+              ],
+              if (_phase == _UpdatePhase.error && _errorText != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _errorText!,
+                  style: TextStyle(fontSize: 12.5, color: scheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        if (_phase == _UpdatePhase.downloading)
+          TextButton(
+            onPressed: () {
+              _cancelled = true;
+              Navigator.pop(context);
+            },
+            child: const Text('取消下载'),
+          )
+        else ...[
+          if (widget.allowIgnore && _phase == _UpdatePhase.idle)
+            TextButton(
+              onPressed: () async {
+                await widget.service.ignoreTag(_info.tagName);
+                if (context.mounted) Navigator.pop(context);
+              },
+              child: const Text('忽略此版本'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('稍后再说'),
+          ),
+          if (_phase == _UpdatePhase.error)
+            TextButton(
+              onPressed: _openInBrowser,
+              child: const Text('浏览器打开'),
+            ),
+          if (_phase == _UpdatePhase.needsPermission)
+            OutlinedButton(
+              onPressed: () => widget.service.openInstallPermissionSettings(),
+              child: const Text('去授权安装'),
+            ),
+          if (asset != null)
+            FilledButton(
+              onPressed: _startDownloadAndInstall,
+              child: Text(
+                _phase == _UpdatePhase.needsPermission ||
+                        _phase == _UpdatePhase.readyToInstall
+                    ? '立即安装'
+                    : (_phase == _UpdatePhase.error ? '重试下载' : '立即更新'),
+              ),
+            )
+          else
+            FilledButton(
+              onPressed: _openInBrowser,
+              child: const Text('前往下载'),
+            ),
+        ],
+      ],
+    );
+  }
+}

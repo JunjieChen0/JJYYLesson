@@ -8,7 +8,9 @@ import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
+import '../services/app_update_service.dart';
 import '../viewmodels/settings_view_model.dart';
+import '../widgets/update_dialog.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -334,6 +336,20 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
+              Text('应用与更新', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.system_update_outlined),
+                  title: const Text('检查更新'),
+                  subtitle: const Text(
+                    '当前版本 v${AppUpdateService.fallbackVersionName} · 自动拉取 GitHub Release',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => _checkForUpdates(context),
+                ),
+              ),
             ],
           );
         },
@@ -467,5 +483,50 @@ class SettingsPage extends StatelessWidget {
     if (confirmed == true) {
       await controller.loginViewModel.logout(clearCachedData: clearData);
     }
+  }
+
+  Future<void> _checkForUpdates(BuildContext context) async {
+    final service = AppScope.of(context).updateService;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text('正在检查最新版本...'),
+        duration: Duration(seconds: 2),
+      ),
+    );
+    final result = await service.checkForUpdate(force: true);
+    if (!context.mounted) return;
+    messenger.hideCurrentSnackBar();
+
+    if (result.hasUpdate) {
+      await UpdateDialog.show(
+        context,
+        result: result,
+        service: service,
+      );
+      return;
+    }
+    if (result.noReleaseYet) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '当前已是最新版本 (v${result.currentVersion.displayName})，仓库暂未发布新版本',
+          ),
+        ),
+      );
+      return;
+    }
+    if (result.errorMessage != null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('检查更新失败：${result.errorMessage}')),
+      );
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('当前已是最新版本 (v${result.currentVersion.displayName})'),
+      ),
+    );
   }
 }

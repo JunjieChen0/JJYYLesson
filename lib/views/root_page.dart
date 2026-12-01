@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../widgets/floating_nav_bar.dart';
+import '../widgets/update_dialog.dart';
 import 'backup_page.dart';
 import 'exams_page.dart';
 import 'schedule_page.dart';
@@ -17,6 +19,38 @@ class RootPage extends StatefulWidget {
 
 class _RootPageState extends State<RootPage> {
   int _selectedIndex = 0;
+  bool _checkedUpdate = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_checkedUpdate) return;
+    _checkedUpdate = true;
+    final controller = AppScope.of(context);
+    if (!controller.enableAutoUpdateCheck ||
+        kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoCheckUpdate(controller);
+    });
+  }
+
+  Future<void> _autoCheckUpdate(AppController controller) async {
+    try {
+      final shouldCheck = await controller.updateService.shouldAutoCheckNow();
+      if (!shouldCheck || !mounted) return;
+      final result = await controller.updateService.checkForUpdate(force: false);
+      if (!mounted || !result.hasUpdate) return;
+      await UpdateDialog.show(
+        context,
+        result: result,
+        service: controller.updateService,
+        allowIgnore: true,
+      );
+    } catch (_) {}
+  }
 
   static const List<NavDestinationItem> _destinations = [
     NavDestinationItem(
