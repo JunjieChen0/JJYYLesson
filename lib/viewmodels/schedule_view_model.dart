@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
@@ -23,7 +24,7 @@ class ScheduleViewModel extends ChangeNotifier {
   List<CourseAdjustment> _adjustments = [];
   int _selectedWeek = 1;
   bool _isDayView = true;
-  int _selectedWeekday = DateTime.now().weekday.clamp(1, 7);
+  int _selectedWeekday = ScheduleTimeFormat.todayBeijing().weekday.clamp(1, 7);
 
   ScheduleResult get schedule => _schedule;
   List<CourseBlockData> get customCourses => List.unmodifiable(_customCourses);
@@ -54,7 +55,7 @@ class ScheduleViewModel extends ChangeNotifier {
 
     _schedule = saved ?? const ScheduleResult(semester: '', courses: []);
 
-    final today = now ?? DateTime.now();
+    final today = now ?? ScheduleTimeFormat.nowBeijing();
     _selectedWeek = _schedule
         .currentWeekForDate(
           today,
@@ -88,7 +89,7 @@ class ScheduleViewModel extends ChangeNotifier {
     int totalWeeks = 20,
     DateTime? now,
   }) {
-    final today = now ?? DateTime.now();
+    final today = now ?? ScheduleTimeFormat.nowBeijing();
     final mapped = _schedule.weekAndDayForDate(
       today,
       overrideStart: overrideStart,
@@ -140,7 +141,7 @@ class ScheduleViewModel extends ChangeNotifier {
     int totalWeeks = 20,
     DateTime? now,
   }) async {
-    final today = now ?? DateTime.now();
+    final today = now ?? ScheduleTimeFormat.nowBeijing();
     _schedule = result;
     _selectedWeek = result
         .currentWeekForDate(

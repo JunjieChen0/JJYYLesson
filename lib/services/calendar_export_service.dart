@@ -76,7 +76,7 @@ class CalendarExportService {
         final uid =
             'jjyy-${course.id.hashCode}-w$week-d${course.weekday}-s${course.startSection}@jjyylesson';
         final descParts = <String>[
-          '第$week周 第${course.startSection}-${course.endSection}节',
+          '第$week周 ${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)}',
           if (course.teacher.isNotEmpty) '教师: ${course.teacher}',
           if (course.courseCode.isNotEmpty) '课程号: ${course.courseCode}',
           if (course.note != null && course.note!.isNotEmpty) course.note!,

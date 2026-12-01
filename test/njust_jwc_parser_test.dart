@@ -1035,4 +1035,129 @@ void main() {
       expect(entries.first.scoreText, '535');
     });
   });
+
+  group('NJUST 5-big-section rules and Beijing Time (UTC+8)', () {
+    test('ScheduleTimeFormat enforces exact 13 periods, 5 big sections, and break bands', () {
+      expect(ScheduleTimeFormat.totalSections, 13);
+      expect(ScheduleTimeFormat.bigSectionRange(1), (1, 3));
+      expect(ScheduleTimeFormat.bigSectionRange(2), (4, 5));
+      expect(ScheduleTimeFormat.bigSectionRange(3), (6, 7));
+      expect(ScheduleTimeFormat.bigSectionRange(4), (8, 10));
+      expect(ScheduleTimeFormat.bigSectionRange(5), (11, 13));
+
+      expect(ScheduleTimeFormat.timeRangeFor(1, 3), '08:00-10:25');
+      expect(ScheduleTimeFormat.timeRangeFor(4, 5), '10:40-12:15');
+      expect(ScheduleTimeFormat.timeRangeFor(6, 7), '14:00-15:35');
+      expect(ScheduleTimeFormat.timeRangeFor(8, 10), '15:50-18:15');
+      expect(ScheduleTimeFormat.timeRangeFor(11, 13), '19:00-21:25');
+
+      expect(ScheduleTimeFormat.sectionAt(1).start, '08:00');
+      expect(ScheduleTimeFormat.sectionAt(1).end, '08:45');
+      expect(ScheduleTimeFormat.sectionAt(2).start, '08:50');
+      expect(ScheduleTimeFormat.sectionAt(2).end, '09:35');
+      expect(ScheduleTimeFormat.sectionAt(3).start, '09:40');
+      expect(ScheduleTimeFormat.sectionAt(3).end, '10:25');
+      expect(ScheduleTimeFormat.sectionAt(4).start, '10:40');
+      expect(ScheduleTimeFormat.sectionAt(4).end, '11:25');
+      expect(ScheduleTimeFormat.sectionAt(5).start, '11:30');
+      expect(ScheduleTimeFormat.sectionAt(5).end, '12:15');
+      expect(ScheduleTimeFormat.sectionAt(6).start, '14:00');
+      expect(ScheduleTimeFormat.sectionAt(6).end, '14:45');
+      expect(ScheduleTimeFormat.sectionAt(7).start, '14:50');
+      expect(ScheduleTimeFormat.sectionAt(7).end, '15:35');
+      expect(ScheduleTimeFormat.sectionAt(8).start, '15:50');
+      expect(ScheduleTimeFormat.sectionAt(8).end, '16:35');
+      expect(ScheduleTimeFormat.sectionAt(9).start, '16:40');
+      expect(ScheduleTimeFormat.sectionAt(9).end, '17:25');
+      expect(ScheduleTimeFormat.sectionAt(10).start, '17:30');
+      expect(ScheduleTimeFormat.sectionAt(10).end, '18:15');
+      expect(ScheduleTimeFormat.sectionAt(11).start, '19:00');
+      expect(ScheduleTimeFormat.sectionAt(11).end, '19:45');
+      expect(ScheduleTimeFormat.sectionAt(12).start, '19:50');
+      expect(ScheduleTimeFormat.sectionAt(12).end, '20:35');
+      expect(ScheduleTimeFormat.sectionAt(13).start, '20:40');
+      expect(ScheduleTimeFormat.sectionAt(13).end, '21:25');
+
+      expect(ScheduleTimeFormat.breakBands.first.afterSection, 5);
+      expect(ScheduleTimeFormat.breakBands.first.label, '中午');
+      expect(ScheduleTimeFormat.breakBands.first.timeRange, '12:15 - 14:00');
+
+      expect(ScheduleTimeFormat.formatSectionSummary(1, 3), '第一大节 第1-3节');
+      expect(ScheduleTimeFormat.formatSectionSummary(4, 5), '第二大节 第4-5节');
+      expect(ScheduleTimeFormat.formatSectionSummary(6, 7), '第三大节 第6-7节');
+      expect(ScheduleTimeFormat.formatSectionSummary(8, 10), '第四大节 第8-10节');
+      expect(ScheduleTimeFormat.formatSectionSummary(11, 13), '第五大节 第11-13节');
+    });
+
+    test('parseScheduleHtml preserves 3-period brackets and 5 big-section row defaults', () {
+      const html = '''
+      <table id="kbtable">
+        <tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+        <tr>
+          <th>第一大节 08:00-10:25</th>
+          <td><div class="kbcontent">高等数学<br/><font title="周次(节次)">1-16(周)[01-02-03节]</font></div></td>
+          <td><div class="kbcontent">大学物理<br/><font title="周次(节次)">1-16(周)</font></div></td>
+          <td></td><td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <th>第二大节 10:40-12:15</th>
+          <td><div class="kbcontent">C语言<br/><font title="周次(节次)">1-16(周)</font></div></td>
+          <td><div class="kbcontent">体育<br/><font title="周次(节次)">1-16(周)[04-05节]</font></div></td>
+          <td></td><td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <th>第三大节</th>
+          <td><div class="kbcontent">电路基础<br/><font title="周次(节次)">1-16(周)[06-07节]</font></div></td>
+          <td></td><td></td><td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <th>第四大节</th>
+          <td><div class="kbcontent">数字逻辑<br/><font title="周次(节次)">1-16(周)[08-09-10节]</font></div></td>
+          <td></td><td></td><td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <th>第五大节</th>
+          <td><div class="kbcontent">机器学习导论<br/><font title="周次(节次)">1-16(周)[11-12-13节]</font></div></td>
+          <td></td><td></td><td></td><td></td><td></td><td></td>
+        </tr>
+      </table>
+      ''';
+
+      final parsed = NjustJwcService.parseScheduleHtml(html);
+      expect(parsed.courses, hasLength(7));
+
+      expect(parsed.courses[0].name, '高等数学');
+      expect((parsed.courses[0].startSection, parsed.courses[0].endSection), (1, 3));
+      expect(parsed.courses[1].name, '大学物理');
+      expect((parsed.courses[1].startSection, parsed.courses[1].endSection), (1, 3));
+      expect(parsed.courses[2].name, 'C语言');
+      expect((parsed.courses[2].startSection, parsed.courses[2].endSection), (4, 5));
+      expect(parsed.courses[3].name, '体育');
+      expect((parsed.courses[3].startSection, parsed.courses[3].endSection), (4, 5));
+      expect(parsed.courses[4].name, '电路基础');
+      expect((parsed.courses[4].startSection, parsed.courses[4].endSection), (6, 7));
+      expect(parsed.courses[5].name, '数字逻辑');
+      expect((parsed.courses[5].startSection, parsed.courses[5].endSection), (8, 10));
+      expect(parsed.courses[6].name, '机器学习导论');
+      expect((parsed.courses[6].startSection, parsed.courses[6].endSection), (11, 13));
+    });
+
+    test('ScheduleTimeFormat.nowBeijing converts UTC to UTC+8 accurately', () {
+      // 2026-12-01 18:30:00Z -> 2026-12-02 02:30:00 Beijing Time (UTC+8).
+      final beijing = ScheduleTimeFormat.nowBeijing(
+        DateTime.utc(2026, 12, 1, 18, 30),
+      );
+      expect(beijing.year, 2026);
+      expect(beijing.month, 12);
+      expect(beijing.day, 2);
+      expect(beijing.hour, 2);
+      expect(beijing.minute, 30);
+
+      final diff = ScheduleTimeFormat.beijingDifference(
+        DateTime(2026, 12, 2, 8, 0),
+        DateTime(2026, 12, 2, 7, 15),
+      );
+      expect(diff.inMinutes, 45);
+    });
+  });
 }

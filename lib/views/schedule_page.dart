@@ -80,7 +80,7 @@ class _SchedulePageState extends State<SchedulePage> {
         final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
           overrideStart: settings.semesterStartDate,
         );
-        final now = DateTime.now();
+        final now = ScheduleTimeFormat.nowBeijing();
         final today = DateTime(now.year, now.month, now.day);
 
         final currentWeek = scheduleVm.schedule
@@ -380,7 +380,7 @@ class _SchedulePageState extends State<SchedulePage> {
     final settings = controller.settingsViewModel.settings;
     final scheme = Theme.of(context).colorScheme;
     final day = scheduleVm.selectedWeekday;
-    final now = DateTime.now();
+    final now = ScheduleTimeFormat.nowBeijing();
     final today = DateTime(now.year, now.month, now.day);
 
     final weekMonday = scheduleVm.schedule.dateForWeekAndDay(
@@ -724,7 +724,7 @@ class _SchedulePageState extends State<SchedulePage> {
                             subtitle: Padding(
                               padding: const EdgeInsets.only(top: 4),
                               child: Text(
-                                '第${course.startSection}-${course.endSection}节 · $range\n'
+                                '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} · $range\n'
                                 '${course.classroom.isNotEmpty ? course.classroom : '地点待定'}'
                                 '${course.teacher.isNotEmpty ? ' · ${course.teacher}' : ''}',
                                 style:
@@ -941,18 +941,15 @@ class _SchedulePageState extends State<SchedulePage> {
       return (label: '已结束', inProgress: false, ended: true);
     }
     if (isNextUpcoming) {
-      final diffMin = start.difference(now).inMinutes;
+      final diffMin = ScheduleTimeFormat.beijingDifference(start, now).inMinutes;
       final label = diffMin <= 90 ? '${diffMin.clamp(1, 90)}分钟后' : upcomingLabel;
       return (label: label, inProgress: false, ended: false);
     }
     return (label: pendingLabel, inProgress: false, ended: false);
   }
 
-  DateTime _sectionClock(DateTime dayDate, int section, {required bool isEnd}) {
-    final sec = ScheduleTimeFormat.sectionAt(section);
-    final hm = ScheduleTimeFormat.parseHm(isEnd ? sec.end : sec.start);
-    return DateTime(dayDate.year, dayDate.month, dayDate.day, hm.$1, hm.$2);
-  }
+  DateTime _sectionClock(DateTime dayDate, int section, {required bool isEnd}) =>
+      ScheduleTimeFormat.sectionClock(dayDate, section, isEnd: isEnd);
 
   void _openDetailSheet(
     BuildContext context,

@@ -1,16 +1,32 @@
-/// NJUST section schedule times and break bands (13 periods/day).
+/// NJUST section schedule times, 5 big-section groups, and Beijing Time (UTC+8) utilities.
 class SectionTime {
   const SectionTime({
     required this.section,
+    required this.bigSection,
     required this.start,
     required this.end,
     required this.periodGroup,
   });
 
   final int section;
+  final int bigSection;
   final String start;
   final String end;
   final String periodGroup;
+}
+
+class BigSectionPeriod {
+  const BigSectionPeriod({
+    required this.index,
+    required this.label,
+    required this.startSection,
+    required this.endSection,
+  });
+
+  final int index;
+  final String label;
+  final int startSection;
+  final int endSection;
 }
 
 class ScheduleBreakBand {
@@ -29,25 +45,34 @@ class ScheduleTimeFormat {
   const ScheduleTimeFormat._();
 
   static const int totalSections = 13;
+  static const Duration beijingOffset = Duration(hours: 8);
+
+  static const List<BigSectionPeriod> bigSections = [
+    BigSectionPeriod(index: 1, label: '第一大节', startSection: 1, endSection: 3),
+    BigSectionPeriod(index: 2, label: '第二大节', startSection: 4, endSection: 5),
+    BigSectionPeriod(index: 3, label: '第三大节', startSection: 6, endSection: 7),
+    BigSectionPeriod(index: 4, label: '第四大节', startSection: 8, endSection: 10),
+    BigSectionPeriod(index: 5, label: '第五大节', startSection: 11, endSection: 13),
+  ];
 
   static const List<SectionTime> sections = [
-    SectionTime(section: 1, start: '08:00', end: '08:45', periodGroup: '上午'),
-    SectionTime(section: 2, start: '08:50', end: '09:35', periodGroup: '上午'),
-    SectionTime(section: 3, start: '09:40', end: '10:25', periodGroup: '上午'),
-    SectionTime(section: 4, start: '10:40', end: '11:25', periodGroup: '上午'),
-    SectionTime(section: 5, start: '11:30', end: '12:15', periodGroup: '上午'),
-    SectionTime(section: 6, start: '14:00', end: '14:45', periodGroup: '下午'),
-    SectionTime(section: 7, start: '14:50', end: '15:35', periodGroup: '下午'),
-    SectionTime(section: 8, start: '15:50', end: '16:35', periodGroup: '下午'),
-    SectionTime(section: 9, start: '16:40', end: '17:25', periodGroup: '下午'),
-    SectionTime(section: 10, start: '17:30', end: '18:15', periodGroup: '下午'),
-    SectionTime(section: 11, start: '19:00', end: '19:45', periodGroup: '晚上'),
-    SectionTime(section: 12, start: '19:50', end: '20:35', periodGroup: '晚上'),
-    SectionTime(section: 13, start: '20:40', end: '21:25', periodGroup: '晚上'),
+    SectionTime(section: 1, bigSection: 1, start: '08:00', end: '08:45', periodGroup: '上午'),
+    SectionTime(section: 2, bigSection: 1, start: '08:50', end: '09:35', periodGroup: '上午'),
+    SectionTime(section: 3, bigSection: 1, start: '09:40', end: '10:25', periodGroup: '上午'),
+    SectionTime(section: 4, bigSection: 2, start: '10:40', end: '11:25', periodGroup: '上午'),
+    SectionTime(section: 5, bigSection: 2, start: '11:30', end: '12:15', periodGroup: '上午'),
+    SectionTime(section: 6, bigSection: 3, start: '14:00', end: '14:45', periodGroup: '下午'),
+    SectionTime(section: 7, bigSection: 3, start: '14:50', end: '15:35', periodGroup: '下午'),
+    SectionTime(section: 8, bigSection: 4, start: '15:50', end: '16:35', periodGroup: '下午'),
+    SectionTime(section: 9, bigSection: 4, start: '16:40', end: '17:25', periodGroup: '下午'),
+    SectionTime(section: 10, bigSection: 4, start: '17:30', end: '18:15', periodGroup: '下午'),
+    SectionTime(section: 11, bigSection: 5, start: '19:00', end: '19:45', periodGroup: '晚上'),
+    SectionTime(section: 12, bigSection: 5, start: '19:50', end: '20:35', periodGroup: '晚上'),
+    SectionTime(section: 13, bigSection: 5, start: '20:40', end: '21:25', periodGroup: '晚上'),
   ];
 
   static const List<ScheduleBreakBand> breakBands = [
-    ScheduleBreakBand(afterSection: 5, label: '午休', timeRange: '12:15 - 14:00'),
+    ScheduleBreakBand(afterSection: 5, label: '中午', timeRange: '12:15 - 14:00'),
     ScheduleBreakBand(afterSection: 10, label: '晚休', timeRange: '18:15 - 19:00'),
   ];
 
@@ -55,6 +80,33 @@ class ScheduleTimeFormat {
     final idx = (section - 1).clamp(0, sections.length - 1);
     return sections[idx];
   }
+
+  static (int startSection, int endSection) bigSectionRange(int bigSection) {
+    if (bigSection >= 1 && bigSection <= bigSections.length) {
+      final period = bigSections[bigSection - 1];
+      return (period.startSection, period.endSection);
+    }
+    final s = ((bigSection - 1) * 2 + 1).clamp(1, totalSections);
+    return (s, (s + 1).clamp(1, totalSections));
+  }
+
+  static String? bigSectionLabelForRange(int startSection, int endSection) {
+    final startGroup = sectionAt(startSection).bigSection;
+    final endGroup = sectionAt(endSection).bigSection;
+    if (startGroup != endGroup) return null;
+    return bigSections[startGroup - 1].label;
+  }
+
+  static String formatSectionSummary(int startSection, int endSection) {
+    final secPart = startSection == endSection
+        ? '第$startSection节'
+        : '第$startSection-$endSection节';
+    final bigLabel = bigSectionLabelForRange(startSection, endSection);
+    return bigLabel != null ? '$bigLabel $secPart' : secPart;
+  }
+
+  static bool isBigSectionEnd(int section) =>
+      section == 3 || section == 5 || section == 7 || section == 10 || section == 13;
 
   static String timeRangeFor(int startSection, int endSection) {
     final s = sectionAt(startSection);
@@ -65,6 +117,48 @@ class ScheduleTimeFormat {
   static (int hour, int minute) parseHm(String hm) {
     final parts = hm.split(':');
     return (int.parse(parts[0]), int.parse(parts[1]));
+  }
+
+  /// Current (or converted) wall-clock DateTime in Beijing Time (UTC+8).
+  static DateTime nowBeijing([DateTime? clock]) {
+    final shifted = (clock ?? DateTime.now()).toUtc().add(beijingOffset);
+    return DateTime(
+      shifted.year,
+      shifted.month,
+      shifted.day,
+      shifted.hour,
+      shifted.minute,
+      shifted.second,
+      shifted.millisecond,
+    );
+  }
+
+  static DateTime todayBeijing([DateTime? clock]) {
+    final b = nowBeijing(clock);
+    return DateTime(b.year, b.month, b.day);
+  }
+
+  static DateTime beijingToUtc(DateTime beijingWall) => DateTime.utc(
+        beijingWall.year,
+        beijingWall.month,
+        beijingWall.day,
+        beijingWall.hour,
+        beijingWall.minute,
+        beijingWall.second,
+        beijingWall.millisecond,
+      ).subtract(beijingOffset);
+
+  static Duration beijingDifference(DateTime toBeijing, DateTime fromBeijing) =>
+      beijingToUtc(toBeijing).difference(beijingToUtc(fromBeijing));
+
+  static DateTime sectionClock(
+    DateTime dayDate,
+    int section, {
+    required bool isEnd,
+  }) {
+    final sec = sectionAt(section);
+    final hm = parseHm(isEnd ? sec.end : sec.start);
+    return DateTime(dayDate.year, dayDate.month, dayDate.day, hm.$1, hm.$2);
   }
 
   /// Maps an exam or event clock interval to overlapping 1-based NJUST section indices.

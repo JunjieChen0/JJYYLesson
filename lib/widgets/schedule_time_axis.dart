@@ -27,8 +27,10 @@ class ScheduleTimeAxis extends StatelessWidget {
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.35),
-                width: 0.5,
+                color: scheme.outlineVariant.withValues(
+                  alpha: (sec.section == 3 || sec.section == 7) ? 0.55 : 0.35,
+                ),
+                width: (sec.section == 3 || sec.section == 7) ? 1.0 : 0.5,
               ),
               right: BorderSide(
                 color: scheme.outlineVariant.withValues(alpha: 0.35),

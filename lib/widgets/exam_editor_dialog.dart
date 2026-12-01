@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 
 class ExamEditorDialog {
@@ -16,7 +17,9 @@ class ExamEditorDialog {
         TextEditingController(text: existing?.examType ?? '期末考试');
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
 
-    var date = existing?.startDateTime ?? DateTime.now().add(const Duration(days: 7));
+    final base = ScheduleTimeFormat.todayBeijing();
+    var date = existing?.startDateTime ??
+        DateTime(base.year, base.month, base.day + 7);
     var startTime = existing?.startDateTime != null
         ? TimeOfDay.fromDateTime(existing!.startDateTime!)
         : const TimeOfDay(hour: 9, minute: 0);

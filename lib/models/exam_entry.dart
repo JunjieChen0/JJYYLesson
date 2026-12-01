@@ -44,8 +44,8 @@ class ExamEntry {
   int? daysUntil(DateTime now) {
     final start = startDateTime;
     if (start == null) return null;
-    final today = DateTime(now.year, now.month, now.day);
-    final examDay = DateTime(start.year, start.month, start.day);
+    final today = DateTime.utc(now.year, now.month, now.day);
+    final examDay = DateTime.utc(start.year, start.month, start.day);
     return examDay.difference(today).inDays;
   }
 

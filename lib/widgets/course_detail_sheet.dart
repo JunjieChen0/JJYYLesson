@@ -85,7 +85,8 @@ class CourseDetailSheet extends StatelessWidget {
                 _detailRow(
                   Icons.access_time_rounded,
                   '${weekdays[(course.weekday - 1).clamp(0, 6)]} '
-                  '第${course.startSection}-${course.endSection}节 ($timeRange)',
+                  '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} '
+                  '($timeRange 北京时间)',
                 ),
                 _detailRow(
                   Icons.date_range_rounded,

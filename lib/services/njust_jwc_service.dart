@@ -1,6 +1,7 @@
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+import '../data/schedule_time_format.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
@@ -442,7 +443,7 @@ class NjustJwcService {
       semester: selectedSemester,
       availableSemesters: semesters,
       courses: courses,
-      syncedAt: DateTime.now(),
+      syncedAt: ScheduleTimeFormat.nowBeijing(),
       source: source,
     );
   }
@@ -909,28 +910,36 @@ class NjustJwcService {
   }
 
   static (int, int) _defaultSectionRangeForRow(int row, String thText) {
-    final explicit = RegExp(r'(\d{1,2})\s*[-~]\s*(\d{1,2})').firstMatch(thText);
+    final cleaned = thText.replaceAll(RegExp(r'\d{1,2}:\d{2}'), '');
+    final explicit =
+        RegExp(r'(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)').firstMatch(cleaned);
     if (explicit != null) {
-      return (
-        int.parse(explicit.group(1)!).clamp(1, 13),
-        int.parse(explicit.group(2)!).clamp(1, 13),
-      );
+      final nums = RegExp(r'\d{1,2}')
+          .allMatches(explicit.group(1)!)
+          .map((m) => int.parse(m.group(0)!))
+          .toList();
+      if (nums.isNotEmpty &&
+          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+        nums.sort();
+        return (nums.first, nums.last);
+      }
     }
-    switch (row) {
-      case 1:
-        return (1, 2);
-      case 2:
-        return (3, 5);
-      case 3:
-        return (6, 7);
-      case 4:
-        return (8, 10);
-      case 5:
-        return (11, 13);
-      default:
-        final s = ((row - 1) * 2 + 1).clamp(1, 13);
-        return (s, (s + 1).clamp(1, 13));
+    if (cleaned.contains('第一大节') || cleaned.contains('一大节')) {
+      return ScheduleTimeFormat.bigSectionRange(1);
     }
+    if (cleaned.contains('第二大节') || cleaned.contains('二大节')) {
+      return ScheduleTimeFormat.bigSectionRange(2);
+    }
+    if (cleaned.contains('第三大节') || cleaned.contains('三大节')) {
+      return ScheduleTimeFormat.bigSectionRange(3);
+    }
+    if (cleaned.contains('第四大节') || cleaned.contains('四大节')) {
+      return ScheduleTimeFormat.bigSectionRange(4);
+    }
+    if (cleaned.contains('第五大节') || cleaned.contains('五大节')) {
+      return ScheduleTimeFormat.bigSectionRange(5);
+    }
+    return ScheduleTimeFormat.bigSectionRange(row);
   }
 
   static List<String> _splitCourseSegments(dom.Element contentDiv) {
@@ -986,15 +995,21 @@ class NjustJwcService {
     }
     if (courseName.isEmpty) return null;
 
-    // Parse explicit section range if present in weekText, e.g. "1-16(周)[02-03节]".
+    // Parse explicit section range if present in weekText, e.g. "1-16(周)[01-02-03节]".
     var startSection = defaultStart;
     var endSection = defaultEnd;
-    final secMatch = RegExp(r'\[(\d{1,2})(?:-(\d{1,2}))?[^\]]*节\]')
-        .firstMatch(weekText);
-    if (secMatch != null) {
-      startSection = int.parse(secMatch.group(1)!).clamp(1, 13);
-      endSection =
-          int.parse(secMatch.group(2) ?? secMatch.group(1)!).clamp(startSection, 13);
+    final bracketMatch = RegExp(r'\[([^\]]*节)\]').firstMatch(weekText);
+    if (bracketMatch != null) {
+      final nums = RegExp(r'\d{1,2}')
+          .allMatches(bracketMatch.group(1)!)
+          .map((m) => int.parse(m.group(0)!))
+          .where((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)
+          .toList();
+      if (nums.isNotEmpty) {
+        nums.sort();
+        startSection = nums.first;
+        endSection = nums.last;
+      }
     }
 
     final weekSpec = WeekSpec.parse(

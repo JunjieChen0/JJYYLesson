@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
+import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../widgets/exam_editor_dialog.dart';
 
@@ -18,7 +19,7 @@ class ExamsPage extends StatelessWidget {
       listenable: vm,
       builder: (context, _) {
         final exams = vm.allExams;
-        final now = DateTime.now();
+        final now = ScheduleTimeFormat.nowBeijing();
 
         return Scaffold(
           appBar: AppBar(title: const Text('考试倒计时')),

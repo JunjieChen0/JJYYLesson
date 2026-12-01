@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
 import '../models/schedule_result.dart';
@@ -110,7 +111,7 @@ class ScheduleXlsParser {
     return ScheduleResult(
       semester: '',
       courses: courses,
-      syncedAt: DateTime.now(),
+      syncedAt: ScheduleTimeFormat.nowBeijing(),
       source: 'csv:$fileName',
     );
   }

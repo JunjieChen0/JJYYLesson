@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/data/schedule_time_format.dart';
 import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
@@ -33,7 +34,7 @@ void main() {
     addTearDown(controller.dispose);
 
     controller.loginViewModel.setAuthenticatedForTest(true);
-    final now = DateTime.now();
+    final now = ScheduleTimeFormat.nowBeijing();
     await controller.scheduleViewModel.addCustomCourse(
       CourseBlockData(
         id: 'test_c1',

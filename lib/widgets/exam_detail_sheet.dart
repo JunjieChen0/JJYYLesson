@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 
 class ExamDetailSheet {
@@ -11,7 +12,7 @@ class ExamDetailSheet {
     required ExamEntry exam,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final now = DateTime.now();
+    final now = ScheduleTimeFormat.nowBeijing();
     final dateFmt = DateFormat('yyyy-MM-dd HH:mm');
     final timeFmt = DateFormat('HH:mm');
 

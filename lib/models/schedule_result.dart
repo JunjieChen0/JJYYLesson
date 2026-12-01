@@ -1,3 +1,4 @@
+import '../data/schedule_time_format.dart';
 import 'course_block_data.dart';
 
 /// Complete timetable payload for a semester.
@@ -88,7 +89,7 @@ class ScheduleResult {
     final chosen = overrideStart ??
         semesterStartDate ??
         inferSemesterStartFromTerm(semester) ??
-        fallbackStartForDate(referenceDate ?? DateTime.now());
+        fallbackStartForDate(referenceDate ?? ScheduleTimeFormat.todayBeijing());
     return snapToMonday(chosen);
   }
 

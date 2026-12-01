@@ -87,7 +87,7 @@ class ScheduleGrid extends StatelessWidget {
       monday.month,
       monday.day + (selectedWeek - 1) * 7,
     );
-    final now = DateTime.now();
+    final now = ScheduleTimeFormat.nowBeijing();
 
     final totalGridHeight =
         ScheduleTimeFormat.totalSections * slotHeight +
@@ -216,9 +216,16 @@ class ScheduleGrid extends StatelessWidget {
                                     decoration: BoxDecoration(
                                       border: Border(
                                         bottom: BorderSide(
-                                          color: scheme.outlineVariant
-                                              .withValues(alpha: 0.25),
-                                          width: 0.5,
+                                          color: scheme.outlineVariant.withValues(
+                                            alpha: (sec.section == 3 ||
+                                                    sec.section == 7)
+                                                ? 0.55
+                                                : 0.25,
+                                          ),
+                                          width: (sec.section == 3 ||
+                                                  sec.section == 7)
+                                              ? 1.0
+                                              : 0.5,
                                         ),
                                       ),
                                     ),

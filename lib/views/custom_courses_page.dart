@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/week_spec.dart';
 
@@ -79,7 +80,9 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
           child: ListTile(
             title: Text(c.name),
             subtitle: Text(
-              '${weekdays[c.weekday - 1]} 第${c.startSection}-${c.endSection}节 · '
+              '${weekdays[c.weekday - 1]} '
+              '${ScheduleTimeFormat.formatSectionSummary(c.startSection, c.endSection)} '
+              '(${ScheduleTimeFormat.timeRangeFor(c.startSection, c.endSection)}) · '
               '${c.weekSpec.formatCompact()}'
               '${c.classroom.isNotEmpty ? ' · ${c.classroom}' : ''}',
             ),
@@ -193,8 +196,13 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                         initialValue: startSec,
                         decoration: const InputDecoration(labelText: '开始节'),
                         items: [
-                          for (var s = 1; s <= 13; s++)
-                            DropdownMenuItem(value: s, child: Text('第$s节')),
+                          for (var s = 1; s <= ScheduleTimeFormat.totalSections; s++)
+                            DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
+                              ),
+                            ),
                         ],
                         onChanged: (v) => setState(() {
                           startSec = v ?? startSec;
@@ -208,8 +216,13 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                         initialValue: endSec,
                         decoration: const InputDecoration(labelText: '结束节'),
                         items: [
-                          for (var s = startSec; s <= 13; s++)
-                            DropdownMenuItem(value: s, child: Text('第$s节')),
+                          for (var s = startSec; s <= ScheduleTimeFormat.totalSections; s++)
+                            DropdownMenuItem(
+                              value: s,
+                              child: Text(
+                                '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
+                              ),
+                            ),
                         ],
                         onChanged: (v) => setState(() => endSec = v ?? endSec),
                       ),
