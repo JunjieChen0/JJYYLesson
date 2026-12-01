@@ -76,12 +76,14 @@ class ReleaseAsset {
     required this.downloadUrl,
     required this.sizeBytes,
     this.sha256,
+    this.mirrorUrls = const [],
   });
 
   final String name;
   final String downloadUrl;
   final int sizeBytes;
   final String? sha256;
+  final List<String> mirrorUrls;
 }
 
 class UpdateInfo {

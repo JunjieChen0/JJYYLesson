@@ -135,7 +135,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
 
   Future<void> _openInBrowser() async {
     final uri = Uri.tryParse(_info.htmlUrl) ??
-        Uri.parse(AppUpdateService.releasesPageUrl);
+        Uri.parse(AppUpdateService.cnbDistPageUrl);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 

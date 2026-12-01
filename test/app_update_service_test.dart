@@ -134,19 +134,22 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       expect(info.expectedSha256, expectedArm64Hash);
     });
 
-    test('parseGitHubReleaseJson prefers per-asset sha256 from dist/update.json', () {
+    test('parseGitHubReleaseJson prefers per-asset sha256 and parses mirror_urls', () {
       const assetSha =
           '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
       final json = {
-        'tag_name': 'v1.3.2',
-        'name': 'JJYY课表 v1.3.2',
+        'tag_name': 'v1.3.3',
+        'name': 'JJYY课表 v1.3.3',
         'body': '无校验文本的更新说明',
-        'html_url': 'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.3.2',
+        'html_url': 'https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist',
         'assets': [
           {
             'name': 'app-arm64-v8a-release.apk',
             'browser_download_url':
-                'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+                'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
+            'mirror_urls': [
+              'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+            ],
             'size': 21300000,
             'sha256': assetSha,
           },
@@ -157,13 +160,46 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         json,
         deviceAbis: const ['arm64-v8a'],
       );
-      expect(info.version.displayName, '1.3.2');
+      expect(info.version.displayName, '1.3.3');
       expect(info.expectedSha256, assetSha);
+      expect(
+        info.apkAsset?.mirrorUrls,
+        const [
+          'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+        ],
+      );
+    });
+
+    test('buildDownloadCandidateUrls keeps CNB direct and expands GitHub mirrors', () {
+      const asset = ReleaseAsset(
+        name: 'app-arm64-v8a-release.apk',
+        downloadUrl:
+            'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
+        sizeBytes: 21300000,
+        mirrorUrls: [
+          'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+        ],
+      );
+
+      final uris = AppUpdateService.buildDownloadCandidateUrls(asset)
+          .map((u) => u.toString())
+          .toList();
+
+      expect(uris, [
+        'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
+        'https://gh-proxy.org/https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+        'https://gh-proxy.com/https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+        'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+      ]);
+      expect(
+        uris.any((u) => u.contains('gh-proxy') && u.contains('cnb.cool')),
+        isFalse,
+      );
     });
   });
 
   group('AppUpdateService network checks & downloads', () {
-    test('checkForUpdate uses dist/update.json first and skips api.github.com', () async {
+    test('checkForUpdate queries CNB update.json first and skips api.github.com', () async {
       SharedPreferences.setMockInitialValues({});
       final requestedUrls = <String>[];
 
@@ -174,14 +210,16 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
             jsonEncode({
               'tag_name': 'v1.4.0',
               'name': 'JJYY课表 v1.4.0',
-              'body': '来自 dist 清单的新版本',
-              'html_url':
-                  'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.4.0',
+              'body': '来自 CNB dist 清单的新版本',
+              'html_url': 'https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist',
               'assets': [
                 {
                   'name': 'app-arm64-v8a-release.apk',
                   'browser_download_url':
-                      'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+                      'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
+                  'mirror_urls': [
+                    'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+                  ],
                   'size': 21000000,
                   'sha256':
                       'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
@@ -201,7 +239,10 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       expect(res.hasUpdate, isTrue);
       expect(res.latest?.version.displayName, '1.4.0');
       expect(requestedUrls.length, 1);
-      expect(requestedUrls.first, contains('dist/update.json'));
+      expect(
+        requestedUrls.first,
+        'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/update.json',
+      );
       expect(requestedUrls.any((u) => u.contains('api.github.com')), isFalse);
     });
 
@@ -212,7 +253,10 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       final client = MockClient((req) async {
         final u = req.url.toString();
         requestedUrls.add(u);
-        if (u.contains('gh-proxy.com')) {
+        if (u.contains('cnb.cool')) {
+          return http.Response('{"message":"Not Found"}', 404);
+        }
+        if (u.contains('gh-proxy.org') || u.contains('gh-proxy.com')) {
           return http.Response('<html>Proxy maintenance</html>', 200);
         }
         if (u.contains('dist/update.json') || u.contains('@dist/update.json')) {
@@ -304,21 +348,22 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       expect(forcedRes.hasUpdate, isTrue);
     });
 
-    test('downloadApk validates ZIP header, verifies SHA-256, and falls back from gh-proxy.com to direct URL', () async {
+    test('downloadApk tries CNB directly first, falls back to gh-proxy.org mirror, and verifies SHA-256', () async {
       final validApkBytes = <int>[0x50, 0x4B, 0x03, 0x04, 1, 2, 3, 4, 5, 6];
       final validSha = sha256.convert(validApkBytes).toString();
 
-      var proxyFail = true;
+      var cnbFail = true;
       var returnHtml = false;
       final requestedUrls = <String>[];
 
       final client = MockClient((req) async {
-        requestedUrls.add(req.url.toString());
+        final url = req.url.toString();
+        requestedUrls.add(url);
         if (returnHtml) {
           return http.Response('<html>Not an APK</html>', 200);
         }
-        if (proxyFail && req.url.toString().contains('gh-proxy.com')) {
-          return http.Response('Upstream error', 502);
+        if (cnbFail && url.contains('cnb.cool')) {
+          return http.Response('CNB unavailable', 502);
         }
         return http.Response.bytes(validApkBytes, 200);
       });
@@ -331,12 +376,15 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         version: AppVersion.parse('1.4.0'),
         title: 'v1.4.0',
         releaseNotes: '',
-        htmlUrl: AppUpdateService.releasesPageUrl,
+        htmlUrl: AppUpdateService.cnbDistPageUrl,
         publishedAt: null,
         apkAsset: const ReleaseAsset(
           name: 'app-arm64-v8a-release.apk',
           downloadUrl:
-              'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+              'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
+          mirrorUrls: [
+            'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+          ],
           sizeBytes: 10,
         ),
         expectedSha256: validSha,
@@ -347,15 +395,15 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         onProgress: (_, _) {},
       );
       expect(File(path).existsSync(), isTrue);
-      expect(requestedUrls.first, startsWith('https://gh-proxy.com/'));
       expect(
-        requestedUrls.any((u) => !u.contains('gh-proxy.com')),
-        isTrue,
+        requestedUrls.first,
+        'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk',
       );
+      expect(requestedUrls[1], startsWith('https://gh-proxy.org/'));
       await File(path).delete();
 
       // Reject mismatched SHA-256
-      proxyFail = false;
+      cnbFail = false;
       final badHashInfo = UpdateInfo(
         tagName: info.tagName,
         version: info.version,

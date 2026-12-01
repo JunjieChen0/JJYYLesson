@@ -25,26 +25,35 @@ class AppUpdateService {
 
   static const String repoOwner = 'JunjieChen0';
   static const String repoName = 'JJYYLesson';
-  static const String fallbackVersionName = '1.3.2';
-  static const int fallbackVersionCode = 10132;
+  static const String fallbackVersionName = '1.3.3';
+  static const int fallbackVersionCode = 10133;
+
+  static const String cnbRepoPath = 'CJJJYY/JJYYLesson';
+  static const String cnbDistPageUrl =
+      'https://cnb.cool/$cnbRepoPath/-/tree/dist';
+  static const String cnbDistManifestUrl =
+      'https://cnb.cool/$cnbRepoPath/-/git/raw/dist/update.json';
 
   static const String releasesPageUrl =
       'https://github.com/$repoOwner/$repoName/releases';
   static const String distManifestRawUrl =
       'https://raw.githubusercontent.com/$repoOwner/$repoName/dist/update.json';
   static const String distManifestJsDelivrUrl =
-      'https://cdn.jsdelivr.net/gh/$repoOwner/$repoName@dist/update.json';
+      'https://fastly.jsdelivr.net/gh/$repoOwner/$repoName@dist/update.json';
   static const String githubApiLatestUrl =
       'https://api.github.com/repos/$repoOwner/$repoName/releases/latest';
 
   static const List<String> manifestCandidateUrls = [
+    cnbDistManifestUrl,
+    'https://gh-proxy.org/$distManifestRawUrl',
     'https://gh-proxy.com/$distManifestRawUrl',
-    distManifestRawUrl,
     distManifestJsDelivrUrl,
+    distManifestRawUrl,
     githubApiLatestUrl,
   ];
 
   static const List<String> downloadMirrorPrefixes = [
+    'https://gh-proxy.org/',
     'https://gh-proxy.com/',
     '',
   ];
@@ -229,6 +238,48 @@ class AppUpdateService {
     );
   }
 
+  static bool _isGitHubDownloadHost(String host) {
+    final lower = host.toLowerCase();
+    return lower == 'github.com' ||
+        lower == 'raw.githubusercontent.com' ||
+        lower.endsWith('.githubusercontent.com');
+  }
+
+  static List<Uri> buildDownloadCandidateUrls(ReleaseAsset asset) {
+    final rawCandidates = <String>[
+      asset.downloadUrl,
+      ...asset.mirrorUrls,
+    ];
+    final result = <Uri>[];
+    final seen = <String>{};
+
+    void addUnique(String raw) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) return;
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed == null || !parsed.hasScheme) return;
+      final key = parsed.toString();
+      if (seen.add(key)) {
+        result.add(parsed);
+      }
+    }
+
+    for (final raw in rawCandidates) {
+      final trimmed = raw.trim();
+      if (trimmed.isEmpty) continue;
+      final parsed = Uri.tryParse(trimmed);
+      if (parsed == null || !parsed.hasScheme) continue;
+      if (_isGitHubDownloadHost(parsed.host)) {
+        for (final prefix in downloadMirrorPrefixes) {
+          addUnique('$prefix$trimmed');
+        }
+      } else {
+        addUnique(trimmed);
+      }
+    }
+    return result;
+  }
+
   Future<String> downloadApk(
     UpdateInfo info, {
     required void Function(int received, int total) onProgress,
@@ -239,12 +290,16 @@ class AppUpdateService {
       throw const FormatException('该版本暂未提供 APK 安装包');
     }
 
+    final candidateUris = buildDownloadCandidateUrls(asset);
+    if (candidateUris.isEmpty) {
+      throw const FormatException('该版本缺少有效的安装包下载地址');
+    }
+
     Object? lastError;
-    for (final prefix in downloadMirrorPrefixes) {
+    for (final url in candidateUris) {
       if (isCancelled?.call() == true) {
         throw StateError('DOWNLOAD_CANCELLED');
       }
-      final url = Uri.parse('$prefix${asset.downloadUrl}');
       try {
         return await downloadApkFileImpl(
           client: _client,
@@ -271,7 +326,7 @@ class AppUpdateService {
     final tagName = (json['tag_name'] as String?) ?? '';
     final name = (json['name'] as String?) ?? tagName;
     final body = (json['body'] as String?) ?? '';
-    final htmlUrl = (json['html_url'] as String?) ?? releasesPageUrl;
+    final htmlUrl = (json['html_url'] as String?) ?? cnbDistPageUrl;
     final publishedAt = json['published_at'] != null
         ? DateTime.tryParse(json['published_at'].toString())
         : null;
@@ -287,6 +342,11 @@ class AppUpdateService {
       final rawSha = (item['sha256'] as String?)?.trim().toLowerCase();
       final validSha =
           rawSha != null && sha256Pattern.hasMatch(rawSha) ? rawSha : null;
+      final rawMirrors = (item['mirror_urls'] as List<dynamic>?) ?? const [];
+      final mirrorUrls = rawMirrors
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList(growable: false);
       if (assetName.isNotEmpty && url.isNotEmpty) {
         assets.add(
           ReleaseAsset(
@@ -294,6 +354,7 @@ class AppUpdateService {
             downloadUrl: url,
             sizeBytes: size,
             sha256: validSha,
+            mirrorUrls: mirrorUrls,
           ),
         );
       }
