@@ -416,7 +416,8 @@ void main() {
         if (req.method == 'GET' &&
             req.url.host == 'webvpn.njust.edu.cn' &&
             req.url.path == '/login' &&
-            req.url.queryParameters['cas_login'] == 'true') {
+            req.url.queryParameters['cas_login'] == 'true' &&
+            !req.url.queryParameters.containsKey('ticket')) {
           return http.Response(
             '',
             302,
@@ -612,6 +613,174 @@ void main() {
         () => jwc.fetchScores(),
         throwsA(isA<IdsLoginException>()),
       );
+    });
+
+    test('WebVpnService.tryFromWebVpnUri unwraps live proxied ids.njust.edu.cn URL', () {
+      final wrapped = Uri.parse(
+        'https://webvpn.njust.edu.cn/https-443/77726476706e69737468656265737421f9f352d2293a7d436a468ca88d1b203b/authserver/login?service=http%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp',
+      );
+      final unwrapped = WebVpnService.tryFromWebVpnUri(wrapped);
+      expect(
+        unwrapped,
+        Uri.parse(
+          'https://ids.njust.edu.cn/authserver/login?service=http%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp',
+        ),
+      );
+      expect(
+        WebVpnService.tryFromWebVpnUri(Uri.parse('https://bkjw.njust.edu.cn/')),
+        isNull,
+      );
+    });
+
+    test('isUnauthenticatedBkjwHtml does not flag authenticated QiangZhi pages', () {
+      expect(
+        NjustSession.isUnauthenticatedBkjwHtml(
+          '<html><head><title>强智科技教务系统</title></head><body><div>学生主页</div></body></html>',
+        ),
+        isFalse,
+      );
+      expect(
+        NjustSession.isUnauthenticatedBkjwHtml(
+          '<form action="/njlgdx/xk/Verifyservlet"><input name="USERNAME"><input name="PASSWORD"><input name="RANDOMCODE"></form>',
+        ),
+        isTrue,
+      );
+    });
+
+    test('NjustSession unwraps WebVPN proxied ids redirect so CASTGC issues bkjw ticket', () async {
+      final visited = <String>[];
+      var unwrappedIdsSawCasTgc = false;
+
+      final mockClient = MockClient((req) async {
+        visited.add('${req.method} ${req.url.host}${req.url.path}');
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path == '/login' &&
+            req.url.queryParameters['cas_login'] == 'true' &&
+            !req.url.queryParameters.containsKey('ticket')) {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'set-cookie':
+                  'wengine_vpn_ticketwebvpn_njust_edu_cn=vpn1; Path=/; Domain=webvpn.njust.edu.cn; HttpOnly',
+              'location':
+                  'https://ids.njust.edu.cn/authserver/login?service=https%3A%2F%2Fwebvpn.njust.edu.cn%2Flogin%3Fcas_login%3Dtrue',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'ids.njust.edu.cn' &&
+            req.url.path == '/authserver/login') {
+          final service = req.url.queryParameters['service'] ?? '';
+          if (service.contains('webvpn.njust.edu.cn')) {
+            return http.Response(
+              buildIdsHtml(execution: 'e1s1', hideCaptcha: true),
+              200,
+              headers: {'set-cookie': 'JSESSIONID=ids1; Path=/authserver'},
+            );
+          }
+          if (service == 'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp') {
+            unwrappedIdsSawCasTgc =
+                (req.headers['cookie'] ?? '').contains('CASTGC=tgt-valid');
+            return http.Response(
+              '',
+              302,
+              headers: {
+                'location':
+                    'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp?ticket=ST-jwc',
+              },
+            );
+          }
+        }
+
+        if (req.method == 'GET' &&
+            req.url.path == '/authserver/checkNeedCaptcha.htl') {
+          return http.Response('{"isNeed":false}', 200);
+        }
+
+        if (req.method == 'POST' && req.url.path == '/authserver/login') {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'set-cookie': 'CASTGC=tgt-valid; Path=/authserver; Secure; HttpOnly',
+              'location':
+                  'https://webvpn.njust.edu.cn/login?cas_login=true&ticket=ST-vpn',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.queryParameters['ticket'] == 'ST-vpn') {
+          return http.Response(
+            '',
+            302,
+            headers: {'location': 'https://webvpn.njust.edu.cn/'},
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path == '/') {
+          return http.Response('<html><title>WebVPN</title></html>', 200);
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path.endsWith('/njlgdx/indexsso.jsp')) {
+          if (req.url.queryParameters['ticket'] == 'ST-jwc') {
+            return http.Response(
+              '',
+              302,
+              headers: {
+                'set-cookie':
+                    'MOD_AUTH_CAS=mod1; Path=/; HttpOnly, JSESSIONID=jwc1; Path=/njlgdx',
+                'location':
+                    'http://bkjw.njust.edu.cn/njlgdx/framework/main.jsp',
+              },
+            );
+          }
+          // Live behavior: WebVPN proxies ids.njust.edu.cn redirect inside /https-443/<enc>/
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location':
+                  'https://webvpn.njust.edu.cn/https-443/77726476706e69737468656265737421f9f352d2293a7d436a468ca88d1b203b/authserver/login?service=http%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path.endsWith('/njlgdx/framework/main.jsp')) {
+          return http.Response.bytes(
+            gbk.encode('<title>强智科技教务系统</title><div>个人主页</div>'),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+
+        return http.Response('Not Found ${req.url}', 404);
+      });
+
+      final session = NjustSession(client: mockClient)..useWebVpn = true;
+      await session.login(username: '123456', password: 'secret');
+
+      expect(unwrappedIdsSawCasTgc, isTrue);
+      expect(
+        visited,
+        isNot(contains('GET webvpn.njust.edu.cn/https-443/77726476706e69737468656265737421f9f352d2293a7d436a468ca88d1b203b/authserver/login')),
+      );
+      expect(
+        visited,
+        anyElement(endsWith('/njlgdx/framework/main.jsp')),
+      );
+      expect(session.currentStudentId, '123456');
     });
   });
 }

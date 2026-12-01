@@ -34,6 +34,50 @@ class WebVpnService {
     );
   }
 
+  /// Unwraps a WebVPN URL (`https://webvpn.njust.edu.cn/<proto>/<hex>/...`) back
+  /// to the underlying campus [Uri], or returns `null` if it is not a wrapped URL.
+  static Uri? tryFromWebVpnUri(
+    Uri uri, {
+    String keyAndIv = defaultKeyAndIv,
+  }) {
+    if (!isWebVpnUri(uri) || uri.pathSegments.length < 2) return null;
+    final protoMatch =
+        RegExp(r'^(https?)(?:-(\d+))?$', caseSensitive: false)
+            .firstMatch(uri.pathSegments[0]);
+    if (protoMatch == null) return null;
+
+    final scheme = protoMatch.group(1)!.toLowerCase();
+    final rawPort = protoMatch.group(2);
+    final parsedPort = rawPort != null ? int.tryParse(rawPort) : null;
+    final customPort = (parsedPort == null ||
+            (scheme == 'http' && parsedPort == 80) ||
+            (scheme == 'https' && parsedPort == 443))
+        ? null
+        : parsedPort;
+
+    final host = decryptHost(uri.pathSegments[1], keyAndIv: keyAndIv).trim();
+    if (host.isEmpty || RegExp(r'[\s\x00-\x1f\x7f/\\]').hasMatch(host)) {
+      return null;
+    }
+
+    final remainingSegments = uri.pathSegments.skip(2).toList();
+    var restPath = '/${remainingSegments.join('/')}';
+    if (remainingSegments.isNotEmpty &&
+        uri.path.endsWith('/') &&
+        !restPath.endsWith('/')) {
+      restPath = '$restPath/';
+    }
+
+    return Uri(
+      scheme: scheme,
+      host: host,
+      port: customPort,
+      path: restPath,
+      query: uri.hasQuery ? uri.query : null,
+      fragment: uri.hasFragment ? uri.fragment : null,
+    );
+  }
+
   /// Encrypts [host] using AES-128-CFB with [keyAndIv] as both key and IV.
   static String encryptHost(String host, {String keyAndIv = defaultKeyAndIv}) {
     final keyBytes = Uint8List.fromList(utf8.encode(keyAndIv));

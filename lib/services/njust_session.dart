@@ -298,16 +298,22 @@ class NjustSession {
         if (entry.finalUri.host.toLowerCase() != 'ids.njust.edu.cn' &&
             !isUnauthenticatedBkjwHtml(entryHtml) &&
             !_isCasLoginHtml(entryHtml, entry.finalUri) &&
-            (entryHtml.contains('kbtable') ||
+            (entry.finalUri.path.contains('njlgdx') ||
+                entryHtml.contains('kbtable') ||
                 entryHtml.contains('xsMain') ||
                 entryHtml.contains('xskb_list') ||
                 entry.finalUri.path.contains('framework'))) {
-          currentStudentId = user;
-          log.info(
-            'IDS',
-            '已有有效教务会话，跳过重复登录 (final=${entry.finalUri})',
-          );
-          return;
+          final resolvedEntry = await _followClientRedirectIfNeeded(entry);
+          final resolvedHtml = _decodeResponse(resolvedEntry.response);
+          if (!isUnauthenticatedBkjwHtml(resolvedHtml) &&
+              !_isCasLoginHtml(resolvedHtml, resolvedEntry.finalUri)) {
+            currentStudentId = user;
+            log.info(
+              'IDS',
+              '已有有效教务会话，跳过重复登录 (final=${resolvedEntry.finalUri})',
+            );
+            return;
+          }
         }
 
         if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
@@ -676,6 +682,14 @@ class NjustSession {
     bool allowWebVpnRewrite = true,
   }) {
     var nextUri = currentUri.resolve(location);
+
+    if (useWebVpn && WebVpnService.isWebVpnUri(nextUri)) {
+      final unwrapped = WebVpnService.tryFromWebVpnUri(nextUri);
+      if (unwrapped != null && unwrapped.host.toLowerCase() == 'ids.njust.edu.cn') {
+        nextUri = unwrapped;
+      }
+    }
+
     final host = nextUri.host.toLowerCase();
 
     if (nextUri.scheme == 'http' && host == 'ids.njust.edu.cn') {
@@ -703,12 +717,12 @@ class NjustSession {
 
   static bool isUnauthenticatedBkjwHtml(String html) {
     final lower = html.toLowerCase();
-    return lower.contains('/njlgdx/xk/verifyservlet') ||
-        lower.contains('verifyservlet') ||
-        html.contains('强智科技教务系统') ||
-        (html.contains('name="USERNAME"') &&
-            html.contains('name="PASSWORD"') &&
-            html.contains('name="RANDOMCODE"'));
+    final hasVerifyForm = lower.contains('/njlgdx/xk/verifyservlet') ||
+        (lower.contains('verifyservlet') && lower.contains('randomcode'));
+    final hasLoginInputs = lower.contains('name="username"') &&
+        lower.contains('name="password"') &&
+        lower.contains('name="randomcode"');
+    return hasVerifyForm || hasLoginInputs;
   }
 
   @visibleForTesting
