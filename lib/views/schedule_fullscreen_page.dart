@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../widgets/course_detail_sheet.dart';
+import '../widgets/exam_detail_sheet.dart';
 import '../widgets/schedule_grid.dart';
 
 class ScheduleFullscreenPage extends StatelessWidget {
@@ -12,9 +13,10 @@ class ScheduleFullscreenPage extends StatelessWidget {
     final controller = AppScope.of(context);
     final scheduleVm = controller.scheduleViewModel;
     final settingsVm = controller.settingsViewModel;
+    final examsVm = controller.examsViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm]),
+      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm]),
       builder: (context, _) {
         final settings = settingsVm.settings;
         final week = scheduleVm.selectedWeek;
@@ -48,6 +50,7 @@ class ScheduleFullscreenPage extends StatelessWidget {
           ),
           body: ScheduleGrid(
             courses: courses,
+            exams: examsVm.allExams,
             selectedWeek: week,
             semesterStartDate: scheduleVm.schedule.effectiveSemesterStart(
               overrideStart: settings.semesterStartDate,
@@ -58,6 +61,7 @@ class ScheduleFullscreenPage extends StatelessWidget {
             showEndTime: settings.showSectionEndTime,
             colorSetId: settings.colorSetId,
             colorOverrides: settings.courseColorOverrides,
+            onTapExam: (exam) => ExamDetailSheet.show(context, exam: exam),
             onTapCourses: (group) {
               CourseDetailSheet.show(
                 context,

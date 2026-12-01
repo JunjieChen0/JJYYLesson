@@ -66,4 +66,44 @@ class ScheduleTimeFormat {
     final parts = hm.split(':');
     return (int.parse(parts[0]), int.parse(parts[1]));
   }
+
+  /// Maps an exam or event clock interval to overlapping 1-based NJUST section indices.
+  static (int startSection, int endSection) sectionRangeForClock(
+    DateTime start,
+    DateTime? end,
+  ) {
+    final startMin = start.hour * 60 + start.minute;
+    final rawEndMin =
+        end != null ? (end.hour * 60 + end.minute) : (startMin + 120);
+    final endMin = rawEndMin >= startMin + 30 ? rawEndMin : startMin + 30;
+
+    final matched = <int>[];
+    for (final sec in sections) {
+      final sHm = parseHm(sec.start);
+      final eHm = parseHm(sec.end);
+      final secStart = sHm.$1 * 60 + sHm.$2;
+      final secEnd = eHm.$1 * 60 + eHm.$2;
+      if (secStart < endMin && secEnd > startMin) {
+        matched.add(sec.section);
+      }
+    }
+
+    if (matched.isNotEmpty) {
+      return (matched.first, matched.last);
+    }
+
+    var closestSection = 1;
+    var bestDist = 1 << 30;
+    for (final sec in sections) {
+      final sHm = parseHm(sec.start);
+      final eHm = parseHm(sec.end);
+      final mid = ((sHm.$1 * 60 + sHm.$2) + (eHm.$1 * 60 + eHm.$2)) ~/ 2;
+      final dist = (mid - startMin).abs();
+      if (dist < bestDist) {
+        bestDist = dist;
+        closestSection = sec.section;
+      }
+    }
+    return (closestSection, (closestSection + 1).clamp(1, totalSections));
+  }
 }

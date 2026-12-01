@@ -31,7 +31,7 @@ class ScoreEntry {
   double? get numericScore => GpaCalculator.parseNumericScore(scoreText);
 
   double? get effectiveGpa =>
-      gpa ?? GpaCalculator.gradePointFromScoreText(scoreText);
+      gpa != null ? gpa!.clamp(0.0, 4.0) : GpaCalculator.gpa4FromScoreText(scoreText);
 
   bool get isPassed {
     final numScore = numericScore;
@@ -173,8 +173,39 @@ class GpaCalculator {
     return ((score - 50) / 10).clamp(1.0, 5.0);
   }
 
+  static const Map<String, double> _levelGpa4Map = {
+    '优秀': 4.0,
+    '优': 4.0,
+    'A': 4.0,
+    'A-': 3.7,
+    'B+': 3.3,
+    '良好': 3.0,
+    '良': 3.0,
+    'B': 3.0,
+    'B-': 2.7,
+    'C+': 2.3,
+    '中等': 2.0,
+    '中': 2.0,
+    'C': 2.0,
+    '通过': 2.0,
+    'C-': 1.5,
+    '及格': 1.0,
+    '合格': 1.0,
+    'D': 1.0,
+    '不及格': 0.0,
+    '不合格': 0.0,
+    '未通过': 0.0,
+    '缺考': 0.0,
+    'F': 0.0,
+  };
+
+  /// NJUST 4.00-scale grade point from numeric score or letter/Chinese grade.
   static double? gpa4FromScoreText(String raw) {
-    final score = parseNumericScore(raw);
+    final clean = raw.trim();
+    final levelGpa = _levelGpa4Map[clean] ?? _levelGpa4Map[clean.toUpperCase()];
+    if (levelGpa != null) return levelGpa;
+
+    final score = double.tryParse(clean);
     if (score == null) return null;
     if (score >= 90) return 4.0;
     if (score >= 85) return 3.7;
@@ -208,14 +239,13 @@ class GpaCalculator {
       }
       if (entry.credit <= 0) continue;
 
-      final gp5 = entry.effectiveGpa;
+      final gp5 = gradePointFromScoreText(entry.scoreText);
       if (gp5 != null) {
         gpa5Weighted += gp5 * entry.credit;
         gpa5Credits += entry.credit;
       }
 
-      final gp4 = gpa4FromScoreText(entry.scoreText) ??
-          (gp5 != null ? (gp5 * 0.8).clamp(0.0, 4.0) : null);
+      final gp4 = entry.effectiveGpa;
       if (gp4 != null) {
         gpa4Weighted += gp4 * entry.credit;
         gpa4Credits += entry.credit;

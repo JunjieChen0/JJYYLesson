@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../models/account_type.dart';
-import 'diagnostic_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.isGate = false});
@@ -52,21 +51,6 @@ class _LoginPageState extends State<LoginPage> {
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isGate,
         title: Text(widget.isGate ? 'JJYY课表 · 账号登录' : '教务账号同步'),
-        actions: [
-          if (!widget.isGate)
-            IconButton(
-              tooltip: '诊断日志',
-              icon: const Icon(Icons.bug_report_outlined),
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DiagnosticPage(),
-                  ),
-                );
-              },
-            ),
-        ],
       ),
       body: ListenableBuilder(
         listenable: Listenable.merge([loginVm, settingsVm]),
@@ -315,7 +299,7 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 12),
               ExpansionTile(
                 tilePadding: EdgeInsets.zero,
-                title: const Text('高级选项与诊断'),
+                title: const Text('高级选项'),
                 children: [
                   const SizedBox(height: 6),
                   TextField(
@@ -330,22 +314,6 @@ class _LoginPageState extends State<LoginPage> {
                         settings.copyWith(proxyBaseUrl: v.trim()),
                       );
                     },
-                  ),
-                  const SizedBox(height: 8),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      icon: const Icon(Icons.bug_report_outlined, size: 18),
-                      label: Text('查看诊断日志 (${loginVm.log.entries.length})'),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute<void>(
-                            builder: (_) => const DiagnosticPage(),
-                          ),
-                        );
-                      },
-                    ),
                   ),
                 ],
               ),

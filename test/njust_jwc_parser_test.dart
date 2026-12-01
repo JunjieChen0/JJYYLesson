@@ -6,8 +6,11 @@ import 'package:charset/charset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:njust_schedule/data/schedule_time_format.dart';
+import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
+import 'package:njust_schedule/services/calendar_export_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/session_cookie_jar.dart';
@@ -852,6 +855,49 @@ void main() {
       vm.jumpToToday(totalWeeks: 20, now: DateTime(2026, 12, 1));
       expect(vm.selectedWeek, 15);
       expect(vm.selectedWeekday, DateTime.tuesday);
+    });
+
+    test('ScheduleTimeFormat.sectionRangeForClock and ICS export include scheduled exams', () {
+      expect(
+        ScheduleTimeFormat.sectionRangeForClock(
+          DateTime(2026, 12, 1, 9, 0),
+          DateTime(2026, 12, 1, 11, 0),
+        ),
+        (2, 4),
+      );
+      expect(
+        ScheduleTimeFormat.sectionRangeForClock(
+          DateTime(2026, 12, 1, 14, 0),
+          DateTime(2026, 12, 1, 16, 0),
+        ),
+        (6, 8),
+      );
+      expect(
+        ScheduleTimeFormat.sectionRangeForClock(
+          DateTime(2026, 12, 1, 19, 0),
+          DateTime(2026, 12, 1, 21, 0),
+        ),
+        (11, 13),
+      );
+
+      final ics = CalendarExportService.generateIcs(
+        baseCourses: const [],
+        adjustments: const [],
+        semesterStartDate: DateTime(2026, 8, 24),
+        exams: [
+          ExamEntry(
+            id: 'e1',
+            courseName: '计算机网络',
+            startDateTime: DateTime(2026, 12, 1, 9, 0),
+            endDateTime: DateTime(2026, 12, 1, 11, 0),
+            room: '第四教学楼 A101',
+            seat: '12',
+          ),
+        ],
+      );
+      expect(ics, contains('SUMMARY:[考试] 计算机网络'));
+      expect(ics, contains('LOCATION:第四教学楼 A101 12座'));
+      expect(ics, contains('DTSTART;TZID=Asia/Shanghai:20261201T090000'));
     });
   });
 }

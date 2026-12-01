@@ -1,6 +1,7 @@
 import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
+import '../models/exam_entry.dart';
 
 /// Generates RFC 5545 `.ics` calendar exports in `Asia/Shanghai`.
 class CalendarExportService {
@@ -10,14 +11,15 @@ class CalendarExportService {
     required List<CourseBlockData> baseCourses,
     required List<CourseAdjustment> adjustments,
     required DateTime semesterStartDate,
+    List<ExamEntry> exams = const [],
     int totalWeeks = 20,
     String calendarName = 'JJYY课表',
   }) {
     final monday = DateTime(
       semesterStartDate.year,
       semesterStartDate.month,
-      semesterStartDate.day,
-    ).subtract(Duration(days: semesterStartDate.weekday - DateTime.monday));
+      semesterStartDate.day - (semesterStartDate.weekday - DateTime.monday),
+    );
 
     final buf = StringBuffer();
     buf.writeln('BEGIN:VCALENDAR');
@@ -45,8 +47,10 @@ class CalendarExportService {
         week: week,
       );
       for (final course in weekCourses) {
-        final date = monday.add(
-          Duration(days: (week - 1) * 7 + (course.weekday - 1)),
+        final date = DateTime(
+          monday.year,
+          monday.month,
+          monday.day + (week - 1) * 7 + (course.weekday - 1),
         );
         final startHm = ScheduleTimeFormat.parseHm(
           ScheduleTimeFormat.sectionAt(course.startSection).start,
@@ -90,6 +94,34 @@ class CalendarExportService {
         buf.writeln('DESCRIPTION:${_escape(descParts.join('\\n'))}');
         buf.writeln('END:VEVENT');
       }
+    }
+
+    for (final exam in exams) {
+      final startDt = exam.startDateTime;
+      if (startDt == null) continue;
+      final endDt = exam.endDateTime ?? startDt.add(const Duration(hours: 2));
+      final location = [
+        if (exam.room.isNotEmpty) exam.room,
+        if (exam.seat.isNotEmpty) '${exam.seat}座',
+      ].join(' ');
+      final descParts = <String>[
+        exam.examType,
+        if (exam.campus.isNotEmpty) '校区: ${exam.campus}',
+        if (exam.seat.isNotEmpty) '座位号: ${exam.seat}',
+        if (exam.note.isNotEmpty) exam.note,
+      ];
+
+      buf.writeln('BEGIN:VEVENT');
+      buf.writeln('UID:jjyy-exam-${exam.id.hashCode}@jjyylesson');
+      buf.writeln('DTSTAMP:$stamp');
+      buf.writeln('DTSTART;TZID=Asia/Shanghai:${_formatLocal(startDt)}');
+      buf.writeln('DTEND;TZID=Asia/Shanghai:${_formatLocal(endDt)}');
+      buf.writeln('SUMMARY:${_escape('[考试] ${exam.courseName}')}');
+      if (location.isNotEmpty) {
+        buf.writeln('LOCATION:${_escape(location)}');
+      }
+      buf.writeln('DESCRIPTION:${_escape(descParts.join('\\n'))}');
+      buf.writeln('END:VEVENT');
     }
 
     buf.writeln('END:VCALENDAR');

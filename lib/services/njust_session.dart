@@ -416,7 +416,7 @@ class NjustSession {
         'IDS',
         '认证未跳转到目标服务 (status=${postResult.response.statusCode}, uri=${postResult.finalUri}, title=$title)',
       );
-      throw const IdsLoginException('统一身份认证未跳转到目标系统，请在诊断日志中查看详情');
+      throw const IdsLoginException('统一身份认证未跳转到目标系统，请稍后重试');
     }
 
     resetPendingLogin();

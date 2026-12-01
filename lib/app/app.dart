@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -5,6 +6,11 @@ import '../data/course_color_sets.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import 'app_scope.dart';
+
+const bool _kLocalUiDebugBypassGate = bool.fromEnvironment(
+  'LOCAL_UI_DEBUG',
+  defaultValue: false,
+);
 
 class NjustScheduleApp extends StatelessWidget {
   const NjustScheduleApp({super.key, required this.controller});
@@ -49,7 +55,7 @@ class NjustScheduleApp extends StatelessWidget {
               colorSchemeSeed: colorSet.seedColor,
               brightness: Brightness.dark,
             ),
-            home: isAuthenticated
+            home: (isAuthenticated || (kDebugMode && _kLocalUiDebugBypassGate))
                 ? const RootPage()
                 : const LoginPage(isGate: true),
           );

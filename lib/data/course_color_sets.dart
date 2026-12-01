@@ -20,6 +20,8 @@ class CourseColorSet {
 class CourseColorSets {
   const CourseColorSets._();
 
+  static const String defaultId = 'vivid';
+
   static const List<CourseColorSet> all = [
     CourseColorSet(
       id: 'pear_fresh',
@@ -93,7 +95,10 @@ class CourseColorSets {
     for (final set in all) {
       if (set.id == id) return set;
     }
-    return all.first;
+    return all.firstWhere(
+      (set) => set.id == defaultId,
+      orElse: () => all.first,
+    );
   }
 
   /// Resolves a deterministic block color for [courseName], applying [overrideHex]

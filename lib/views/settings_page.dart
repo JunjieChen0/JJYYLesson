@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -6,7 +8,7 @@ import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
-import 'diagnostic_page.dart';
+import '../viewmodels/settings_view_model.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -25,6 +27,8 @@ class SettingsPage extends StatelessWidget {
         listenable: Listenable.merge([settingsVm, loginVm, scheduleVm]),
         builder: (context, _) {
           final s = settingsVm.settings;
+          final scheme = Theme.of(context).colorScheme;
+          final avatarBytes = s.decodeAvatarBytes();
           final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
             overrideStart: s.semesterStartDate,
           );
@@ -35,13 +39,73 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 6),
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.account_circle_outlined),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  leading: Tooltip(
+                    message: avatarBytes != null ? '更换头像' : '上传头像',
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () => _onAvatarTap(
+                        context,
+                        settingsVm,
+                        s,
+                        hasAvatar: avatarBytes != null,
+                      ),
+                      child: Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundColor: scheme.primaryContainer,
+                            foregroundColor: scheme.onPrimaryContainer,
+                            backgroundImage: avatarBytes != null
+                                ? MemoryImage(avatarBytes)
+                                : null,
+                            child: avatarBytes == null
+                                ? const Icon(Icons.person_rounded, size: 26)
+                                : null,
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: scheme.primary,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: scheme.surface,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.camera_alt_rounded,
+                                size: 10,
+                                color: scheme.onPrimary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                   title: Text(
                     loginVm.lastStudentId.isNotEmpty
                         ? '学号：${loginVm.lastStudentId}'
                         : '已登录教务账号',
                   ),
-                  subtitle: const Text('退出后需重新验证统一身份认证'),
+                  subtitle: Text(
+                    avatarBytes != null ? '点击头像可更换或恢复默认' : '点击头像上传自定义头像',
+                  ),
+                  onTap: () => _onAvatarTap(
+                    context,
+                    settingsVm,
+                    s,
+                    hasAvatar: avatarBytes != null,
+                  ),
                   trailing: TextButton(
                     onPressed: () => _confirmLogout(context),
                     child: Text(
@@ -176,6 +240,7 @@ class SettingsPage extends StatelessWidget {
                           const Text('行高密度'),
                           const Spacer(),
                           SegmentedButton<ScheduleRowHeightMode>(
+                            showSelectedIcon: false,
                             segments: [
                               for (final m in ScheduleRowHeightMode.values)
                                 ButtonSegment(value: m, label: Text(m.label)),
@@ -269,27 +334,99 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.terminal_outlined),
-                  title: const Text('查看诊断日志'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const DiagnosticPage(),
-                      ),
-                    );
-                  },
-                ),
-              ),
             ],
           );
         },
       ),
     );
+  }
+
+  Future<void> _onAvatarTap(
+    BuildContext context,
+    SettingsViewModel settingsVm,
+    AppSettings current, {
+    required bool hasAvatar,
+  }) async {
+    if (!hasAvatar) {
+      await _pickAndSaveAvatar(context, settingsVm, current);
+      return;
+    }
+    final scheme = Theme.of(context).colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('从相册更换头像'),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await _pickAndSaveAvatar(context, settingsVm, current);
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
+              title: Text(
+                '恢复默认头像',
+                style: TextStyle(color: scheme.error),
+              ),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await settingsVm.update(current.copyWith(clearAvatar: true));
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('已恢复默认头像')),
+                  );
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickAndSaveAvatar(
+    BuildContext context,
+    SettingsViewModel settingsVm,
+    AppSettings current,
+  ) async {
+    try {
+      final picker = ImagePicker();
+      final picked = await picker.pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 256,
+        maxHeight: 256,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (bytes.isEmpty) return;
+      if (bytes.length > 2 * 1024 * 1024) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('头像图片过大，请选择小于 2MB 的图片')),
+          );
+        }
+        return;
+      }
+      await settingsVm.update(
+        current.copyWith(avatarBase64: base64Encode(bytes)),
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('头像已更新')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('上传头像失败: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _confirmLogout(BuildContext context) async {

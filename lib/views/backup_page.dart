@@ -3,11 +3,11 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
 import '../services/backup_service.dart';
 import '../services/calendar_export_service.dart';
-import 'diagnostic_page.dart';
 import 'login_page.dart';
 
 class BackupPage extends StatelessWidget {
@@ -17,91 +17,222 @@ class BackupPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
     final scheduleVm = controller.scheduleViewModel;
+    final scoresVm = controller.scoresViewModel;
+    final examsVm = controller.examsViewModel;
     final loginVm = controller.loginViewModel;
+    final settingsVm = controller.settingsViewModel;
+    final scheme = Theme.of(context).colorScheme;
+    final syncFmt = DateFormat('MM-dd HH:mm');
 
     return Scaffold(
       appBar: AppBar(title: const Text('教务同步与本地备份')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([scheduleVm, loginVm]),
+        listenable: Listenable.merge([
+          scheduleVm,
+          scoresVm,
+          examsVm,
+          loginVm,
+          settingsVm,
+        ]),
         builder: (context, _) {
+          final syncedAt = scheduleVm.schedule.syncedAt;
+          final avatarBytes = settingsVm.settings.decodeAvatarBytes();
+          final subtitleParts = <String>[
+            if (loginVm.lastStudentId.isNotEmpty)
+              '学号: ${loginVm.lastStudentId}'
+            else
+              '统一身份认证 · 课表 / 成绩 / 考试',
+            if (syncedAt != null) '上次同步 ${syncFmt.format(syncedAt)}',
+          ];
+
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
+              // Hero Sync Card
               Card(
-                child: ListTile(
-                  leading: const Icon(Icons.school_rounded),
-                  title: const Text('南理工教务同步 (IDS / WebVPN)'),
-                  subtitle: Text(
-                    loginVm.lastStudentId.isNotEmpty
-                        ? '上次学号: ${loginVm.lastStudentId}'
-                        : '使用统一身份认证自动拉取课表、成绩与考试',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const LoginPage(),
+                color: scheme.primaryContainer,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor: scheme.primary,
+                            foregroundColor: scheme.onPrimary,
+                            backgroundImage: avatarBytes != null
+                                ? MemoryImage(avatarBytes)
+                                : null,
+                            child: avatarBytes == null
+                                ? const Icon(Icons.school_rounded)
+                                : null,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '南理工教务同步',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                        color: scheme.onPrimaryContainer,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  subtitleParts.join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: scheme.onPrimaryContainer
+                                            .withValues(alpha: 0.8),
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
+                      const SizedBox(height: 16),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.surface.withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Row(
+                          children: [
+                            _StatMetric(
+                              label: '课程',
+                              value: '${scheduleVm.allBaseCourses.length}',
+                            ),
+                            _StatMetric(
+                              label: '成绩',
+                              value: '${scoresVm.baseScores.length}',
+                            ),
+                            _StatMetric(
+                              label: '考试',
+                              value: '${examsVm.allExams.length}',
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute<void>(
+                                    builder: (_) => const LoginPage(),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.sync_rounded),
+                              label: const Text('同步教务数据'),
+                            ),
+                          ),
+                          if (loginVm.hasSessionCookies) ...[
+                            const SizedBox(width: 10),
+                            OutlinedButton.icon(
+                              onPressed: loginVm.isBusy
+                                  ? null
+                                  : () async {
+                                      final ok = await loginVm
+                                          .syncWithExistingSession();
+                                      if (!context.mounted) return;
+                                      final msg = ok
+                                          ? loginVm.statusMessage
+                                          : (loginVm.errorMessage ?? '刷新失败');
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text(msg)),
+                                      );
+                                    },
+                              icon: const Icon(Icons.refresh_rounded),
+                              label: const Text('快速刷新'),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 12),
-              Text(
-                '本地课表与数据迁移',
-                style: Theme.of(context).textTheme.titleSmall,
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.only(left: 4, bottom: 8),
+                child: Text(
+                  '数据管理与迁移',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
               ),
-              const SizedBox(height: 6),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.table_view_outlined),
-                      title: const Text('导入 .xls / .html / .csv 课表'),
-                      subtitle: const Text('支持教务处导出的强智课表文件'),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickActionCard(
+                      icon: Icons.upload_file_rounded,
+                      title: '导入课表',
+                      subtitle: '教务 XLS / HTML',
+                      tint: scheme.primary,
                       onTap: () => _importXls(context),
                     ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.save_alt_rounded),
-                      title: const Text('导出 .jjyybackup 全量备份'),
-                      subtitle: const Text('包含课表、自定义课程、调课、成绩、考试与设置'),
-                      onTap: () => _exportBackup(context),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.restore_page_outlined),
-                      title: const Text('从本地备份文件恢复'),
-                      subtitle: const Text('兼容 .jjyybackup / .likecheng / .json 备份包'),
-                      onTap: () => _importBackup(context),
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.calendar_month_outlined),
-                      title: const Text('导出 .ics 日历文件'),
-                      subtitle: const Text('可导入系统日历 / Google Calendar / 飞书日历'),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickActionCard(
+                      icon: Icons.calendar_month_rounded,
+                      title: '导出日历',
+                      subtitle: 'ICS 含课程与考试',
+                      tint: scheme.tertiary,
                       onTap: () => _exportIcs(context),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.bug_report_outlined),
-                  title: const Text('网络与解析诊断日志'),
-                  subtitle: Text('已记录 ${loginVm.log.entries.length} 条脱敏事件'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const DiagnosticPage(),
-                      ),
-                    );
-                  },
-                ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _QuickActionCard(
+                      icon: Icons.backup_outlined,
+                      title: '导出备份',
+                      subtitle: '保存全部本地数据',
+                      tint: scheme.secondary,
+                      onTap: () => _exportBackup(context),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _QuickActionCard(
+                      icon: Icons.restore_rounded,
+                      title: '恢复备份',
+                      subtitle: '从本地备份还原',
+                      tint: scheme.primary,
+                      onTap: () => _importBackup(context),
+                    ),
+                  ),
+                ],
               ),
             ],
           );
@@ -213,6 +344,7 @@ class BackupPage extends StatelessWidget {
         adjustments: controller.scheduleViewModel.adjustments,
         semesterStartDate: controller.scheduleViewModel.schedule
             .effectiveSemesterStart(overrideStart: settings.semesterStartDate),
+        exams: controller.examsViewModel.allExams,
         totalWeeks: settings.totalWeeks,
       );
       final savedUri = await FilePicker.saveFile(
@@ -233,5 +365,106 @@ class BackupPage extends StatelessWidget {
         );
       }
     }
+  }
+}
+
+class _StatMetric extends StatelessWidget {
+  const _StatMetric({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: scheme.onPrimaryContainer,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: scheme.onPrimaryContainer.withValues(alpha: 0.78),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.tint,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color tint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      elevation: 0,
+      color: scheme.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: scheme.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: tint.withValues(alpha: 0.14),
+                foregroundColor: tint,
+                child: Icon(icon, size: 20),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

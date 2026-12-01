@@ -59,6 +59,20 @@ class ExamEntry {
     return '$days 天后';
   }
 
+  String get clockRangeText {
+    final start = startDateTime;
+    if (start == null) return timeText;
+    String hm(DateTime dt) =>
+        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    final end = endDateTime;
+    return end != null ? '${hm(start)}-${hm(end)}' : hm(start);
+  }
+
+  String get roomAndSeatText {
+    final roomPart = room.isNotEmpty ? room : '考场待定';
+    return seat.isNotEmpty ? '$roomPart · $seat座' : roomPart;
+  }
+
   ExamEntry copyWith({
     String? id,
     String? courseName,

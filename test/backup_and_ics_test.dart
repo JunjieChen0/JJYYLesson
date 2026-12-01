@@ -54,7 +54,11 @@ void main() {
       adjustments: const [],
       scores: scores,
       exams: exams,
-      settings: const AppSettings(colorSetId: 'morandi', showWeekend: false),
+      settings: AppSettings(
+        colorSetId: 'morandi',
+        showWeekend: false,
+        avatarBase64: base64Encode(const [1, 2, 3, 4]),
+      ),
     );
 
     final bytes = BackupService.encodeBackupBytes(payload);
@@ -65,6 +69,16 @@ void main() {
     expect(restored.exams.length, 1);
     expect(restored.settings.colorSetId, 'morandi');
     expect(restored.settings.showWeekend, isFalse);
+    expect(restored.settings.avatarBase64, base64Encode(const [1, 2, 3, 4]));
+    expect(restored.settings.decodeAvatarBytes(), Uint8List.fromList(const [1, 2, 3, 4]));
+    expect(
+      restored.settings.copyWith(clearAvatar: true).decodeAvatarBytes(),
+      isNull,
+    );
+    expect(
+      const AppSettings(avatarBase64: '!!!invalid!!!').decodeAvatarBytes(),
+      isNull,
+    );
   });
 
   test('ScheduleXlsParser parses HTML-in-xls and CalendarExportService outputs valid ICS', () {

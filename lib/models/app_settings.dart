@@ -1,4 +1,9 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
+
+import '../data/course_color_sets.dart';
 
 enum ScheduleRowHeightMode {
   compact('compact', '紧凑', 46.0),
@@ -23,7 +28,7 @@ enum ScheduleRowHeightMode {
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
-    this.colorSetId = 'pear_fresh',
+    this.colorSetId = CourseColorSets.defaultId,
     this.rowHeightMode = ScheduleRowHeightMode.standard,
     this.showWeekend = true,
     this.showNonCurrentWeek = false,
@@ -35,6 +40,7 @@ class AppSettings {
     this.totalWeeks = 20,
     this.useWebVpn = false,
     this.proxyBaseUrl = '',
+    this.avatarBase64,
     this.courseColorOverrides = const {},
   });
 
@@ -51,6 +57,7 @@ class AppSettings {
   final int totalWeeks;
   final bool useWebVpn;
   final String proxyBaseUrl;
+  final String? avatarBase64;
 
   /// Map of course name -> hex color override (e.g. "#D1FAE5").
   final Map<String, String> courseColorOverrides;
@@ -59,6 +66,18 @@ class AppSettings {
 
   DateTime get effectiveSemesterStart =>
       semesterStartDate ?? defaultSemesterStart;
+
+  /// Decodes persisted base64 avatar bytes, returning null when absent or invalid.
+  Uint8List? decodeAvatarBytes() {
+    final raw = avatarBase64;
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = base64Decode(raw);
+      return decoded.isEmpty ? null : decoded;
+    } catch (_) {
+      return null;
+    }
+  }
 
   AppSettings copyWith({
     ThemeMode? themeMode,
@@ -76,6 +95,8 @@ class AppSettings {
     int? totalWeeks,
     bool? useWebVpn,
     String? proxyBaseUrl,
+    String? avatarBase64,
+    bool clearAvatar = false,
     Map<String, String>? courseColorOverrides,
   }) {
     return AppSettings(
@@ -96,6 +117,7 @@ class AppSettings {
       totalWeeks: totalWeeks ?? this.totalWeeks,
       useWebVpn: useWebVpn ?? this.useWebVpn,
       proxyBaseUrl: proxyBaseUrl ?? this.proxyBaseUrl,
+      avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
       courseColorOverrides: courseColorOverrides ?? this.courseColorOverrides,
     );
   }
@@ -114,6 +136,7 @@ class AppSettings {
         'totalWeeks': totalWeeks,
         'useWebVpn': useWebVpn,
         'proxyBaseUrl': proxyBaseUrl,
+        'avatarBase64': avatarBase64,
         'courseColorOverrides': courseColorOverrides,
       };
 
@@ -132,7 +155,8 @@ class AppSettings {
     }
     return AppSettings(
       themeMode: theme,
-      colorSetId: (json['colorSetId'] as String?) ?? 'pear_fresh',
+      colorSetId:
+          (json['colorSetId'] as String?) ?? CourseColorSets.defaultId,
       rowHeightMode:
           ScheduleRowHeightMode.fromId(json['rowHeightMode'] as String?),
       showWeekend: (json['showWeekend'] as bool?) ?? true,
@@ -148,6 +172,7 @@ class AppSettings {
       totalWeeks: ((json['totalWeeks'] as num?) ?? 20).toInt().clamp(1, 30),
       useWebVpn: (json['useWebVpn'] as bool?) ?? false,
       proxyBaseUrl: (json['proxyBaseUrl'] as String?) ?? '',
+      avatarBase64: json['avatarBase64'] as String?,
       courseColorOverrides: overrides,
     );
   }

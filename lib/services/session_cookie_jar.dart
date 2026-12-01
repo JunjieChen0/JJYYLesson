@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 /// Stored HTTP cookie with domain/path scoping.
 class StoredCookie {
@@ -204,11 +203,7 @@ class SessionCookieJar {
           break;
         case 'expires':
           if (!hasMaxAge && val.isNotEmpty) {
-            try {
-              expires = HttpDate.parse(val).toUtc();
-            } catch (_) {
-              // Ignore non-standard date strings instead of discarding the cookie.
-            }
+            expires = _tryParseHttpDate(val);
           }
           break;
         case 'secure':
@@ -225,6 +220,38 @@ class SessionCookieJar {
       expires: expires,
       secure: secure,
     );
+  }
+
+  static const Map<String, int> _months = {
+    'jan': 1,
+    'feb': 2,
+    'mar': 3,
+    'apr': 4,
+    'may': 5,
+    'jun': 6,
+    'jul': 7,
+    'aug': 8,
+    'sep': 9,
+    'oct': 10,
+    'nov': 11,
+    'dec': 12,
+  };
+
+  static DateTime? _tryParseHttpDate(String raw) {
+    final m = RegExp(
+      r'^(?:[A-Za-z]+,\s*)?(\d{1,2})[\s-]+([A-Za-z]{3})[\s-]+(\d{2,4})\s+(\d{2}):(\d{2}):(\d{2})(?:\s+(?:GMT|UTC))?$',
+      caseSensitive: false,
+    ).firstMatch(raw.trim());
+    if (m == null) return null;
+    final day = int.parse(m.group(1)!);
+    final month = _months[m.group(2)!.toLowerCase()];
+    if (month == null) return null;
+    var year = int.parse(m.group(3)!);
+    if (year < 100) year += year >= 70 ? 1900 : 2000;
+    final hour = int.parse(m.group(4)!);
+    final minute = int.parse(m.group(5)!);
+    final second = int.parse(m.group(6)!);
+    return DateTime.utc(year, month, day, hour, minute, second);
   }
 
   void _upsert(StoredCookie cookie) {

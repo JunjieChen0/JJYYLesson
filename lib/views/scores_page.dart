@@ -75,12 +75,7 @@ class ScoresPage extends StatelessWidget {
                         children: [
                           _statCol(
                             context,
-                            'GPA (5.0)',
-                            summary.gpa5Scale.toStringAsFixed(2),
-                          ),
-                          _statCol(
-                            context,
-                            'GPA (4.0)',
+                            '绩点 (满4.00)',
                             summary.gpa4Scale.toStringAsFixed(2),
                           ),
                           _statCol(

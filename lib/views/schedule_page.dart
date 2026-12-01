@@ -1,12 +1,13 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
+import '../models/exam_entry.dart';
 import '../widgets/course_detail_sheet.dart';
+import '../widgets/exam_detail_sheet.dart';
+import '../widgets/local_background_image.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/week_selector.dart';
 import 'custom_courses_page.dart';
@@ -69,9 +70,10 @@ class _SchedulePageState extends State<SchedulePage> {
     final controller = AppScope.of(context);
     final scheduleVm = controller.scheduleViewModel;
     final settingsVm = controller.settingsViewModel;
+    final examsVm = controller.examsViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm]),
+      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm]),
       builder: (context, _) {
         final settings = settingsVm.settings;
         final totalWeeks = settings.totalWeeks;
@@ -121,16 +123,17 @@ class _SchedulePageState extends State<SchedulePage> {
           });
         }
 
-        final bgPath = settings.backgroundImagePath;
-        final hasBgImage = bgPath != null &&
-            bgPath.isNotEmpty &&
-            File(bgPath).existsSync();
+        final bgLayer = buildLocalBackgroundImage(
+          settings.backgroundImagePath,
+          settings.backgroundOpacity,
+        );
 
         final showJumpTodayAction =
             (scheduleVm.isDayView && !isViewingToday) ||
                 (!scheduleVm.isDayView && selectedWeek != currentWeek);
         final weekdayChar = _weekdayChars[scheduleVm.selectedWeekday - 1];
         final scheme = Theme.of(context).colorScheme;
+        final allExams = examsVm.allExams;
 
         return Scaffold(
           appBar: AppBar(
@@ -295,16 +298,7 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
           body: Stack(
             children: [
-              if (hasBgImage)
-                Positioned.fill(
-                  child: Opacity(
-                    opacity: settings.backgroundOpacity,
-                    child: Image.file(
-                      File(bgPath),
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                ),
+              ?bgLayer,
               Column(
                 children: [
                   WeekSelector(
@@ -323,6 +317,7 @@ class _SchedulePageState extends State<SchedulePage> {
                             selectedDate: selectedDate,
                             isViewingToday: isViewingToday,
                             totalWeeks: totalWeeks,
+                            allExams: allExams,
                           )
                         : PageView.builder(
                             controller: pageCtrl,
@@ -339,6 +334,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               );
                               return ScheduleGrid(
                                 courses: courses,
+                                exams: allExams,
                                 selectedWeek: week,
                                 semesterStartDate: effectiveStart,
                                 slotHeight: settings.rowHeightMode.slotHeight,
@@ -347,6 +343,10 @@ class _SchedulePageState extends State<SchedulePage> {
                                 showEndTime: settings.showSectionEndTime,
                                 colorSetId: settings.colorSetId,
                                 colorOverrides: settings.courseColorOverrides,
+                                onTapExam: (exam) => ExamDetailSheet.show(
+                                  context,
+                                  exam: exam,
+                                ),
                                 onTapDayHeader: (weekday) {
                                   scheduleVm.selectWeekday(weekday);
                                   scheduleVm.toggleDayView(true);
@@ -373,6 +373,7 @@ class _SchedulePageState extends State<SchedulePage> {
     required DateTime selectedDate,
     required bool isViewingToday,
     required int totalWeeks,
+    required List<ExamEntry> allExams,
   }) {
     final controller = AppScope.of(context);
     final scheduleVm = controller.scheduleViewModel;
@@ -391,13 +392,62 @@ class _SchedulePageState extends State<SchedulePage> {
     final dayCourses = scheduleVm
         .coursesForWeek(selectedWeek)
         .where((c) => c.weekday == day)
-        .toList()
-      ..sort((a, b) => a.startSection.compareTo(b.startSection));
+        .toList();
+
+    final dayExams = allExams.where((e) {
+      final dt = e.startDateTime;
+      if (dt == null) return false;
+      return dt.year == selectedDate.year &&
+          dt.month == selectedDate.month &&
+          dt.day == selectedDate.day;
+    }).toList();
+
+    // Merge courses and exams into a single chronological daily agenda.
+    final timeline = <({int sortMin, CourseBlockData? course, ExamEntry? exam})>[
+      for (final c in dayCourses)
+        (
+          sortMin: _courseStartMinutes(c),
+          course: c,
+          exam: null,
+        ),
+      for (final e in dayExams)
+        (
+          sortMin: e.startDateTime!.hour * 60 + e.startDateTime!.minute,
+          course: null,
+          exam: e,
+        ),
+    ]..sort((a, b) {
+        final cmp = a.sortMin.compareTo(b.sortMin);
+        if (cmp != 0) return cmp;
+        // Put exams before courses starting at the exact same minute.
+        if (a.exam != null && b.course != null) return -1;
+        if (a.course != null && b.exam != null) return 1;
+        return 0;
+      });
 
     final weekdayChar = _weekdayChars[day - 1];
     final nextUpcomingId = isViewingToday
-        ? _findFirstUpcomingCourseId(dayCourses, selectedDate, now)
+        ? _findFirstUpcomingCourseId(
+            [...dayCourses]
+              ..sort((a, b) => a.startSection.compareTo(b.startSection)),
+            selectedDate,
+            now,
+          )
         : null;
+    final nextUpcomingExamId = isViewingToday
+        ? _findFirstUpcomingExamId(
+            [...dayExams]
+              ..sort((a, b) => a.startDateTime!.compareTo(b.startDateTime!)),
+            now,
+          )
+        : null;
+
+    final summaryParts = <String>[
+      if (dayCourses.isNotEmpty || dayExams.isEmpty) '${dayCourses.length} 门课程',
+      if (dayExams.isNotEmpty) '${dayExams.length} 场考试',
+    ];
+    final summaryText =
+        '${isViewingToday ? '今日' : '${selectedDate.month}月${selectedDate.day}日'}共 ${summaryParts.join(' · ')}';
 
     return Column(
       children: [
@@ -416,6 +466,13 @@ class _SchedulePageState extends State<SchedulePage> {
               final isChipToday = chipDate.year == today.year &&
                   chipDate.month == today.month &&
                   chipDate.day == today.day;
+              final hasExam = allExams.any((e) {
+                final dt = e.startDateTime;
+                return dt != null &&
+                    dt.year == chipDate.year &&
+                    dt.month == chipDate.month &&
+                    dt.day == chipDate.day;
+              });
 
               return Expanded(
                 child: Padding(
@@ -452,7 +509,19 @@ class _SchedulePageState extends State<SchedulePage> {
                                             : scheme.onSurface),
                                   ),
                                 ),
-                                if (isChipToday) ...[
+                                if (hasExam) ...[
+                                  const SizedBox(width: 2),
+                                  Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? scheme.errorContainer
+                                          : scheme.error,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ] else if (isChipToday) ...[
                                   const SizedBox(width: 2),
                                   Container(
                                     width: 5,
@@ -494,7 +563,7 @@ class _SchedulePageState extends State<SchedulePage> {
             children: [
               Expanded(
                 child: Text(
-                  '${isViewingToday ? '今日' : '${selectedDate.month}月${selectedDate.day}日'}共 ${dayCourses.length} 门课程',
+                  summaryText,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: scheme.onSurfaceVariant,
@@ -535,7 +604,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 scheduleVm.stepDay(-1, totalWeeks: totalWeeks);
               }
             },
-            child: dayCourses.isEmpty
+            child: timeline.isEmpty
                 ? Center(
                     child: Padding(
                       padding: const EdgeInsets.only(bottom: 72),
@@ -564,9 +633,19 @@ class _SchedulePageState extends State<SchedulePage> {
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 92),
-                    itemCount: dayCourses.length,
+                    itemCount: timeline.length,
                     itemBuilder: (context, index) {
-                      final course = dayCourses[index];
+                      final entry = timeline[index];
+                      if (entry.exam != null) {
+                        return _buildDayExamCard(
+                          context,
+                          exam: entry.exam!,
+                          isViewingToday: isViewingToday,
+                          isNextUpcoming: entry.exam!.id == nextUpcomingExamId,
+                          now: now,
+                        );
+                      }
+                      final course = entry.course!;
                       final bg = CourseColorSets.colorForCourse(
                         course.name,
                         setId: settings.colorSetId,
@@ -671,6 +750,120 @@ class _SchedulePageState extends State<SchedulePage> {
     );
   }
 
+  Widget _buildDayExamCard(
+    BuildContext context, {
+    required ExamEntry exam,
+    required bool isViewingToday,
+    required bool isNextUpcoming,
+    required DateTime now,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final status = isViewingToday
+        ? _examStatusForToday(exam, now, isNextUpcoming: isNextUpcoming)
+        : null;
+    final ended = status?.ended ?? exam.isFinishedAt(now);
+
+    return Opacity(
+      opacity: ended ? 0.72 : 1.0,
+      child: Card(
+        color: scheme.errorContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: scheme.error.withValues(alpha: 0.55),
+            width: 1.1,
+          ),
+        ),
+        margin: const EdgeInsets.only(bottom: 10),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 6,
+          ),
+          onTap: () => ExamDetailSheet.show(context, exam: exam),
+          leading: CircleAvatar(
+            backgroundColor: scheme.error,
+            foregroundColor: scheme.onError,
+            radius: 18,
+            child: const Icon(Icons.assignment_late_outlined, size: 18),
+          ),
+          title: Row(
+            children: [
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: scheme.error,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  exam.examType,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onError,
+                  ),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  exam.courseName,
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+              ),
+              if (status != null) ...[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: status.inProgress
+                        ? scheme.error
+                        : scheme.onErrorContainer.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    status.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: status.inProgress
+                          ? scheme.onError
+                          : scheme.onErrorContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          subtitle: Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              '${exam.clockRangeText}\n'
+              '${exam.roomAndSeatText}'
+              '${exam.campus.isNotEmpty ? ' · ${exam.campus}' : ''}',
+              style: TextStyle(
+                color: scheme.onErrorContainer.withValues(alpha: 0.88),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  int _courseStartMinutes(CourseBlockData course) {
+    final hm = ScheduleTimeFormat.parseHm(
+      ScheduleTimeFormat.sectionAt(course.startSection).start,
+    );
+    return hm.$1 * 60 + hm.$2;
+  }
+
   String? _findFirstUpcomingCourseId(
     List<CourseBlockData> dayCourses,
     DateTime dayDate,
@@ -685,6 +878,16 @@ class _SchedulePageState extends State<SchedulePage> {
     return null;
   }
 
+  String? _findFirstUpcomingExamId(List<ExamEntry> dayExams, DateTime now) {
+    for (final e in dayExams) {
+      final start = e.startDateTime;
+      if (start != null && now.isBefore(start)) {
+        return e.id;
+      }
+    }
+    return null;
+  }
+
   ({String label, bool inProgress, bool ended}) _courseStatusForToday(
     CourseBlockData course,
     DateTime dayDate,
@@ -693,19 +896,56 @@ class _SchedulePageState extends State<SchedulePage> {
   }) {
     final start = _sectionClock(dayDate, course.startSection, isEnd: false);
     final end = _sectionClock(dayDate, course.endSection, isEnd: true);
+    return _statusForWindow(
+      start,
+      end,
+      now,
+      isNextUpcoming: isNextUpcoming,
+      upcomingLabel: '即将上课',
+      pendingLabel: '待上课',
+      activeLabel: '上课中',
+    );
+  }
 
+  ({String label, bool inProgress, bool ended}) _examStatusForToday(
+    ExamEntry exam,
+    DateTime now, {
+    required bool isNextUpcoming,
+  }) {
+    final start = exam.startDateTime!;
+    final end = exam.endDateTime ?? start.add(const Duration(hours: 2));
+    return _statusForWindow(
+      start,
+      end,
+      now,
+      isNextUpcoming: isNextUpcoming,
+      upcomingLabel: '即将开考',
+      pendingLabel: '待考试',
+      activeLabel: '进行中',
+    );
+  }
+
+  ({String label, bool inProgress, bool ended}) _statusForWindow(
+    DateTime start,
+    DateTime end,
+    DateTime now, {
+    required bool isNextUpcoming,
+    required String upcomingLabel,
+    required String pendingLabel,
+    required String activeLabel,
+  }) {
     if (!now.isBefore(start) && now.isBefore(end)) {
-      return (label: '上课中', inProgress: true, ended: false);
+      return (label: activeLabel, inProgress: true, ended: false);
     }
     if (!now.isBefore(end)) {
       return (label: '已结束', inProgress: false, ended: true);
     }
     if (isNextUpcoming) {
       final diffMin = start.difference(now).inMinutes;
-      final label = diffMin <= 90 ? '${diffMin.clamp(1, 90)}分钟后' : '即将上课';
+      final label = diffMin <= 90 ? '${diffMin.clamp(1, 90)}分钟后' : upcomingLabel;
       return (label: label, inProgress: false, ended: false);
     }
-    return (label: '待上课', inProgress: false, ended: false);
+    return (label: pendingLabel, inProgress: false, ended: false);
   }
 
   DateTime _sectionClock(DateTime dayDate, int section, {required bool isEnd}) {

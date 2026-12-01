@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
+import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,16 +32,27 @@ void main() {
     addTearDown(controller.dispose);
 
     controller.loginViewModel.setAuthenticatedForTest(true);
+    final now = DateTime.now();
     await controller.scheduleViewModel.addCustomCourse(
       CourseBlockData(
         id: 'test_c1',
         name: '编译原理',
-        weekday: DateTime.now().weekday,
+        weekday: now.weekday,
         startSection: 1,
         endSection: 2,
         weekSpec: WeekSpec.parse('1-20(周)'),
         classroom: '第四教学楼 201',
         isCustom: true,
+      ),
+    );
+    await controller.examsViewModel.addCustomExam(
+      ExamEntry(
+        id: 'test_e1',
+        courseName: '计算机网络考试',
+        startDateTime: DateTime(now.year, now.month, now.day, 14, 0),
+        endDateTime: DateTime(now.year, now.month, now.day, 16, 0),
+        room: '致远楼 102',
+        seat: '8',
       ),
     );
 
@@ -51,11 +63,13 @@ void main() {
     expect(find.text('课表'), findsOneWidget);
     expect(find.text('今天'), findsOneWidget);
     expect(find.text('编译原理'), findsWidgets);
+    expect(find.text('计算机网络考试'), findsOneWidget);
 
-    // Switch to weekly view and back to day view.
+    // Switch to weekly view (also shows overlaid exam block) and back to day view.
     await tester.tap(find.text('周课表'));
     await tester.pumpAndSettle();
     expect(controller.scheduleViewModel.isDayView, isFalse);
+    expect(find.text('[考试] 计算机网络考试'), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.view_day_outlined));
     await tester.pumpAndSettle();
@@ -72,10 +86,19 @@ void main() {
     await tester.tap(find.text('同步'));
     await tester.pumpAndSettle();
     expect(find.text('教务同步与本地备份'), findsOneWidget);
+    expect(find.text('导入课表'), findsOneWidget);
+    expect(find.text('教务 XLS / HTML'), findsOneWidget);
+    expect(find.text('强智 XLS / HTML'), findsNothing);
+    expect(find.text('导出日历'), findsOneWidget);
+    expect(find.text('导出备份'), findsOneWidget);
+    expect(find.text('恢复备份'), findsOneWidget);
+    expect(find.text('诊断日志'), findsNothing);
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
     expect(find.text('退出登录'), findsOneWidget);
+    expect(find.text('查看诊断日志'), findsNothing);
+    expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
 
     await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();

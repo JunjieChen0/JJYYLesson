@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
+import '../models/exam_entry.dart';
 import 'schedule_time_axis.dart';
 
 typedef CourseGroupTapCallback = void Function(
@@ -23,11 +24,14 @@ class ScheduleGrid extends StatelessWidget {
     required this.colorSetId,
     required this.colorOverrides,
     required this.onTapCourses,
+    this.exams = const [],
+    this.onTapExam,
     this.onTapDayHeader,
     this.breakBandHeight = 20.0,
   });
 
   final List<CourseBlockData> courses;
+  final List<ExamEntry> exams;
   final int selectedWeek;
   final DateTime semesterStartDate;
   final double slotHeight;
@@ -37,6 +41,7 @@ class ScheduleGrid extends StatelessWidget {
   final String colorSetId;
   final Map<String, String> colorOverrides;
   final CourseGroupTapCallback onTapCourses;
+  final ValueChanged<ExamEntry>? onTapExam;
   final ValueChanged<int>? onTapDayHeader;
   final double breakBandHeight;
 
@@ -198,6 +203,7 @@ class ScheduleGrid extends StatelessWidget {
                       builder: (context, constraints) {
                         final colWidth = constraints.maxWidth / dayCount;
                         final dayBuckets = _buildDisplayGroups(dayCount);
+                        final weekExams = _buildWeekExams(weekStart, dayCount);
 
                         return Stack(
                           children: [
@@ -288,6 +294,14 @@ class ScheduleGrid extends StatelessWidget {
                                 group: group,
                                 colWidth: colWidth,
                                 brightness: brightness,
+                              ),
+                            // Exam blocks overlaid in distinct warning styling
+                            for (final item in weekExams)
+                              _buildExamCard(
+                                context: context,
+                                exam: item.exam,
+                                dayIndex: item.dayIndex,
+                                colWidth: colWidth,
                               ),
                           ],
                         );
@@ -430,6 +444,106 @@ class ScheduleGrid extends StatelessWidget {
                           color: Colors.white,
                         ),
                       ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<({ExamEntry exam, int dayIndex})> _buildWeekExams(
+    DateTime weekStart,
+    int dayCount,
+  ) {
+    final weekStartUtc =
+        DateTime.utc(weekStart.year, weekStart.month, weekStart.day);
+    final results = <({ExamEntry exam, int dayIndex})>[];
+    for (final exam in exams) {
+      final dt = exam.startDateTime;
+      if (dt == null) continue;
+      final examUtc = DateTime.utc(dt.year, dt.month, dt.day);
+      final dayIndex = examUtc.difference(weekStartUtc).inDays;
+      if (dayIndex >= 0 && dayIndex < dayCount) {
+        results.add((exam: exam, dayIndex: dayIndex));
+      }
+    }
+    return results;
+  }
+
+  Widget _buildExamCard({
+    required BuildContext context,
+    required ExamEntry exam,
+    required int dayIndex,
+    required double colWidth,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final (startSec, endSec) = ScheduleTimeFormat.sectionRangeForClock(
+      exam.startDateTime!,
+      exam.endDateTime,
+    );
+    final top = _topForSection(startSec) + 1.5;
+    final height = _heightForRange(startSec, endSec) - 3.0;
+    final left = dayIndex * colWidth + 1.5;
+    final width = (colWidth - 3.0).clamp(24.0, 500.0);
+
+    return Positioned(
+      left: left,
+      top: top,
+      width: width,
+      height: height,
+      child: Material(
+        color: scheme.errorContainer.withValues(alpha: 0.96),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(
+            color: scheme.error.withValues(alpha: 0.72),
+            width: 1.2,
+          ),
+        ),
+        elevation: 1.5,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: onTapExam != null ? () => onTapExam!(exam) : null,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '[考试] ${exam.courseName}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onErrorContainer,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  exam.clockRangeText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9,
+                    height: 1.1,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onErrorContainer.withValues(alpha: 0.9),
+                  ),
+                ),
+                if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
+                  Text(
+                    '@${exam.room}${exam.seat.isNotEmpty ? ' ${exam.seat}座' : ''}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 9,
+                      height: 1.1,
+                      color: scheme.onErrorContainer.withValues(alpha: 0.85),
                     ),
                   ),
               ],
