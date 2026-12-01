@@ -87,7 +87,6 @@ class NjustSession {
   }
 
   /// Decodes HTTP response bytes using explicit charset or UTF-8/GBK auto-detection.
-  @visibleForTesting
   static String decodeResponseBytes(
     Uint8List bytes, {
     String? contentType,

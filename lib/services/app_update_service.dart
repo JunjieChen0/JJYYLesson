@@ -25,8 +25,8 @@ class AppUpdateService {
 
   static const String repoOwner = 'JunjieChen0';
   static const String repoName = 'JJYYLesson';
-  static const String fallbackVersionName = '1.3.0';
-  static const int fallbackVersionCode = 10130;
+  static const String fallbackVersionName = '1.3.1';
+  static const int fallbackVersionCode = 10131;
 
   static const String releasesPageUrl =
       'https://github.com/$repoOwner/$repoName/releases';

@@ -10,6 +10,7 @@ import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/week_spec.dart';
 import 'njust_session.dart';
+import 'schedule_xls_parser.dart';
 
 /// Client and HTML parser for NJUST QiangZhi undergraduate academic portal (bkjw).
 class NjustJwcService {
@@ -19,6 +20,9 @@ class NjustJwcService {
 
   static final Uri scheduleUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/xskb/xskb_list.do?Ves632DSdyV=NEW_XSD_PYGL',
+  );
+  static final Uri schedulePrintUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/xskb/xskb_print.do',
   );
   static final Uri scoresUri =
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_list');
@@ -64,12 +68,97 @@ class NjustJwcService {
       throw FormatException('未能从教务页面解析到课表表格（页面标题: $title）');
     }
 
-    final result = parseScheduleHtml(html, catalog: catalog, source: 'bkjw');
+    final parsed = _parseScheduleHtmlInternal(
+      html,
+      catalog: catalog,
+      source: 'bkjw',
+    );
+
+    final printResult = await _tryFetchSchedulePrintExport(
+      semester: semester?.trim().isNotEmpty == true
+          ? semester!.trim()
+          : parsed.result.semester,
+      catalog: catalog,
+    );
+
+    final merged = mergeScheduleSources(
+      htmlResult: parsed.result,
+      printResult: printResult,
+      explicitCourseIds: parsed.explicitCourseIds,
+    );
+    final modeLabel =
+        printResult != null ? '打印导出+明细列表+课表网格' : '明细列表+课表网格';
     session.log.info(
       'JWC',
-      '课表抓取完成 (len=${html.length}, title=$title, semester=${result.semester}, courses=${result.courses.length})',
+      '课表抓取完成 ($modeLabel, len=${html.length}, title=$title, semester=${merged.semester}, courses=${merged.courses.length})',
     );
-    return result;
+    return merged;
+  }
+
+  Future<ScheduleResult?> _tryFetchSchedulePrintExport({
+    required String semester,
+    CourseCategoryCatalog? catalog,
+  }) async {
+    final referer = session.resolveTargetUri(scheduleUri).toString();
+    final headers = {'Referer': referer};
+
+    Future<ScheduleResult?> attempt(String method) async {
+      final uri = method == 'GET' && semester.isNotEmpty
+          ? schedulePrintUri.replace(
+              queryParameters: {'xnxq01id': semester, 'zc': ''},
+            )
+          : schedulePrintUri;
+      final target = session.resolveTargetUri(uri);
+      final resp = await session.sendWithRedirects(
+        method,
+        target,
+        formBody: method == 'POST'
+            ? {'xnxq01id': semester, 'zc': '', 'sfFD': '1'}
+            : null,
+        headers: method == 'POST'
+            ? {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                ...headers,
+              }
+            : headers,
+      );
+      if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
+        return null;
+      }
+      if (!ScheduleXlsParser.isBiffXls(resp.bodyBytes)) {
+        final html = NjustSession.decodeResponseBytes(
+          resp.bodyBytes,
+          contentType: resp.headers['content-type'],
+        );
+        _assertValidJwcPage(html, pageLabel: '课表打印导出');
+      }
+      return ScheduleXlsParser.parseBytes(
+        resp.bodyBytes,
+        catalog: catalog,
+        fileName: 'xskb_print.xls',
+      );
+    }
+
+    try {
+      final getParsed = await attempt('GET');
+      if (getParsed != null && getParsed.courses.isNotEmpty) {
+        return getParsed;
+      }
+    } on IdsLoginException {
+      rethrow;
+    } catch (_) {}
+
+    try {
+      final postParsed = await attempt('POST');
+      if (postParsed != null && postParsed.courses.isNotEmpty) {
+        return postParsed;
+      }
+    } on IdsLoginException {
+      rethrow;
+    } catch (e) {
+      session.log.warn('JWC', '课表打印导出不可用，将使用课表网格与明细列表: $e');
+    }
+    return null;
   }
 
   Future<List<ScoreEntry>> fetchScores({String? semester}) async {
@@ -354,6 +443,14 @@ class NjustJwcService {
     String html, {
     CourseCategoryCatalog? catalog,
     String source = 'bkjw',
+  }) =>
+      _parseScheduleHtmlInternal(html, catalog: catalog, source: source).result;
+
+  static ({ScheduleResult result, Set<String> explicitCourseIds})
+      _parseScheduleHtmlInternal(
+    String html, {
+    CourseCategoryCatalog? catalog,
+    String source = 'bkjw',
   }) {
     final doc = html_parser.parse(html);
 
@@ -375,9 +472,10 @@ class NjustJwcService {
       selectedSemester = semesters.first;
     }
 
-    // 2. Enrich metadata (courseCode & credits) from optional #dataList table.
+    // 2. Enrich metadata (courseCode, credits, & exact section map) from #dataList.
     final codeByName = <String, String>{};
     final creditByName = <String, double>{};
+    var dataListSlots = const <String, List<_DataListSlot>>{};
     final dataTable = doc.querySelector('#dataList');
     if (dataTable != null) {
       final headers = _extractHeaders(dataTable);
@@ -398,11 +496,13 @@ class NjustJwcService {
           if (credit != null) creditByName[name] = credit;
         }
       }
+      dataListSlots = _parseDataListSectionMap(dataTable);
     }
 
     // 3. Parse #kbtable grid cells.
     final kbTable = doc.querySelector('#kbtable');
     final courses = <CourseBlockData>[];
+    final explicitCourseIds = <String>{};
     if (kbTable != null) {
       final rows = kbTable.querySelectorAll('tr');
       var bigSectionRow = 0;
@@ -410,7 +510,7 @@ class NjustJwcService {
         final cells = row.querySelectorAll('td');
         if (cells.isEmpty) continue;
         bigSectionRow++;
-        final defaultRange = _defaultSectionRangeForRow(
+        final defaultRange = defaultSectionRangeForRow(
           bigSectionRow,
           row.querySelector('th')?.text ?? '',
         );
@@ -419,7 +519,12 @@ class NjustJwcService {
           final weekday = col + 1;
           final cell = cells[col];
           final contentDiv = _selectCellContentDiv(cell);
+          final counterpartDiv = _selectCounterpartDiv(cell, contentDiv);
           final blocks = _splitCourseSegments(contentDiv);
+          final counterpartSegments = counterpartDiv != null
+              ? _splitCourseSegments(counterpartDiv)
+              : const <String>[];
+
           for (var i = 0; i < blocks.length; i++) {
             final parsed = _parseCourseSegment(
               blocks[i],
@@ -431,20 +536,160 @@ class NjustJwcService {
               catalog: catalog,
               seq: '${bigSectionRow}_${col}_$i',
             );
-            if (parsed != null) {
-              courses.add(parsed);
+            if (parsed == null) continue;
+
+            var course = parsed.course;
+            var hasExplicit = parsed.hasExplicitSections;
+
+            // Check sibling div (.kbcontent vs .kbcontent1) if primary block lacked small sections.
+            if (!hasExplicit && counterpartSegments.isNotEmpty) {
+              final normCourseName = _normalizeCourseName(course.name);
+              for (final altHtml in counterpartSegments) {
+                final altParsed = _parseCourseSegment(
+                  altHtml,
+                  weekday: weekday,
+                  defaultStart: defaultRange.$1,
+                  defaultEnd: defaultRange.$2,
+                  codeByName: codeByName,
+                  creditByName: creditByName,
+                  catalog: catalog,
+                  seq: '${bigSectionRow}_${col}_alt',
+                );
+                if (altParsed != null &&
+                    altParsed.hasExplicitSections &&
+                    _normalizeCourseName(altParsed.course.name) ==
+                        normCourseName) {
+                  course = course.copyWith(
+                    startSection: altParsed.course.startSection,
+                    endSection: altParsed.course.endSection,
+                  );
+                  hasExplicit = true;
+                  break;
+                }
+              }
             }
+
+            // Refine using #dataList `上课时间` when #kbtable didn't specify small sections.
+            if (!hasExplicit && dataListSlots.isNotEmpty) {
+              final matchedSlot = _findMatchingDataListSlot(
+                dataListSlots,
+                courseName: course.name,
+                teacher: course.teacher,
+                weekday: weekday,
+                defaultStart: defaultRange.$1,
+                defaultEnd: defaultRange.$2,
+              );
+              if (matchedSlot != null) {
+                course = course.copyWith(
+                  startSection: matchedSlot.startSection,
+                  endSection: matchedSlot.endSection,
+                );
+                hasExplicit = true;
+              }
+            }
+
+            if (hasExplicit) {
+              explicitCourseIds.add(course.id);
+            }
+            courses.add(course);
           }
         }
       }
     }
 
-    return ScheduleResult(
-      semester: selectedSemester,
-      availableSemesters: semesters,
-      courses: courses,
-      syncedAt: ScheduleTimeFormat.nowBeijing(),
-      source: source,
+    return (
+      result: ScheduleResult(
+        semester: selectedSemester,
+        availableSemesters: semesters,
+        courses: courses,
+        syncedAt: ScheduleTimeFormat.nowBeijing(),
+        source: source,
+      ),
+      explicitCourseIds: explicitCourseIds,
+    );
+  }
+
+  /// Cross-validates and merges `xskb_print.do` exact small sections onto `#kbtable` courses.
+  static ScheduleResult mergeScheduleSources({
+    required ScheduleResult htmlResult,
+    required ScheduleResult? printResult,
+    Set<String> explicitCourseIds = const {},
+  }) {
+    if (printResult == null || printResult.courses.isEmpty) {
+      return htmlResult;
+    }
+    if (htmlResult.courses.isEmpty) {
+      return printResult.copyWith(
+        semester: htmlResult.semester.isNotEmpty
+            ? htmlResult.semester
+            : printResult.semester,
+        availableSemesters: htmlResult.availableSemesters.isNotEmpty
+            ? htmlResult.availableSemesters
+            : printResult.availableSemesters,
+        source: 'bkjw-print',
+      );
+    }
+
+    final mergedCourses = <CourseBlockData>[];
+    for (final course in htmlResult.courses) {
+      final normName = _normalizeCourseName(course.name);
+      final courseBig = ScheduleTimeFormat.sectionAt(course.startSection).bigSection;
+      final hasExplicit = explicitCourseIds.contains(course.id);
+
+      CourseBlockData? bestMatch;
+      var bestScore = -1;
+      for (final p in printResult.courses) {
+        if (p.weekday != course.weekday) continue;
+        final pNorm = _normalizeCourseName(p.name);
+        if (pNorm != normName &&
+            !pNorm.contains(normName) &&
+            !normName.contains(pNorm)) {
+          continue;
+        }
+        final pBig = ScheduleTimeFormat.sectionAt(p.startSection).bigSection;
+        final sameBig = pBig == courseBig;
+        final overlapsRange = p.startSection <= course.endSection &&
+            p.endSection >= course.startSection;
+        if (!sameBig && !overlapsRange) continue;
+
+        final overlapWeeks =
+            course.weekSpec.weeks.intersection(p.weekSpec.weeks).length;
+        final score = (pNorm == normName ? 100 : 50) + overlapWeeks;
+        if (score > bestScore) {
+          bestScore = score;
+          bestMatch = p;
+        }
+      }
+
+      if (bestMatch != null) {
+        final courseSpan = course.endSection - course.startSection;
+        final printSpan = bestMatch.endSection - bestMatch.startSection;
+        final shouldRefineSections = !hasExplicit ||
+            (bestMatch.startSection >= course.startSection &&
+                bestMatch.endSection <= course.endSection &&
+                printSpan < courseSpan);
+        mergedCourses.add(
+          course.copyWith(
+            startSection:
+                shouldRefineSections ? bestMatch.startSection : course.startSection,
+            endSection:
+                shouldRefineSections ? bestMatch.endSection : course.endSection,
+            classroom: course.classroom.isEmpty && bestMatch.classroom.isNotEmpty
+                ? bestMatch.classroom
+                : course.classroom,
+            teacher: course.teacher.isEmpty && bestMatch.teacher.isNotEmpty
+                ? bestMatch.teacher
+                : course.teacher,
+          ),
+        );
+      } else {
+        mergedCourses.add(course);
+      }
+    }
+
+    return htmlResult.copyWith(
+      courses: mergedCourses,
+      source: 'bkjw+print',
     );
   }
 
@@ -880,6 +1125,17 @@ class NjustJwcService {
     return kb ?? kb1 ?? cell;
   }
 
+  static dom.Element? _selectCounterpartDiv(
+    dom.Element cell,
+    dom.Element selected,
+  ) {
+    final kb = cell.querySelector('.kbcontent');
+    final kb1 = cell.querySelector('.kbcontent1');
+    if (identical(selected, kb)) return kb1;
+    if (identical(selected, kb1)) return kb;
+    return null;
+  }
+
   static bool _hasMeaningfulHtmlContent(dom.Element el) {
     final text = el.text.replaceAll('\u00A0', '').trim();
     return text.isNotEmpty;
@@ -909,7 +1165,7 @@ class NjustJwcService {
     return null;
   }
 
-  static (int, int) _defaultSectionRangeForRow(int row, String thText) {
+  static (int, int) defaultSectionRangeForRow(int row, String thText) {
     final cleaned = thText.replaceAll(RegExp(r'\d{1,2}:\d{2}'), '');
     final explicit =
         RegExp(r'(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)').firstMatch(cleaned);
@@ -942,6 +1198,218 @@ class NjustJwcService {
     return ScheduleTimeFormat.bigSectionRange(row);
   }
 
+  /// Extracts explicit small-section bounds (e.g. `[01-02节]`, `[01-02-03节]`, `(1-2节)`) from text.
+  static (int, int)? extractExplicitSectionRange(String text) {
+    final normalized = text.replaceAll('\u00A0', ' ').trim();
+    if (normalized.isEmpty) return null;
+
+    (int, int)? parseNumbersInSlice(String slice) {
+      final nums = RegExp(r'\d{1,2}')
+          .allMatches(slice)
+          .map((m) => int.parse(m.group(0)!))
+          .where((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)
+          .toList();
+      if (nums.isEmpty) return null;
+      nums.sort();
+      return (nums.first, nums.last);
+    }
+
+    // 1. Standard bracketed sections: [01-02节], [01-02-03节], [02节].
+    for (final m in RegExp(r'\[([^\]]*节)\]').allMatches(normalized)) {
+      final res = parseNumbersInSlice(m.group(1)!);
+      if (res != null) return res;
+    }
+
+    // 2. Bracketed section list without "节" suffix: [01-02], [01-02-03].
+    for (final m
+        in RegExp(r'\[(\s*\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+\s*)\](?!\s*周)')
+            .allMatches(normalized)) {
+      final rawNums = RegExp(r'\d{1,2}')
+          .allMatches(m.group(1)!)
+          .map((x) => int.parse(x.group(0)!))
+          .toList();
+      if (rawNums.isNotEmpty &&
+          rawNums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+        rawNums.sort();
+        return (rawNums.first, rawNums.last);
+      }
+    }
+
+    // 3. Parenthesized sections: (01-02节), （1-2节）.
+    for (final m in RegExp(
+      r'[（(]\s*第?\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节\s*[)）]',
+    ).allMatches(normalized)) {
+      final res = parseNumbersInSlice(m.group(1)!);
+      if (res != null) return res;
+    }
+
+    // 4. Plain text sections: 第1-2节 or 01-02节.
+    final plainMatch = RegExp(
+      r'(?:第\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节)|(?:(?<![\d.])(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)\s*节)',
+    ).firstMatch(normalized);
+    if (plainMatch != null) {
+      final slice = plainMatch.group(1) ?? plainMatch.group(2) ?? '';
+      final res = parseNumbersInSlice(slice);
+      if (res != null) return res;
+    }
+
+    return null;
+  }
+
+  /// Returns true when a plain timetable line looks like a building/classroom name.
+  static bool looksLikeClassroomLine(String line) {
+    if (line.contains('教授') || line.contains('教师') || line.contains('助教')) {
+      return false;
+    }
+    return line.contains('楼') ||
+        line.contains('室') ||
+        line.contains('馆') ||
+        line.contains('操场') ||
+        RegExp(r'(?:[一二三四五六七八九十\d]|新|旧|主|东|西|南|北)教').hasMatch(line) ||
+        RegExp(r'[A-Za-z]-?\d{2,4}|\d{3,4}').hasMatch(line);
+  }
+
+  static String _normalizeCourseName(String raw) => raw
+      .replaceAll('\u00A0', ' ')
+      .replaceAll('（', '(')
+      .replaceAll('）', ')')
+      .replaceAll(RegExp(r'\s+'), '')
+      .trim();
+
+  static Map<String, List<_DataListSlot>> _parseDataListSectionMap(
+    dom.Element dataTable,
+  ) {
+    final headers = _extractHeaders(dataTable);
+    final idxName = _findColumn(headers, ['课程名称', '课程']);
+    final idxTeacher = _findColumn(headers, ['教师', '任课教师', '老师']);
+    final idxTime = _findColumn(headers, ['上课时间', '开课时间', '时间地点', '时间', '节次']);
+
+    if (idxName == null) return const {};
+
+    const cnDayMap = {
+      '一': 1,
+      '二': 2,
+      '三': 3,
+      '四': 4,
+      '五': 5,
+      '六': 6,
+      '日': 7,
+      '天': 7,
+    };
+
+    final slotsByCourse = <String, List<_DataListSlot>>{};
+    for (final row in dataTable.querySelectorAll('tr').skip(1)) {
+      final cells = row.querySelectorAll('td');
+      if (cells.length <= idxName) continue;
+      final courseName = _normalizeCourseName(cells[idxName].text);
+      if (courseName.isEmpty) continue;
+      final teacher = (idxTeacher != null && idxTeacher < cells.length)
+          ? cells[idxTeacher].text.replaceAll(RegExp(r'\s+'), '').trim()
+          : '';
+
+      final candidateTexts = <String>[
+        if (idxTime != null && idxTime < cells.length) cells[idxTime].text,
+        if (idxTime == null)
+          for (var c = 0; c < cells.length; c++)
+            if (c != idxName) cells[c].text,
+      ];
+
+      final rowSlots = <_DataListSlot>[];
+      for (final rawText in candidateTexts) {
+        final text = rawText.replaceAll('\u00A0', ' ').trim();
+        if (text.isEmpty) continue;
+
+        // Pattern 1: 星期一(1-2), 周三(08-09节), 星期五[1-2]
+        for (final m in RegExp(
+          r'(?:星期|周)([一二三四五六日天])\s*[（(\[]([^)）\]]+)[)）\]]',
+        ).allMatches(text)) {
+          final weekday = cnDayMap[m.group(1)!];
+          final inner = m.group(2)!.trim();
+          if (weekday == null || inner.contains('周')) continue;
+          if (!RegExp(r'^第?\s*\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*\s*节?$')
+              .hasMatch(inner)) {
+            continue;
+          }
+          final nums = RegExp(r'\d{1,2}')
+              .allMatches(inner)
+              .map((n) => int.parse(n.group(0)!))
+              .toList();
+          if (nums.isNotEmpty &&
+              nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+            nums.sort();
+            rowSlots.add(
+              _DataListSlot(
+                weekday: weekday,
+                startSection: nums.first,
+                endSection: nums.last,
+                teacher: teacher,
+              ),
+            );
+          }
+        }
+
+        // Pattern 2: 星期一 第1-2节, 周二1-2节
+        for (final m in RegExp(
+          r'(?:星期|周)([一二三四五六日天])\s*第?\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节',
+        ).allMatches(text)) {
+          final weekday = cnDayMap[m.group(1)!];
+          if (weekday == null) continue;
+          final nums = RegExp(r'\d{1,2}')
+              .allMatches(m.group(2)!)
+              .map((n) => int.parse(n.group(0)!))
+              .toList();
+          if (nums.isNotEmpty &&
+              nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+            nums.sort();
+            rowSlots.add(
+              _DataListSlot(
+                weekday: weekday,
+                startSection: nums.first,
+                endSection: nums.last,
+                teacher: teacher,
+              ),
+            );
+          }
+        }
+      }
+
+      if (rowSlots.isNotEmpty) {
+        slotsByCourse.putIfAbsent(courseName, () => []).addAll(rowSlots);
+      }
+    }
+    return slotsByCourse;
+  }
+
+  static _DataListSlot? _findMatchingDataListSlot(
+    Map<String, List<_DataListSlot>> slotsByCourse, {
+    required String courseName,
+    required String teacher,
+    required int weekday,
+    required int defaultStart,
+    required int defaultEnd,
+  }) {
+    final candidates = slotsByCourse[_normalizeCourseName(courseName)];
+    if (candidates == null || candidates.isEmpty) return null;
+
+    final cleanTeacher = teacher.replaceAll(RegExp(r'\s+'), '').trim();
+    final matching = candidates.where((slot) =>
+        slot.weekday == weekday &&
+        slot.startSection >= defaultStart &&
+        slot.endSection <= defaultEnd).toList();
+    if (matching.isEmpty) return null;
+
+    if (cleanTeacher.isNotEmpty) {
+      for (final slot in matching) {
+        if (slot.teacher.isNotEmpty &&
+            (slot.teacher.contains(cleanTeacher) ||
+                cleanTeacher.contains(slot.teacher))) {
+          return slot;
+        }
+      }
+    }
+    return matching.first;
+  }
+
   static List<String> _splitCourseSegments(dom.Element contentDiv) {
     final inner = contentDiv.innerHtml.trim();
     if (inner.isEmpty || inner == '&nbsp;') return const [];
@@ -952,7 +1420,7 @@ class NjustJwcService {
         .toList();
   }
 
-  static CourseBlockData? _parseCourseSegment(
+  static ({CourseBlockData course, bool hasExplicitSections})? _parseCourseSegment(
     String segmentHtml, {
     required int weekday,
     required int defaultStart,
@@ -963,9 +1431,11 @@ class NjustJwcService {
     required String seq,
   }) {
     final frag = html_parser.parseFragment(segmentHtml);
-    final teacher = frag.querySelector('font[title*="老师"], font[title*="教师"]')?.text.trim() ?? '';
-    final weekText = frag.querySelector('font[title*="周次"]')?.text.trim() ?? '';
-    final classroom = frag.querySelector('font[title*="教室"], font[title*="地点"]')?.text.trim() ?? '';
+    var teacher = frag.querySelector('font[title*="老师"], font[title*="教师"]')?.text.trim() ?? '';
+    var weekText = frag.querySelector('font[title*="周次"]')?.text.trim() ?? '';
+    final sectionFontText =
+        frag.querySelector('font[title*="节次"], font[title*="节"]')?.text.trim() ?? '';
+    var classroom = frag.querySelector('font[title*="教室"], font[title*="地点"]')?.text.trim() ?? '';
     final groupName = frag.querySelector('font[title*="分组"]')?.text.trim();
 
     // Extract course name from text lines before <font> tags.
@@ -986,6 +1456,7 @@ class NjustJwcService {
     for (final line in plainLines) {
       if (line == teacher ||
           line == weekText ||
+          line == sectionFontText ||
           line == classroom ||
           line == groupName) {
         continue;
@@ -995,20 +1466,52 @@ class NjustJwcService {
     }
     if (courseName.isEmpty) return null;
 
-    // Parse explicit section range if present in weekText, e.g. "1-16(周)[01-02-03节]".
+    // Fallback for plain <br/> print tables (e.g. xskb_print.do) without <font title="..."> tags.
+    for (final line in plainLines) {
+      if (line == courseName ||
+          line == teacher ||
+          line == weekText ||
+          line == sectionFontText ||
+          line == classroom ||
+          line == groupName) {
+        continue;
+      }
+      if (weekText.isEmpty &&
+          (line.contains('周') || extractExplicitSectionRange(line) != null)) {
+        weekText = line;
+        continue;
+      }
+      if (classroom.isEmpty && looksLikeClassroomLine(line)) {
+        classroom = line;
+        continue;
+      }
+      if (teacher.isEmpty) {
+        teacher = line;
+        continue;
+      }
+      if (classroom.isEmpty) {
+        classroom = line;
+      }
+    }
+
+    // Parse explicit section range across weekText, section font tag, and sibling lines.
     var startSection = defaultStart;
     var endSection = defaultEnd;
-    final bracketMatch = RegExp(r'\[([^\]]*节)\]').firstMatch(weekText);
-    if (bracketMatch != null) {
-      final nums = RegExp(r'\d{1,2}')
-          .allMatches(bracketMatch.group(1)!)
-          .map((m) => int.parse(m.group(0)!))
-          .where((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)
-          .toList();
-      if (nums.isNotEmpty) {
-        nums.sort();
-        startSection = nums.first;
-        endSection = nums.last;
+    var hasExplicitSections = false;
+
+    final sectionCandidates = <String>[
+      if (weekText.isNotEmpty) weekText,
+      if (sectionFontText.isNotEmpty && sectionFontText != weekText) sectionFontText,
+      for (final line in plainLines)
+        if (line != courseName && line != teacher && line != classroom) line,
+    ];
+    for (final candidate in sectionCandidates) {
+      final explicit = extractExplicitSectionRange(candidate);
+      if (explicit != null) {
+        startSection = explicit.$1;
+        endSection = explicit.$2;
+        hasExplicitSections = true;
+        break;
       }
     }
 
@@ -1019,19 +1522,36 @@ class NjustJwcService {
     final credits = creditByName[courseName];
     final category = catalog?.resolveCategory(courseCode: code);
 
-    return CourseBlockData(
-      id: 'jwc_${seq}_${courseName.hashCode}',
-      name: courseName,
-      courseCode: code,
-      teacher: teacher,
-      classroom: classroom,
-      weekday: weekday,
-      startSection: startSection,
-      endSection: endSection,
-      weekSpec: weekSpec,
-      credits: credits,
-      category: category,
-      groupName: (groupName != null && groupName.isNotEmpty) ? groupName : null,
+    return (
+      course: CourseBlockData(
+        id: 'jwc_${seq}_${courseName.hashCode}',
+        name: courseName,
+        courseCode: code,
+        teacher: teacher,
+        classroom: classroom,
+        weekday: weekday,
+        startSection: startSection,
+        endSection: endSection,
+        weekSpec: weekSpec,
+        credits: credits,
+        category: category,
+        groupName: (groupName != null && groupName.isNotEmpty) ? groupName : null,
+      ),
+      hasExplicitSections: hasExplicitSections,
     );
   }
+}
+
+class _DataListSlot {
+  const _DataListSlot({
+    required this.weekday,
+    required this.startSection,
+    required this.endSection,
+    this.teacher = '',
+  });
+
+  final int weekday;
+  final int startSection;
+  final int endSection;
+  final String teacher;
 }

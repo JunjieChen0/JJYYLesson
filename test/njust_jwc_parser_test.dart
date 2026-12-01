@@ -14,6 +14,7 @@ import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/services/calendar_export_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
+import 'package:njust_schedule/services/schedule_xls_parser.dart';
 import 'package:njust_schedule/services/session_cookie_jar.dart';
 import 'package:njust_schedule/services/webvpn_service.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
@@ -1158,6 +1159,164 @@ void main() {
         DateTime(2026, 12, 2, 7, 15),
       );
       expect(diff.inMinutes, 45);
+    });
+  });
+
+  group('Small-section resolution via dataList, bracket variants, and xskb_print.do', () {
+    test('extractExplicitSectionRange parses varied NJUST section formats without matching weeks', () {
+      expect(NjustJwcService.extractExplicitSectionRange('1-16(周)[01-02节]'), (1, 2));
+      expect(NjustJwcService.extractExplicitSectionRange('1-16(周)[01-02-03节]'), (1, 3));
+      expect(NjustJwcService.extractExplicitSectionRange('1-16(周)[02-03]'), (2, 3));
+      expect(NjustJwcService.extractExplicitSectionRange('1-16周（1-2节）'), (1, 2));
+      expect(NjustJwcService.extractExplicitSectionRange('第8-9节'), (8, 9));
+      expect(NjustJwcService.extractExplicitSectionRange('1-16(周)'), isNull);
+    });
+
+    test('parseScheduleHtml refines unconfirmed big-section courses using #dataList 上课时间', () {
+      const html = '''
+      <table id="kbtable">
+        <tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+        <tr>
+          <th>第一大节</th>
+          <td><div class="kbcontent">高等数学<br/><font title="老师">张明</font><br/><font title="周次(节次)">1-16(周)</font><br/><font title="教室">第四教学楼 A201</font></div></td>
+          <td><div class="kbcontent">英语听说<br/><font title="老师">王丽</font><br/><font title="周次(节次)">1-16(周)</font><br/><font title="教室">外语楼 203</font></div></td>
+          <td><div class="kbcontent">工程制图<br/><font title="老师">赵刚</font><br/><font title="周次(节次)">1-16(周)</font><br/><font title="教室">二教 105</font></div></td>
+          <td></td><td></td><td></td><td></td>
+        </tr>
+        <tr>
+          <th>第四大节</th>
+          <td></td><td></td><td></td>
+          <td><div class="kbcontent">大学物理实验<br/><font title="老师">刘强</font><br/><font title="周次(节次)">3-12(周)</font></div></td>
+          <td></td><td></td><td></td>
+        </tr>
+      </table>
+      <table id="dataList">
+        <tr><th>序号</th><th>课程号</th><th>课程名称</th><th>教师</th><th>学分</th><th>上课时间</th></tr>
+        <tr><td>1</td><td>1001</td><td>高等数学</td><td>张明</td><td>5.0</td><td>星期一(1-2)</td></tr>
+        <tr><td>2</td><td>1002</td><td>英语听说</td><td>王丽</td><td>2.0</td><td>星期二（02-03节）</td></tr>
+        <tr><td>3</td><td>1003</td><td>工程制图</td><td>赵刚</td><td>3.0</td><td>星期三(1-3)</td></tr>
+        <tr><td>4</td><td>1004</td><td>大学物理实验</td><td>刘强</td><td>1.5</td><td>周四 第8-9节</td></tr>
+      </table>
+      ''';
+
+      final res = NjustJwcService.parseScheduleHtml(html);
+      expect(res.courses, hasLength(4));
+
+      // Mon Row 1 narrowed to 1-2 (08:00-09:35) instead of 1-3!
+      expect(res.courses[0].name, '高等数学');
+      expect((res.courses[0].startSection, res.courses[0].endSection), (1, 2));
+      expect(res.courses[0].courseCode, '1001');
+
+      // Tue Row 1 narrowed to 2-3 (08:50-10:25).
+      expect(res.courses[1].name, '英语听说');
+      expect((res.courses[1].startSection, res.courses[1].endSection), (2, 3));
+
+      // Wed Row 1 keeps 1-3 (08:00-10:25).
+      expect(res.courses[2].name, '工程制图');
+      expect((res.courses[2].startSection, res.courses[2].endSection), (1, 3));
+
+      // Thu Row 4 narrowed to 8-9.
+      expect(res.courses[3].name, '大学物理实验');
+      expect((res.courses[3].startSection, res.courses[3].endSection), (8, 9));
+    });
+
+    test('fetchSchedule cross-validates and refines unconfirmed sections with xskb_print.do', () async {
+      const listHtml = '''
+      <html><head><title>个人课表</title></head><body>
+        <select id="xnxq01id"><option value="2026-2027-1" selected="selected">2026-2027-1</option></select>
+        <table id="kbtable">
+          <tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+          <tr>
+            <th>第一大节</th>
+            <td><div class="kbcontent">线性代数<br/><font title="老师">陈老师</font><br/><font title="周次(节次)">1-16(周)</font></div></td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </table>
+        <table id="dataList">
+          <tr><th>序号</th><th>课程号</th><th>课程名称</th><th>学分</th></tr>
+          <tr><td>1</td><td>1008</td><td>线性代数</td><td>3.0</td></tr>
+        </table>
+      </body></html>
+      ''';
+
+      const printHtml = '''
+      <html><body>
+        <table>
+          <tr><th>节次</th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+          <tr>
+            <th>第一大节</th>
+            <td>线性代数<br/>陈老师<br/>1-16(周)[01-02节]<br/>致远楼 101</td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </table>
+      </body></html>
+      ''';
+
+      final client = MockClient((req) async {
+        if (req.url.path == '/njlgdx/xskb/xskb_list.do') {
+          return http.Response.bytes(
+            gbk.encode(listHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        if (req.url.path == '/njlgdx/xskb/xskb_print.do') {
+          return http.Response.bytes(
+            gbk.encode(printHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: client);
+      final jwc = NjustJwcService(session);
+      final schedule = await jwc.fetchSchedule();
+      expect(schedule.courses, hasLength(1));
+      expect(schedule.courses.first.name, '线性代数');
+      expect(schedule.courses.first.courseCode, '1008');
+      expect(schedule.courses.first.credits, 3.0);
+      expect(
+        (schedule.courses.first.startSection, schedule.courses.first.endSection),
+        (1, 2),
+      );
+      expect(schedule.courses.first.classroom, '致远楼 101');
+    });
+
+    test('ScheduleXlsParser.parseGridTextCell handles single and multi-course Excel cell text', () {
+      const single = '微积分\n张教授\n1-16(周)[01-02节]\n第四教学楼 A102';
+      final sParsed = ScheduleXlsParser.parseGridTextCell(
+        single,
+        weekday: DateTime.monday,
+        defaultStart: 1,
+        defaultEnd: 3,
+      );
+      expect(sParsed, hasLength(1));
+      expect(sParsed.first.name, '微积分');
+      expect((sParsed.first.startSection, sParsed.first.endSection), (1, 2));
+      expect(sParsed.first.classroom, '第四教学楼 A102');
+
+      const multi = '''
+数据结构
+李教授
+1-8(周)[01-02节]
+二教 201
+---------------------
+算法实验
+王教授
+9-16(周)[01-02-03节]
+实验楼 305
+''';
+      final mParsed = ScheduleXlsParser.parseGridTextCell(
+        multi,
+        weekday: DateTime.wednesday,
+        defaultStart: 1,
+        defaultEnd: 3,
+      );
+      expect(mParsed, hasLength(2));
+      expect((mParsed[0].startSection, mParsed[0].endSection), (1, 2));
+      expect((mParsed[1].startSection, mParsed[1].endSection), (1, 3));
     });
   });
 }
