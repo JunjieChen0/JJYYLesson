@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:charset/charset.dart';
 import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
@@ -38,6 +39,13 @@ class PreparedIdsForm {
   final String captchaFieldName;
 }
 
+class _RedirectResult {
+  const _RedirectResult(this.response, this.finalUri);
+
+  final http.Response response;
+  final Uri finalUri;
+}
+
 /// Manages authenticated HTTP sessions against NJUST IDS CAS & bkjw/WebVPN.
 class NjustSession {
   NjustSession({
@@ -67,6 +75,7 @@ class NjustSession {
 
   PreparedIdsForm? _pendingForm;
   Uri? _pendingLoginUri;
+  bool? _pendingUseWebVpn;
 
   static const String _aesChars =
       'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678';
@@ -74,6 +83,55 @@ class NjustSession {
   void resetPendingLogin() {
     _pendingForm = null;
     _pendingLoginUri = null;
+    _pendingUseWebVpn = null;
+  }
+
+  /// Decodes HTTP response bytes using explicit charset or UTF-8/GBK auto-detection.
+  @visibleForTesting
+  static String decodeResponseBytes(
+    Uint8List bytes, {
+    String? contentType,
+  }) {
+    if (bytes.isEmpty) return '';
+    // Strip UTF-8 BOM if present (note: bkjw login page declares GBK header yet emits UTF-8 BOM + GBK).
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xEF &&
+        bytes[1] == 0xBB &&
+        bytes[2] == 0xBF) {
+      final withoutBom = Uint8List.sublistView(bytes, 3);
+      final ct = (contentType ?? '').toLowerCase();
+      if (!ct.contains('gbk') &&
+          !ct.contains('gb2312') &&
+          !ct.contains('gb18030')) {
+        return utf8.decode(withoutBom, allowMalformed: true);
+      }
+      try {
+        final decodedUtf8 = utf8.decode(withoutBom, allowMalformed: false);
+        if (RegExp(r'[\u4e00-\u9fff]').hasMatch(decodedUtf8)) {
+          return decodedUtf8;
+        }
+      } catch (_) {}
+      return gbk.decode(withoutBom, allowMalformed: true);
+    }
+
+    final ct = (contentType ?? '').toLowerCase();
+    if (ct.contains('gbk') ||
+        ct.contains('gb2312') ||
+        ct.contains('gb18030')) {
+      try {
+        final asUtf8 = utf8.decode(bytes, allowMalformed: false);
+        if (RegExp(r'[\u4e00-\u9fff]').hasMatch(asUtf8)) {
+          return asUtf8;
+        }
+      } catch (_) {}
+      return gbk.decode(bytes, allowMalformed: true);
+    }
+
+    try {
+      return utf8.decode(bytes, allowMalformed: false);
+    } on FormatException {
+      return gbk.decode(bytes, allowMalformed: true);
+    }
   }
 
   /// Standard Wisedu (金智) CAS AES-128-CBC password encryption:
@@ -130,7 +188,10 @@ class NjustSession {
     );
     try {
       final resp = await sendWithRedirects('GET', base);
-      final trimmed = resp.body.trim();
+      final trimmed = decodeResponseBytes(
+        resp.bodyBytes,
+        contentType: resp.headers['content-type'],
+      ).trim();
       try {
         final decoded = jsonDecode(trimmed);
         if (decoded is Map) {
@@ -178,38 +239,97 @@ class NjustSession {
 
     log.info('IDS', '开始统一身份认证登录 (webvpn=$useWebVpn)');
 
-    final casService = useWebVpn ? webVpnCasLogin : jwcSsoService;
-    final loginUri = idsLoginBase.replace(
-      queryParameters: {'service': casService.toString()},
-    );
+    late Uri loginUri;
+    late PreparedIdsForm form;
 
-    PreparedIdsForm form;
     final canReusePending = _pendingForm != null &&
-        _pendingLoginUri == loginUri &&
+        _pendingLoginUri != null &&
+        _pendingUseWebVpn == useWebVpn &&
         !cookieJar.isEmpty;
 
     if (canReusePending) {
+      loginUri = _pendingLoginUri!;
       form = _pendingForm!;
       log.info('IDS', '复用当前认证会话与表单凭证');
     } else {
+      resetPendingLogin();
       if (useWebVpn) {
-        // Establish initial WebVPN cookies before requesting IDS CAS.
-        await sendWithRedirects('GET', webVpnCasLogin);
+        final entry = await _sendWithRedirectsDetailed('GET', webVpnCasLogin);
+        final entryHtml = _decodeResponse(entry.response);
+
+        if (entry.finalUri.host.toLowerCase() == WebVpnService.webVpnHost &&
+            !entry.finalUri.path.contains('login') &&
+            !_isCasLoginHtml(entryHtml, entry.finalUri)) {
+          final vpnBkjw = await _establishBkjwViaWebVpn();
+          final vpnHtml = _decodeResponse(vpnBkjw.response);
+          if (!isUnauthenticatedBkjwHtml(vpnHtml) &&
+              !_isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
+            currentStudentId = user;
+            log.info(
+              'IDS',
+              'WebVPN 会话已有效，已直接进入教务 (final=${vpnBkjw.finalUri}, cookies=${cookieJar.cookieNamesFor(vpnBkjw.finalUri)})',
+            );
+            return;
+          }
+          if (_isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
+            loginUri = vpnBkjw.finalUri;
+            form = parseIdsForm(vpnHtml, loginUri);
+          } else {
+            throw const IdsLoginException('WebVPN 会话存在但教务会话建立失败，请重试');
+          }
+        } else if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+            _isCasLoginHtml(entryHtml, entry.finalUri)) {
+          loginUri = entry.finalUri;
+          form = parseIdsForm(entryHtml, loginUri);
+        } else {
+          final fallbackUri = idsLoginBase.replace(
+            queryParameters: {'service': webVpnCasLogin.toString()},
+          );
+          final fallbackRes =
+              await _sendWithRedirectsDetailed('GET', fallbackUri);
+          loginUri = fallbackRes.finalUri;
+          form = parseIdsForm(_decodeResponse(fallbackRes.response), loginUri);
+        }
+      } else {
+        // Direct campus mode: discover exact CAS ?service= (e.g. http://bkjw...) from indexsso.jsp.
+        final entry = await _sendWithRedirectsDetailed('GET', jwcSsoService);
+        final entryHtml = _decodeResponse(entry.response);
+
+        if (entry.finalUri.host.toLowerCase() != 'ids.njust.edu.cn' &&
+            !isUnauthenticatedBkjwHtml(entryHtml) &&
+            !_isCasLoginHtml(entryHtml, entry.finalUri) &&
+            (entryHtml.contains('kbtable') ||
+                entryHtml.contains('xsMain') ||
+                entryHtml.contains('xskb_list') ||
+                entry.finalUri.path.contains('framework'))) {
+          currentStudentId = user;
+          log.info(
+            'IDS',
+            '已有有效教务会话，跳过重复登录 (final=${entry.finalUri})',
+          );
+          return;
+        }
+
+        if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+            _isCasLoginHtml(entryHtml, entry.finalUri)) {
+          loginUri = entry.finalUri;
+          form = parseIdsForm(entryHtml, loginUri);
+        } else {
+          final fallbackUri = idsLoginBase.replace(
+            queryParameters: {
+              'service': 'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp',
+            },
+          );
+          final fallbackRes =
+              await _sendWithRedirectsDetailed('GET', fallbackUri);
+          loginUri = fallbackRes.finalUri;
+          form = parseIdsForm(_decodeResponse(fallbackRes.response), loginUri);
+        }
       }
 
-      final pageResp = await sendWithRedirects('GET', loginUri);
-      if (!pageResp.body.contains('authserver') &&
-          (pageResp.body.contains('kbtable') ||
-              pageResp.body.contains('xskb_list'))) {
-        resetPendingLogin();
-        currentStudentId = user;
-        log.info('IDS', '已有有效会话，跳过重复登录');
-        return;
-      }
-
-      form = parseIdsForm(pageResp.body, loginUri);
       _pendingForm = form;
       _pendingLoginUri = loginUri;
+      _pendingUseWebVpn = useWebVpn;
     }
 
     final trimmedCaptcha = captcha?.trim() ?? '';
@@ -235,7 +355,7 @@ class NjustSession {
     payload.putIfAbsent('_eventId', () => 'submit');
     payload.putIfAbsent('rmShown', () => '1');
 
-    final postResp = await sendWithRedirects(
+    var postResult = await _sendWithRedirectsDetailed(
       'POST',
       form.actionUri,
       formBody: payload,
@@ -246,12 +366,22 @@ class NjustSession {
       },
     );
 
-    final body = postResp.body;
-    final stillOnCasPage = body.contains('authserver') &&
+    var body = _decodeResponse(postResult.response);
+
+    if (isIdsSingleSessionPage(body, postResult.finalUri)) {
+      log.warn('IDS', '检测到单处登录确认页，自动确认继续登录');
+      postResult = await _submitSingleSessionForm(body, postResult.finalUri);
+      body = _decodeResponse(postResult.response);
+    }
+
+    final stillOnCasPage = (postResult.finalUri.host.toLowerCase() ==
+                'ids.njust.edu.cn' ||
+            body.contains('authserver')) &&
         (body.contains('id="pwdFromId"') ||
             body.contains('id="casLoginForm"') ||
             body.contains('showErrorTip') ||
-            body.contains('用户名或密码'));
+            body.contains('用户名或密码') ||
+            body.contains('验证码错误'));
 
     if (stillOnCasPage) {
       final doc = html_parser.parse(body);
@@ -261,6 +391,7 @@ class NjustSession {
           null) {
         _pendingForm = parseIdsForm(body, loginUri);
         _pendingLoginUri = loginUri;
+        _pendingUseWebVpn = useWebVpn;
       } else {
         resetPendingLogin();
       }
@@ -272,30 +403,186 @@ class NjustSession {
       throw IdsLoginException(msg, needsCaptcha: triggerCaptcha);
     }
 
+    if (postResult.finalUri.host.toLowerCase() == 'ids.njust.edu.cn') {
+      resetPendingLogin();
+      final title = html_parser.parse(body).querySelector('title')?.text.trim();
+      log.error(
+        'IDS',
+        '认证未跳转到目标服务 (status=${postResult.response.statusCode}, uri=${postResult.finalUri}, title=$title)',
+      );
+      throw const IdsLoginException('统一身份认证未跳转到目标系统，请在诊断日志中查看详情');
+    }
+
     resetPendingLogin();
+
+    late _RedirectResult finalBkjwResult;
     if (useWebVpn) {
-      await sendWithRedirects('GET', WebVpnService.toWebVpnUri(jwcSsoService));
+      finalBkjwResult = await _establishBkjwViaWebVpn();
+    } else {
+      finalBkjwResult = await _followClientRedirectIfNeeded(postResult);
+      if (!finalBkjwResult.finalUri.path.contains('njlgdx')) {
+        finalBkjwResult = await _sendWithRedirectsDetailed('GET', jwcSsoService);
+        finalBkjwResult = await _followClientRedirectIfNeeded(finalBkjwResult);
+      }
+    }
+
+    final finalHtml = _decodeResponse(finalBkjwResult.response);
+    final finalTitle =
+        html_parser.parse(finalHtml).querySelector('title')?.text.trim() ?? '';
+    final finalCookies = cookieJar.cookieNamesFor(finalBkjwResult.finalUri);
+
+    if (isUnauthenticatedBkjwHtml(finalHtml) ||
+        _isCasLoginHtml(finalHtml, finalBkjwResult.finalUri)) {
+      log.error(
+        'IDS',
+        'SSO 回跳后仍停留在登录页 (status=${finalBkjwResult.response.statusCode}, uri=${finalBkjwResult.finalUri}, title=$finalTitle, cookies=$finalCookies)',
+      );
+      throw const IdsLoginException(
+        '统一身份认证已通过，但未能建立教务系统会话，请重试或切换校外 WebVPN',
+      );
     }
 
     currentStudentId = user;
-    log.info('IDS', '统一身份认证成功，已建立教务会话');
+    log.info(
+      'IDS',
+      '统一身份认证成功，已建立教务会话 (final=${finalBkjwResult.finalUri}, title=$finalTitle, cookies=$finalCookies)',
+    );
   }
 
-  Future<String> getHtml(Uri uri) async {
+  Future<_RedirectResult> _establishBkjwViaWebVpn() async {
+    var result = await _sendWithRedirectsDetailed(
+      'GET',
+      WebVpnService.toWebVpnUri(jwcSsoService),
+    );
+    result = await _followClientRedirectIfNeeded(result);
+    return result;
+  }
+
+  Future<_RedirectResult> _submitSingleSessionForm(
+    String html,
+    Uri pageUri,
+  ) async {
+    final doc = html_parser.parse(html);
+    dom.Element? targetForm;
+    for (final f in doc.querySelectorAll('form')) {
+      if (f.querySelector('input[name="execution"], input[name="_eventId"]') !=
+          null) {
+        targetForm = f;
+        break;
+      }
+    }
+    targetForm ??= doc.querySelector('form');
+
+    final actionAttr = targetForm?.attributes['action'];
+    var actionUri = (actionAttr != null && actionAttr.isNotEmpty)
+        ? pageUri.resolve(actionAttr)
+        : pageUri;
+    if (pageUri.queryParameters.containsKey('service') &&
+        !actionUri.queryParameters.containsKey('service')) {
+      actionUri = actionUri.replace(
+        queryParameters: {
+          ...actionUri.queryParameters,
+          'service': pageUri.queryParameters['service']!,
+        },
+      );
+    }
+
+    final fields = <String, String>{};
+    final inputs = targetForm?.querySelectorAll('input') ?? const <dom.Element>[];
+    for (final input in inputs) {
+      final name = input.attributes['name'];
+      if (name == null || name.isEmpty) continue;
+      final type = (input.attributes['type'] ?? '').toLowerCase();
+      final val = input.attributes['value'] ?? '';
+      if (type == 'hidden' ||
+          name == 'execution' ||
+          name == '_eventId' ||
+          name == 'lt' ||
+          name == 'continue') {
+        fields[name] = val;
+      } else if (type == 'submit' &&
+          !val.contains('取消') &&
+          !name.toLowerCase().contains('cancel')) {
+        fields[name] = val;
+      }
+    }
+    fields.putIfAbsent('_eventId', () => 'submit');
+
+    return _sendWithRedirectsDetailed(
+      'POST',
+      actionUri,
+      formBody: fields,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Origin': 'https://ids.njust.edu.cn',
+        'Referer': pageUri.toString(),
+      },
+    );
+  }
+
+  Future<_RedirectResult> _followClientRedirectIfNeeded(
+    _RedirectResult current,
+  ) async {
+    var result = current;
+    for (var step = 0; step < 3; step++) {
+      final html = _decodeResponse(result.response);
+      if (html.length > 8000 ||
+          html.contains('kbtable') ||
+          _isCasLoginHtml(html, result.finalUri) ||
+          isUnauthenticatedBkjwHtml(html)) {
+        return result;
+      }
+
+      Uri? next;
+      final metaMatch = RegExp(
+        r'''<meta[^>]+http-equiv=["']?refresh["']?[^>]+content=["']?\d+\s*;\s*url=([^"'>\s]+)''',
+        caseSensitive: false,
+      ).firstMatch(html);
+      if (metaMatch != null) {
+        next = _resolveRedirectUri(result.finalUri, metaMatch.group(1)!);
+      } else {
+        final jsMatch = RegExp(
+          r'''(?:window\.)?location(?:\.href)?\s*=\s*["']([^"']+)["']''',
+          caseSensitive: false,
+        ).firstMatch(html);
+        if (jsMatch != null) {
+          final target = jsMatch.group(1)!;
+          if (!target.startsWith('javascript:')) {
+            next = _resolveRedirectUri(result.finalUri, target);
+          }
+        }
+      }
+
+      if (next == null || next == result.finalUri) {
+        return result;
+      }
+      result = await _sendWithRedirectsDetailed('GET', next);
+    }
+    return result;
+  }
+
+  Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async {
     final target = resolveTargetUri(uri);
-    final resp = await sendWithRedirects('GET', target);
-    return _decodeBody(resp);
+    final resp = await sendWithRedirects('GET', target, headers: headers);
+    return _decodeResponse(resp);
   }
 
-  Future<String> postFormHtml(Uri uri, Map<String, String> fields) async {
+  Future<String> postFormHtml(
+    Uri uri,
+    Map<String, String> fields, {
+    Map<String, String>? headers,
+  }) async {
     final target = resolveTargetUri(uri);
     final resp = await sendWithRedirects(
       'POST',
       target,
       formBody: fields,
-      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        if (headers != null) ...headers,
+      },
     );
-    return _decodeBody(resp);
+    return _decodeResponse(resp);
   }
 
   /// Executes an HTTP request with manual redirect handling so cookies are
@@ -305,7 +592,25 @@ class NjustSession {
     Uri initialUri, {
     Map<String, String>? formBody,
     Map<String, String>? headers,
-    int maxRedirects = 10,
+    int maxRedirects = 20,
+  }) async {
+    final res = await _sendWithRedirectsDetailed(
+      method,
+      initialUri,
+      formBody: formBody,
+      headers: headers,
+      maxRedirects: maxRedirects,
+    );
+    return res.response;
+  }
+
+  Future<_RedirectResult> _sendWithRedirectsDetailed(
+    String method,
+    Uri initialUri, {
+    Map<String, String>? formBody,
+    Map<String, String>? headers,
+    int maxRedirects = 20,
+    bool allowWebVpnRewrite = true,
   }) async {
     var currentUri = initialUri;
     var currentMethod = method.toUpperCase();
@@ -315,6 +620,7 @@ class NjustSession {
       final req = http.Request(currentMethod, currentUri)
         ..followRedirects = false;
       req.headers['User-Agent'] = userAgent;
+      req.headers['Accept-Language'] = 'zh-CN,zh;q=0.9';
       if (headers != null && hop == 0) {
         req.headers.addAll(headers);
       }
@@ -331,24 +637,109 @@ class NjustSession {
             const Duration(seconds: 25),
           );
       final resp = await http.Response.fromStream(streamed);
-      cookieJar.saveFromResponse(currentUri, resp.headers);
+      cookieJar.saveFromResponse(
+        currentUri,
+        resp.headers,
+        rawSetCookieHeaders: resp.headersSplitValues['set-cookie'],
+      );
 
       if (resp.statusCode >= 300 && resp.statusCode < 400) {
         final location = resp.headers['location'];
         if (location == null || location.isEmpty) {
-          return resp;
+          return _RedirectResult(resp, currentUri);
         }
-        currentUri = currentUri.resolve(location);
+        currentUri = _resolveRedirectUri(
+          currentUri,
+          location,
+          allowWebVpnRewrite: allowWebVpnRewrite,
+        );
         if (resp.statusCode != 307 && resp.statusCode != 308) {
           currentMethod = 'GET';
           currentForm = null;
         }
         continue;
       }
-      return resp;
+
+      log.info(
+        'HTTP',
+        '完成 ${resp.statusCode} final=$currentUri cookies=${cookieJar.cookieNamesFor(currentUri)}',
+      );
+      return _RedirectResult(resp, currentUri);
     }
 
     throw const IdsLoginException('重定向次数过多，请检查网络或代理设置');
+  }
+
+  Uri _resolveRedirectUri(
+    Uri currentUri,
+    String location, {
+    bool allowWebVpnRewrite = true,
+  }) {
+    var nextUri = currentUri.resolve(location);
+    final host = nextUri.host.toLowerCase();
+
+    if (nextUri.scheme == 'http' && host == 'ids.njust.edu.cn') {
+      nextUri = Uri(
+        scheme: 'https',
+        userInfo: nextUri.userInfo.isNotEmpty ? nextUri.userInfo : null,
+        host: nextUri.host,
+        port: (nextUri.hasPort && nextUri.port != 80) ? nextUri.port : null,
+        path: nextUri.path,
+        query: nextUri.hasQuery ? nextUri.query : null,
+        fragment: nextUri.hasFragment ? nextUri.fragment : null,
+      );
+    }
+
+    if (useWebVpn &&
+        allowWebVpnRewrite &&
+        host != 'ids.njust.edu.cn' &&
+        host != WebVpnService.webVpnHost &&
+        (host == 'bkjw.njust.edu.cn' || host.endsWith('.njust.edu.cn'))) {
+      nextUri = WebVpnService.toWebVpnUri(nextUri);
+    }
+
+    return nextUri;
+  }
+
+  static bool isUnauthenticatedBkjwHtml(String html) {
+    final lower = html.toLowerCase();
+    return lower.contains('/njlgdx/xk/verifyservlet') ||
+        lower.contains('verifyservlet') ||
+        html.contains('强智科技教务系统') ||
+        (html.contains('name="USERNAME"') &&
+            html.contains('name="PASSWORD"') &&
+            html.contains('name="RANDOMCODE"'));
+  }
+
+  @visibleForTesting
+  static bool isIdsSingleSessionPage(String html, Uri uri) {
+    if (uri.host.toLowerCase() != 'ids.njust.edu.cn' &&
+        !html.contains('authserver')) {
+      return false;
+    }
+    final doc = html_parser.parse(html);
+    if (doc.querySelector('#pwdFromId input[name="password"], #saltPassword') !=
+        null) {
+      return false;
+    }
+    final hasHint = html.contains('单处登录') ||
+        html.contains('其他地方') ||
+        html.contains('继续登录') ||
+        html.contains('已在其他');
+    if (!hasHint) return false;
+    return doc.querySelector(
+          'form input[name="execution"], form input[name="_eventId"], form input[name="continue"], form',
+        ) !=
+        null;
+  }
+
+  static bool _isCasLoginHtml(String html, Uri uri) {
+    if (html.contains('<title>统一身份认证')) return true;
+    return (uri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+            html.contains('authserver')) &&
+        (html.contains('id="pwdFromId"') ||
+            html.contains('id="casLoginForm"') ||
+            html.contains('pwdEncryptSalt'));
   }
 
   @visibleForTesting
@@ -480,13 +871,10 @@ class NjustSession {
     return null;
   }
 
-  static String _decodeBody(http.Response resp) {
-    final ct = (resp.headers['content-type'] ?? '').toLowerCase();
-    if (ct.contains('charset=utf-8')) {
-      return utf8.decode(resp.bodyBytes, allowMalformed: true);
-    }
-    return utf8.decode(resp.bodyBytes, allowMalformed: true);
-  }
+  static String _decodeResponse(http.Response resp) => decodeResponseBytes(
+        resp.bodyBytes,
+        contentType: resp.headers['content-type'],
+      );
 
   void dispose() => _client.close();
 }

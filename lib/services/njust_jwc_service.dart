@@ -22,39 +22,213 @@ class NjustJwcService {
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_list');
   static final Uri examsUri =
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/xsks/xsksap_list');
+  static final Uri xsMainUri =
+      Uri.parse('https://bkjw.njust.edu.cn/njlgdx/framework/xsMain.jsp');
+  static final Uri scoresQueryUri =
+      Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_query');
+  static final Uri examsQueryUri =
+      Uri.parse('https://bkjw.njust.edu.cn/njlgdx/xsks/xsksap_query');
 
   Future<ScheduleResult> fetchSchedule({
     String? semester,
     CourseCategoryCatalog? catalog,
   }) async {
+    final headers = {
+      'Referer': session.resolveTargetUri(xsMainUri).toString(),
+    };
     final html = semester != null && semester.isNotEmpty
-        ? await session.postFormHtml(scheduleUri, {'xnxq01id': semester})
-        : await session.getHtml(scheduleUri);
-    _assertNotLoginPage(html);
-    return parseScheduleHtml(html, catalog: catalog, source: 'bkjw');
+        ? await session.postFormHtml(
+            scheduleUri,
+            {'xnxq01id': semester, 'zc': '', 'sfFD': '1'},
+            headers: headers,
+          )
+        : await session.getHtml(scheduleUri, headers: headers);
+    _assertValidJwcPage(html, pageLabel: '课表');
+
+    final doc = html_parser.parse(html);
+    final title = _extractPageTitle(doc);
+    final hasKbTable = doc.querySelector('#kbtable') != null;
+    final hasDataList = doc.querySelector('#dataList') != null;
+    if (!hasKbTable) {
+      session.log.error(
+        'JWC',
+        '课表页缺少 #kbtable (len=${html.length}, title=$title, hasDataList=$hasDataList)',
+      );
+      throw FormatException('未能从教务页面解析到课表表格（页面标题: $title）');
+    }
+
+    final result = parseScheduleHtml(html, catalog: catalog, source: 'bkjw');
+    session.log.info(
+      'JWC',
+      '课表抓取完成 (len=${html.length}, title=$title, semester=${result.semester}, courses=${result.courses.length})',
+    );
+    return result;
   }
 
   Future<List<ScoreEntry>> fetchScores({String? semester}) async {
-    final html = semester != null && semester.isNotEmpty
-        ? await session.postFormHtml(scoresUri, {'kksj': semester})
-        : await session.getHtml(scoresUri);
-    _assertNotLoginPage(html);
-    return parseScoresHtml(html);
+    final headers = {
+      'Referer': session.resolveTargetUri(scoresQueryUri).toString(),
+    };
+    var html = await session.postFormHtml(
+      scoresUri,
+      {
+        'kksj': semester ?? '',
+        'kcxz': '',
+        'kcmc': '',
+        'xsfs': 'all',
+      },
+      headers: headers,
+    );
+    _assertValidJwcPage(html, pageLabel: '成绩');
+
+    var doc = html_parser.parse(html);
+    if (!_hasScoreTable(doc)) {
+      html = await session.getHtml(scoresUri, headers: headers);
+      _assertValidJwcPage(html, pageLabel: '成绩');
+      doc = html_parser.parse(html);
+    }
+
+    final title = _extractPageTitle(doc);
+    final scoreTable = _findScoreTable(doc);
+    if (scoreTable == null) {
+      session.log.error(
+        'JWC',
+        '成绩页缺少成绩表格 (len=${html.length}, title=$title)',
+      );
+      throw FormatException('未能从教务页面解析到成绩表格（页面标题: $title）');
+    }
+
+    final entries = parseScoresHtml(html);
+    final headerCols = _extractScoreHeaderInfo(scoreTable).headers;
+    session.log.info(
+      'JWC',
+      '成绩抓取完成 (len=${html.length}, title=$title, cols=$headerCols, count=${entries.length})',
+    );
+    return entries;
   }
 
   Future<List<ExamEntry>> fetchExams({String? semester}) async {
-    final html = semester != null && semester.isNotEmpty
-        ? await session.postFormHtml(examsUri, {'xnxqid': semester})
-        : await session.getHtml(examsUri);
-    _assertNotLoginPage(html);
-    return parseExamsHtml(html);
+    final headers = {
+      'Referer': session.resolveTargetUri(examsQueryUri).toString(),
+    };
+    var html = await session.postFormHtml(
+      examsUri,
+      {'xqlb': '', 'xnxqid': semester ?? ''},
+      headers: headers,
+    );
+    _assertValidJwcPage(html, pageLabel: '考试安排');
+
+    var doc = html_parser.parse(html);
+    if (doc.querySelector('#dataList') == null &&
+        doc.querySelector('table') == null) {
+      html = await session.getHtml(examsUri, headers: headers);
+      _assertValidJwcPage(html, pageLabel: '考试安排');
+      doc = html_parser.parse(html);
+    }
+
+    final title = _extractPageTitle(doc);
+    final exams = parseExamsHtml(html);
+    session.log.info(
+      'JWC',
+      '考试抓取完成 (len=${html.length}, title=$title, count=${exams.length})',
+    );
+    return exams;
   }
 
-  static void _assertNotLoginPage(String html) {
-    if ((html.contains('authserver') && html.contains('casLoginForm')) ||
-        html.contains('<title>统一身份认证')) {
+  static void _assertValidJwcPage(String html, {required String pageLabel}) {
+    if (html.contains('id="pwdFromId"') ||
+        html.contains('id="casLoginForm"') ||
+        html.contains('<title>统一身份认证') ||
+        (html.contains('authserver') && html.contains('pwdEncryptSalt'))) {
       throw const IdsLoginException('教务登录态已失效，请重新登录');
     }
+    if (NjustSession.isUnauthenticatedBkjwHtml(html)) {
+      throw const IdsLoginException('教务系统返回登录页（未建立有效教务会话），请重新登录或切换 WebVPN');
+    }
+    if (html.contains('wengine-auth') ||
+        (html.contains('webvpn.njust.edu.cn') && html.contains('cas_login'))) {
+      throw const IdsLoginException('WebVPN 会话已失效，请重新登录');
+    }
+    if ((html.contains('未评教') ||
+            html.contains('请先评教') ||
+            html.contains('教学评价')) &&
+        !html.contains('kbtable') &&
+        !html.contains('dataList')) {
+      throw FormatException('教务系统提示需先完成教学评价，暂时无法拉取$pageLabel');
+    }
+  }
+
+  static String _extractPageTitle(dom.Document doc) {
+    final title = doc.querySelector('title')?.text.trim() ?? '';
+    return title.isEmpty ? '无标题' : title;
+  }
+
+  static bool _hasScoreTable(dom.Document doc) => _findScoreTable(doc) != null;
+
+  static dom.Element? _findScoreTable(dom.Document doc) {
+    final dataList = doc.querySelector('#dataList');
+    if (dataList != null && _extractScoreHeaderInfo(dataList).valid) {
+      return dataList;
+    }
+    for (final table in doc.querySelectorAll('table')) {
+      if (_extractScoreHeaderInfo(table).valid) {
+        return table;
+      }
+    }
+    return null;
+  }
+
+  static ({
+    bool valid,
+    int headerRowIndex,
+    List<String> headers,
+    int? idxSemester,
+    int? idxCode,
+    int? idxName,
+    int? idxScore,
+    int? idxCredit,
+    int? idxGpa,
+    int? idxAttr,
+    int? idxNature,
+    int? idxExam,
+  }) _extractScoreHeaderInfo(dom.Element table) {
+    final rows = table.querySelectorAll('tr');
+    for (var rowIdx = 0; rowIdx < rows.length; rowIdx++) {
+      final headers = _extractRowHeaders(rows[rowIdx]);
+      if (headers.isEmpty) continue;
+      final idxName = _findColumn(headers, ['课程名称', '课程名', '课程']);
+      final idxScore = _findColumn(headers, ['总成绩', '成绩', '最终成绩']);
+      if (idxName != null && idxScore != null) {
+        return (
+          valid: true,
+          headerRowIndex: rowIdx,
+          headers: headers,
+          idxSemester: _findColumn(headers, ['开课学期', '学期']),
+          idxCode: _findColumn(headers, ['课程编号', '课程代码', '课程号']),
+          idxName: idxName,
+          idxScore: idxScore,
+          idxCredit: _findColumn(headers, ['学分']),
+          idxGpa: _findColumn(headers, ['绩点']),
+          idxAttr: _findColumn(headers, ['课程属性']),
+          idxNature: _findColumn(headers, ['课程性质']),
+          idxExam: _findColumn(headers, ['考试性质']),
+        );
+      }
+    }
+    return (
+      valid: false,
+      headerRowIndex: 0,
+      headers: const [],
+      idxSemester: null,
+      idxCode: null,
+      idxName: null,
+      idxScore: null,
+      idxCredit: null,
+      idxGpa: null,
+      idxAttr: null,
+      idxNature: null,
+      idxExam: null,
+    );
   }
 
   /// Parses QiangZhi `xskb_list.do` HTML (`#kbtable` + optional `#dataList`).
@@ -68,7 +242,7 @@ class NjustJwcService {
     // 1. Available & selected semesters.
     var selectedSemester = '';
     final semesters = <String>[];
-    final termSelect = doc.querySelector('#xnxq01id');
+    final termSelect = doc.querySelector('select[name="xnxq01id"], #xnxq01id');
     if (termSelect != null) {
       for (final opt in termSelect.querySelectorAll('option')) {
         final val = (opt.attributes['value'] ?? opt.text).trim();
@@ -126,8 +300,7 @@ class NjustJwcService {
         for (var col = 0; col < cells.length && col < 7; col++) {
           final weekday = col + 1;
           final cell = cells[col];
-          final contentDiv =
-              cell.querySelector('.kbcontent') ?? cell.querySelector('.kbcontent1') ?? cell;
+          final contentDiv = _selectCellContentDiv(cell);
           final blocks = _splitCourseSegments(contentDiv);
           for (var i = 0; i < blocks.length; i++) {
             final parsed = _parseCourseSegment(
@@ -160,27 +333,30 @@ class NjustJwcService {
   /// Parses QiangZhi `cjcx_list` HTML (`#dataList`).
   static List<ScoreEntry> parseScoresHtml(String html) {
     final doc = html_parser.parse(html);
-    final table = doc.querySelector('#dataList') ?? doc.querySelector('table');
+    final table = _findScoreTable(doc) ??
+        doc.querySelector('#dataList') ??
+        doc.querySelector('table');
     if (table == null) return const [];
 
-    final headers = _extractHeaders(table);
-    final idxSemester = _findColumn(headers, ['开课学期', '学期']);
-    final idxCode = _findColumn(headers, ['课程编号', '课程代码', '课程号']);
-    final idxName = _findColumn(headers, ['课程名称', '课程']);
-    final idxScore = _findColumn(headers, ['成绩', '总成绩']);
-    final idxCredit = _findColumn(headers, ['学分']);
-    final idxGpa = _findColumn(headers, ['绩点']);
-    final idxAttr = _findColumn(headers, ['课程属性']);
-    final idxNature = _findColumn(headers, ['课程性质']);
-    final idxExam = _findColumn(headers, ['考试性质']);
+    final headerInfo = _extractScoreHeaderInfo(table);
+    final idxSemester = headerInfo.idxSemester;
+    final idxCode = headerInfo.idxCode;
+    final idxName = headerInfo.idxName;
+    final idxScore = headerInfo.idxScore;
+    final idxCredit = headerInfo.idxCredit;
+    final idxGpa = headerInfo.idxGpa;
+    final idxAttr = headerInfo.idxAttr;
+    final idxNature = headerInfo.idxNature;
+    final idxExam = headerInfo.idxExam;
 
     if (idxName == null || idxScore == null) return const [];
 
     final entries = <ScoreEntry>[];
     var rowIdx = 0;
-    for (final row in table.querySelectorAll('tr').skip(1)) {
+    for (final row in table.querySelectorAll('tr').skip(headerInfo.headerRowIndex + 1)) {
       final cells = row.querySelectorAll('td');
       if (cells.length <= idxName || cells.length <= idxScore) continue;
+      if (cells.any((c) => c.text.contains('未查询到数据'))) continue;
       final name = cells[idxName].text.trim();
       final scoreText = cells[idxScore].text.trim();
       if (name.isEmpty || scoreText.isEmpty) continue;
@@ -291,13 +467,28 @@ class NjustJwcService {
     return (DateTime(y, mo, d, sh, sm), DateTime(y, mo, d, eh, em));
   }
 
+  static dom.Element _selectCellContentDiv(dom.Element cell) {
+    final kb = cell.querySelector('.kbcontent');
+    final kb1 = cell.querySelector('.kbcontent1');
+    if (kb != null && _hasMeaningfulHtmlContent(kb)) return kb;
+    if (kb1 != null && _hasMeaningfulHtmlContent(kb1)) return kb1;
+    return kb ?? kb1 ?? cell;
+  }
+
+  static bool _hasMeaningfulHtmlContent(dom.Element el) {
+    final text = el.text.replaceAll('\u00A0', '').trim();
+    return text.isNotEmpty;
+  }
+
+  static List<String> _extractRowHeaders(dom.Element row) => row
+      .querySelectorAll('th, td')
+      .map((e) => e.text.replaceAll(RegExp(r'\s+'), '').trim())
+      .toList();
+
   static List<String> _extractHeaders(dom.Element table) {
     final firstRow = table.querySelector('tr');
     if (firstRow == null) return const [];
-    return firstRow
-        .querySelectorAll('th, td')
-        .map((e) => e.text.replaceAll(RegExp(r'\s+'), '').trim())
-        .toList();
+    return _extractRowHeaders(firstRow);
   }
 
   static int? _findColumn(List<String> headers, List<String> candidates) {

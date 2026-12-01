@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:charset/charset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -193,16 +195,69 @@ void main() {
       expect(outsideHeader, isEmpty);
     });
 
-    test('NjustSession reuses pending execution & submits captcha without re-GETting login', () async {
+    test('NjustSession discovers CAS service via indexsso, reuses execution, and establishes bkjw session', () async {
       final requests = <String>[];
+      var getIndexSsoCount = 0;
       var getLoginCount = 0;
       Map<String, String>? secondPostFields;
 
       final mockClient = MockClient((req) async {
-        requests.add('${req.method} ${req.url.path}');
+        requests.add('${req.method} ${req.url.host}${req.url.path}');
+
+        if (req.method == 'GET' &&
+            req.url.host == 'bkjw.njust.edu.cn' &&
+            req.url.path == '/njlgdx/indexsso.jsp') {
+          if (req.url.queryParameters['ticket'] == 'ST-1' &&
+              req.url.scheme == 'http') {
+            return http.Response(
+              '',
+              302,
+              headers: {
+                'location': 'https://bkjw.njust.edu.cn/njlgdx/indexsso.jsp?ticket=ST-1',
+              },
+            );
+          }
+          if (req.url.queryParameters['ticket'] == 'ST-1' &&
+              req.url.scheme == 'https') {
+            return http.Response(
+              '',
+              302,
+              headers: {
+                'set-cookie':
+                    'MOD_AUTH_CAS=mod1; Path=/; HttpOnly, JSESSIONID=jwc1; Path=/njlgdx',
+                'location': 'https://bkjw.njust.edu.cn/njlgdx/framework/xsMain.jsp',
+              },
+            );
+          }
+          getIndexSsoCount++;
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location':
+                  'https://ids.njust.edu.cn:443/authserver/login?service=http%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'bkjw.njust.edu.cn' &&
+            req.url.path == '/njlgdx/framework/xsMain.jsp') {
+          expect(req.headers['cookie'], contains('MOD_AUTH_CAS=mod1'));
+          expect(req.headers['cookie'], contains('JSESSIONID=jwc1'));
+          return http.Response.bytes(
+            gbk.encode('<title>学生个人中心</title><div>学生首页</div>'),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
 
         if (req.method == 'GET' && req.url.path == '/authserver/login') {
           getLoginCount++;
+          expect(
+            req.url.queryParameters['service'],
+            'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp',
+          );
           return http.Response(
             buildIdsHtml(execution: 'e1s1', hideCaptcha: true),
             200,
@@ -227,7 +282,10 @@ void main() {
         if (req.method == 'POST' && req.url.path == '/authserver/login') {
           final fields = Uri.splitQueryString(req.body);
           expect(req.headers['cookie'], contains('JSESSIONID=s1'));
-          expect(req.url.queryParameters['service'], isNotNull);
+          expect(
+            req.url.queryParameters['service'],
+            'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp',
+          );
           expect(fields['cllt'], 'userNameLogin');
           expect(fields['dllt'], 'generalLogin');
 
@@ -245,9 +303,11 @@ void main() {
 
           secondPostFields = fields;
           return http.Response(
-            '<table id="kbtable"></table>',
-            200,
-            headers: {'content-type': 'text/html; charset=utf-8'},
+            '',
+            302,
+            headers: {
+              'location': 'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp?ticket=ST-1',
+            },
           );
         }
 
@@ -274,12 +334,284 @@ void main() {
         captcha: 'abcd',
       );
 
+      expect(getIndexSsoCount, 1);
       expect(getLoginCount, 1);
       expect(secondPostFields, isNotNull);
       expect(secondPostFields!['execution'], 'e1s2');
       expect(secondPostFields!['captcha'], 'abcd');
       expect(secondPostFields!.containsKey('captchaResponse'), isFalse);
       expect(session.currentStudentId, '123456');
+    });
+
+    test('decodeResponseBytes handles GBK, mislabeled UTF-8 BOM, and UTF-8', () {
+      const sample = '课程名称：高等数学（下） - 成绩：92';
+      final gbkBytes = Uint8List.fromList(gbk.encode(sample));
+      expect(
+        NjustSession.decodeResponseBytes(
+          gbkBytes,
+          contentType: 'text/html;charset=GBK',
+        ),
+        sample,
+      );
+
+      final bomUtf8Bytes = Uint8List.fromList([
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode(sample),
+      ]);
+      expect(
+        NjustSession.decodeResponseBytes(
+          bomUtf8Bytes,
+          contentType: 'text/html;charset=GBK',
+        ),
+        sample,
+      );
+
+      expect(
+        NjustSession.decodeResponseBytes(
+          Uint8List.fromList(utf8.encode(sample)),
+        ),
+        sample,
+      );
+    });
+
+    test('SessionCookieJar handles Max-Age=0 deletion, domain scoping, and path boundaries', () {
+      final jar = SessionCookieJar();
+      jar.saveFromResponse(
+        Uri.parse('https://bkjw.njust.edu.cn/njlgdx/framework/xsMain.jsp'),
+        const {},
+        rawSetCookieHeaders: [
+          'MOD_AUTH_CAS=valid123; Path=/; HttpOnly',
+          'JSESSIONID=jwc999; Path=/njlgdx/',
+          'SSO_TAG=tag1; Domain=.njust.edu.cn; Path=/',
+        ],
+      );
+
+      final jwcUri = Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_list');
+      expect(
+        jar.cookieNamesFor(jwcUri),
+        containsAll(['MOD_AUTH_CAS', 'JSESSIONID', 'SSO_TAG']),
+      );
+
+      final similarPathUri = Uri.parse('https://bkjw.njust.edu.cn/njlgdx2/other');
+      expect(jar.cookieHeaderFor(similarPathUri), isNot(contains('JSESSIONID=jwc999')));
+
+      jar.saveFromResponse(
+        Uri.parse('https://bkjw.njust.edu.cn/njlgdx/indexsso.jsp'),
+        const {},
+        rawSetCookieHeaders: ['MOD_AUTH_CAS=;Max-Age=0; path=/; Httponly'],
+      );
+      expect(jar.cookieNamesFor(jwcUri), isNot(contains('MOD_AUTH_CAS')));
+      expect(jar.cookieNamesFor(jwcUri), contains('JSESSIONID'));
+    });
+
+    test('NjustSession submits single-session confirmation and rewrites WebVPN hops', () async {
+      final visited = <String>[];
+      var confirmedSingleSession = false;
+
+      final mockClient = MockClient((req) async {
+        visited.add('${req.method} ${req.url.host}${req.url.path}');
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path == '/login' &&
+            req.url.queryParameters['cas_login'] == 'true') {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'set-cookie':
+                  'wengine_vpn_ticketwebvpn_njust_edu_cn=vpn1; Path=/; Domain=webvpn.njust.edu.cn; HttpOnly',
+              'location':
+                  'http://ids.njust.edu.cn/authserver/login?service=https%3A%2F%2Fwebvpn.njust.edu.cn%2Flogin%3Fcas_login%3Dtrue',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'ids.njust.edu.cn' &&
+            req.url.path == '/authserver/login') {
+          expect(req.url.scheme, 'https');
+          return http.Response(
+            buildIdsHtml(execution: 'e1s1', hideCaptcha: true),
+            200,
+            headers: {'set-cookie': 'JSESSIONID=ids1; Path=/authserver'},
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.path == '/authserver/checkNeedCaptcha.htl') {
+          return http.Response('{"isNeed":false}', 200);
+        }
+
+        if (req.method == 'POST' && req.url.path == '/authserver/login') {
+          final fields = Uri.splitQueryString(req.body);
+          if (fields['execution'] == 'e1s1') {
+            return http.Response(
+              '''
+              <html><body>
+                <form method="post" action="/authserver/login">
+                  <p>您的账号已在其他地方登录，是否继续登录（单处登录）？</p>
+                  <input type="hidden" name="execution" value="e1s2" />
+                  <input type="hidden" name="_eventId" value="submit" />
+                  <input type="submit" name="continue" value="继续登录" />
+                </form>
+              </body></html>
+              ''',
+              200,
+              headers: {'content-type': 'text/html; charset=utf-8'},
+            );
+          }
+
+          confirmedSingleSession = fields['execution'] == 'e1s2';
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'https://webvpn.njust.edu.cn/login?ticket=ST-vpn',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.queryParameters['ticket'] == 'ST-vpn') {
+          return http.Response('<html><title>WebVPN</title></html>', 200);
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path.endsWith('/njlgdx/indexsso.jsp')) {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'http://bkjw.njust.edu.cn/njlgdx/framework/xsMain.jsp',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.host == 'webvpn.njust.edu.cn' &&
+            req.url.path.endsWith('/njlgdx/framework/xsMain.jsp')) {
+          return http.Response.bytes(
+            gbk.encode('<title>学生个人中心</title>'),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: mockClient)..useWebVpn = true;
+      await session.login(username: '123456', password: 'secret');
+
+      expect(confirmedSingleSession, isTrue);
+      expect(
+        visited,
+        anyElement(
+          allOf(
+            startsWith('GET webvpn.njust.edu.cn/http/'),
+            endsWith('/njlgdx/framework/xsMain.jsp'),
+          ),
+        ),
+      );
+    });
+
+    test('NjustJwcService decodes GBK schedule & POSTs scores, rejecting Verifyservlet login HTML', () async {
+      const scheduleHtml = '''
+      <html><head><title>学期理论课表</title></head><body>
+        <select name="xnxq01id">
+          <option value="2025-2026-2" selected="selected">2025-2026-2</option>
+        </select>
+        <table id="kbtable">
+          <tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+          <tr>
+            <th>第一大节</th>
+            <td>
+              <div class="kbcontent">&nbsp;</div>
+              <div class="kbcontent1">概率论与数理统计<br/><font title="老师">王教授</font><br/><font title="周次(节次)">1-16(周)[01-02节]</font><br/><font title="教室">第四教学楼 B102</font></div>
+            </td>
+            <td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </table>
+      </body></html>
+      ''';
+      const scoresHtml = '''
+      <html><head><title>学生个人成绩</title></head><body>
+        <table id="dataList">
+          <tr><th>序号</th><th>开课学期</th><th>课程编号</th><th>课程名称</th><th>总成绩</th><th>学分</th><th>绩点</th></tr>
+          <tr><td>1</td><td>2025-2026-1</td><td>10020301</td><td>概率论与数理统计</td><td>90</td><td>3.0</td><td>4.0</td></tr>
+        </table>
+      </body></html>
+      ''';
+      const unauthLoginHtml = '''
+      <html><head><title>强智科技教务系统概念版</title></head><body>
+        <form action="/njlgdx/xk/Verifyservlet" method="post">
+          <input name="USERNAME" />
+          <input name="PASSWORD" />
+          <input name="RANDOMCODE" />
+        </form>
+      </body></html>
+      ''';
+
+      Map<String, String>? scorePostFields;
+      var returnUnauth = false;
+
+      final mockClient = MockClient((req) async {
+        if (returnUnauth) {
+          return http.Response.bytes(
+            gbk.encode(unauthLoginHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        if (req.url.path == '/njlgdx/xskb/xskb_list.do') {
+          return http.Response.bytes(
+            gbk.encode(scheduleHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        if (req.method == 'POST' && req.url.path == '/njlgdx/kscj/cjcx_list') {
+          scorePostFields = Uri.splitQueryString(req.body);
+          return http.Response.bytes(
+            gbk.encode(scoresHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: mockClient);
+      final jwc = NjustJwcService(session);
+
+      final schedule = await jwc.fetchSchedule();
+      expect(schedule.semester, '2025-2026-2');
+      expect(schedule.courses, hasLength(1));
+      expect(schedule.courses.first.name, '概率论与数理统计');
+      expect(schedule.courses.first.teacher, '王教授');
+      expect(schedule.courses.first.classroom, '第四教学楼 B102');
+
+      final scores = await jwc.fetchScores();
+      expect(scorePostFields, {
+        'kksj': '',
+        'kcxz': '',
+        'kcmc': '',
+        'xsfs': 'all',
+      });
+      expect(scores, hasLength(1));
+      expect(scores.first.courseName, '概率论与数理统计');
+      expect(scores.first.scoreText, '90');
+
+      returnUnauth = true;
+      await expectLater(
+        () => jwc.fetchScores(),
+        throwsA(isA<IdsLoginException>()),
+      );
     });
   });
 }

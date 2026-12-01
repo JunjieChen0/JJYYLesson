@@ -7,10 +7,10 @@ class StoredCookie {
     required this.name,
     required this.value,
     required this.domain,
-    this.path = '/',
+    String path = '/',
     this.expires,
     this.secure = false,
-  });
+  }) : path = normalizePath(path);
 
   final String name;
   final String value;
@@ -19,8 +19,18 @@ class StoredCookie {
   final DateTime? expires;
   final bool secure;
 
+  static String normalizePath(String rawPath) {
+    var p = rawPath.trim();
+    if (p.isEmpty) return '/';
+    if (!p.startsWith('/')) p = '/$p';
+    while (p.length > 1 && p.endsWith('/')) {
+      p = p.substring(0, p.length - 1);
+    }
+    return p;
+  }
+
   bool get isExpired =>
-      expires != null && DateTime.now().toUtc().isAfter(expires!.toUtc());
+      expires != null && !DateTime.now().toUtc().isBefore(expires!.toUtc());
 
   bool matches(Uri uri) {
     if (isExpired) return false;
@@ -31,7 +41,10 @@ class StoredCookie {
     final domainMatches = host == dom || host.endsWith('.$dom');
     if (!domainMatches) return false;
     final reqPath = uri.path.isEmpty ? '/' : uri.path;
-    return reqPath.startsWith(path);
+    final normPath = normalizePath(path);
+    return normPath == '/' ||
+        reqPath == normPath ||
+        reqPath.startsWith('$normPath/');
   }
 
   Map<String, dynamic> toJson() => {
@@ -65,11 +78,16 @@ class SessionCookieJar {
 
   void clear() => _cookies.clear();
 
-  void saveFromResponse(Uri uri, Map<String, String> headers,
-      {List<String>? rawSetCookieHeaders}) {
+  void saveFromResponse(
+    Uri uri,
+    Map<String, String> headers, {
+    List<String>? rawSetCookieHeaders,
+  }) {
     final setCookies = <String>[];
     if (rawSetCookieHeaders != null) {
-      setCookies.addAll(rawSetCookieHeaders);
+      for (final raw in rawSetCookieHeaders) {
+        setCookies.addAll(_splitSetCookieHeader(raw));
+      }
     } else {
       headers.forEach((key, value) {
         if (key.toLowerCase() == 'set-cookie') {
@@ -79,36 +97,9 @@ class SessionCookieJar {
     }
 
     for (final header in setCookies) {
-      try {
-        final parsed = Cookie.fromSetCookieValue(header);
-        final domain = (parsed.domain ?? uri.host).toLowerCase();
-        final path = (parsed.path == null || parsed.path!.isEmpty)
-            ? '/'
-            : parsed.path!;
-        _upsert(
-          StoredCookie(
-            name: parsed.name,
-            value: parsed.value,
-            domain: domain,
-            path: path,
-            expires: parsed.expires,
-            secure: parsed.secure,
-          ),
-        );
-      } catch (_) {
-        // Fallback minimal parser for non-standard Set-Cookie values.
-        final firstSemi = header.indexOf(';');
-        final pair = firstSemi == -1 ? header : header.substring(0, firstSemi);
-        final eq = pair.indexOf('=');
-        if (eq > 0) {
-          _upsert(
-            StoredCookie(
-              name: pair.substring(0, eq).trim(),
-              value: pair.substring(eq + 1).trim(),
-              domain: uri.host.toLowerCase(),
-            ),
-          );
-        }
+      final parsed = _parseSetCookie(header, uri);
+      if (parsed != null) {
+        _upsert(parsed);
       }
     }
   }
@@ -136,6 +127,17 @@ class SessionCookieJar {
     return matched.entries.map((e) => '${e.key}=${e.value}').join('; ');
   }
 
+  /// Returns only cookie names matching [uri] (never values) for safe logging.
+  List<String> cookieNamesFor(Uri uri) {
+    final names = <String>{};
+    for (final cookie in _cookies) {
+      if (cookie.matches(uri)) {
+        names.add(cookie.name);
+      }
+    }
+    return names.toList();
+  }
+
   String toJsonString() =>
       jsonEncode(_cookies.map((c) => c.toJson()).toList());
 
@@ -153,14 +155,89 @@ class SessionCookieJar {
     }
   }
 
-  void _upsert(StoredCookie cookie) {
-    _cookies.removeWhere(
-      (c) =>
-          c.name == cookie.name &&
-          c.domain == cookie.domain &&
-          c.path == cookie.path,
+  static StoredCookie? _parseSetCookie(String header, Uri uri) {
+    final segments = header.split(';');
+    if (segments.isEmpty) return null;
+
+    final firstPair = segments.first.trim();
+    final eq = firstPair.indexOf('=');
+    if (eq <= 0) return null;
+
+    final name = firstPair.substring(0, eq).trim();
+    final value = firstPair.substring(eq + 1).trim();
+    if (name.isEmpty) return null;
+
+    var domain = uri.host.toLowerCase();
+    var path = '/';
+    var secure = false;
+    DateTime? expires;
+    var hasMaxAge = false;
+
+    for (final rawAttr in segments.skip(1)) {
+      final attr = rawAttr.trim();
+      if (attr.isEmpty) continue;
+      final attrEq = attr.indexOf('=');
+      final key =
+          (attrEq == -1 ? attr : attr.substring(0, attrEq)).trim().toLowerCase();
+      final val = attrEq == -1 ? '' : attr.substring(attrEq + 1).trim();
+
+      switch (key) {
+        case 'domain':
+          final normalized = val.replaceFirst(RegExp(r'^\.+'), '').toLowerCase();
+          if (normalized.isNotEmpty) {
+            domain = normalized;
+          }
+          break;
+        case 'path':
+          if (val.isNotEmpty) {
+            path = StoredCookie.normalizePath(val);
+          }
+          break;
+        case 'max-age':
+          final sec = int.tryParse(val);
+          if (sec != null) {
+            hasMaxAge = true;
+            expires = sec <= 0
+                ? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)
+                : DateTime.now().toUtc().add(Duration(seconds: sec));
+          }
+          break;
+        case 'expires':
+          if (!hasMaxAge && val.isNotEmpty) {
+            try {
+              expires = HttpDate.parse(val).toUtc();
+            } catch (_) {
+              // Ignore non-standard date strings instead of discarding the cookie.
+            }
+          }
+          break;
+        case 'secure':
+          secure = true;
+          break;
+      }
+    }
+
+    return StoredCookie(
+      name: name,
+      value: value,
+      domain: domain,
+      path: path,
+      expires: expires,
+      secure: secure,
     );
-    if (cookie.value.isNotEmpty && !cookie.isExpired) {
+  }
+
+  void _upsert(StoredCookie cookie) {
+    final shouldDelete = cookie.value.isEmpty || cookie.isExpired;
+    _cookies.removeWhere((c) {
+      if (c.name != cookie.name) return false;
+      final sameDomain = c.domain == cookie.domain;
+      if (shouldDelete && sameDomain && (cookie.path == '/' || c.path == cookie.path)) {
+        return true;
+      }
+      return sameDomain && c.path == cookie.path;
+    });
+    if (!shouldDelete) {
       _cookies.add(cookie);
     }
   }

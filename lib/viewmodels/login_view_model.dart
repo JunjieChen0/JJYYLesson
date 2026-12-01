@@ -156,33 +156,20 @@ class LoginViewModel extends ChangeNotifier {
         _session.cookieJar.toJsonString(),
       );
 
-      final jwc = NjustJwcService(_session);
-      if (syncSchedule) {
-        _statusMessage = '正在拉取个人课表...';
-        notifyListeners();
-        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
-        await _scheduleVm.setSchedule(schedule);
-      }
-      if (syncScores) {
-        _statusMessage = '正在拉取成绩单...';
-        notifyListeners();
-        final scores = await jwc.fetchScores();
-        if (scores.isNotEmpty) {
-          await _scoresVm.setScores(scores);
-        }
-      }
-      if (syncExams) {
-        _statusMessage = '正在拉取考试安排...';
-        notifyListeners();
-        final exams = await jwc.fetchExams();
-        await _examsVm.setSyncedExams(exams);
+      final syncOk = await _performJwcSync(
+        syncSchedule: syncSchedule,
+        syncScores: syncScores,
+        syncExams: syncExams,
+        successPrefix: '登录并同步成功',
+      );
+      if (!syncOk) {
+        return false;
       }
 
       _isAuthenticated = true;
       await _settingsRepository.saveIsLoggedIn(true);
       _needsCaptcha = false;
       _captchaBytes = null;
-      _statusMessage = '登录并同步成功（课表 ${_scheduleVm.schedule.courses.length} 门）';
       return true;
     } on IdsLoginException catch (e) {
       _errorMessage = e.message;
@@ -213,22 +200,19 @@ class LoginViewModel extends ChangeNotifier {
     try {
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
       _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
-      final jwc = NjustJwcService(_session);
-
-      if (syncSchedule) {
-        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
-        await _scheduleVm.setSchedule(schedule);
+      return await _performJwcSync(
+        syncSchedule: syncSchedule,
+        syncScores: syncScores,
+        syncExams: syncExams,
+        successPrefix: '会话同步完成',
+      );
+    } on IdsLoginException catch (e) {
+      _errorMessage = e.message;
+      _needsCaptcha = e.needsCaptcha;
+      if (_needsCaptcha) {
+        _captchaBytes = await _session.fetchCaptcha();
       }
-      if (syncScores) {
-        final scores = await jwc.fetchScores();
-        if (scores.isNotEmpty) await _scoresVm.setScores(scores);
-      }
-      if (syncExams) {
-        final exams = await jwc.fetchExams();
-        await _examsVm.setSyncedExams(exams);
-      }
-      _statusMessage = '会话同步完成';
-      return true;
+      return false;
     } catch (e) {
       _errorMessage = e.toString();
       return false;
@@ -236,5 +220,90 @@ class LoginViewModel extends ChangeNotifier {
       _isBusy = false;
       notifyListeners();
     }
+  }
+
+  Future<bool> _performJwcSync({
+    required bool syncSchedule,
+    required bool syncScores,
+    required bool syncExams,
+    required String successPrefix,
+  }) async {
+    final jwc = NjustJwcService(_session);
+    var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
+    var scoresCount = _scoresVm.baseScores.length;
+    var fetchedSchedule = false;
+    var fetchedScores = false;
+    final errors = <String>[];
+    final warnings = <String>[];
+
+    if (syncSchedule) {
+      _statusMessage = '正在拉取个人课表...';
+      notifyListeners();
+      try {
+        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        await _scheduleVm.setSchedule(schedule);
+        fetchedSchedule = true;
+        scheduleCoursesCount = schedule.courses.length;
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        _session.log.error('SYNC', '课表抓取失败: $e');
+        errors.add('课表抓取失败: $e');
+      }
+    }
+
+    if (syncScores) {
+      _statusMessage = '正在拉取成绩单...';
+      notifyListeners();
+      try {
+        final scores = await jwc.fetchScores();
+        if (scores.isNotEmpty) {
+          await _scoresVm.setScores(scores);
+        }
+        fetchedScores = true;
+        scoresCount = scores.length;
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        _session.log.error('SYNC', '成绩抓取失败: $e');
+        errors.add('成绩抓取失败: $e');
+      }
+    }
+
+    if (syncExams) {
+      _statusMessage = '正在拉取考试安排...';
+      notifyListeners();
+      try {
+        final examSemester = _scheduleVm.schedule.semester;
+        final exams = await jwc.fetchExams(
+          semester: examSemester.isNotEmpty ? examSemester : null,
+        );
+        await _examsVm.setSyncedExams(exams);
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        _session.log.warn('SYNC', '考试安排抓取警告: $e');
+        warnings.add('考试安排暂未同步: $e');
+      }
+    }
+
+    await _settingsRepository.saveSessionCookies(
+      _session.cookieJar.toJsonString(),
+    );
+
+    final requestedPrimaryCount = (syncSchedule ? 1 : 0) + (syncScores ? 1 : 0);
+    final succeededPrimaryCount = (fetchedSchedule ? 1 : 0) + (fetchedScores ? 1 : 0);
+
+    if (requestedPrimaryCount > 0 && succeededPrimaryCount == 0) {
+      _errorMessage = errors.join('；');
+      return false;
+    }
+
+    final details = <String>[...errors, ...warnings];
+    _errorMessage = errors.isEmpty ? null : errors.join('；');
+    final suffix = details.isEmpty ? '' : '；${details.join('；')}';
+    _statusMessage =
+        '$successPrefix（课表 $scheduleCoursesCount 门，成绩 $scoresCount 条）$suffix';
+    return true;
   }
 }
