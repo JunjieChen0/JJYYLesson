@@ -3,30 +3,66 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/models/app_settings.dart';
+import 'package:njust_schedule/models/course_block_data.dart';
+import 'package:njust_schedule/models/exam_entry.dart';
+import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/models/score_entry.dart';
+import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/services/backup_service.dart';
 import 'package:njust_schedule/services/calendar_export_service.dart';
-import 'package:njust_schedule/services/demo_data.dart';
 import 'package:njust_schedule/services/schedule_xls_parser.dart';
 
 void main() {
   test('BackupService round-trip preserves schedule, scores, exams, and settings', () {
+    final schedule = ScheduleResult(
+      semester: '2025-2026-2',
+      semesterStartDate: DateTime(2026, 2, 23),
+      courses: [
+        CourseBlockData(
+          id: 'c1',
+          name: '高等数学（下）',
+          weekday: 1,
+          startSection: 1,
+          endSection: 2,
+          weekSpec: WeekSpec.parse('1-16(周)'),
+        ),
+      ],
+    );
+    const scores = [
+      ScoreEntry(
+        id: 's1',
+        semester: '2025-2026-1',
+        courseName: '高等数学（上）',
+        scoreText: '92',
+        credit: 5.0,
+      ),
+    ];
+    final exams = [
+      ExamEntry(
+        id: 'e1',
+        courseName: '高等数学（下）',
+        startDateTime: DateTime(2026, 6, 20, 9, 0),
+        endDateTime: DateTime(2026, 6, 20, 11, 0),
+      ),
+    ];
+
     final payload = BackupPayload(
       schemaVersion: BackupService.currentSchemaVersion,
       exportedAt: DateTime(2026, 3, 1, 10, 0),
-      schedule: DemoData.schedule(),
+      schedule: schedule,
       customCourses: const [],
       adjustments: const [],
-      scores: DemoData.scores(),
-      exams: DemoData.exams(),
+      scores: scores,
+      exams: exams,
       settings: const AppSettings(colorSetId: 'morandi', showWeekend: false),
     );
 
     final bytes = BackupService.encodeBackupBytes(payload);
     final restored = BackupService.decodeBackupBytes(bytes);
 
-    expect(restored.schedule?.courses.length, payload.schedule?.courses.length);
-    expect(restored.scores.length, payload.scores.length);
-    expect(restored.exams.length, payload.exams.length);
+    expect(restored.schedule?.courses.length, 1);
+    expect(restored.scores.length, 1);
+    expect(restored.exams.length, 1);
     expect(restored.settings.colorSetId, 'morandi');
     expect(restored.settings.showWeekend, isFalse);
   });

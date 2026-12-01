@@ -34,6 +34,7 @@ class LoginViewModel extends ChangeNotifier {
 
   AccountType _accountType = AccountType.undergraduate;
   String _lastStudentId = '';
+  bool _isAuthenticated = false;
   bool _isBusy = false;
   bool _needsCaptcha = false;
   Uint8List? _captchaBytes;
@@ -42,6 +43,7 @@ class LoginViewModel extends ChangeNotifier {
 
   AccountType get accountType => _accountType;
   String get lastStudentId => _lastStudentId;
+  bool get isAuthenticated => _isAuthenticated;
   bool get isBusy => _isBusy;
   bool get needsCaptcha => _needsCaptcha;
   Uint8List? get captchaBytes => _captchaBytes;
@@ -52,12 +54,19 @@ class LoginViewModel extends ChangeNotifier {
 
   Future<void> initialize() async {
     _lastStudentId = await _settingsRepository.loadLastStudentId();
+    _isAuthenticated = await _settingsRepository.loadIsLoggedIn();
     final cookiesJson = await _settingsRepository.loadSessionCookies();
     if (cookiesJson.isNotEmpty) {
       _session.cookieJar.loadFromJsonString(cookiesJson);
     }
     _session.useWebVpn = _settingsVm.settings.useWebVpn;
     _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+    notifyListeners();
+  }
+
+  @visibleForTesting
+  void setAuthenticatedForTest(bool value) {
+    _isAuthenticated = value;
     notifyListeners();
   }
 
@@ -94,6 +103,23 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> logout({bool clearCachedData = false}) async {
+    _session.cookieJar.clear();
+    await _settingsRepository.saveSessionCookies('');
+    await _settingsRepository.saveIsLoggedIn(false);
+    _isAuthenticated = false;
+    _needsCaptcha = false;
+    _captchaBytes = null;
+    _statusMessage = '';
+    _errorMessage = null;
+    if (clearCachedData) {
+      await _scheduleVm.clearAll();
+      await _scoresVm.clearAll();
+      await _examsVm.clearAll();
+    }
+    notifyListeners();
+  }
+
   Future<bool> loginAndSyncAll({
     required String studentId,
     required String password,
@@ -102,18 +128,8 @@ class LoginViewModel extends ChangeNotifier {
     bool syncScores = true,
     bool syncExams = true,
   }) async {
-    if (_accountType == AccountType.demo) {
-      await _scheduleVm.loadDemoMode();
-      await _scoresVm.loadDemoMode();
-      await _examsVm.loadDemoMode();
-      _statusMessage = '已切换至演示数据';
-      _errorMessage = null;
-      notifyListeners();
-      return true;
-    }
-
     if (_accountType == AccountType.graduate) {
-      _errorMessage = '研究生系统 (yjs.njust.edu.cn) 适配将在下一阶段联调补全，当前请使用本科教务或离线导入。';
+      _errorMessage = '研究生系统 (yjs.njust.edu.cn) 适配将在后续完善，当前请使用本科生教务登录。';
       notifyListeners();
       return false;
     }
@@ -160,9 +176,11 @@ class LoginViewModel extends ChangeNotifier {
         await _examsVm.setSyncedExams(exams);
       }
 
+      _isAuthenticated = true;
+      await _settingsRepository.saveIsLoggedIn(true);
       _needsCaptcha = false;
       _captchaBytes = null;
-      _statusMessage = '同步完成（课表 ${_scheduleVm.schedule.courses.length} 门）';
+      _statusMessage = '登录并同步成功（课表 ${_scheduleVm.schedule.courses.length} 门）';
       return true;
     } on IdsLoginException catch (e) {
       _errorMessage = e.message;

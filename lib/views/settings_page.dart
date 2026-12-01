@@ -14,17 +14,41 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
     final settingsVm = controller.settingsViewModel;
+    final loginVm = controller.loginViewModel;
     final dateFmt = DateFormat('yyyy-MM-dd');
 
     return Scaffold(
       appBar: AppBar(title: const Text('设置与外观')),
       body: ListenableBuilder(
-        listenable: settingsVm,
+        listenable: Listenable.merge([settingsVm, loginVm]),
         builder: (context, _) {
           final s = settingsVm.settings;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
+              Text('账号', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: Text(
+                    loginVm.lastStudentId.isNotEmpty
+                        ? '学号：${loginVm.lastStudentId}'
+                        : '已登录教务账号',
+                  ),
+                  subtitle: const Text('退出后需重新验证统一身份认证'),
+                  trailing: TextButton(
+                    onPressed: () => _confirmLogout(context),
+                    child: Text(
+                      '退出登录',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
               Text('学期配置', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               Card(
@@ -239,5 +263,45 @@ class SettingsPage extends StatelessWidget {
         },
       ),
     );
+  }
+
+  Future<void> _confirmLogout(BuildContext context) async {
+    final controller = AppScope.of(context);
+    var clearData = false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('退出登录'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('确定退出当前账号并返回登录页面吗？'),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: clearData,
+                onChanged: (v) => setState(() => clearData = v ?? false),
+                title: const Text('同时清空本地缓存的课表、成绩与考试'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('确认退出'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed == true) {
+      await controller.loginViewModel.logout(clearCachedData: clearData);
+    }
   }
 }

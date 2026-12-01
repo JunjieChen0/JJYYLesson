@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/exam_entry.dart';
 import '../repositories/exams_repository.dart';
-import '../services/demo_data.dart';
 import '../services/njust_jwc_service.dart';
 
 class ExamsViewModel extends ChangeNotifier {
@@ -28,10 +27,8 @@ class ExamsViewModel extends ChangeNotifier {
   }
 
   Future<void> initialize() async {
-    final synced = await _repository.loadSyncedExams();
+    _syncedExams = await _repository.loadSyncedExams();
     _customExams = await _repository.loadCustomExams();
-    _syncedExams =
-        (synced.isEmpty && _customExams.isEmpty) ? DemoData.exams() : synced;
     notifyListeners();
   }
 
@@ -41,7 +38,13 @@ class ExamsViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadDemoMode() => setSyncedExams(DemoData.exams());
+  Future<void> clearAll() async {
+    _syncedExams = [];
+    _customExams = [];
+    await _repository.saveSyncedExams(const []);
+    await _repository.saveCustomExams(const []);
+    notifyListeners();
+  }
 
   Future<List<ExamEntry>> importFromHtml(String html) async {
     final parsed = NjustJwcService.parseExamsHtml(html);

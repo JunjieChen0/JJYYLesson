@@ -8,6 +8,7 @@ class SettingsRepository {
   static const String _keySettings = 'njust_settings_v1';
   static const String _keyCookies = 'njust_session_cookies';
   static const String _keyStudentId = 'njust_student_id';
+  static const String _keyLoggedIn = 'jjyy_is_logged_in';
 
   Future<AppSettings> loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -43,5 +44,15 @@ class SettingsRepository {
   Future<void> saveLastStudentId(String id) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyStudentId, id);
+  }
+
+  Future<bool> loadIsLoggedIn() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyLoggedIn) ?? false;
+  }
+
+  Future<void> saveIsLoggedIn(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyLoggedIn, value);
   }
 }

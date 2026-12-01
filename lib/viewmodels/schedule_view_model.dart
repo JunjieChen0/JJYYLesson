@@ -5,7 +5,6 @@ import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
 import '../models/schedule_result.dart';
 import '../repositories/schedule_repository.dart';
-import '../services/demo_data.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/schedule_xls_parser.dart';
 
@@ -34,8 +33,6 @@ class ScheduleViewModel extends ChangeNotifier {
   int get selectedWeekday => _selectedWeekday;
   CourseCategoryCatalog get catalog => _catalog;
 
-  bool get isDemoMode => _schedule.source == 'demo';
-
   List<CourseBlockData> get allBaseCourses => [
         ..._schedule.courses,
         ..._customCourses,
@@ -51,11 +48,7 @@ class ScheduleViewModel extends ChangeNotifier {
     _customCourses = await _repository.loadCustomCourses();
     _adjustments = await _repository.loadAdjustments();
 
-    if (saved == null || saved.courses.isEmpty) {
-      _schedule = DemoData.schedule(catalog: _catalog);
-    } else {
-      _schedule = saved;
-    }
+    _schedule = saved ?? const ScheduleResult(semester: '', courses: []);
 
     _selectedWeek = _schedule
         .currentWeekForDate(DateTime.now(), overrideStart: overrideStart)
@@ -99,8 +92,15 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadDemoMode() async {
-    await setSchedule(DemoData.schedule(catalog: _catalog));
+  Future<void> clearAll() async {
+    _schedule = const ScheduleResult(semester: '', courses: []);
+    _customCourses = [];
+    _adjustments = [];
+    _selectedWeek = 1;
+    await _repository.saveSchedule(_schedule);
+    await _repository.saveCustomCourses(const []);
+    await _repository.saveAdjustments(const []);
+    notifyListeners();
   }
 
   Future<ScheduleResult> importFromXlsBytes(

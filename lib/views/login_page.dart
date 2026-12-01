@@ -5,7 +5,10 @@ import '../models/account_type.dart';
 import 'diagnostic_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.isGate = false});
+
+  /// True when displayed as the mandatory startup authentication gate.
+  final bool isGate;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -37,6 +40,7 @@ class _LoginPageState extends State<LoginPage> {
     final controller = AppScope.of(context);
     final loginVm = controller.loginViewModel;
     final settingsVm = controller.settingsViewModel;
+    final scheme = Theme.of(context).colorScheme;
 
     if (!_initializedFields) {
       _studentIdCtrl.text = loginVm.lastStudentId;
@@ -46,20 +50,22 @@ class _LoginPageState extends State<LoginPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('教务账号同步'),
+        automaticallyImplyLeading: !widget.isGate,
+        title: Text(widget.isGate ? 'JJYY课表 · 账号登录' : '教务账号同步'),
         actions: [
-          IconButton(
-            tooltip: '诊断日志',
-            icon: const Icon(Icons.bug_report_outlined),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                  builder: (_) => const DiagnosticPage(),
-                ),
-              );
-            },
-          ),
+          if (!widget.isGate)
+            IconButton(
+              tooltip: '诊断日志',
+              icon: const Icon(Icons.bug_report_outlined),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DiagnosticPage(),
+                  ),
+                );
+              },
+            ),
         ],
       ),
       body: ListenableBuilder(
@@ -69,19 +75,63 @@ class _LoginPageState extends State<LoginPage> {
           return ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (widget.isGate) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.school_rounded,
+                        size: 36,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '欢迎使用 JJYY课表',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: scheme.onPrimaryContainer,
+                                  ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '请使用南京理工大学统一身份认证登录后同步课表',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: scheme.onPrimaryContainer
+                                        .withValues(alpha: 0.85),
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
               SegmentedButton<AccountType>(
                 segments: const [
                   ButtonSegment(
                     value: AccountType.undergraduate,
-                    label: Text('本科教务'),
+                    label: Text('本科教务 (bkjw)'),
                   ),
                   ButtonSegment(
                     value: AccountType.graduate,
-                    label: Text('研究生'),
-                  ),
-                  ButtonSegment(
-                    value: AccountType.demo,
-                    label: Text('演示模式'),
+                    label: Text('研究生系统'),
                   ),
                 ],
                 selected: {loginVm.accountType},
@@ -155,18 +205,7 @@ class _LoginPageState extends State<LoginPage> {
                   settingsVm.update(settings.copyWith(useWebVpn: v));
                 },
               ),
-              TextField(
-                controller: _proxyCtrl,
-                decoration: const InputDecoration(
-                  labelText: '可选反代地址（留空则直连学校服务）',
-                  hintText: 'https://...',
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (v) {
-                  settingsVm.update(settings.copyWith(proxyBaseUrl: v.trim()));
-                },
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
                 children: [
@@ -204,7 +243,9 @@ class _LoginPageState extends State<LoginPage> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(loginVm.statusMessage)),
                           );
-                          Navigator.pop(context);
+                          if (!widget.isGate) {
+                            Navigator.pop(context);
+                          }
                         }
                       },
                 icon: loginVm.isBusy
@@ -213,10 +254,14 @@ class _LoginPageState extends State<LoginPage> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.sync_rounded),
-                label: Text(loginVm.isBusy ? '同步中...' : '登录并同步教务数据'),
+                    : const Icon(Icons.login_rounded),
+                label: Text(
+                  loginVm.isBusy
+                      ? '正在验证并同步...'
+                      : (widget.isGate ? '登录并进入课表' : '重新登录并同步'),
+                ),
               ),
-              if (loginVm.hasSessionCookies) ...[
+              if (!widget.isGate && loginVm.hasSessionCookies) ...[
                 const SizedBox(height: 8),
                 OutlinedButton(
                   onPressed: loginVm.isBusy
@@ -238,53 +283,88 @@ class _LoginPageState extends State<LoginPage> {
                 const SizedBox(height: 12),
                 Text(
                   loginVm.statusMessage,
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
+                  style: TextStyle(color: scheme.primary),
                 ),
               ],
               if (loginVm.errorMessage != null) ...[
                 const SizedBox(height: 8),
                 Card(
-                  color: Theme.of(context).colorScheme.errorContainer,
+                  color: scheme.errorContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(
                       loginVm.errorMessage!,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onErrorContainer,
-                      ),
+                      style: TextStyle(color: scheme.onErrorContainer),
                     ),
                   ),
                 ),
               ],
-              const Divider(height: 32),
-              Text(
-                '联调辅助（Cookie / HTML 离线导入）',
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              const SizedBox(height: 12),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text('高级选项与诊断'),
                 children: [
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.cookie_outlined, size: 18),
-                    label: const Text('导入抓包 Cookie'),
-                    onPressed: () => _promptCookieImport(context),
-                  ),
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.code_rounded, size: 18),
-                    label: const Text('粘贴教务 HTML 联调'),
-                    onPressed: () => _promptHtmlImport(context),
-                  ),
-                  if (loginVm.hasSessionCookies)
-                    TextButton(
-                      onPressed: loginVm.clearSession,
-                      child: const Text('清除 Cookie'),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _proxyCtrl,
+                    decoration: const InputDecoration(
+                      labelText: '可选反代地址（留空则直连学校服务）',
+                      hintText: 'https://...',
+                      border: OutlineInputBorder(),
                     ),
+                    onChanged: (v) {
+                      settingsVm.update(
+                        settings.copyWith(proxyBaseUrl: v.trim()),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: OutlinedButton.icon(
+                      icon: const Icon(Icons.bug_report_outlined, size: 18),
+                      label: Text('查看诊断日志 (${loginVm.log.entries.length})'),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => const DiagnosticPage(),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
+              if (!widget.isGate) ...[
+                const Divider(height: 24),
+                Text(
+                  '联调辅助（Cookie / HTML 离线导入）',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.cookie_outlined, size: 18),
+                      label: const Text('导入抓包 Cookie'),
+                      onPressed: () => _promptCookieImport(context),
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.code_rounded, size: 18),
+                      label: const Text('粘贴教务 HTML 联调'),
+                      onPressed: () => _promptHtmlImport(context),
+                    ),
+                    if (loginVm.hasSessionCookies)
+                      TextButton(
+                        onPressed: loginVm.clearSession,
+                        child: const Text('清除 Cookie'),
+                      ),
+                  ],
+                ),
+              ],
             ],
           );
         },

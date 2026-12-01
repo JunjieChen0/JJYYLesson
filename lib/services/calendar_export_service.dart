@@ -11,7 +11,7 @@ class CalendarExportService {
     required List<CourseAdjustment> adjustments,
     required DateTime semesterStartDate,
     int totalWeeks = 20,
-    String calendarName = '梨课程课表',
+    String calendarName = 'JJYY课表',
   }) {
     final monday = DateTime(
       semesterStartDate.year,
@@ -22,7 +22,7 @@ class CalendarExportService {
     final buf = StringBuffer();
     buf.writeln('BEGIN:VCALENDAR');
     buf.writeln('VERSION:2.0');
-    buf.writeln('PRODID:-//NJUST Schedule//LiKeCheng//CN');
+    buf.writeln('PRODID:-//JJYYLesson//JJYYSchedule//CN');
     buf.writeln('CALSCALE:GREGORIAN');
     buf.writeln('X-WR-CALNAME:${_escape(calendarName)}');
     buf.writeln('X-WR-TIMEZONE:Asia/Shanghai');
@@ -70,7 +70,7 @@ class CalendarExportService {
         );
 
         final uid =
-            'njust-${course.id.hashCode}-w$week-d${course.weekday}-s${course.startSection}@njustschedule';
+            'jjyy-${course.id.hashCode}-w$week-d${course.weekday}-s${course.startSection}@jjyylesson';
         final descParts = <String>[
           '第$week周 第${course.startSection}-${course.endSection}节',
           if (course.teacher.isNotEmpty) '教师: ${course.teacher}',

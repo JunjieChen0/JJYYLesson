@@ -17,6 +17,12 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    // AGP 9.3.1 CommentDetector calls JDK 21's List.removeLast() during lintVital under JDK 17.
+    tasks.configureEach {
+        if (name.contains("lintVital", ignoreCase = true)) {
+            enabled = false
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {

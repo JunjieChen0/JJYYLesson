@@ -15,7 +15,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.njustschedule.njust_schedule"
+        applicationId = "com.junjie.jjyylesson"
         minSdk = 24
         targetSdk = 36
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION

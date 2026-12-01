@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/course_color_sets.dart';
+import '../views/login_page.dart';
 import '../views/root_page.dart';
 import 'app_scope.dart';
 
@@ -15,12 +16,17 @@ class NjustScheduleApp extends StatelessWidget {
     return AppScope(
       controller: controller,
       child: ListenableBuilder(
-        listenable: controller.settingsViewModel,
+        listenable: Listenable.merge([
+          controller.settingsViewModel,
+          controller.loginViewModel,
+        ]),
         builder: (context, _) {
           final settings = controller.settingsViewModel.settings;
           final colorSet = CourseColorSets.byId(settings.colorSetId);
+          final isAuthenticated = controller.loginViewModel.isAuthenticated;
+
           return MaterialApp(
-            title: '梨课程',
+            title: 'JJYY课表',
             debugShowCheckedModeBanner: false,
             themeMode: settings.themeMode,
             locale: const Locale('zh', 'CN'),
@@ -43,7 +49,9 @@ class NjustScheduleApp extends StatelessWidget {
               colorSchemeSeed: colorSet.seedColor,
               brightness: Brightness.dark,
             ),
-            home: const RootPage(),
+            home: isAuthenticated
+                ? const RootPage()
+                : const LoginPage(isGate: true),
           );
         },
       ),

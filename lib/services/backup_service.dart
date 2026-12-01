@@ -8,7 +8,7 @@ import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 
-/// Complete versioned `.likecheng` / `.licourse` JSON backup payload.
+/// Complete versioned JSON backup payload for JJYY课表.
 class BackupPayload {
   const BackupPayload({
     required this.schemaVersion,

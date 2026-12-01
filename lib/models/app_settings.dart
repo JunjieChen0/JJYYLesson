@@ -19,7 +19,7 @@ enum ScheduleRowHeightMode {
   }
 }
 
-/// Persisted UI, semester, and sync preferences for 《梨课程》.
+/// Persisted UI, semester, and sync preferences for JJYY课表.
 class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,

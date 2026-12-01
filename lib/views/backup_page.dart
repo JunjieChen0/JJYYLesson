@@ -65,15 +65,15 @@ class BackupPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.save_alt_rounded),
-                      title: const Text('导出 .likecheng 全量备份'),
+                      title: const Text('导出 .jjyybackup 全量备份'),
                       subtitle: const Text('包含课表、自定义课程、调课、成绩、考试与设置'),
                       onTap: () => _exportBackup(context),
                     ),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.restore_page_outlined),
-                      title: const Text('从 .likecheng / .licourse 备份恢复'),
-                      subtitle: const Text('恢复先前导出的 JSON 备份包'),
+                      title: const Text('从本地备份文件恢复'),
+                      subtitle: const Text('兼容 .jjyybackup / .likecheng / .json 备份包'),
                       onTap: () => _importBackup(context),
                     ),
                     const Divider(height: 1),
@@ -153,10 +153,10 @@ class BackupPage extends StatelessWidget {
       final bytes = BackupService.encodeBackupBytes(payload);
       final savedUri = await FilePicker.saveFile(
         fileName:
-            'likecheng_backup_${DateTime.now().millisecondsSinceEpoch}.likecheng',
+            'jjyy_schedule_backup_${DateTime.now().millisecondsSinceEpoch}.jjyybackup',
         bytes: bytes,
         mimeType: 'application/json',
-        dialogTitle: '导出梨课程备份',
+        dialogTitle: '导出 JJYY课表 备份',
       );
       if (savedUri != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

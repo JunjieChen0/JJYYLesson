@@ -1,8 +1,7 @@
 /// Supported NJUST academic account modes.
 enum AccountType {
   undergraduate('undergraduate', '本科生教务 (bkjw)'),
-  graduate('graduate', '研究生系统'),
-  demo('demo', '离线演示模式');
+  graduate('graduate', '研究生系统');
 
   const AccountType(this.id, this.label);
 

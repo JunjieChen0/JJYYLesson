@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/score_entry.dart';
 import '../repositories/scores_repository.dart';
-import '../services/demo_data.dart';
 import '../services/njust_jwc_service.dart';
 
 class ScoresViewModel extends ChangeNotifier {
@@ -45,9 +44,8 @@ class ScoresViewModel extends ChangeNotifier {
   GpaSummary get filteredSummary => GpaCalculator.compute(filteredScores);
 
   Future<void> initialize() async {
-    final saved = await _repository.loadScores();
+    _scores = await _repository.loadScores();
     _simulated = await _repository.loadSimulatedOverrides();
-    _scores = saved.isEmpty ? DemoData.scores() : saved;
     notifyListeners();
   }
 
@@ -68,7 +66,15 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> loadDemoMode() => setScores(DemoData.scores());
+  Future<void> clearAll() async {
+    _scores = [];
+    _simulated = [];
+    _selectedSemester = '全部';
+    _simulationMode = false;
+    await _repository.saveScores(const []);
+    await _repository.saveSimulatedOverrides(const []);
+    notifyListeners();
+  }
 
   Future<List<ScoreEntry>> importFromHtml(String html) async {
     final parsed = NjustJwcService.parseScoresHtml(html);
