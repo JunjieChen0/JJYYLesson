@@ -231,6 +231,7 @@ class LoginViewModel extends ChangeNotifier {
     final jwc = NjustJwcService(_session);
     var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
     var scoresCount = _scoresVm.baseScores.length;
+    var cetScoresCount = _scoresVm.cetScores.length;
     var fetchedSchedule = false;
     var fetchedScores = false;
     final errors = <String>[];
@@ -278,6 +279,19 @@ class LoginViewModel extends ChangeNotifier {
         _session.log.error('SYNC', '成绩抓取失败: $e');
         errors.add('成绩抓取失败: $e');
       }
+
+      _statusMessage = '正在拉取四六级与等级考试成绩...';
+      notifyListeners();
+      try {
+        final cetScores = await jwc.fetchCetScores();
+        await _scoresVm.setCetScores(cetScores);
+        cetScoresCount = cetScores.length;
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        _session.log.warn('SYNC', '四六级/等级成绩抓取警告: $e');
+        warnings.add('四六级成绩暂未同步');
+      }
     }
 
     if (syncExams) {
@@ -312,8 +326,9 @@ class LoginViewModel extends ChangeNotifier {
     final details = <String>[...errors, ...warnings];
     _errorMessage = errors.isEmpty ? null : errors.join('；');
     final suffix = details.isEmpty ? '' : '；${details.join('；')}';
+    final cetPart = cetScoresCount > 0 ? '，四六级/考级 $cetScoresCount 条' : '';
     _statusMessage =
-        '$successPrefix（课表 $scheduleCoursesCount 门，成绩 $scoresCount 条）$suffix';
+        '$successPrefix（课表 $scheduleCoursesCount 门，成绩 $scoresCount 条$cetPart）$suffix';
     return true;
   }
 }

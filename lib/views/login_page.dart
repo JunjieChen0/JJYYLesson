@@ -403,6 +403,7 @@ class _LoginPageState extends State<LoginPage> {
                 items: const [
                   DropdownMenuItem(value: 'schedule', child: Text('课表 (xskb_list.do)')),
                   DropdownMenuItem(value: 'scores', child: Text('成绩 (cjcx_list)')),
+                  DropdownMenuItem(value: 'cet', child: Text('四六级/等级成绩 (djkscj_list)')),
                   DropdownMenuItem(value: 'exams', child: Text('考试 (xsksap_list)')),
                 ],
                 onChanged: (v) => setState(() => target = v ?? 'schedule'),
@@ -447,6 +448,13 @@ class _LoginPageState extends State<LoginPage> {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text('已解析成绩 ${r.length} 条')),
+          );
+        }
+      } else if (target == 'cet') {
+        final r = await controller.scoresViewModel.importCetFromHtml(raw);
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('已解析四六级/等级成绩 ${r.length} 条')),
           );
         }
       } else {

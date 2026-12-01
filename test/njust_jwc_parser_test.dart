@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:njust_schedule/data/schedule_time_format.dart';
+import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
@@ -898,6 +899,140 @@ void main() {
       expect(ics, contains('SUMMARY:[考试] 计算机网络'));
       expect(ics, contains('LOCATION:第四教学楼 A101 12座'));
       expect(ics, contains('DTSTART;TZID=Asia/Shanghai:20261201T090000'));
+    });
+  });
+
+  group('CET-4 / CET-6 & level exam parser and fetch', () {
+    test('parseCetScoresHtml parses Variant A1 2-row merged headers and sorts descending', () {
+      const html = '''
+      <table id="dataList">
+        <tr>
+          <th rowspan="2">序号</th>
+          <th rowspan="2">考级课程</th>
+          <th colspan="3">预计成绩</th>
+          <th colspan="3">折算成绩</th>
+          <th rowspan="2">考试日期</th>
+        </tr>
+        <tr>
+          <th>笔试成绩</th>
+          <th>机试成绩</th>
+          <th>总成绩</th>
+          <th>笔试等级</th>
+          <th>机试等级</th>
+          <th>总等级</th>
+        </tr>
+        <tr><td>1</td><td>大学英语四级</td><td>410</td><td>0</td><td>410</td><td></td><td></td><td></td><td>2024-06-15</td></tr>
+        <tr><td>2</td><td>大学英语四级</td><td>568</td><td>0</td><td>568</td><td></td><td></td><td></td><td>2024-12-14</td></tr>
+        <tr><td>3</td><td>全国计算机等级考试二级C语言</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>合格</td><td>2025-03-29</td></tr>
+        <tr><td>4</td><td>大学英语六级</td><td>492</td><td>0</td><td>492</td><td></td><td></td><td></td><td>2025-06-14</td></tr>
+      </table>
+      ''';
+
+      final entries = NjustJwcService.parseCetScoresHtml(html);
+      expect(entries, hasLength(4));
+      // Sorted newest-first by examDate.
+      expect(entries[0].examName, '大学英语六级');
+      expect(entries[0].scoreText, '492');
+      expect(entries[0].isCet6, isTrue);
+      expect(entries[0].isPassed, isTrue);
+
+      expect(entries[1].examName, '全国计算机等级考试二级C语言');
+      expect(entries[1].scoreText, '合格');
+      expect(entries[1].badgeLabel, '考级');
+      expect(entries[1].isPassed, isTrue);
+
+      expect(entries[2].examName, '大学英语四级');
+      expect(entries[2].scoreText, '568');
+      expect(entries[2].isCet4, isTrue);
+      expect(entries[2].isPassed, isTrue);
+
+      expect(entries[3].examName, '大学英语四级');
+      expect(entries[3].scoreText, '410');
+      expect(entries[3].isPassed, isFalse);
+
+      final summary = CetScoreSummary.compute(entries);
+      expect(summary.totalCount, 4);
+      expect(summary.bestCet4?.scoreText, '568');
+      expect(summary.bestCet6?.scoreText, '492');
+    });
+
+    test('parseCetScoresHtml parses Variant A2 & Variant B headers and skips empty placeholder rows', () {
+      const variantA2 = '''
+      <table id="dataList">
+        <tr>
+          <th rowspan="2">序号</th>
+          <th rowspan="2">考级课程</th>
+          <th colspan="2">笔试成绩</th>
+          <th colspan="2">机试成绩</th>
+          <th colspan="2">总成绩</th>
+          <th rowspan="2">考试日期</th>
+        </tr>
+        <tr>
+          <th>成绩</th><th>等级</th>
+          <th>成绩</th><th>等级</th>
+          <th>成绩</th><th>等级</th>
+        </tr>
+        <tr><td>1</td><td>大学英语四级口语</td><td></td><td></td><td></td><td>B</td><td></td><td>B</td><td>2025-05-24</td></tr>
+      </table>
+      ''';
+      final a2 = NjustJwcService.parseCetScoresHtml(variantA2);
+      expect(a2, hasLength(1));
+      expect(a2.first.badgeLabel, 'CET-4口');
+      expect(a2.first.scoreText, 'B');
+      expect(a2.first.isPassed, isTrue);
+
+      const variantB = '''
+      <table id="dataList">
+        <tr><th>序号</th><th>准考证号</th><th>考试名称</th><th>笔试成绩</th><th>机试成绩</th><th>总成绩</th><th>等级</th><th>考试日期</th></tr>
+        <tr><td colspan="8">未查询到数据</td></tr>
+        <tr><td>1</td><td>320010251100001</td><td>全国大学英语六级(CET-6)</td><td>515</td><td>0</td><td>515</td><td>合格</td><td>2025-12-13</td></tr>
+      </table>
+      ''';
+      final b = NjustJwcService.parseCetScoresHtml(variantB);
+      expect(b, hasLength(1));
+      expect(b.first.ticketNumber, '320010251100001');
+      expect(b.first.totalScore, '515');
+      expect(b.first.isCet6, isTrue);
+      expect(b.first.isPassed, isTrue);
+    });
+
+    test('fetchCetScores decodes GBK GET and falls back to POST when GET lacks score table', () async {
+      const cetHtml = '''
+      <html><head><title>等级考试成绩</title></head><body>
+        <table id="dataList">
+          <tr><th>序号</th><th>考级课程</th><th>总成绩</th><th>考试日期</th></tr>
+          <tr><td>1</td><td>大学英语四级</td><td>535</td><td>2025-06-14</td></tr>
+        </table>
+      </body></html>
+      ''';
+
+      var postCalled = false;
+      final mockClient = MockClient((req) async {
+        if (req.url.path == '/njlgdx/kscj/djkscj_list' && req.method == 'GET') {
+          return http.Response.bytes(
+            gbk.encode('<html><head><title>等级考试</title></head><body><div>loading</div></body></html>'),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        if (req.url.path == '/njlgdx/kscj/djkscj_list' && req.method == 'POST') {
+          postCalled = true;
+          return http.Response.bytes(
+            gbk.encode(cetHtml),
+            200,
+            headers: {'content-type': 'text/html;charset=GBK'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: mockClient);
+      final jwc = NjustJwcService(session);
+      final entries = await jwc.fetchCetScores();
+      expect(postCalled, isTrue);
+      expect(entries, hasLength(1));
+      expect(entries.first.examName, '大学英语四级');
+      expect(entries.first.scoreText, '535');
     });
   });
 }

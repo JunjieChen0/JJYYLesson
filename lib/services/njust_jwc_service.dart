@@ -1,6 +1,7 @@
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
+import '../models/cet_score_entry.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
 import '../models/exam_entry.dart';
@@ -20,6 +21,8 @@ class NjustJwcService {
   );
   static final Uri scoresUri =
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_list');
+  static final Uri cetScoresUri =
+      Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/djkscj_list');
   static final Uri examsUri =
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/xsks/xsksap_list');
   static final Uri xsMainUri =
@@ -106,6 +109,33 @@ class NjustJwcService {
     session.log.info(
       'JWC',
       '成绩抓取完成 (len=${html.length}, title=$title, cols=$headerCols, count=${entries.length})',
+    );
+    return entries;
+  }
+
+  Future<List<CetScoreEntry>> fetchCetScores() async {
+    final headers = {
+      'Referer': session.resolveTargetUri(xsMainUri).toString(),
+    };
+    var html = await session.getHtml(cetScoresUri, headers: headers);
+    _assertValidJwcPage(html, pageLabel: '四六级与等级考试成绩');
+
+    var doc = html_parser.parse(html);
+    if (_findCetScoreTable(doc) == null) {
+      html = await session.postFormHtml(
+        cetScoresUri,
+        const {},
+        headers: headers,
+      );
+      _assertValidJwcPage(html, pageLabel: '四六级与等级考试成绩');
+      doc = html_parser.parse(html);
+    }
+
+    final title = _extractPageTitle(doc);
+    final entries = parseCetScoresHtml(html);
+    session.log.info(
+      'JWC',
+      '等级考试/四六级成绩抓取完成 (len=${html.length}, title=$title, count=${entries.length})',
     );
     return entries;
   }
@@ -483,6 +513,293 @@ class NjustJwcService {
       );
     }
     return entries;
+  }
+
+  /// Parses QiangZhi `djkscj_list` HTML (CET-4 / CET-6 / national level exams).
+  static List<CetScoreEntry> parseCetScoresHtml(String html) {
+    final doc = html_parser.parse(html);
+    final table = _findCetScoreTable(doc);
+    if (table == null) return const [];
+
+    final headerInfo = _extractCetHeaderInfo(table);
+    final idxName = headerInfo.idxName;
+    if (idxName == null) return const [];
+
+    final entries = <(int, CetScoreEntry)>[];
+    var rowIdx = 0;
+    for (final row in table.querySelectorAll('tr').skip(headerInfo.headerRowCount)) {
+      final cells = row.querySelectorAll('td');
+      if (cells.length <= idxName) continue;
+      if (cells.any((c) =>
+          c.text.contains('未查询到数据') ||
+          c.text.contains('暂无数据') ||
+          c.text.contains('没有找到'))) {
+        continue;
+      }
+
+      String readCell(int? idx) {
+        if (idx == null || idx >= cells.length) return '';
+        final cleaned = cells[idx]
+            .text
+            .replaceAll('\u00A0', ' ')
+            .replaceAll(RegExp(r'\s+'), ' ')
+            .trim();
+        if (cleaned == '-' || cleaned == '--' || cleaned == '无') {
+          return '';
+        }
+        return cleaned;
+      }
+
+      final examName = readCell(idxName);
+      if (examName.isEmpty) continue;
+
+      final totalScore = readCell(headerInfo.idxTotal);
+      final writtenScore = readCell(headerInfo.idxWritten);
+      final machineScore = readCell(headerInfo.idxMachine);
+      final levelText = readCell(headerInfo.idxLevel);
+      final writtenLevel = readCell(headerInfo.idxWrittenLevel);
+      final machineLevel = readCell(headerInfo.idxMachineLevel);
+      final examDate = readCell(headerInfo.idxDate);
+      final ticketNumber = readCell(headerInfo.idxTicket);
+
+      bool isMeaningfulScore(String v) =>
+          v.isNotEmpty && v != '0' && v != '0.0' && v != '0.00';
+
+      final scoreCandidates = [totalScore, writtenScore, machineScore];
+      final levelCandidates = [levelText, writtenLevel, machineLevel];
+
+      var scoreText = scoreCandidates.firstWhere(
+        isMeaningfulScore,
+        orElse: () => '',
+      );
+      if (scoreText.isEmpty) {
+        scoreText = levelCandidates.firstWhere(
+          (v) => v.isNotEmpty,
+          orElse: () => '',
+        );
+      }
+      if (scoreText.isEmpty) {
+        scoreText = scoreCandidates.firstWhere(
+          (v) => v.isNotEmpty,
+          orElse: () => '',
+        );
+      }
+      if (scoreText.isEmpty) continue;
+
+      final effectiveLevel = levelText.isNotEmpty
+          ? levelText
+          : (writtenLevel.isNotEmpty ? writtenLevel : machineLevel);
+
+      final entry = CetScoreEntry(
+        id: 'cet_${rowIdx}_${examName.hashCode}_${examDate.hashCode}',
+        examName: examName,
+        scoreText: scoreText,
+        writtenScore: writtenScore,
+        machineScore: machineScore,
+        totalScore: totalScore,
+        levelText: effectiveLevel,
+        examDate: examDate,
+        ticketNumber: ticketNumber,
+      );
+      entries.add((rowIdx++, entry));
+    }
+
+    entries.sort((a, b) {
+      final keyA = _normalizeCetDateKey(a.$2.examDate);
+      final keyB = _normalizeCetDateKey(b.$2.examDate);
+      if (keyA != keyB) return keyB.compareTo(keyA);
+      return a.$1.compareTo(b.$1);
+    });
+    return [for (final item in entries) item.$2];
+  }
+
+  static int _normalizeCetDateKey(String raw) {
+    final digits = raw.replaceAll(RegExp(r'\D'), '');
+    if (digits.length >= 8) {
+      return int.tryParse(digits.substring(0, 8)) ?? 0;
+    }
+    if (digits.length == 6) {
+      return int.tryParse('${digits}00') ?? 0;
+    }
+    if (digits.length == 4) {
+      return int.tryParse('${digits}0000') ?? 0;
+    }
+    return 0;
+  }
+
+  static dom.Element? _findCetScoreTable(dom.Document doc) {
+    final dataList = doc.querySelector('#dataList');
+    if (dataList != null && _extractCetHeaderInfo(dataList).valid) {
+      return dataList;
+    }
+    for (final table in doc.querySelectorAll('table')) {
+      if (_extractCetHeaderInfo(table).valid) {
+        return table;
+      }
+    }
+    return null;
+  }
+
+  static ({
+    bool valid,
+    int headerRowCount,
+    int? idxName,
+    int? idxTotal,
+    int? idxWritten,
+    int? idxMachine,
+    int? idxLevel,
+    int? idxWrittenLevel,
+    int? idxMachineLevel,
+    int? idxDate,
+    int? idxTicket,
+  }) _extractCetHeaderInfo(dom.Element table) {
+    final expanded = _extractMergedHeaderRows(table);
+    if (expanded.headers.isEmpty) {
+      return (
+        valid: false,
+        headerRowCount: 0,
+        idxName: null,
+        idxTotal: null,
+        idxWritten: null,
+        idxMachine: null,
+        idxLevel: null,
+        idxWrittenLevel: null,
+        idxMachineLevel: null,
+        idxDate: null,
+        idxTicket: null,
+      );
+    }
+
+    final headers = expanded.headers;
+    int? findMatching(bool Function(String h) predicate) {
+      for (var i = 0; i < headers.length; i++) {
+        if (predicate(headers[i])) return i;
+      }
+      return null;
+    }
+
+    final idxName = _findColumn(headers, [
+      '考级课程',
+      '考试名称',
+      '等级考试名称',
+      '等级考试',
+      '考试科目',
+      '课程名称',
+      '级别名称',
+    ]);
+    final idxTotal =
+        findMatching((h) => (h.contains('总成绩') || h.contains('总分')) && !h.contains('等级')) ??
+        findMatching((h) =>
+            h.contains('成绩') &&
+            !h.contains('笔试') &&
+            !h.contains('机试') &&
+            !h.contains('口试') &&
+            !h.contains('听力') &&
+            !h.contains('阅读') &&
+            !h.contains('写作') &&
+            !h.contains('等级'));
+    final idxWritten = findMatching((h) => h.contains('笔试') && !h.contains('等级'));
+    final idxMachine = findMatching(
+      (h) => (h.contains('机试') || h.contains('口试')) && !h.contains('等级'),
+    );
+    final idxLevel =
+        findMatching((h) => h.contains('总等级') || (h.contains('总') && h.contains('等级'))) ??
+        findMatching((h) =>
+            (h.contains('等级') && !h.contains('等级考试')) ||
+            h.contains('状态') ||
+            h.contains('是否通过'));
+    final idxWrittenLevel = findMatching((h) => h.contains('笔试') && h.contains('等级'));
+    final idxMachineLevel = findMatching((h) => h.contains('机试') && h.contains('等级'));
+    final idxDate = _findColumn(headers, ['考试日期', '考试时间', '日期', '时间', '学期']);
+    final idxTicket = _findColumn(headers, ['准考证号', '准考证', '考号']);
+
+    final valid = idxName != null &&
+        (idxTotal != null || idxWritten != null || idxLevel != null);
+    return (
+      valid: valid,
+      headerRowCount: expanded.headerRowCount,
+      idxName: idxName,
+      idxTotal: idxTotal,
+      idxWritten: idxWritten,
+      idxMachine: idxMachine,
+      idxLevel: idxLevel,
+      idxWrittenLevel: idxWrittenLevel,
+      idxMachineLevel: idxMachineLevel,
+      idxDate: idxDate,
+      idxTicket: idxTicket,
+    );
+  }
+
+  /// Expands multi-row `colspan` / `rowspan` table headers into per-column labels.
+  static ({int headerRowCount, List<String> headers}) _extractMergedHeaderRows(
+    dom.Element table,
+  ) {
+    final rows = table.querySelectorAll('tr');
+    if (rows.isEmpty) return (headerRowCount: 0, headers: const []);
+
+    final grid = <List<String?>>[];
+    var headerRowCount = 0;
+
+    for (var r = 0; r < rows.length && r < 3; r++) {
+      final row = rows[r];
+      final cells = row.querySelectorAll('th, td');
+      if (cells.isEmpty) break;
+
+      final isAllTh = cells.every((c) => c.localName == 'th');
+      final hasPendingRowspan = r < grid.length && grid[r].any((v) => v != null);
+      if (r > 0 && !isAllTh && !hasPendingRowspan) break;
+
+      while (grid.length <= r) {
+        grid.add(<String?>[]);
+      }
+
+      var col = 0;
+      for (final cell in cells) {
+        while (col < grid[r].length && grid[r][col] != null) {
+          col++;
+        }
+        final text = cell.text.replaceAll(RegExp(r'\s+'), '').trim();
+        final rowspan = (int.tryParse(cell.attributes['rowspan'] ?? '1') ?? 1)
+            .clamp(1, 3);
+        final colspan = (int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1)
+            .clamp(1, 20);
+
+        for (var dr = 0; dr < rowspan && r + dr < 3; dr++) {
+          while (grid.length <= r + dr) {
+            grid.add(<String?>[]);
+          }
+          final targetRow = grid[r + dr];
+          while (targetRow.length < col + colspan) {
+            targetRow.add(null);
+          }
+          for (var dc = 0; dc < colspan; dc++) {
+            targetRow[col + dc] = text;
+          }
+        }
+        col += colspan;
+      }
+      headerRowCount = r + 1;
+    }
+
+    if (headerRowCount == 0 || grid.isEmpty) {
+      return (headerRowCount: 0, headers: const []);
+    }
+
+    final maxCols = grid
+        .take(headerRowCount)
+        .fold<int>(0, (m, row) => row.length > m ? row.length : m);
+    final headers = <String>[];
+    for (var c = 0; c < maxCols; c++) {
+      final parts = <String>[];
+      for (var r = 0; r < headerRowCount; r++) {
+        final v = c < grid[r].length ? (grid[r][c] ?? '') : '';
+        if (v.isNotEmpty && (parts.isEmpty || parts.last != v)) {
+          parts.add(v);
+        }
+      }
+      headers.add(parts.join('/'));
+    }
+    return (headerRowCount: headerRowCount, headers: headers);
   }
 
   /// Parses QiangZhi `xsksap_list` HTML (`#dataList`).

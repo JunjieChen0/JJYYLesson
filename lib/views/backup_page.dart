@@ -124,7 +124,8 @@ class BackupPage extends StatelessWidget {
                             ),
                             _StatMetric(
                               label: '成绩',
-                              value: '${scoresVm.baseScores.length}',
+                              value:
+                                  '${scoresVm.baseScores.length + scoresVm.cetScores.length}',
                             ),
                             _StatMetric(
                               label: '考试',
@@ -278,6 +279,7 @@ class BackupPage extends StatelessWidget {
         customCourses: controller.scheduleViewModel.customCourses,
         adjustments: controller.scheduleViewModel.adjustments,
         scores: controller.scoresViewModel.baseScores,
+        cetScores: controller.scoresViewModel.cetScores,
         exams: controller.examsViewModel.allExams,
         settings: controller.settingsViewModel.settings,
       );
@@ -316,6 +318,7 @@ class BackupPage extends StatelessWidget {
         adjustments: payload.adjustments,
       );
       await controller.scoresViewModel.setScores(payload.scores);
+      await controller.scoresViewModel.setCetScores(payload.cetScores);
       await controller.examsViewModel.replaceAll(
         synced: payload.exams.where((e) => !e.isCustom).toList(),
         custom: payload.exams.where((e) => e.isCustom).toList(),

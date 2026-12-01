@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/models/app_settings.dart';
+import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
@@ -37,6 +38,16 @@ void main() {
         credit: 5.0,
       ),
     ];
+    const cetScores = [
+      CetScoreEntry(
+        id: 'cet1',
+        examName: '大学英语四级',
+        scoreText: '568',
+        writtenScore: '568',
+        totalScore: '568',
+        examDate: '2025-06-14',
+      ),
+    ];
     final exams = [
       ExamEntry(
         id: 'e1',
@@ -53,6 +64,7 @@ void main() {
       customCourses: const [],
       adjustments: const [],
       scores: scores,
+      cetScores: cetScores,
       exams: exams,
       settings: AppSettings(
         colorSetId: 'morandi',
@@ -66,6 +78,9 @@ void main() {
 
     expect(restored.schedule?.courses.length, 1);
     expect(restored.scores.length, 1);
+    expect(restored.cetScores.length, 1);
+    expect(restored.cetScores.first.examName, '大学英语四级');
+    expect(restored.cetScores.first.scoreText, '568');
     expect(restored.exams.length, 1);
     expect(restored.settings.colorSetId, 'morandi');
     expect(restored.settings.showWeekend, isFalse);

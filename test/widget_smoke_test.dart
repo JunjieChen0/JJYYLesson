@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
@@ -55,6 +56,24 @@ void main() {
         seat: '8',
       ),
     );
+    await controller.scoresViewModel.setCetScores(const [
+      CetScoreEntry(
+        id: 'cet4_1',
+        examName: '大学英语四级',
+        scoreText: '568',
+        writtenScore: '568',
+        totalScore: '568',
+        examDate: '2024-12-14',
+      ),
+      CetScoreEntry(
+        id: 'cet6_1',
+        examName: '大学英语六级',
+        scoreText: '492',
+        writtenScore: '492',
+        totalScore: '492',
+        examDate: '2025-06-14',
+      ),
+    ]);
 
     await tester.pumpWidget(NjustScheduleApp(controller: controller));
     await tester.pumpAndSettle();
@@ -78,6 +97,16 @@ void main() {
     await tester.tap(find.text('成绩'));
     await tester.pumpAndSettle();
     expect(find.text('成绩与绩点模拟'), findsOneWidget);
+    expect(find.text('课程成绩'), findsOneWidget);
+    expect(find.text('四六级 / 考级 (2)'), findsOneWidget);
+    await tester.tap(find.text('四六级 / 考级 (2)'));
+    await tester.pumpAndSettle();
+    expect(find.text('四六级与等级考试'), findsOneWidget);
+    expect(find.text('568'), findsWidgets);
+    expect(find.text('492'), findsWidgets);
+    await tester.tap(find.text('课程成绩'));
+    await tester.pumpAndSettle();
+    expect(find.text('绩点 (满4.00)'), findsOneWidget);
 
     await tester.tap(find.text('考试'));
     await tester.pumpAndSettle();

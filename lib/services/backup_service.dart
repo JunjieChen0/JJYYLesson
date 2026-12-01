@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../models/app_settings.dart';
+import '../models/cet_score_entry.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
@@ -17,6 +18,7 @@ class BackupPayload {
     required this.customCourses,
     required this.adjustments,
     required this.scores,
+    this.cetScores = const [],
     required this.exams,
     required this.settings,
   });
@@ -27,6 +29,7 @@ class BackupPayload {
   final List<CourseBlockData> customCourses;
   final List<CourseAdjustment> adjustments;
   final List<ScoreEntry> scores;
+  final List<CetScoreEntry> cetScores;
   final List<ExamEntry> exams;
   final AppSettings settings;
 }
@@ -45,6 +48,7 @@ class BackupService {
       'customCourses': payload.customCourses.map((c) => c.toJson()).toList(),
       'adjustments': payload.adjustments.map((a) => a.toJson()).toList(),
       'scores': payload.scores.map((s) => s.toJson()).toList(),
+      'cetScores': payload.cetScores.map((c) => c.toJson()).toList(),
       'exams': payload.exams.map((e) => e.toJson()).toList(),
       'settings': payload.settings.toJson(),
     };
@@ -83,6 +87,12 @@ class BackupService {
             .toList() ??
         const <ScoreEntry>[];
 
+    final cetScores = (decoded['cetScores'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(CetScoreEntry.fromJson)
+            .toList() ??
+        const <CetScoreEntry>[];
+
     final exams = (decoded['exams'] as List<dynamic>?)
             ?.whereType<Map<String, dynamic>>()
             .map(ExamEntry.fromJson)
@@ -103,6 +113,7 @@ class BackupService {
       customCourses: customCourses,
       adjustments: adjustments,
       scores: scores,
+      cetScores: cetScores,
       exams: exams,
       settings: settings,
     );

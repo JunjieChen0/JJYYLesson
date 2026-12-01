@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/cet_score_entry.dart';
 import '../models/score_entry.dart';
 import '../repositories/scores_repository.dart';
 import '../services/njust_jwc_service.dart';
@@ -12,11 +13,14 @@ class ScoresViewModel extends ChangeNotifier {
 
   List<ScoreEntry> _scores = [];
   List<ScoreEntry> _simulated = [];
+  List<CetScoreEntry> _cetScores = [];
   String _selectedSemester = '全部';
   bool _simulationMode = false;
 
   List<ScoreEntry> get baseScores => List.unmodifiable(_scores);
   List<ScoreEntry> get simulatedEntries => List.unmodifiable(_simulated);
+  List<CetScoreEntry> get cetScores => List.unmodifiable(_cetScores);
+  CetScoreSummary get cetSummary => CetScoreSummary.compute(_cetScores);
   String get selectedSemester => _selectedSemester;
   bool get simulationMode => _simulationMode;
 
@@ -46,6 +50,7 @@ class ScoresViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     _scores = await _repository.loadScores();
     _simulated = await _repository.loadSimulatedOverrides();
+    _cetScores = await _repository.loadCetScores();
     notifyListeners();
   }
 
@@ -66,13 +71,21 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setCetScores(List<CetScoreEntry> entries) async {
+    _cetScores = List.of(entries);
+    await _repository.saveCetScores(_cetScores);
+    notifyListeners();
+  }
+
   Future<void> clearAll() async {
     _scores = [];
     _simulated = [];
+    _cetScores = [];
     _selectedSemester = '全部';
     _simulationMode = false;
     await _repository.saveScores(const []);
     await _repository.saveSimulatedOverrides(const []);
+    await _repository.saveCetScores(const []);
     notifyListeners();
   }
 
@@ -82,6 +95,15 @@ class ScoresViewModel extends ChangeNotifier {
       throw const FormatException('HTML 中未解析到成绩记录');
     }
     await setScores(parsed);
+    return parsed;
+  }
+
+  Future<List<CetScoreEntry>> importCetFromHtml(String html) async {
+    final parsed = NjustJwcService.parseCetScoresHtml(html);
+    if (parsed.isEmpty) {
+      throw const FormatException('HTML 中未解析到四六级/等级考试成绩');
+    }
+    await setCetScores(parsed);
     return parsed;
   }
 
