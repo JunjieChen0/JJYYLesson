@@ -1,0 +1,220 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/account_type.dart';
+import '../repositories/settings_repository.dart';
+import '../services/diagnostic_log.dart';
+import '../services/njust_jwc_service.dart';
+import '../services/njust_session.dart';
+import 'exams_view_model.dart';
+import 'schedule_view_model.dart';
+import 'scores_view_model.dart';
+import 'settings_view_model.dart';
+
+class LoginViewModel extends ChangeNotifier {
+  LoginViewModel({
+    required NjustSession session,
+    required SettingsRepository settingsRepository,
+    required ScheduleViewModel scheduleViewModel,
+    required ScoresViewModel scoresViewModel,
+    required ExamsViewModel examsViewModel,
+    required SettingsViewModel settingsViewModel,
+  })  : _session = session,
+        _settingsRepository = settingsRepository,
+        _scheduleVm = scheduleViewModel,
+        _scoresVm = scoresViewModel,
+        _examsVm = examsViewModel,
+        _settingsVm = settingsViewModel;
+
+  final NjustSession _session;
+  final SettingsRepository _settingsRepository;
+  final ScheduleViewModel _scheduleVm;
+  final ScoresViewModel _scoresVm;
+  final ExamsViewModel _examsVm;
+  final SettingsViewModel _settingsVm;
+
+  AccountType _accountType = AccountType.undergraduate;
+  String _lastStudentId = '';
+  bool _isBusy = false;
+  bool _needsCaptcha = false;
+  Uint8List? _captchaBytes;
+  String _statusMessage = '';
+  String? _errorMessage;
+
+  AccountType get accountType => _accountType;
+  String get lastStudentId => _lastStudentId;
+  bool get isBusy => _isBusy;
+  bool get needsCaptcha => _needsCaptcha;
+  Uint8List? get captchaBytes => _captchaBytes;
+  String get statusMessage => _statusMessage;
+  String? get errorMessage => _errorMessage;
+  bool get hasSessionCookies => !_session.cookieJar.isEmpty;
+  DiagnosticLog get log => _session.log;
+
+  Future<void> initialize() async {
+    _lastStudentId = await _settingsRepository.loadLastStudentId();
+    final cookiesJson = await _settingsRepository.loadSessionCookies();
+    if (cookiesJson.isNotEmpty) {
+      _session.cookieJar.loadFromJsonString(cookiesJson);
+    }
+    _session.useWebVpn = _settingsVm.settings.useWebVpn;
+    _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+    notifyListeners();
+  }
+
+  void setAccountType(AccountType type) {
+    _accountType = type;
+    notifyListeners();
+  }
+
+  Future<void> refreshCaptcha() async {
+    _captchaBytes = await _session.fetchCaptcha();
+    notifyListeners();
+  }
+
+  Future<void> importRawCookies(String cookieHeader) async {
+    _session.cookieJar.importRawCookieHeader(
+      cookieHeader,
+      domain: _settingsVm.settings.useWebVpn
+          ? 'webvpn.njust.edu.cn'
+          : 'bkjw.njust.edu.cn',
+    );
+    await _settingsRepository.saveSessionCookies(
+      _session.cookieJar.toJsonString(),
+    );
+    _statusMessage = '已导入会话 Cookie，可直接点击同步按钮测试教务拉取';
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  Future<void> clearSession() async {
+    _session.cookieJar.clear();
+    await _settingsRepository.saveSessionCookies('');
+    _statusMessage = '已清除本地会话 Cookie';
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  Future<bool> loginAndSyncAll({
+    required String studentId,
+    required String password,
+    String? captcha,
+    bool syncSchedule = true,
+    bool syncScores = true,
+    bool syncExams = true,
+  }) async {
+    if (_accountType == AccountType.demo) {
+      await _scheduleVm.loadDemoMode();
+      await _scoresVm.loadDemoMode();
+      await _examsVm.loadDemoMode();
+      _statusMessage = '已切换至演示数据';
+      _errorMessage = null;
+      notifyListeners();
+      return true;
+    }
+
+    if (_accountType == AccountType.graduate) {
+      _errorMessage = '研究生系统 (yjs.njust.edu.cn) 适配将在下一阶段联调补全，当前请使用本科教务或离线导入。';
+      notifyListeners();
+      return false;
+    }
+
+    _isBusy = true;
+    _errorMessage = null;
+    _statusMessage = '正在连接统一身份认证...';
+    notifyListeners();
+
+    try {
+      _session.useWebVpn = _settingsVm.settings.useWebVpn;
+      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+
+      await _session.login(
+        username: studentId,
+        password: password,
+        captcha: captcha,
+      );
+      _lastStudentId = studentId.trim();
+      await _settingsRepository.saveLastStudentId(_lastStudentId);
+      await _settingsRepository.saveSessionCookies(
+        _session.cookieJar.toJsonString(),
+      );
+
+      final jwc = NjustJwcService(_session);
+      if (syncSchedule) {
+        _statusMessage = '正在拉取个人课表...';
+        notifyListeners();
+        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        await _scheduleVm.setSchedule(schedule);
+      }
+      if (syncScores) {
+        _statusMessage = '正在拉取成绩单...';
+        notifyListeners();
+        final scores = await jwc.fetchScores();
+        if (scores.isNotEmpty) {
+          await _scoresVm.setScores(scores);
+        }
+      }
+      if (syncExams) {
+        _statusMessage = '正在拉取考试安排...';
+        notifyListeners();
+        final exams = await jwc.fetchExams();
+        await _examsVm.setSyncedExams(exams);
+      }
+
+      _needsCaptcha = false;
+      _captchaBytes = null;
+      _statusMessage = '同步完成（课表 ${_scheduleVm.schedule.courses.length} 门）';
+      return true;
+    } on IdsLoginException catch (e) {
+      _errorMessage = e.message;
+      _needsCaptcha = e.needsCaptcha;
+      if (_needsCaptcha) {
+        _captchaBytes = await _session.fetchCaptcha();
+      }
+      return false;
+    } catch (e) {
+      _session.log.error('SYNC', '同步异常: $e');
+      _errorMessage = '同步失败: $e';
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> syncWithExistingSession({
+    bool syncSchedule = true,
+    bool syncScores = true,
+    bool syncExams = true,
+  }) async {
+    _isBusy = true;
+    _errorMessage = null;
+    _statusMessage = '正在复用现有会话拉取数据...';
+    notifyListeners();
+    try {
+      _session.useWebVpn = _settingsVm.settings.useWebVpn;
+      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      final jwc = NjustJwcService(_session);
+
+      if (syncSchedule) {
+        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        await _scheduleVm.setSchedule(schedule);
+      }
+      if (syncScores) {
+        final scores = await jwc.fetchScores();
+        if (scores.isNotEmpty) await _scoresVm.setScores(scores);
+      }
+      if (syncExams) {
+        final exams = await jwc.fetchExams();
+        await _examsVm.setSyncedExams(exams);
+      }
+      _statusMessage = '会话同步完成';
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      return false;
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+}

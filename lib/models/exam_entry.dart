@@ -1,0 +1,127 @@
+/// Represents a scheduled examination record (synced or user-created).
+class ExamEntry {
+  const ExamEntry({
+    required this.id,
+    required this.courseName,
+    required this.startDateTime,
+    required this.endDateTime,
+    this.courseCode = '',
+    this.room = '',
+    this.seat = '',
+    this.campus = '',
+    this.examType = '期末考试',
+    this.timeText = '',
+    this.isCustom = false,
+    this.note = '',
+  });
+
+  final String id;
+  final String courseName;
+  final String courseCode;
+  final DateTime? startDateTime;
+  final DateTime? endDateTime;
+  final String room;
+  final String seat;
+  final String campus;
+  final String examType;
+  final String timeText;
+  final bool isCustom;
+  final String note;
+
+  bool isFinishedAt(DateTime now) {
+    final end = endDateTime ?? startDateTime;
+    if (end == null) return false;
+    return end.isBefore(now);
+  }
+
+  bool isOngoingAt(DateTime now) {
+    final start = startDateTime;
+    final end = endDateTime;
+    if (start == null || end == null) return false;
+    return !now.isBefore(start) && !now.isAfter(end);
+  }
+
+  int? daysUntil(DateTime now) {
+    final start = startDateTime;
+    if (start == null) return null;
+    final today = DateTime(now.year, now.month, now.day);
+    final examDay = DateTime(start.year, start.month, start.day);
+    return examDay.difference(today).inDays;
+  }
+
+  String countdownLabel(DateTime now) {
+    if (isOngoingAt(now)) return '进行中';
+    if (isFinishedAt(now)) return '已结束';
+    final days = daysUntil(now);
+    if (days == null) return '待定';
+    if (days == 0) return '今天';
+    if (days == 1) return '明天';
+    return '$days 天后';
+  }
+
+  ExamEntry copyWith({
+    String? id,
+    String? courseName,
+    String? courseCode,
+    DateTime? startDateTime,
+    DateTime? endDateTime,
+    String? room,
+    String? seat,
+    String? campus,
+    String? examType,
+    String? timeText,
+    bool? isCustom,
+    String? note,
+  }) {
+    return ExamEntry(
+      id: id ?? this.id,
+      courseName: courseName ?? this.courseName,
+      courseCode: courseCode ?? this.courseCode,
+      startDateTime: startDateTime ?? this.startDateTime,
+      endDateTime: endDateTime ?? this.endDateTime,
+      room: room ?? this.room,
+      seat: seat ?? this.seat,
+      campus: campus ?? this.campus,
+      examType: examType ?? this.examType,
+      timeText: timeText ?? this.timeText,
+      isCustom: isCustom ?? this.isCustom,
+      note: note ?? this.note,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'courseName': courseName,
+        'courseCode': courseCode,
+        'startDateTime': startDateTime?.toIso8601String(),
+        'endDateTime': endDateTime?.toIso8601String(),
+        'room': room,
+        'seat': seat,
+        'campus': campus,
+        'examType': examType,
+        'timeText': timeText,
+        'isCustom': isCustom,
+        'note': note,
+      };
+
+  factory ExamEntry.fromJson(Map<String, dynamic> json) {
+    return ExamEntry(
+      id: (json['id'] as String?) ?? '',
+      courseName: (json['courseName'] as String?) ?? '',
+      courseCode: (json['courseCode'] as String?) ?? '',
+      startDateTime: json['startDateTime'] != null
+          ? DateTime.tryParse(json['startDateTime'].toString())
+          : null,
+      endDateTime: json['endDateTime'] != null
+          ? DateTime.tryParse(json['endDateTime'].toString())
+          : null,
+      room: (json['room'] as String?) ?? '',
+      seat: (json['seat'] as String?) ?? '',
+      campus: (json['campus'] as String?) ?? '',
+      examType: (json['examType'] as String?) ?? '期末考试',
+      timeText: (json['timeText'] as String?) ?? '',
+      isCustom: (json['isCustom'] as bool?) ?? false,
+      note: (json['note'] as String?) ?? '',
+    );
+  }
+}

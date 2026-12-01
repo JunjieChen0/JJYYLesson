@@ -1,0 +1,243 @@
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:intl/intl.dart';
+
+import '../app/app_scope.dart';
+import '../data/course_color_sets.dart';
+import '../models/app_settings.dart';
+import 'diagnostic_page.dart';
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final settingsVm = controller.settingsViewModel;
+    final dateFmt = DateFormat('yyyy-MM-dd');
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('设置与外观')),
+      body: ListenableBuilder(
+        listenable: settingsVm,
+        builder: (context, _) {
+          final s = settingsVm.settings;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+            children: [
+              Text('学期配置', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.today_outlined),
+                      title: const Text('开学第一周周一'),
+                      subtitle: Text(dateFmt.format(s.effectiveSemesterStart)),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: s.effectiveSemesterStart,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2035),
+                        );
+                        if (picked != null) {
+                          await settingsVm.update(
+                            s.copyWith(semesterStartDate: picked),
+                          );
+                        }
+                      },
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.view_week_outlined),
+                      title: Text('学期总周数 (${s.totalWeeks} 周)'),
+                      subtitle: Slider(
+                        value: s.totalWeeks.toDouble(),
+                        min: 12,
+                        max: 25,
+                        divisions: 13,
+                        label: '${s.totalWeeks}周',
+                        onChanged: (v) {
+                          settingsVm.update(s.copyWith(totalWeeks: v.round()));
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('主题与配色', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(value: ThemeMode.system, label: Text('跟随系统')),
+                          ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
+                          ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+                        ],
+                        selected: {s.themeMode},
+                        onSelectionChanged: (v) =>
+                            settingsVm.setThemeMode(v.first),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text('课程配色方案'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final set in CourseColorSets.all)
+                            ChoiceChip(
+                              label: Text(set.name),
+                              avatar: CircleAvatar(
+                                backgroundColor: set.seedColor,
+                                radius: 8,
+                              ),
+                              selected: s.colorSetId == set.id,
+                              onSelected: (_) {
+                                settingsVm.update(
+                                  s.copyWith(colorSetId: set.id),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('课表展示细节', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                      child: Row(
+                        children: [
+                          const Text('行高密度'),
+                          const Spacer(),
+                          SegmentedButton<ScheduleRowHeightMode>(
+                            segments: [
+                              for (final m in ScheduleRowHeightMode.values)
+                                ButtonSegment(value: m, label: Text(m.label)),
+                            ],
+                            selected: {s.rowHeightMode},
+                            onSelectionChanged: (v) {
+                              settingsVm.update(
+                                s.copyWith(rowHeightMode: v.first),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    SwitchListTile(
+                      title: const Text('显示周六与周日'),
+                      value: s.showWeekend,
+                      onChanged: (v) =>
+                          settingsVm.update(s.copyWith(showWeekend: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('显示非本周课程（半透明）'),
+                      value: s.showNonCurrentWeek,
+                      onChanged: (v) =>
+                          settingsVm.update(s.copyWith(showNonCurrentWeek: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('时间轴显示下课时间'),
+                      value: s.showSectionEndTime,
+                      onChanged: (v) =>
+                          settingsVm.update(s.copyWith(showSectionEndTime: v)),
+                    ),
+                    SwitchListTile(
+                      title: const Text('悬浮胶囊导航栏'),
+                      value: s.floatingNavBar,
+                      onChanged: (v) =>
+                          settingsVm.update(s.copyWith(floatingNavBar: v)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text('课表背景图', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 6),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.wallpaper_outlined),
+                      title: const Text('选择背景图片'),
+                      subtitle: Text(
+                        s.backgroundImagePath ?? '未设置',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: s.backgroundImagePath != null
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: () => settingsVm.update(
+                                s.copyWith(clearBackgroundImage: true),
+                              ),
+                            )
+                          : null,
+                      onTap: () async {
+                        final picker = ImagePicker();
+                        final picked = await picker.pickImage(
+                          source: ImageSource.gallery,
+                        );
+                        if (picked != null) {
+                          await settingsVm.update(
+                            s.copyWith(backgroundImagePath: picked.path),
+                          );
+                        }
+                      },
+                    ),
+                    if (s.backgroundImagePath != null)
+                      ListTile(
+                        title: Text(
+                          '背景不透明度 (${(s.backgroundOpacity * 100).round()}%)',
+                        ),
+                        subtitle: Slider(
+                          value: s.backgroundOpacity,
+                          min: 0.05,
+                          max: 0.8,
+                          onChanged: (v) => settingsVm.update(
+                            s.copyWith(backgroundOpacity: v),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.terminal_outlined),
+                  title: const Text('查看诊断日志'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const DiagnosticPage(),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

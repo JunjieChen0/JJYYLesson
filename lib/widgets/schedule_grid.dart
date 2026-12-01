@@ -1,0 +1,401 @@
+import 'package:flutter/material.dart';
+
+import '../data/course_color_sets.dart';
+import '../data/schedule_time_format.dart';
+import '../models/course_block_data.dart';
+import 'schedule_time_axis.dart';
+
+typedef CourseGroupTapCallback = void Function(
+  List<CourseBlockData> coursesAtSlot,
+);
+
+/// Weekly timetable grid with 13 NJUST periods, break bands, and overlap badges.
+class ScheduleGrid extends StatelessWidget {
+  const ScheduleGrid({
+    super.key,
+    required this.courses,
+    required this.selectedWeek,
+    required this.semesterStartDate,
+    required this.slotHeight,
+    required this.showWeekend,
+    required this.showNonCurrentWeek,
+    required this.showEndTime,
+    required this.colorSetId,
+    required this.colorOverrides,
+    required this.onTapCourses,
+    this.breakBandHeight = 20.0,
+  });
+
+  final List<CourseBlockData> courses;
+  final int selectedWeek;
+  final DateTime semesterStartDate;
+  final double slotHeight;
+  final bool showWeekend;
+  final bool showNonCurrentWeek;
+  final bool showEndTime;
+  final String colorSetId;
+  final Map<String, String> colorOverrides;
+  final CourseGroupTapCallback onTapCourses;
+  final double breakBandHeight;
+
+  static const List<String> _weekdayLabels = [
+    '一',
+    '二',
+    '三',
+    '四',
+    '五',
+    '六',
+    '日',
+  ];
+
+  double _topForSection(int section) {
+    final s = section.clamp(1, 13);
+    var top = (s - 1) * slotHeight;
+    for (final band in ScheduleTimeFormat.breakBands) {
+      if (s > band.afterSection) {
+        top += breakBandHeight;
+      }
+    }
+    return top;
+  }
+
+  double _heightForRange(int startSection, int endSection) {
+    final startTop = _topForSection(startSection);
+    final endBottom = _topForSection(endSection) + slotHeight;
+    return (endBottom - startTop).clamp(slotHeight, 13 * slotHeight + 40);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final dayCount = showWeekend ? 7 : 5;
+    final monday = DateTime(
+      semesterStartDate.year,
+      semesterStartDate.month,
+      semesterStartDate.day,
+    ).subtract(Duration(days: semesterStartDate.weekday - DateTime.monday));
+    final weekStart = monday.add(Duration(days: (selectedWeek - 1) * 7));
+    final now = DateTime.now();
+
+    final totalGridHeight =
+        ScheduleTimeFormat.totalSections * slotHeight +
+            ScheduleTimeFormat.breakBands.length * breakBandHeight;
+
+    return Column(
+      children: [
+        // Day header row
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            color: scheme.surface.withValues(alpha: 0.72),
+            border: Border(
+              bottom: BorderSide(
+                color: scheme.outlineVariant.withValues(alpha: 0.5),
+              ),
+            ),
+          ),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 44,
+                child: Center(
+                  child: Text(
+                    '${weekStart.month}月',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+              for (var d = 0; d < dayCount; d++)
+                Expanded(
+                  child: Builder(
+                    builder: (context) {
+                      final date = weekStart.add(Duration(days: d));
+                      final isToday = date.year == now.year &&
+                          date.month == now.month &&
+                          date.day == now.day;
+                      return Container(
+                        decoration: isToday
+                            ? BoxDecoration(
+                                color: scheme.primaryContainer
+                                    .withValues(alpha: 0.55),
+                                borderRadius: BorderRadius.circular(8),
+                              )
+                            : null,
+                        margin: const EdgeInsets.symmetric(
+                          vertical: 4,
+                          horizontal: 2,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '周${_weekdayLabels[d]}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: isToday
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: isToday
+                                    ? scheme.primary
+                                    : scheme.onSurface,
+                              ),
+                            ),
+                            Text(
+                              '${date.month}/${date.day}',
+                              style: TextStyle(
+                                fontSize: 9.5,
+                                color: isToday
+                                    ? scheme.primary
+                                    : scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+        // Scrollable timetable body
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 84),
+            child: SizedBox(
+              height: totalGridHeight,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ScheduleTimeAxis(
+                    slotHeight: slotHeight,
+                    breakBandHeight: breakBandHeight,
+                    showEndTime: showEndTime,
+                  ),
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final colWidth = constraints.maxWidth / dayCount;
+                        final dayBuckets = _buildDisplayGroups(dayCount);
+
+                        return Stack(
+                          children: [
+                            // Grid lines & break bands
+                            Column(
+                              children: [
+                                for (final sec in ScheduleTimeFormat.sections) ...[
+                                  Container(
+                                    height: slotHeight,
+                                    decoration: BoxDecoration(
+                                      border: Border(
+                                        bottom: BorderSide(
+                                          color: scheme.outlineVariant
+                                              .withValues(alpha: 0.25),
+                                          width: 0.5,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        for (var d = 0; d < dayCount; d++)
+                                          Expanded(
+                                            child: Container(
+                                              decoration: BoxDecoration(
+                                                border: Border(
+                                                  right: BorderSide(
+                                                    color: scheme.outlineVariant
+                                                        .withValues(alpha: 0.2),
+                                                    width: 0.5,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  for (final band
+                                      in ScheduleTimeFormat.breakBands)
+                                    if (band.afterSection == sec.section)
+                                      Container(
+                                        height: breakBandHeight,
+                                        width: double.infinity,
+                                        color: scheme.surfaceContainerHighest
+                                            .withValues(alpha: 0.35),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          '${band.label} (${band.timeRange})',
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            color: scheme.onSurfaceVariant
+                                                .withValues(alpha: 0.75),
+                                          ),
+                                        ),
+                                      ),
+                                ],
+                              ],
+                            ),
+                            // Course blocks
+                            for (final group in dayBuckets)
+                              _buildCourseCard(
+                                context: context,
+                                group: group,
+                                colWidth: colWidth,
+                                brightness: brightness,
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Groups overlapping courses in the same day so a primary block displays
+  /// cleanly with a `+N` badge when multiple courses collide.
+  List<List<CourseBlockData>> _buildDisplayGroups(int dayCount) {
+    final visible = courses.where((c) {
+      if (c.weekday < 1 || c.weekday > dayCount) return false;
+      if (c.isActiveInWeek(selectedWeek)) return true;
+      return showNonCurrentWeek;
+    }).toList();
+
+    // Active courses take priority over inactive ones when colliding.
+    visible.sort((a, b) {
+      final aActive = a.isActiveInWeek(selectedWeek) ? 0 : 1;
+      final bActive = b.isActiveInWeek(selectedWeek) ? 0 : 1;
+      if (aActive != bActive) return aActive.compareTo(bActive);
+      return a.startSection.compareTo(b.startSection);
+    });
+
+    final groups = <List<CourseBlockData>>[];
+    for (final course in visible) {
+      List<CourseBlockData>? matchedGroup;
+      for (final g in groups) {
+        if (g.any((existing) => existing.overlapsWith(course))) {
+          matchedGroup = g;
+          break;
+        }
+      }
+      if (matchedGroup != null) {
+        matchedGroup.add(course);
+      } else {
+        groups.add([course]);
+      }
+    }
+    return groups;
+  }
+
+  Widget _buildCourseCard({
+    required BuildContext context,
+    required List<CourseBlockData> group,
+    required double colWidth,
+    required Brightness brightness,
+  }) {
+    final primary = group.first;
+    final isCurrent = primary.isActiveInWeek(selectedWeek);
+    final top = _topForSection(primary.startSection) + 1.5;
+    final height =
+        _heightForRange(primary.startSection, primary.endSection) - 3.0;
+    final left = (primary.weekday - 1) * colWidth + 1.5;
+    final width = (colWidth - 3.0).clamp(24.0, 500.0);
+
+    final bg = CourseColorSets.colorForCourse(
+      primary.name,
+      setId: colorSetId,
+      overrideHex: colorOverrides[primary.name],
+      brightness: brightness,
+    );
+    final fg = CourseColorSets.foregroundFor(bg);
+    final effectiveBg =
+        isCurrent ? bg.withValues(alpha: 0.94) : bg.withValues(alpha: 0.42);
+    final effectiveFg =
+        isCurrent ? fg : fg.withValues(alpha: 0.55);
+
+    return Positioned(
+      left: left,
+      top: top,
+      width: width,
+      height: height,
+      child: Material(
+        color: effectiveBg,
+        borderRadius: BorderRadius.circular(8),
+        elevation: isCurrent ? 1 : 0,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => onTapCourses(group),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Stack(
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isCurrent ? primary.name : '[非本周] ${primary.name}',
+                      maxLines: primary.span >= 3 ? 3 : 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: effectiveFg,
+                      ),
+                    ),
+                    if (primary.classroom.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '@${primary.classroom}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          height: 1.1,
+                          color: effectiveFg.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                if (group.length > 1)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '+${group.length - 1}',
+                        style: const TextStyle(
+                          fontSize: 9,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

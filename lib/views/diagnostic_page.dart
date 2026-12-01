@@ -1,0 +1,74 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../app/app_scope.dart';
+import '../services/diagnostic_log.dart' as diag;
+
+class DiagnosticPage extends StatelessWidget {
+  const DiagnosticPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final log = AppScope.of(context).diagnosticLog;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('诊断日志（已脱敏）'),
+        actions: [
+          IconButton(
+            tooltip: '复制全部日志',
+            icon: const Icon(Icons.copy_all_outlined),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: log.exportText()));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('已复制脱敏日志到剪贴板')),
+                );
+              }
+            },
+          ),
+          IconButton(
+            tooltip: '清空',
+            icon: const Icon(Icons.delete_sweep_outlined),
+            onPressed: log.clear,
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        listenable: log,
+        builder: (context, _) {
+          final entries = log.entries.reversed.toList();
+          if (entries.isEmpty) {
+            return const Center(child: Text('暂无诊断记录'));
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(12),
+            itemCount: entries.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, idx) {
+              final e = entries[idx];
+              final color = switch (e.level) {
+                diag.DiagnosticLevel.error =>
+                  Theme.of(context).colorScheme.error,
+                diag.DiagnosticLevel.warn => Colors.orange,
+                diag.DiagnosticLevel.info =>
+                  Theme.of(context).colorScheme.primary,
+              };
+              return ListTile(
+                dense: true,
+                title: Text(
+                  '[${e.category}] ${e.message}',
+                  style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  '${e.timestamp.toIso8601String()}'
+                  '${e.detail != null ? '\n${e.detail}' : ''}',
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

@@ -1,0 +1,52 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import '../data/course_color_sets.dart';
+import '../views/root_page.dart';
+import 'app_scope.dart';
+
+class NjustScheduleApp extends StatelessWidget {
+  const NjustScheduleApp({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppScope(
+      controller: controller,
+      child: ListenableBuilder(
+        listenable: controller.settingsViewModel,
+        builder: (context, _) {
+          final settings = controller.settingsViewModel.settings;
+          final colorSet = CourseColorSets.byId(settings.colorSetId);
+          return MaterialApp(
+            title: '梨课程',
+            debugShowCheckedModeBanner: false,
+            themeMode: settings.themeMode,
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: const [
+              Locale('zh', 'CN'),
+              Locale('en', 'US'),
+            ],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            theme: ThemeData(
+              useMaterial3: true,
+              colorSchemeSeed: colorSet.seedColor,
+              brightness: Brightness.light,
+            ),
+            darkTheme: ThemeData(
+              useMaterial3: true,
+              colorSchemeSeed: colorSet.seedColor,
+              brightness: Brightness.dark,
+            ),
+            home: const RootPage(),
+          );
+        },
+      ),
+    );
+  }
+}

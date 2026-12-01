@@ -1,0 +1,90 @@
+import 'package:flutter/foundation.dart';
+
+enum DiagnosticLevel { info, warn, error }
+
+class DiagnosticEntry {
+  const DiagnosticEntry({
+    required this.timestamp,
+    required this.level,
+    required this.category,
+    required this.message,
+    this.detail,
+  });
+
+  final DateTime timestamp;
+  final DiagnosticLevel level;
+  final String category;
+  final String message;
+  final String? detail;
+}
+
+/// Thread-safe in-memory sanitized diagnostic log ring buffer.
+class DiagnosticLog extends ChangeNotifier {
+  DiagnosticLog({this.maxEntries = 200});
+
+  final int maxEntries;
+  final List<DiagnosticEntry> _entries = [];
+
+  List<DiagnosticEntry> get entries => List.unmodifiable(_entries);
+
+  void info(String category, String message, {String? detail}) {
+    _add(DiagnosticLevel.info, category, message, detail: detail);
+  }
+
+  void warn(String category, String message, {String? detail}) {
+    _add(DiagnosticLevel.warn, category, message, detail: detail);
+  }
+
+  void error(String category, String message, {String? detail}) {
+    _add(DiagnosticLevel.error, category, message, detail: detail);
+  }
+
+  void clear() {
+    _entries.clear();
+    notifyListeners();
+  }
+
+  void _add(
+    DiagnosticLevel level,
+    String category,
+    String message, {
+    String? detail,
+  }) {
+    if (_entries.length >= maxEntries) {
+      _entries.removeAt(0);
+    }
+    _entries.add(
+      DiagnosticEntry(
+        timestamp: DateTime.now(),
+        level: level,
+        category: category,
+        message: sanitize(message),
+        detail: detail == null ? null : sanitize(detail),
+      ),
+    );
+    notifyListeners();
+  }
+
+  /// Redacts sensitive credential and cookie values before storing logs.
+  static String sanitize(String input) {
+    var out = input;
+    out = out.replaceAllMapped(
+      RegExp(r'(password|passwd|pwd|token|cookie|set-cookie)\s*[:=]\s*[^\s;&]+',
+          caseSensitive: false),
+      (m) => '${m.group(1)}=<REDACTED>',
+    );
+    return out;
+  }
+
+  String exportText() {
+    final buf = StringBuffer();
+    for (final e in _entries) {
+      final ts = e.timestamp.toIso8601String();
+      buf.writeln('[$ts][${e.level.name.toUpperCase()}][${e.category}] ${e.message}');
+      if (e.detail != null && e.detail!.isNotEmpty) {
+        buf.writeln('  ${e.detail}');
+      }
+    }
+    return buf.toString();
+  }
+}
