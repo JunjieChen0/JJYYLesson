@@ -172,9 +172,19 @@ class _LoginPageState extends State<LoginPage> {
                     if (loginVm.captchaBytes != null)
                       GestureDetector(
                         onTap: loginVm.refreshCaptcha,
-                        child: Image.memory(
-                          loginVm.captchaBytes!,
-                          height: 44,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Image.memory(
+                              loginVm.captchaBytes!,
+                              height: 44,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '点击图片刷新验证码',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ],
                         ),
                       )
                     else
@@ -188,6 +198,7 @@ class _LoginPageState extends State<LoginPage> {
                         controller: _captchaCtrl,
                         decoration: const InputDecoration(
                           labelText: '图形验证码',
+                          helperText: '点击左侧图片可刷新验证码',
                           border: OutlineInputBorder(),
                         ),
                       ),
@@ -246,6 +257,8 @@ class _LoginPageState extends State<LoginPage> {
                           if (!widget.isGate) {
                             Navigator.pop(context);
                           }
+                        } else if (!ok && loginVm.needsCaptcha) {
+                          _captchaCtrl.clear();
                         }
                       },
                 icon: loginVm.isBusy

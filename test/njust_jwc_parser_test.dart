@@ -2,8 +2,11 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
+import 'package:njust_schedule/services/session_cookie_jar.dart';
 import 'package:njust_schedule/services/webvpn_service.dart';
 
 void main() {
@@ -103,6 +106,180 @@ void main() {
       );
       final bytes = base64Decode(enc);
       expect(bytes.length, greaterThanOrEqualTo(80));
+    });
+  });
+
+  group('IDS CAS form, cookies, and session flow', () {
+    String buildIdsHtml({
+      String execution = 'e1s1',
+      bool hideCaptcha = true,
+      String errorTip = '',
+    }) {
+      final captchaClass = hideCaptcha ? 'captcha item hide' : 'captcha item';
+      return '''
+      <html>
+        <head><script>var needCaptcha = "${hideCaptcha ? '' : 'true'}";</script></head>
+        <body>
+          <form method="post" id="qrLoginForm" action="/authserver/login">
+            <input type="hidden" name="cllt" value="qrLogin" />
+            <input type="hidden" name="dllt" value="generalLogin" />
+            <input type="hidden" name="execution" value="qr_exec_ignored" />
+            <input type="hidden" name="_eventId" value="submit" />
+          </form>
+          <form class="loginFromClass" method="post" id="pwdFromId" action="/authserver/login">
+            <span id="showErrorTip" class="form-error">$errorTip</span>
+            <input type="text" id="username" name="username" />
+            <input type="password" id="password" name="passwordText" />
+            <input type="hidden" id="saltPassword" name="password" />
+            <div class="$captchaClass" id="captchaDiv">
+              <input type="text" id="captcha" name="captcha" />
+              <img id="captchaImg" src="/authserver/getCaptcha.htl" />
+            </div>
+            <input type="hidden" name="_eventId" value="submit" />
+            <input type="hidden" name="cllt" value="userNameLogin" />
+            <input type="hidden" name="dllt" value="generalLogin" />
+            <input type="hidden" name="lt" value="" />
+            <input type="hidden" id="pwdEncryptSalt" value="AbCdEfGhIjKlMnOp" />
+            <input type="hidden" name="execution" value="$execution" />
+          </form>
+        </body>
+      </html>
+      ''';
+    }
+
+    test('parseIdsForm picks #pwdFromId over #qrLoginForm and preserves ?service', () {
+      final pageUri = Uri.parse(
+        'https://ids.njust.edu.cn/authserver/login?service=https%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp',
+      );
+
+      final hiddenForm = NjustSession.parseIdsForm(
+        buildIdsHtml(hideCaptcha: true),
+        pageUri,
+      );
+      expect(hiddenForm.actionUri, pageUri);
+      expect(hiddenForm.hiddenFields['cllt'], 'userNameLogin');
+      expect(hiddenForm.hiddenFields['dllt'], 'generalLogin');
+      expect(hiddenForm.hiddenFields['execution'], 'e1s1');
+      expect(hiddenForm.salt, 'AbCdEfGhIjKlMnOp');
+      expect(hiddenForm.captchaVisible, isFalse);
+      expect(hiddenForm.captchaFieldName, 'captcha');
+
+      final visibleForm = NjustSession.parseIdsForm(
+        buildIdsHtml(hideCaptcha: false),
+        pageUri,
+      );
+      expect(visibleForm.captchaVisible, isTrue);
+    });
+
+    test('SessionCookieJar parses comma-joined Set-Cookie headers for /authserver', () {
+      final jar = SessionCookieJar();
+      jar.saveFromResponse(
+        Uri.parse('https://ids.njust.edu.cn/authserver/login'),
+        const {
+          'set-cookie':
+              'route=abc123; Path=/authserver, JSESSIONID=xyz789; Path=/authserver; HttpOnly',
+        },
+      );
+
+      final authHeader = jar.cookieHeaderFor(
+        Uri.parse('https://ids.njust.edu.cn/authserver/getCaptcha.htl'),
+      );
+      expect(authHeader, contains('route=abc123'));
+      expect(authHeader, contains('JSESSIONID=xyz789'));
+
+      final outsideHeader = jar.cookieHeaderFor(
+        Uri.parse('https://ids.njust.edu.cn/other'),
+      );
+      expect(outsideHeader, isEmpty);
+    });
+
+    test('NjustSession reuses pending execution & submits captcha without re-GETting login', () async {
+      final requests = <String>[];
+      var getLoginCount = 0;
+      Map<String, String>? secondPostFields;
+
+      final mockClient = MockClient((req) async {
+        requests.add('${req.method} ${req.url.path}');
+
+        if (req.method == 'GET' && req.url.path == '/authserver/login') {
+          getLoginCount++;
+          return http.Response(
+            buildIdsHtml(execution: 'e1s1', hideCaptcha: true),
+            200,
+            headers: {
+              'content-type': 'text/html; charset=utf-8',
+              'set-cookie':
+                  'route=r1; Path=/authserver, JSESSIONID=s1; Path=/authserver; HttpOnly',
+            },
+          );
+        }
+
+        if (req.method == 'GET' &&
+            req.url.path == '/authserver/checkNeedCaptcha.htl') {
+          return http.Response('{"isNeed":false}', 200);
+        }
+
+        if (req.method == 'GET' && req.url.path == '/authserver/getCaptcha.htl') {
+          expect(req.headers['cookie'], contains('JSESSIONID=s1'));
+          return http.Response.bytes([137, 80, 78, 71], 200);
+        }
+
+        if (req.method == 'POST' && req.url.path == '/authserver/login') {
+          final fields = Uri.splitQueryString(req.body);
+          expect(req.headers['cookie'], contains('JSESSIONID=s1'));
+          expect(req.url.queryParameters['service'], isNotNull);
+          expect(fields['cllt'], 'userNameLogin');
+          expect(fields['dllt'], 'generalLogin');
+
+          if (fields['execution'] == 'e1s1') {
+            return http.Response(
+              buildIdsHtml(
+                execution: 'e1s2',
+                hideCaptcha: false,
+                errorTip: '验证码错误',
+              ),
+              200,
+              headers: {'content-type': 'text/html; charset=utf-8'},
+            );
+          }
+
+          secondPostFields = fields;
+          return http.Response(
+            '<table id="kbtable"></table>',
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
+        }
+
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: mockClient);
+
+      await expectLater(
+        () => session.login(username: '123456', password: 'secret'),
+        throwsA(
+          isA<IdsLoginException>()
+              .having((e) => e.needsCaptcha, 'needsCaptcha', isTrue)
+              .having((e) => e.message, 'message', '验证码错误'),
+        ),
+      );
+
+      final captchaImg = await session.fetchCaptcha();
+      expect(captchaImg, isNotNull);
+
+      await session.login(
+        username: '123456',
+        password: 'secret',
+        captcha: 'abcd',
+      );
+
+      expect(getLoginCount, 1);
+      expect(secondPostFields, isNotNull);
+      expect(secondPostFields!['execution'], 'e1s2');
+      expect(secondPostFields!['captcha'], 'abcd');
+      expect(secondPostFields!.containsKey('captchaResponse'), isFalse);
+      expect(session.currentStudentId, '123456');
     });
   });
 }

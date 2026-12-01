@@ -97,6 +97,7 @@ class LoginViewModel extends ChangeNotifier {
 
   Future<void> clearSession() async {
     _session.cookieJar.clear();
+    _session.resetPendingLogin();
     await _settingsRepository.saveSessionCookies('');
     _statusMessage = '已清除本地会话 Cookie';
     _errorMessage = null;
@@ -105,6 +106,7 @@ class LoginViewModel extends ChangeNotifier {
 
   Future<void> logout({bool clearCachedData = false}) async {
     _session.cookieJar.clear();
+    _session.resetPendingLogin();
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
     _isAuthenticated = false;
