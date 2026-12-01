@@ -6,10 +6,14 @@ import 'package:charset/charset.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/session_cookie_jar.dart';
 import 'package:njust_schedule/services/webvpn_service.dart';
+import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('NjustJwcService HTML parsers', () {
@@ -781,6 +785,73 @@ void main() {
         anyElement(endsWith('/njlgdx/framework/main.jsp')),
       );
       expect(session.currentStudentId, '123456');
+    });
+  });
+
+  group('Semester dates, jxzl parser, and day-view navigation', () {
+    test('ScheduleResult computes NJUST week and calendar dates round-trip', () {
+      const schedule = ScheduleResult(
+        semester: '2026-2027-1',
+        courses: [],
+      );
+
+      final start = schedule.effectiveSemesterStart();
+      expect(start, DateTime(2026, 8, 24));
+      expect(ScheduleResult.snapToMonday(DateTime(2026, 12, 1)), DateTime(2026, 11, 30));
+
+      final mapped = schedule.weekAndDayForDate(DateTime(2026, 12, 1));
+      expect(mapped.week, 15);
+      expect(mapped.weekday, DateTime.tuesday);
+      expect(schedule.dateForWeekAndDay(15, 2), DateTime(2026, 12, 1));
+    });
+
+    test('NjustJwcService.parseJxzlFirstWeekStartDate extracts valid start and ignores stray dates', () {
+      const html = '''
+      <html><body>
+        <div class="footer">版权所有 2014-09-01</div>
+        <table id="kbtable">
+          <tr><th>第1周</th><td title="2026年08月24日">24</td><td title="2026年08月25日">25</td></tr>
+          <tr><th>旧记录</th><td title="2014-09-01">1</td></tr>
+        </table>
+      </body></html>
+      ''';
+
+      final start = NjustJwcService.parseJxzlFirstWeekStartDate(
+        html,
+        semester: '2026-2027-1',
+      );
+      expect(start, DateTime(2026, 8, 24));
+    });
+
+    test('ScheduleViewModel defaults to day view and navigates across weeks smoothly', () async {
+      SharedPreferences.setMockInitialValues({});
+      final vm = ScheduleViewModel(repository: ScheduleRepository());
+      addTearDown(vm.dispose);
+
+      expect(vm.isDayView, isTrue);
+
+      await vm.setSchedule(
+        const ScheduleResult(semester: '2026-2027-1', courses: []),
+        now: DateTime(2026, 12, 6), // Sunday of Week 15
+      );
+      expect(vm.selectedWeek, 15);
+      expect(vm.selectedWeekday, DateTime.sunday);
+
+      vm.stepDay(1, totalWeeks: 20);
+      expect(vm.selectedWeek, 16);
+      expect(vm.selectedWeekday, DateTime.monday);
+
+      vm.stepDay(-1, totalWeeks: 20);
+      expect(vm.selectedWeek, 15);
+      expect(vm.selectedWeekday, DateTime.sunday);
+
+      vm.selectDate(DateTime(2026, 9, 10), totalWeeks: 20);
+      expect(vm.selectedWeek, 3);
+      expect(vm.selectedWeekday, DateTime.thursday);
+
+      vm.jumpToToday(totalWeeks: 20, now: DateTime(2026, 12, 1));
+      expect(vm.selectedWeek, 15);
+      expect(vm.selectedWeekday, DateTime.tuesday);
     });
   });
 }

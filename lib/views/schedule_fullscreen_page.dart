@@ -49,7 +49,9 @@ class ScheduleFullscreenPage extends StatelessWidget {
           body: ScheduleGrid(
             courses: courses,
             selectedWeek: week,
-            semesterStartDate: settings.effectiveSemesterStart,
+            semesterStartDate: scheduleVm.schedule.effectiveSemesterStart(
+              overrideStart: settings.semesterStartDate,
+            ),
             slotHeight: settings.rowHeightMode.slotHeight,
             showWeekend: settings.showWeekend,
             showNonCurrentWeek: settings.showNonCurrentWeek,

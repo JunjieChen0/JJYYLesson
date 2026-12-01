@@ -28,6 +28,9 @@ class NjustJwcService {
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/kscj/cjcx_query');
   static final Uri examsQueryUri =
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/xsks/xsksap_query');
+  static final Uri jxzlUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/jxzl/jxzl_query?Ves632DSdyV=NEW_XSD_WDZM',
+  );
 
   Future<ScheduleResult> fetchSchedule({
     String? semester,
@@ -133,6 +136,90 @@ class NjustJwcService {
       '考试抓取完成 (len=${html.length}, title=$title, count=${exams.length})',
     );
     return exams;
+  }
+
+  /// Fetches the official first-week Monday from NJUST `jxzl_query` teaching calendar.
+  Future<DateTime?> fetchSemesterStartDateFromJxzl({String? semester}) async {
+    try {
+      final headers = {
+        'Referer': session.resolveTargetUri(xsMainUri).toString(),
+      };
+      final html = semester != null && semester.isNotEmpty
+          ? await session.postFormHtml(
+              jxzlUri,
+              {'xnxq01id': semester},
+              headers: headers,
+            )
+          : await session.getHtml(jxzlUri, headers: headers);
+      _assertValidJwcPage(html, pageLabel: '教学周历');
+      final start = parseJxzlFirstWeekStartDate(html, semester: semester);
+      if (start != null) {
+        session.log.info(
+          'JWC',
+          '教学周历同步开学周一: ${start.toIso8601String().split('T').first}',
+        );
+      }
+      return start;
+    } catch (e) {
+      session.log.warn('JWC', '获取教学周历失败: $e');
+      return null;
+    }
+  }
+
+  /// Parses the Week 1 Monday from QiangZhi `jxzl_query` calendar table HTML.
+  static DateTime? parseJxzlFirstWeekStartDate(
+    String html, {
+    String? semester,
+  }) {
+    final doc = html_parser.parse(html);
+    var cells = doc.querySelectorAll('#kbtable td, #kbtable th');
+    if (cells.isEmpty) {
+      cells = doc.querySelectorAll('table td, table th');
+    }
+
+    DateTime? minDate;
+    DateTime? maxDate;
+    if (semester != null) {
+      final termMatch =
+          RegExp(r'^(\d{4})-(\d{4})-([12])$').firstMatch(semester.trim());
+      if (termMatch != null) {
+        final y1 = int.parse(termMatch.group(1)!);
+        final y2 = int.parse(termMatch.group(2)!);
+        if (termMatch.group(3) == '1') {
+          minDate = DateTime(y1, 8, 1);
+          maxDate = DateTime(y2, 2, 28);
+        } else {
+          minDate = DateTime(y2, 1, 15);
+          maxDate = DateTime(y2, 8, 31);
+        }
+      }
+    }
+
+    final dateRegex = RegExp(r'(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})');
+    final dates = <DateTime>[];
+
+    for (final cell in cells) {
+      final candidates = [
+        cell.attributes['title'] ?? '',
+        cell.text,
+      ];
+      for (final raw in candidates) {
+        for (final m in dateRegex.allMatches(raw)) {
+          final y = int.parse(m.group(1)!);
+          final mo = int.parse(m.group(2)!);
+          final d = int.parse(m.group(3)!);
+          final dt = DateTime(y, mo, d);
+          if (dt.year != y || dt.month != mo || dt.day != d) continue;
+          if (minDate != null && dt.isBefore(minDate)) continue;
+          if (maxDate != null && dt.isAfter(maxDate)) continue;
+          dates.add(dt);
+        }
+      }
+    }
+
+    if (dates.isEmpty) return null;
+    dates.sort();
+    return ScheduleResult.snapToMonday(dates.first);
   }
 
   static void _assertValidJwcPage(String html, {required String pageLabel}) {

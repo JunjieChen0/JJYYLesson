@@ -240,8 +240,18 @@ class LoginViewModel extends ChangeNotifier {
       _statusMessage = '正在拉取个人课表...';
       notifyListeners();
       try {
-        final schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
-        await _scheduleVm.setSchedule(schedule);
+        var schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        final jxzlStart = await jwc.fetchSemesterStartDateFromJxzl(
+          semester: schedule.semester,
+        );
+        if (jxzlStart != null) {
+          schedule = schedule.copyWith(semesterStartDate: jxzlStart);
+        }
+        await _scheduleVm.setSchedule(
+          schedule,
+          overrideStart: _settingsVm.settings.semesterStartDate,
+          totalWeeks: _settingsVm.settings.totalWeeks,
+        );
         fetchedSchedule = true;
         scheduleCoursesCount = schedule.courses.length;
       } on IdsLoginException {

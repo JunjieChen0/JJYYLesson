@@ -211,7 +211,8 @@ class BackupPage extends StatelessWidget {
       final ics = CalendarExportService.generateIcs(
         baseCourses: controller.scheduleViewModel.allBaseCourses,
         adjustments: controller.scheduleViewModel.adjustments,
-        semesterStartDate: settings.effectiveSemesterStart,
+        semesterStartDate: controller.scheduleViewModel.schedule
+            .effectiveSemesterStart(overrideStart: settings.semesterStartDate),
         totalWeeks: settings.totalWeeks,
       );
       final savedUri = await FilePicker.saveFile(

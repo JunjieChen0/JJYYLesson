@@ -72,6 +72,7 @@ class AppSettings {
     bool clearBackgroundImage = false,
     double? backgroundOpacity,
     DateTime? semesterStartDate,
+    bool clearSemesterStartDate = false,
     int? totalWeeks,
     bool? useWebVpn,
     String? proxyBaseUrl,
@@ -89,7 +90,9 @@ class AppSettings {
           ? null
           : (backgroundImagePath ?? this.backgroundImagePath),
       backgroundOpacity: backgroundOpacity ?? this.backgroundOpacity,
-      semesterStartDate: semesterStartDate ?? this.semesterStartDate,
+      semesterStartDate: clearSemesterStartDate
+          ? null
+          : (semesterStartDate ?? this.semesterStartDate),
       totalWeeks: totalWeeks ?? this.totalWeeks,
       useWebVpn: useWebVpn ?? this.useWebVpn,
       proxyBaseUrl: proxyBaseUrl ?? this.proxyBaseUrl,

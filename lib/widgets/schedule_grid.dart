@@ -23,6 +23,7 @@ class ScheduleGrid extends StatelessWidget {
     required this.colorSetId,
     required this.colorOverrides,
     required this.onTapCourses,
+    this.onTapDayHeader,
     this.breakBandHeight = 20.0,
   });
 
@@ -36,6 +37,7 @@ class ScheduleGrid extends StatelessWidget {
   final String colorSetId;
   final Map<String, String> colorOverrides;
   final CourseGroupTapCallback onTapCourses;
+  final ValueChanged<int>? onTapDayHeader;
   final double breakBandHeight;
 
   static const List<String> _weekdayLabels = [
@@ -73,9 +75,13 @@ class ScheduleGrid extends StatelessWidget {
     final monday = DateTime(
       semesterStartDate.year,
       semesterStartDate.month,
-      semesterStartDate.day,
-    ).subtract(Duration(days: semesterStartDate.weekday - DateTime.monday));
-    final weekStart = monday.add(Duration(days: (selectedWeek - 1) * 7));
+      semesterStartDate.day - (semesterStartDate.weekday - DateTime.monday),
+    );
+    final weekStart = DateTime(
+      monday.year,
+      monday.month,
+      monday.day + (selectedWeek - 1) * 7,
+    );
     final now = DateTime.now();
 
     final totalGridHeight =
@@ -114,47 +120,57 @@ class ScheduleGrid extends StatelessWidget {
                 Expanded(
                   child: Builder(
                     builder: (context) {
-                      final date = weekStart.add(Duration(days: d));
+                      final date = DateTime(
+                        weekStart.year,
+                        weekStart.month,
+                        weekStart.day + d,
+                      );
                       final isToday = date.year == now.year &&
                           date.month == now.month &&
                           date.day == now.day;
-                      return Container(
-                        decoration: isToday
-                            ? BoxDecoration(
-                                color: scheme.primaryContainer
-                                    .withValues(alpha: 0.55),
-                                borderRadius: BorderRadius.circular(8),
-                              )
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: onTapDayHeader != null
+                            ? () => onTapDayHeader!(d + 1)
                             : null,
-                        margin: const EdgeInsets.symmetric(
-                          vertical: 4,
-                          horizontal: 2,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              '周${_weekdayLabels[d]}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: isToday
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: isToday
-                                    ? scheme.primary
-                                    : scheme.onSurface,
+                        child: Container(
+                          decoration: isToday
+                              ? BoxDecoration(
+                                  color: scheme.primaryContainer
+                                      .withValues(alpha: 0.55),
+                                  borderRadius: BorderRadius.circular(8),
+                                )
+                              : null,
+                          margin: const EdgeInsets.symmetric(
+                            vertical: 4,
+                            horizontal: 2,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                '周${_weekdayLabels[d]}',
+                                style: TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: isToday
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: isToday
+                                      ? scheme.primary
+                                      : scheme.onSurface,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${date.month}/${date.day}',
-                              style: TextStyle(
-                                fontSize: 9.5,
-                                color: isToday
-                                    ? scheme.primary
-                                    : scheme.onSurfaceVariant,
+                              Text(
+                                '${date.month}/${date.day}',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  color: isToday
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       );
                     },
@@ -200,24 +216,49 @@ class ScheduleGrid extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    child: Row(
-                                      children: [
-                                        for (var d = 0; d < dayCount; d++)
-                                          Expanded(
-                                            child: Container(
-                                              decoration: BoxDecoration(
-                                                border: Border(
-                                                  right: BorderSide(
-                                                    color: scheme.outlineVariant
-                                                        .withValues(alpha: 0.2),
-                                                    width: 0.5,
-                                                  ),
-                                                ),
+                                      child: Row(
+                                        children: [
+                                          for (var d = 0; d < dayCount; d++)
+                                            Expanded(
+                                              child: Builder(
+                                                builder: (_) {
+                                                  final colDate = DateTime(
+                                                    weekStart.year,
+                                                    weekStart.month,
+                                                    weekStart.day + d,
+                                                  );
+                                                  final isTodayCol =
+                                                      colDate.year == now.year &&
+                                                          colDate.month ==
+                                                              now.month &&
+                                                          colDate.day ==
+                                                              now.day;
+                                                  return Container(
+                                                    decoration: BoxDecoration(
+                                                      color: isTodayCol
+                                                          ? scheme
+                                                              .primaryContainer
+                                                              .withValues(
+                                                                alpha: 0.14,
+                                                              )
+                                                          : null,
+                                                      border: Border(
+                                                        right: BorderSide(
+                                                          color: scheme
+                                                              .outlineVariant
+                                                              .withValues(
+                                                                alpha: 0.2,
+                                                              ),
+                                                          width: 0.5,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  );
+                                                },
                                               ),
                                             ),
-                                          ),
-                                      ],
-                                    ),
+                                        ],
+                                      ),
                                   ),
                                   for (final band
                                       in ScheduleTimeFormat.breakBands)

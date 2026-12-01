@@ -22,7 +22,7 @@ class ScheduleViewModel extends ChangeNotifier {
   List<CourseBlockData> _customCourses = [];
   List<CourseAdjustment> _adjustments = [];
   int _selectedWeek = 1;
-  bool _isDayView = false;
+  bool _isDayView = true;
   int _selectedWeekday = DateTime.now().weekday.clamp(1, 7);
 
   ScheduleResult get schedule => _schedule;
@@ -43,16 +43,26 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> initialize({DateTime? overrideStart, int totalWeeks = 20}) async {
+  Future<void> initialize({
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+    DateTime? now,
+  }) async {
     final saved = await _repository.loadSchedule();
     _customCourses = await _repository.loadCustomCourses();
     _adjustments = await _repository.loadAdjustments();
 
     _schedule = saved ?? const ScheduleResult(semester: '', courses: []);
 
+    final today = now ?? DateTime.now();
     _selectedWeek = _schedule
-        .currentWeekForDate(DateTime.now(), overrideStart: overrideStart)
+        .currentWeekForDate(
+          today,
+          overrideStart: overrideStart,
+          maxWeeks: totalWeeks,
+        )
         .clamp(1, totalWeeks);
+    _selectedWeekday = today.weekday.clamp(1, 7);
     notifyListeners();
   }
 
@@ -73,6 +83,45 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void jumpToToday({
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+    DateTime? now,
+  }) {
+    final today = now ?? DateTime.now();
+    final mapped = _schedule.weekAndDayForDate(
+      today,
+      overrideStart: overrideStart,
+      maxWeeks: totalWeeks,
+    );
+    _selectedWeek = mapped.week;
+    _selectedWeekday = mapped.weekday;
+    notifyListeners();
+  }
+
+  void selectDate(
+    DateTime date, {
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+  }) {
+    final mapped = _schedule.weekAndDayForDate(
+      date,
+      overrideStart: overrideStart,
+      maxWeeks: totalWeeks,
+    );
+    _selectedWeek = mapped.week;
+    _selectedWeekday = mapped.weekday;
+    notifyListeners();
+  }
+
+  void stepDay(int delta, {int totalWeeks = 20}) {
+    final currentIdx = (_selectedWeek - 1) * 7 + (_selectedWeekday - 1);
+    final nextIdx = (currentIdx + delta).clamp(0, totalWeeks * 7 - 1);
+    _selectedWeek = (nextIdx ~/ 7) + 1;
+    _selectedWeekday = (nextIdx % 7) + 1;
+    notifyListeners();
+  }
+
   List<CourseBlockData> coursesForWeek(
     int week, {
     bool includeInactive = false,
@@ -85,9 +134,22 @@ class ScheduleViewModel extends ChangeNotifier {
     );
   }
 
-  Future<void> setSchedule(ScheduleResult result) async {
+  Future<void> setSchedule(
+    ScheduleResult result, {
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+    DateTime? now,
+  }) async {
+    final today = now ?? DateTime.now();
     _schedule = result;
-    _selectedWeek = result.currentWeekForDate(DateTime.now());
+    _selectedWeek = result
+        .currentWeekForDate(
+          today,
+          overrideStart: overrideStart,
+          maxWeeks: totalWeeks,
+        )
+        .clamp(1, totalWeeks);
+    _selectedWeekday = today.weekday.clamp(1, 7);
     await _repository.saveSchedule(result);
     notifyListeners();
   }

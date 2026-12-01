@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../models/app_settings.dart';
+import '../models/schedule_result.dart';
 import 'diagnostic_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -15,14 +16,18 @@ class SettingsPage extends StatelessWidget {
     final controller = AppScope.of(context);
     final settingsVm = controller.settingsViewModel;
     final loginVm = controller.loginViewModel;
+    final scheduleVm = controller.scheduleViewModel;
     final dateFmt = DateFormat('yyyy-MM-dd');
 
     return Scaffold(
       appBar: AppBar(title: const Text('设置与外观')),
       body: ListenableBuilder(
-        listenable: Listenable.merge([settingsVm, loginVm]),
+        listenable: Listenable.merge([settingsVm, loginVm, scheduleVm]),
         builder: (context, _) {
           final s = settingsVm.settings;
+          final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
+            overrideStart: s.semesterStartDate,
+          );
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
@@ -57,17 +62,39 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.today_outlined),
                       title: const Text('开学第一周周一'),
-                      subtitle: Text(dateFmt.format(s.effectiveSemesterStart)),
+                      subtitle: Text(
+                        '${dateFmt.format(effectiveStart)} '
+                        '(${s.semesterStartDate != null ? '手动设置' : '自动匹配校历'})',
+                      ),
+                      trailing: s.semesterStartDate != null
+                          ? TextButton(
+                              onPressed: () async {
+                                await settingsVm.update(
+                                  s.copyWith(clearSemesterStartDate: true),
+                                );
+                                scheduleVm.jumpToToday(
+                                  overrideStart: null,
+                                  totalWeeks: s.totalWeeks,
+                                );
+                              },
+                              child: const Text('恢复自动'),
+                            )
+                          : null,
                       onTap: () async {
                         final picked = await showDatePicker(
                           context: context,
-                          initialDate: s.effectiveSemesterStart,
+                          initialDate: effectiveStart,
                           firstDate: DateTime(2020),
                           lastDate: DateTime(2035),
                         );
                         if (picked != null) {
+                          final snapped = ScheduleResult.snapToMonday(picked);
                           await settingsVm.update(
-                            s.copyWith(semesterStartDate: picked),
+                            s.copyWith(semesterStartDate: snapped),
+                          );
+                          scheduleVm.jumpToToday(
+                            overrideStart: snapped,
+                            totalWeeks: s.totalWeeks,
                           );
                         }
                       },

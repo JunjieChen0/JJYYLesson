@@ -35,10 +35,10 @@ void main() {
       CourseBlockData(
         id: 'test_c1',
         name: '编译原理',
-        weekday: 1,
+        weekday: DateTime.now().weekday,
         startSection: 1,
         endSection: 2,
-        weekSpec: WeekSpec.parse('1-16(周)'),
+        weekSpec: WeekSpec.parse('1-20(周)'),
         classroom: '第四教学楼 201',
         isCustom: true,
       ),
@@ -47,8 +47,19 @@ void main() {
     await tester.pumpWidget(NjustScheduleApp(controller: controller));
     await tester.pumpAndSettle();
 
+    expect(controller.scheduleViewModel.isDayView, isTrue);
     expect(find.text('课表'), findsOneWidget);
+    expect(find.text('今天'), findsOneWidget);
     expect(find.text('编译原理'), findsWidgets);
+
+    // Switch to weekly view and back to day view.
+    await tester.tap(find.text('周课表'));
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.isDayView, isFalse);
+
+    await tester.tap(find.byIcon(Icons.view_day_outlined));
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.isDayView, isTrue);
 
     await tester.tap(find.text('成绩'));
     await tester.pumpAndSettle();
