@@ -133,9 +133,126 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       expect(info.apkAsset?.name, 'app-arm64-v8a-release.apk');
       expect(info.expectedSha256, expectedArm64Hash);
     });
+
+    test('parseGitHubReleaseJson prefers per-asset sha256 from dist/update.json', () {
+      const assetSha =
+          '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+      final json = {
+        'tag_name': 'v1.3.2',
+        'name': 'JJYY课表 v1.3.2',
+        'body': '无校验文本的更新说明',
+        'html_url': 'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.3.2',
+        'assets': [
+          {
+            'name': 'app-arm64-v8a-release.apk',
+            'browser_download_url':
+                'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+            'size': 21300000,
+            'sha256': assetSha,
+          },
+        ],
+      };
+
+      final info = AppUpdateService.parseGitHubReleaseJson(
+        json,
+        deviceAbis: const ['arm64-v8a'],
+      );
+      expect(info.version.displayName, '1.3.2');
+      expect(info.expectedSha256, assetSha);
+    });
   });
 
   group('AppUpdateService network checks & downloads', () {
+    test('checkForUpdate uses dist/update.json first and skips api.github.com', () async {
+      SharedPreferences.setMockInitialValues({});
+      final requestedUrls = <String>[];
+
+      final client = MockClient((req) async {
+        requestedUrls.add(req.url.toString());
+        return http.Response.bytes(
+          utf8.encode(
+            jsonEncode({
+              'tag_name': 'v1.4.0',
+              'name': 'JJYY课表 v1.4.0',
+              'body': '来自 dist 清单的新版本',
+              'html_url':
+                  'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.4.0',
+              'assets': [
+                {
+                  'name': 'app-arm64-v8a-release.apk',
+                  'browser_download_url':
+                      'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
+                  'size': 21000000,
+                  'sha256':
+                      'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+                },
+              ],
+            }),
+          ),
+          200,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
+        );
+      });
+
+      final service = AppUpdateService(client: client);
+      addTearDown(service.dispose);
+
+      final res = await service.checkForUpdate(force: true);
+      expect(res.hasUpdate, isTrue);
+      expect(res.latest?.version.displayName, '1.4.0');
+      expect(requestedUrls.length, 1);
+      expect(requestedUrls.first, contains('dist/update.json'));
+      expect(requestedUrls.any((u) => u.contains('api.github.com')), isFalse);
+    });
+
+    test('checkForUpdate skips invalid 200 HTML response and 404 sources, falls back to releases/latest', () async {
+      SharedPreferences.setMockInitialValues({});
+      final requestedUrls = <String>[];
+
+      final client = MockClient((req) async {
+        final u = req.url.toString();
+        requestedUrls.add(u);
+        if (u.contains('gh-proxy.com')) {
+          return http.Response('<html>Proxy maintenance</html>', 200);
+        }
+        if (u.contains('dist/update.json') || u.contains('@dist/update.json')) {
+          return http.Response('{"message":"Not Found"}', 404);
+        }
+        if (u.contains('api.github.com')) {
+          return http.Response.bytes(
+            utf8.encode(
+              jsonEncode({
+                'tag_name': 'v1.4.1',
+                'name': 'v1.4.1',
+                'body': '回退到 Release API',
+                'html_url':
+                    'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.4.1',
+                'assets': [
+                  {
+                    'name': 'app-arm64-v8a-release.apk',
+                    'browser_download_url':
+                        'https://github.com/JunjieChen0/JJYYLesson/releases/download/v1.4.1/app-arm64-v8a-release.apk',
+                    'size': 20000000,
+                  },
+                ],
+              }),
+            ),
+            200,
+            headers: const {'content-type': 'application/json; charset=utf-8'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final service = AppUpdateService(client: client);
+      addTearDown(service.dispose);
+
+      final res = await service.checkForUpdate(force: true);
+      expect(res.hasUpdate, isTrue);
+      expect(res.latest?.version.displayName, '1.4.1');
+      expect(requestedUrls.any((u) => u.contains('api.github.com')), isTrue);
+    });
+
     test('checkForUpdate handles 404, newer release, and ignoreTag', () async {
       SharedPreferences.setMockInitialValues({});
       var status = 404;
@@ -187,11 +304,11 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       expect(forcedRes.hasUpdate, isTrue);
     });
 
-    test('downloadApk validates ZIP header, verifies SHA-256, and falls back to mirror', () async {
+    test('downloadApk validates ZIP header, verifies SHA-256, and falls back from gh-proxy.com to direct URL', () async {
       final validApkBytes = <int>[0x50, 0x4B, 0x03, 0x04, 1, 2, 3, 4, 5, 6];
       final validSha = sha256.convert(validApkBytes).toString();
 
-      var directFail = true;
+      var proxyFail = true;
       var returnHtml = false;
       final requestedUrls = <String>[];
 
@@ -200,7 +317,7 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         if (returnHtml) {
           return http.Response('<html>Not an APK</html>', 200);
         }
-        if (directFail && !req.url.toString().contains('ghfast.top')) {
+        if (proxyFail && req.url.toString().contains('gh-proxy.com')) {
           return http.Response('Upstream error', 502);
         }
         return http.Response.bytes(validApkBytes, 200);
@@ -219,7 +336,7 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         apkAsset: const ReleaseAsset(
           name: 'app-arm64-v8a-release.apk',
           downloadUrl:
-              'https://github.com/JunjieChen0/JJYYLesson/releases/download/v1.4.0/app-arm64-v8a-release.apk',
+              'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk',
           sizeBytes: 10,
         ),
         expectedSha256: validSha,
@@ -230,11 +347,15 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         onProgress: (_, _) {},
       );
       expect(File(path).existsSync(), isTrue);
-      expect(requestedUrls.any((u) => u.contains('ghfast.top')), isTrue);
+      expect(requestedUrls.first, startsWith('https://gh-proxy.com/'));
+      expect(
+        requestedUrls.any((u) => !u.contains('gh-proxy.com')),
+        isTrue,
+      );
       await File(path).delete();
 
       // Reject mismatched SHA-256
-      directFail = false;
+      proxyFail = false;
       final badHashInfo = UpdateInfo(
         tagName: info.tagName,
         version: info.version,

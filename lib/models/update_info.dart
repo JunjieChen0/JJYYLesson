@@ -75,11 +75,13 @@ class ReleaseAsset {
     required this.name,
     required this.downloadUrl,
     required this.sizeBytes,
+    this.sha256,
   });
 
   final String name;
   final String downloadUrl;
   final int sizeBytes;
+  final String? sha256;
 }
 
 class UpdateInfo {

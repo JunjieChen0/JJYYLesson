@@ -25,18 +25,28 @@ class AppUpdateService {
 
   static const String repoOwner = 'JunjieChen0';
   static const String repoName = 'JJYYLesson';
-  static const String fallbackVersionName = '1.3.1';
-  static const int fallbackVersionCode = 10131;
+  static const String fallbackVersionName = '1.3.2';
+  static const int fallbackVersionCode = 10132;
 
   static const String releasesPageUrl =
       'https://github.com/$repoOwner/$repoName/releases';
+  static const String distManifestRawUrl =
+      'https://raw.githubusercontent.com/$repoOwner/$repoName/dist/update.json';
+  static const String distManifestJsDelivrUrl =
+      'https://cdn.jsdelivr.net/gh/$repoOwner/$repoName@dist/update.json';
   static const String githubApiLatestUrl =
       'https://api.github.com/repos/$repoOwner/$repoName/releases/latest';
 
+  static const List<String> manifestCandidateUrls = [
+    'https://gh-proxy.com/$distManifestRawUrl',
+    distManifestRawUrl,
+    distManifestJsDelivrUrl,
+    githubApiLatestUrl,
+  ];
+
   static const List<String> downloadMirrorPrefixes = [
-    '',
-    'https://ghfast.top/',
     'https://gh-proxy.com/',
+    '',
   ];
 
   static const String _keyIgnoredTag = 'ignored_update_tag_v1';
@@ -128,92 +138,95 @@ class AppUpdateService {
       DateTime.now().millisecondsSinceEpoch,
     );
 
-    final candidateUrls = [
-      Uri.parse(githubApiLatestUrl),
-      Uri.parse('https://ghfast.top/$githubApiLatestUrl'),
-    ];
+    final candidateUrls = manifestCandidateUrls.map(Uri.parse).toList();
 
-    http.Response? okResponse;
-    var got404 = false;
+    UpdateInfo? parsedInfo;
+    var notFoundCount = 0;
     Object? lastError;
 
     for (final url in candidateUrls) {
       try {
-        final resp = await _client.get(
-          url,
-          headers: const {
-            'Accept': 'application/vnd.github+json',
-            'User-Agent': 'JJYYSchedule-Updater/1.3',
-          },
-        ).timeout(const Duration(seconds: 12));
+        final headers = url.host == 'api.github.com'
+            ? const {
+                'Accept': 'application/vnd.github+json',
+                'User-Agent': 'JJYYSchedule-Updater/1.3',
+              }
+            : const {
+                'Accept': 'application/json',
+                'Cache-Control': 'no-cache',
+                'User-Agent': 'JJYYSchedule-Updater/1.3',
+              };
+        final resp = await _client
+            .get(url, headers: headers)
+            .timeout(const Duration(seconds: 8));
 
         if (resp.statusCode == 404) {
-          got404 = true;
-          break;
+          notFoundCount++;
+          continue;
         }
         if (resp.statusCode == 200) {
-          okResponse = resp;
+          final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
+          if (decoded is! Map<String, dynamic>) {
+            lastError = '版本响应格式无效';
+            continue;
+          }
+          final candidate =
+              parseGitHubReleaseJson(decoded, deviceAbis: appInfo.abis);
+          final hasValidVersion = candidate.tagName.trim().isNotEmpty ||
+              candidate.version.major > 0 ||
+              candidate.version.minor > 0 ||
+              candidate.version.patch > 0;
+          if (!hasValidVersion) {
+            lastError = '版本响应缺少有效版本号';
+            continue;
+          }
+          parsedInfo = candidate;
           break;
         }
-        lastError = 'GitHub 返回 HTTP ${resp.statusCode}';
+        lastError = '更新源返回 HTTP ${resp.statusCode}';
       } catch (e) {
         lastError = e;
       }
     }
 
-    if (got404) {
-      return UpdateCheckResult(
-        currentVersion: appInfo.version,
-        noReleaseYet: true,
-      );
-    }
-    if (okResponse == null) {
+    if (parsedInfo == null) {
+      if (notFoundCount == candidateUrls.length) {
+        return UpdateCheckResult(
+          currentVersion: appInfo.version,
+          noReleaseYet: true,
+        );
+      }
       return UpdateCheckResult(
         currentVersion: appInfo.version,
         errorMessage: lastError?.toString() ?? '网络请求失败',
       );
     }
 
-    try {
-      final decoded = jsonDecode(utf8.decode(okResponse.bodyBytes));
-      if (decoded is! Map<String, dynamic>) {
+    final isNewer = parsedInfo.version.isNewerThan(appInfo.version);
+    if (!isNewer) {
+      return UpdateCheckResult(
+        currentVersion: appInfo.version,
+        latest: parsedInfo,
+        hasUpdate: false,
+      );
+    }
+
+    if (!force) {
+      final ignoredTag = prefs.getString(_keyIgnoredTag);
+      if (ignoredTag != null && ignoredTag == parsedInfo.tagName) {
         return UpdateCheckResult(
           currentVersion: appInfo.version,
-          errorMessage: '版本响应格式无效',
-        );
-      }
-      final info = parseGitHubReleaseJson(decoded, deviceAbis: appInfo.abis);
-      final isNewer = info.version.isNewerThan(appInfo.version);
-      if (!isNewer) {
-        return UpdateCheckResult(
-          currentVersion: appInfo.version,
-          latest: info,
+          latest: parsedInfo,
           hasUpdate: false,
         );
       }
-
-      if (!force) {
-        final ignoredTag = prefs.getString(_keyIgnoredTag);
-        if (ignoredTag != null && ignoredTag == info.tagName) {
-          return UpdateCheckResult(
-            currentVersion: appInfo.version,
-            latest: info,
-            hasUpdate: false,
-          );
-        }
-      }
-
-      return UpdateCheckResult(
-        currentVersion: appInfo.version,
-        latest: info,
-        hasUpdate: true,
-      );
-    } catch (e) {
-      return UpdateCheckResult(
-        currentVersion: appInfo.version,
-        errorMessage: '解析版本信息失败: $e',
-      );
     }
+
+    return UpdateCheckResult(
+      currentVersion: appInfo.version,
+      latest: parsedInfo,
+      hasUpdate: true,
+    );
   }
 
   Future<String> downloadApk(
@@ -265,22 +278,30 @@ class AppUpdateService {
 
     final rawAssets = (json['assets'] as List<dynamic>?) ?? const [];
     final assets = <ReleaseAsset>[];
+    final sha256Pattern = RegExp(r'^[0-9a-f]{64}$');
     for (final item in rawAssets) {
       if (item is! Map<String, dynamic>) continue;
       final assetName = (item['name'] as String?) ?? '';
       final url = (item['browser_download_url'] as String?) ?? '';
       final size = (item['size'] as num?)?.toInt() ?? 0;
+      final rawSha = (item['sha256'] as String?)?.trim().toLowerCase();
+      final validSha =
+          rawSha != null && sha256Pattern.hasMatch(rawSha) ? rawSha : null;
       if (assetName.isNotEmpty && url.isNotEmpty) {
         assets.add(
-          ReleaseAsset(name: assetName, downloadUrl: url, sizeBytes: size),
+          ReleaseAsset(
+            name: assetName,
+            downloadUrl: url,
+            sizeBytes: size,
+            sha256: validSha,
+          ),
         );
       }
     }
 
     final apkAsset = selectBestApkAsset(assets, deviceAbis);
-    final expectedSha256 = apkAsset != null
-        ? extractExpectedSha256(body, apkAsset.name)
-        : null;
+    final expectedSha256 = apkAsset?.sha256 ??
+        (apkAsset != null ? extractExpectedSha256(body, apkAsset.name) : null);
 
     return UpdateInfo(
       tagName: tagName,

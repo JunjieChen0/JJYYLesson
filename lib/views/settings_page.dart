@@ -344,7 +344,7 @@ class SettingsPage extends StatelessWidget {
                   leading: const Icon(Icons.system_update_outlined),
                   title: const Text('检查更新'),
                   subtitle: const Text(
-                    '当前版本 v${AppUpdateService.fallbackVersionName} · 自动拉取 GitHub Release',
+                    '当前版本 v${AppUpdateService.fallbackVersionName} · 自动检查并拉取新版',
                   ),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _checkForUpdates(context),

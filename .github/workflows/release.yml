@@ -1,9 +1,6 @@
 name: Build and Release APK
 
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -49,6 +46,9 @@ jobs:
           flutter pub get
           flutter analyze --no-fatal-infos
           flutter test
+
+      - name: Verify Release signing configuration
+        run: test -f android/key.properties
 
       - name: Build Split Release APKs
         run: flutter build apk --release --split-per-abi
