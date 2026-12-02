@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/data/schedule_time_format.dart';
@@ -306,12 +307,19 @@ void main() {
       expect(find.text('今日课程列表 (4×2)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.text('提前20分钟'),
+        find.byKey(const ValueKey('course_reminder_switch')),
         220,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('开启课前提醒'));
+      await tester.tap(find.byKey(const ValueKey('course_reminder_switch')));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('提前20分钟'),
+        220,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('提前20分钟'));
       await tester.pumpAndSettle();
@@ -324,6 +332,80 @@ void main() {
         controller.systemIntegrationService.reminderSettings.courseLeadMinutes,
         20,
       );
+    },
+  );
+
+  testWidgets(
+    'ReminderWidgetSettingsPage shows installed widget badge and opens OEM shortcut permission guide when silent-blocked',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      const channel = MethodChannel('com.junjie.jjyylesson/system_integration');
+      var openPermCalls = 0;
+
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        switch (call.method) {
+          case 'getPermissionStatus':
+            return {
+              'notificationsGranted': true,
+              'exactAlarmGranted': true,
+            };
+          case 'getWidgetStatus':
+            return {
+              'pinSupported': true,
+              'manufacturer': 'xiaomi',
+              'brand': 'redmi',
+              'counts': {
+                'today_list': 1,
+                'next_course': 0,
+                'week_overview': 0,
+              },
+            };
+          case 'syncSnapshot':
+            return true;
+          case 'requestPinWidget':
+            // Simulate OEM ROM returning true without launching confirmation dialog.
+            return true;
+          case 'openAppPermissionSettings':
+            openPermCalls++;
+            return true;
+          default:
+            return null;
+        }
+      });
+      addTearDown(
+        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, null),
+      );
+
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(
+            home: ReminderWidgetSettingsPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Installed badge displays for today_list.
+      expect(find.text('已在桌面添加 1 个'), findsOneWidget);
+
+      // Tap add widget for next_course; silent block after 750ms opens OEM guide sheet.
+      await tester.tap(find.byKey(const ValueKey('pin_widget_next_course')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 900));
+      await tester.pumpAndSettle();
+
+      expect(find.text('未弹出系统添加框？2 步解决'), findsOneWidget);
+      expect(find.textContaining('小米 HyperOS / MIUI'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('open_shortcut_perm_btn')));
+      await tester.pumpAndSettle();
+      expect(openPermCalls, 1);
     },
   );
 }

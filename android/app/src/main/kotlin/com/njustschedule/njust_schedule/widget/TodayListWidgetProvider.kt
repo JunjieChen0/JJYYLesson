@@ -3,6 +3,7 @@ package com.njustschedule.njust_schedule.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.view.View
 import android.widget.RemoteViews
@@ -13,6 +14,14 @@ class TodayListWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         WidgetUpdater.refreshAll(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == WidgetUpdater.ACTION_WIDGET_PINNED) {
+            WidgetUpdater.refreshAll(context)
+            return
+        }
+        super.onReceive(context, intent)
     }
 
     override fun onUpdate(
@@ -43,9 +52,33 @@ class TodayListWidgetProvider : AppWidgetProvider() {
             appWidgetIds: IntArray,
         ) {
             for (appWidgetId in appWidgetIds) {
-                val views = buildRemoteViews(context)
-                appWidgetManager.updateAppWidget(appWidgetId, views)
+                val views = try {
+                    buildRemoteViews(context)
+                } catch (_: Throwable) {
+                    buildFallbackViews(context)
+                }
+                try {
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                } catch (_: Throwable) {
+                }
             }
+        }
+
+        private fun buildFallbackViews(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_today_list)
+            views.setTextViewText(R.id.tv_today_header, "JJYY课表 · 今日日程")
+            views.setTextViewText(R.id.tv_today_badge, "点此打开")
+            for (id in ROW_CONTAINER_IDS) {
+                views.setViewVisibility(id, View.GONE)
+            }
+            views.setViewVisibility(R.id.tv_empty_state, View.VISIBLE)
+            views.setTextViewText(R.id.tv_empty_state, "点击打开 JJYY课表 同步最新课表")
+            views.setViewVisibility(R.id.tv_today_footer, View.GONE)
+            views.setOnClickPendingIntent(
+                R.id.widget_root,
+                WidgetUpdater.buildLaunchAppIntent(context, "schedule_day", 1101),
+            )
+            return views
         }
 
         private fun buildRemoteViews(context: Context): RemoteViews {

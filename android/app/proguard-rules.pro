@@ -1,0 +1,1 @@
+-keep class com.njustschedule.njust_schedule.** { *; }

@@ -11,7 +11,31 @@ import com.njustschedule.njust_schedule.MainActivity
 
 object WidgetUpdater {
     const val ACTION_WIDGET_TICK = "com.junjie.jjyylesson.ACTION_WIDGET_TICK"
+    const val ACTION_WIDGET_PINNED = "com.junjie.jjyylesson.ACTION_WIDGET_PINNED"
     const val EXTRA_LAUNCH_ROUTE = "jjyy_launch_route"
+
+    fun getInstalledCounts(context: Context): Map<String, Int> {
+        return try {
+            val manager = AppWidgetManager.getInstance(context)
+            mapOf(
+                "today_list" to manager.getAppWidgetIds(
+                    ComponentName(context, TodayListWidgetProvider::class.java),
+                ).size,
+                "next_course" to manager.getAppWidgetIds(
+                    ComponentName(context, NextCourseWidgetProvider::class.java),
+                ).size,
+                "week_overview" to manager.getAppWidgetIds(
+                    ComponentName(context, WeekOverviewWidgetProvider::class.java),
+                ).size,
+            )
+        } catch (_: Throwable) {
+            mapOf(
+                "today_list" to 0,
+                "next_course" to 0,
+                "week_overview" to 0,
+            )
+        }
+    }
 
     fun refreshAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)

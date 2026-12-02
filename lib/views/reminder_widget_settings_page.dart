@@ -12,25 +12,81 @@ class ReminderWidgetSettingsPage extends StatefulWidget {
       _ReminderWidgetSettingsPageState();
 }
 
-class _ReminderWidgetSettingsPageState
-    extends State<ReminderWidgetSettingsPage> {
+class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
+    with WidgetsBindingObserver {
   ReminderPermissionStatus _permStatus = ReminderPermissionStatus.unknown;
+  HomeWidgetStatus _widgetStatus = HomeWidgetStatus.empty;
   bool _loadingPerm = false;
+  bool _pinInFlight = false;
+  bool _lostFocusDuringPin = false;
+  HomeWidgetKind? _pendingPinnedKind;
+  int _pendingBeforeCount = 0;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshPermissions());
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _refreshStatus());
   }
 
-  Future<void> _refreshPermissions() async {
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.paused) {
+      if (_pinInFlight) {
+        _lostFocusDuringPin = true;
+      }
+    } else if (state == AppLifecycleState.resumed) {
+      _onAppResumed();
+    }
+  }
+
+  Future<void> _onAppResumed() async {
+    await _refreshStatus();
+    final pendingKind = _pendingPinnedKind;
+    if (!mounted || pendingKind == null) return;
+    _pendingPinnedKind = null;
+    final afterCount = _widgetStatus.countOf(pendingKind);
+    if (afterCount > _pendingBeforeCount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已将「${pendingKind.title}」添加到桌面！')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('暂未检测到小组件添加到桌面，可查看权限与手动添加指引'),
+          action: SnackBarAction(
+            label: '查看帮助',
+            onPressed: () => _showWidgetAddGuideSheet(
+              context,
+              status: _widgetStatus,
+              kind: pendingKind,
+              reasonBlocked: true,
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  Future<void> _refreshStatus() async {
     if (!mounted) return;
     setState(() => _loadingPerm = true);
     final sys = AppScope.of(context).systemIntegrationService;
-    final status = await sys.getPermissionStatus();
+    final results = await Future.wait<Object>([
+      sys.getPermissionStatus(),
+      sys.getWidgetStatus(),
+    ]);
     if (!mounted) return;
     setState(() {
-      _permStatus = status;
+      _permStatus = results[0] as ReminderPermissionStatus;
+      _widgetStatus = results[1] as HomeWidgetStatus;
       _loadingPerm = false;
     });
   }
@@ -38,7 +94,227 @@ class _ReminderWidgetSettingsPageState
   Future<void> _ensureNotificationPermission() async {
     final sys = AppScope.of(context).systemIntegrationService;
     await sys.requestNotificationPermission();
-    await _refreshPermissions();
+    await _refreshStatus();
+  }
+
+  Future<void> _handlePinWidget(HomeWidgetKind kind) async {
+    final controller = AppScope.of(context);
+    final sys = controller.systemIntegrationService;
+    await controller.syncNativeWidgetsAndReminders();
+    final beforeStatus = await sys.getWidgetStatus();
+    if (!mounted) return;
+
+    _pinInFlight = true;
+    _lostFocusDuringPin = false;
+    _pendingPinnedKind = null;
+    _pendingBeforeCount = beforeStatus.countOf(kind);
+
+    final ok = await sys.requestPinWidget(kind);
+    if (!mounted) {
+      _pinInFlight = false;
+      return;
+    }
+
+    if (!ok) {
+      _pinInFlight = false;
+      await _showWidgetAddGuideSheet(
+        context,
+        status: beforeStatus,
+        kind: kind,
+        reasonBlocked: true,
+      );
+      return;
+    }
+
+    await Future<void>.delayed(const Duration(milliseconds: 750));
+    if (!mounted) {
+      _pinInFlight = false;
+      return;
+    }
+    final afterStatus = await sys.getWidgetStatus();
+    _pinInFlight = false;
+    if (!mounted) return;
+    setState(() => _widgetStatus = afterStatus);
+
+    if (afterStatus.countOf(kind) > beforeStatus.countOf(kind)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已将「${kind.title}」添加到桌面！')),
+      );
+      return;
+    }
+
+    if (!_lostFocusDuringPin) {
+      await _showWidgetAddGuideSheet(
+        context,
+        status: afterStatus,
+        kind: kind,
+        reasonBlocked: true,
+      );
+      return;
+    }
+
+    _pendingPinnedKind = kind;
+  }
+
+  ({String vendorName, String manualSteps}) _resolveOemGuide(
+    HomeWidgetStatus status,
+  ) {
+    final id = '${status.manufacturer} ${status.brand}'.toLowerCase();
+    if (id.contains('xiaomi') || id.contains('redmi') || id.contains('poco')) {
+      return (
+        vendorName: '小米 HyperOS / MIUI',
+        manualSteps:
+            '1. 回到手机桌面双指捏合，点击「添加小部件」；\n'
+            '2. 右上角直接搜索「JJYY」，或滑到最底部点「支持小部件的应用 / 安卓小部件」；\n'
+            '3. 找到「JJYY课表」并选择对应尺寸拖到桌面。',
+      );
+    }
+    if (id.contains('vivo') || id.contains('iqoo')) {
+      return (
+        vendorName: 'vivo / iQOO OriginOS',
+        manualSteps:
+            '1. 回到手机桌面双指捏合或长按空白处，打开「原子组件」；\n'
+            '2. 一直滑到底部，进入「传统小组件 / 安卓小组件」；\n'
+            '3. 找到「JJYY课表」并拖放至桌面。',
+      );
+    }
+    if (id.contains('oppo') ||
+        id.contains('oneplus') ||
+        id.contains('realme')) {
+      return (
+        vendorName: 'OPPO / 一加 / 真我 ColorOS',
+        manualSteps:
+            '1. 回到手机桌面双指捏合，点击左上角「+」；\n'
+            '2. 下滑到系统卡片底部的「其他 / 安卓小组件」；\n'
+            '3. 找到「JJYY课表」并点击或拖到桌面。',
+      );
+    }
+    if (id.contains('huawei') || id.contains('honor')) {
+      return (
+        vendorName: '华为鸿蒙 / 荣耀 MagicOS',
+        manualSteps:
+            '1. 回到手机桌面双指捏合，点底部「窗口小工具」（部分机型需在「服务卡片」页最底部点「经典小工具 / 安卓小组件」）；\n'
+            '2. 找到「JJYY课表」并选择样式添加。',
+      );
+    }
+    return (
+      vendorName: '当前手机桌面',
+      manualSteps:
+          '1. 若应用内添加被系统拦截，请先点击下方按钮在应用权限中允许「桌面快捷方式」；\n'
+          '2. 也可回到桌面双指捏合或长按空白处 → 选择「小组件 / 窗口小工具 / 安卓小组件」→ 搜索或下滑找到「JJYY课表」拖入桌面；\n'
+          '3. 若提示桌面空间不足，请先切换到有空位的桌面页。',
+    );
+  }
+
+  Future<void> _showWidgetAddGuideSheet(
+    BuildContext context, {
+    required HomeWidgetStatus status,
+    HomeWidgetKind? kind,
+    bool reasonBlocked = false,
+  }) async {
+    final sys = AppScope.of(context).systemIntegrationService;
+    final scheme = Theme.of(context).colorScheme;
+    final oem = _resolveOemGuide(status);
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.widgets_outlined, color: scheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      reasonBlocked ? '未弹出系统添加框？2 步解决' : '桌面小组件添加指引',
+                      style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (reasonBlocked)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.secondaryContainer.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '国产安卓系统默认会静默拦截应用内「${kind != null ? '添加${kind.title}' : '添加到桌面'}」请求。请先允许「桌面快捷方式」权限，或从手机桌面小组件抽屉添加。',
+                    style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                          height: 1.45,
+                          color: scheme.onSecondaryContainer,
+                        ),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              Text(
+                '方法一：一键开启「桌面快捷方式」权限',
+                style: Theme.of(ctx)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '在打开的权限管理页中，找到「桌面快捷方式 / 创建桌面快捷方式」并设为「始终允许」，返回后再次点击「添加到桌面」。',
+                style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const ValueKey('open_shortcut_perm_btn'),
+                  onPressed: () async {
+                    Navigator.pop(ctx);
+                    await sys.openAppPermissionSettings();
+                  },
+                  icon: const Icon(Icons.security_rounded, size: 18),
+                  label: const Text('去开启“桌面快捷方式”权限'),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text(
+                '方法二：从${oem.vendorName}手动添加',
+                style: Theme.of(ctx)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  oem.manualSteps,
+                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                        height: 1.55,
+                      ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -75,9 +351,26 @@ class _ReminderWidgetSettingsPageState
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
                 children: [
-                  Text(
-                    'Android 桌面小组件',
-                    style: Theme.of(context).textTheme.titleSmall,
+                  Row(
+                    children: [
+                      Text(
+                        'Android 桌面小组件',
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        key: const ValueKey('widget_help_header_btn'),
+                        onPressed: () => _showWidgetAddGuideSheet(
+                          context,
+                          status: _widgetStatus,
+                        ),
+                        icon: const Icon(Icons.help_outline_rounded, size: 16),
+                        label: const Text('找不到小组件？'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 6),
                   LiquidGlassCard(
@@ -92,6 +385,21 @@ class _ReminderWidgetSettingsPageState
                             sys: sys,
                           ),
                         ],
+                        const Divider(height: 1),
+                        ListTile(
+                          key: const ValueKey('widget_guide_tile'),
+                          leading: Icon(
+                            Icons.tips_and_updates_outlined,
+                            color: scheme.tertiary,
+                          ),
+                          title: const Text('无法添加或找不到小组件？查看解决指南'),
+                          subtitle: const Text('开启“桌面快捷方式”权限与各品牌手机桌面入口指引'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => _showWidgetAddGuideSheet(
+                            context,
+                            status: _widgetStatus,
+                          ),
+                        ),
                         const Divider(height: 1),
                         SwitchListTile(
                           secondary: Icon(
@@ -117,6 +425,7 @@ class _ReminderWidgetSettingsPageState
                           onTap: () async {
                             await controller.syncNativeWidgetsAndReminders();
                             final ok = await sys.refreshWidgets();
+                            await _refreshStatus();
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
@@ -185,7 +494,7 @@ class _ReminderWidgetSettingsPageState
                           trailing: TextButton(
                             onPressed: () async {
                               await sys.openExactAlarmSettings();
-                              await _refreshPermissions();
+                              await _refreshStatus();
                             },
                             child: Text(
                               _permStatus.exactAlarmGranted ? '查看' : '去设置',
@@ -284,7 +593,8 @@ class _ReminderWidgetSettingsPageState
                         if (courseNames.isNotEmpty) ...[
                           const Divider(height: 1),
                           ExpansionTile(
-                            leading: const Icon(Icons.notifications_paused_outlined),
+                            leading:
+                                const Icon(Icons.notifications_paused_outlined),
                             title: Text(
                               '单科免打扰'
                               '${rSettings.mutedCourseNames.isNotEmpty ? '（已静音 ${rSettings.mutedCourseNames.length} 门）' : ''}',
@@ -412,6 +722,7 @@ class _ReminderWidgetSettingsPageState
     required SystemIntegrationService sys,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final installedCount = _widgetStatus.countOf(kind);
     final icon = switch (kind) {
       HomeWidgetKind.todayList => Icons.view_agenda_outlined,
       HomeWidgetKind.nextCourse => Icons.upcoming_outlined,
@@ -420,19 +731,35 @@ class _ReminderWidgetSettingsPageState
     return ListTile(
       leading: Icon(icon, color: scheme.primary),
       title: Text(kind.title),
-      subtitle: Text(kind.subtitle),
-      trailing: FilledButton.tonal(
-        onPressed: () async {
-          final ok = await sys.requestPinWidget(kind);
-          if (context.mounted && !ok) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('当前启动器暂不支持自动固定，可在桌面双指捏合后手动添加 JJYY课表 小组件'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(kind.subtitle),
+          if (installedCount > 0) ...[
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(
+                color: const Color(0xFF16A34A).withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
               ),
-            );
-          }
-        },
-        child: const Text('添加到桌面'),
+              child: Text(
+                '已在桌面添加 $installedCount 个',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF15803D),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+      trailing: FilledButton.tonal(
+        key: ValueKey('pin_widget_${kind.id}'),
+        onPressed: () => _handlePinWidget(kind),
+        child: Text(installedCount > 0 ? '再添加' : '添加到桌面'),
       ),
     );
   }

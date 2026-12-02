@@ -3,6 +3,7 @@ package com.njustschedule.njust_schedule.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
+import android.content.Intent
 import android.widget.RemoteViews
 import com.njustschedule.njust_schedule.R
 import java.util.Calendar
@@ -12,6 +13,14 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
         WidgetUpdater.refreshAll(context)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == WidgetUpdater.ACTION_WIDGET_PINNED) {
+            WidgetUpdater.refreshAll(context)
+            return
+        }
+        super.onReceive(context, intent)
     }
 
     override fun onUpdate(
@@ -29,8 +38,29 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
             appWidgetIds: IntArray,
         ) {
             for (appWidgetId in appWidgetIds) {
-                appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context))
+                val views = try {
+                    buildRemoteViews(context)
+                } catch (_: Throwable) {
+                    buildFallbackViews(context)
+                }
+                try {
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                } catch (_: Throwable) {
+                }
             }
+        }
+
+        private fun buildFallbackViews(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_next_course)
+            views.setTextViewText(R.id.tv_next_badge, "JJYY课表")
+            views.setTextViewText(R.id.tv_next_title, "点击同步课表")
+            views.setTextViewText(R.id.tv_next_meta, "登录后自动显示下一节课")
+            views.setTextViewText(R.id.tv_next_countdown, "")
+            views.setOnClickPendingIntent(
+                R.id.widget_next_root,
+                WidgetUpdater.buildLaunchAppIntent(context, "schedule_day", 1201),
+            )
+            return views
         }
 
         private fun buildRemoteViews(context: Context): RemoteViews {

@@ -39,6 +39,36 @@ class ReminderPermissionStatus {
   );
 }
 
+class HomeWidgetStatus {
+  const HomeWidgetStatus({
+    required this.pinSupported,
+    required this.manufacturer,
+    required this.brand,
+    required this.installedCounts,
+  });
+
+  final bool pinSupported;
+  final String manufacturer;
+  final String brand;
+  final Map<HomeWidgetKind, int> installedCounts;
+
+  int countOf(HomeWidgetKind kind) => installedCounts[kind] ?? 0;
+
+  int get totalInstalled =>
+      installedCounts.values.fold(0, (sum, count) => sum + count);
+
+  static const HomeWidgetStatus empty = HomeWidgetStatus(
+    pinSupported: true,
+    manufacturer: '',
+    brand: '',
+    installedCounts: {
+      HomeWidgetKind.todayList: 0,
+      HomeWidgetKind.nextCourse: 0,
+      HomeWidgetKind.weekOverview: 0,
+    },
+  );
+}
+
 /// Manages reminder settings persistence and Android native widget/alarm channel calls.
 class SystemIntegrationService extends ChangeNotifier {
   static const String _keyReminderSettings = 'njust_reminder_settings_v1';
@@ -139,6 +169,49 @@ class SystemIntegrationService extends ChangeNotifier {
     } catch (_) {
       return false;
     }
+  }
+
+  Future<HomeWidgetStatus> getWidgetStatus() async {
+    if (!_isAndroidNative) return HomeWidgetStatus.empty;
+    try {
+      final map = await _channel.invokeMapMethod<String, dynamic>(
+        'getWidgetStatus',
+      );
+      if (map == null) return HomeWidgetStatus.empty;
+      final rawCounts = map['counts'];
+      final parsedCounts = <HomeWidgetKind, int>{
+        for (final kind in HomeWidgetKind.values) kind: 0,
+      };
+      if (rawCounts is Map) {
+        for (final kind in HomeWidgetKind.values) {
+          final v = rawCounts[kind.id];
+          if (v is int) {
+            parsedCounts[kind] = v;
+          } else if (v is num) {
+            parsedCounts[kind] = v.toInt();
+          }
+        }
+      }
+      return HomeWidgetStatus(
+        pinSupported: map['pinSupported'] != false,
+        manufacturer: (map['manufacturer'] ?? '').toString().toLowerCase(),
+        brand: (map['brand'] ?? '').toString().toLowerCase(),
+        installedCounts: parsedCounts,
+      );
+    } on MissingPluginException {
+      return HomeWidgetStatus.empty;
+    } catch (_) {
+      return HomeWidgetStatus.empty;
+    }
+  }
+
+  Future<void> openAppPermissionSettings() async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>('openAppPermissionSettings');
+    } on MissingPluginException {
+      // Ignored on non-Android.
+    } catch (_) {}
   }
 
   Future<ReminderPermissionStatus> getPermissionStatus() async {

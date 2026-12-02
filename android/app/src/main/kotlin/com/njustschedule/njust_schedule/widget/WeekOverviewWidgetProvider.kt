@@ -29,6 +29,10 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action
+        if (action == WidgetUpdater.ACTION_WIDGET_PINNED) {
+            WidgetUpdater.refreshAll(context)
+            return
+        }
         if (action == ACTION_PREV || action == ACTION_NEXT || action == ACTION_CURRENT) {
             val widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 0)
             if (widgetId != 0) {
@@ -68,8 +72,26 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
             appWidgetIds: IntArray,
         ) {
             for (appWidgetId in appWidgetIds) {
-                appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context, appWidgetId))
+                val views = try {
+                    buildRemoteViews(context, appWidgetId)
+                } catch (_: Throwable) {
+                    buildFallbackViews(context)
+                }
+                try {
+                    appWidgetManager.updateAppWidget(appWidgetId, views)
+                } catch (_: Throwable) {
+                }
             }
+        }
+
+        private fun buildFallbackViews(context: Context): RemoteViews {
+            val views = RemoteViews(context.packageName, R.layout.widget_week_overview)
+            views.setTextViewText(R.id.btn_week_title, "本周课表概览 · 点击打开")
+            views.setOnClickPendingIntent(
+                R.id.widget_week_root,
+                WidgetUpdater.buildLaunchAppIntent(context, "schedule_week", 1305),
+            )
+            return views
         }
 
         private fun buildRemoteViews(context: Context, appWidgetId: Int): RemoteViews {
@@ -172,8 +194,8 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
             isDark: Boolean,
             accentColor: Int,
         ): Bitmap {
-            val w = 540
-            val h = 350
+            val w = 480
+            val h = 312
             val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bmp)
 

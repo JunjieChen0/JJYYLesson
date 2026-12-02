@@ -3,6 +3,7 @@ package com.njustschedule.njust_schedule
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.ContentValues
@@ -28,6 +29,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.util.Locale
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -201,6 +203,27 @@ class MainActivity : FlutterActivity() {
                         result.success(requestPinWidget(kind))
                     }
 
+                    "getWidgetStatus" -> {
+                        val pinSupported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                            AppWidgetManager.getInstance(this).isRequestPinAppWidgetSupported
+                        } else {
+                            false
+                        }
+                        result.success(
+                            mapOf(
+                                "pinSupported" to pinSupported,
+                                "manufacturer" to (Build.MANUFACTURER ?: "").lowercase(Locale.ROOT),
+                                "brand" to (Build.BRAND ?: "").lowercase(Locale.ROOT),
+                                "counts" to WidgetUpdater.getInstalledCounts(applicationContext),
+                            ),
+                        )
+                    }
+
+                    "openAppPermissionSettings" -> {
+                        openAppPermissionSettings()
+                        result.success(true)
+                    }
+
                     "getPermissionStatus" -> {
                         result.success(
                             mapOf(
@@ -262,12 +285,96 @@ class MainActivity : FlutterActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
         val manager = AppWidgetManager.getInstance(this)
         if (!manager.isRequestPinAppWidgetSupported) return false
-        val providerClass = when (kind) {
-            "next_course" -> NextCourseWidgetProvider::class.java
-            "week_overview" -> WeekOverviewWidgetProvider::class.java
-            else -> TodayListWidgetProvider::class.java
+        WidgetUpdater.refreshAll(applicationContext)
+        val (providerClass, reqCode) = when (kind) {
+            "next_course" -> NextCourseWidgetProvider::class.java to 7102
+            "week_overview" -> WeekOverviewWidgetProvider::class.java to 7103
+            else -> TodayListWidgetProvider::class.java to 7101
         }
-        return manager.requestPinAppWidget(ComponentName(this, providerClass), null, null)
+        val component = ComponentName(this, providerClass)
+        val callbackIntent = Intent(this, providerClass).apply {
+            action = WidgetUpdater.ACTION_WIDGET_PINNED
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or
+            (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+        val successCallback = PendingIntent.getBroadcast(this, reqCode, callbackIntent, flags)
+        return try {
+            manager.requestPinAppWidget(component, null, successCallback)
+        } catch (_: Throwable) {
+            try {
+                manager.requestPinAppWidget(component, null, null)
+            } catch (_: Throwable) {
+                false
+            }
+        }
+    }
+
+    private fun openAppPermissionSettings() {
+        val mfr = (Build.MANUFACTURER ?: "").lowercase(Locale.ROOT)
+        val brand = (Build.BRAND ?: "").lowercase(Locale.ROOT)
+        val candidates = mutableListOf<Intent>()
+
+        if (mfr.contains("xiaomi") || brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco")) {
+            candidates.add(
+                Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                    setClassName(
+                        "com.miui.securitycenter",
+                        "com.miui.permcenter.permissions.PermissionsEditorActivity",
+                    )
+                    putExtra("extra_pkgname", packageName)
+                },
+            )
+            candidates.add(
+                Intent("miui.intent.action.APP_PERM_EDITOR").apply {
+                    putExtra("extra_pkgname", packageName)
+                },
+            )
+        }
+        if (mfr.contains("vivo") || brand.contains("vivo") || brand.contains("iqoo")) {
+            candidates.add(
+                Intent("permission.intent.action.softPermissionDetail").apply {
+                    putExtra("packagename", packageName)
+                },
+            )
+        }
+        if (mfr.contains("oppo") || brand.contains("oppo") || brand.contains("oneplus") || brand.contains("realme")) {
+            candidates.add(
+                Intent().apply {
+                    component = ComponentName(
+                        "com.coloros.safecenter",
+                        "com.coloros.safecenter.permission.PermissionManagerActivity",
+                    )
+                    putExtra("package_name", packageName)
+                },
+            )
+        }
+        if (mfr.contains("huawei") || mfr.contains("honor") || brand.contains("huawei") || brand.contains("honor")) {
+            candidates.add(
+                Intent().apply {
+                    component = ComponentName(
+                        "com.huawei.systemmanager",
+                        "com.huawei.permissionmanager.ui.MainActivity",
+                    )
+                    putExtra("packageName", packageName)
+                },
+            )
+        }
+
+        candidates.add(
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            ),
+        )
+
+        for (intent in candidates) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Throwable) {
+            }
+        }
     }
 
     private fun areNotificationsGranted(): Boolean {
