@@ -1,12 +1,24 @@
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
 import '../app/app_scope.dart';
+import '../models/campus_vector_map.dart';
+import '../models/course_block_data.dart';
 import '../services/gallery_saver_service.dart';
+import '../widgets/campus_vector_map_canvas.dart';
 import '../widgets/liquid_glass.dart';
+import 'empty_classroom_page.dart';
 
 class CampusMapPage extends StatefulWidget {
-  const CampusMapPage({super.key});
+  const CampusMapPage({super.key, this.initialBundle});
+
+  /// Optional pre-parsed vector map bundle (useful in tests and preloading).
+  final CampusVectorBundle? initialBundle;
 
   @override
   State<CampusMapPage> createState() => _CampusMapPageState();
@@ -14,48 +26,151 @@ class CampusMapPage extends StatefulWidget {
 
 class _CampusMapPageState extends State<CampusMapPage>
     with SingleTickerProviderStateMixin {
-  int _campusIndex = 0;
-  bool _saving = false;
-  final GlobalKey _viewerKey = GlobalKey();
-  final TransformationController _transformCtrl = TransformationController();
-  late final AnimationController _animCtrl;
-  Animation<Matrix4>? _matrixAnim;
-  TapDownDetails? _doubleTapDetails;
+  static const String _vectorAssetPath = 'assets/maps/campus_vector_data.json';
+  static CampusVectorBundle? _cachedBundle;
 
   static const List<({String name, String fileName, String asset, String subtitle})>
-      _campuses = [
+      _rasterFallbacks = [
     (
       name: '南京校区',
       fileName: 'njust_campus_nanjing_2023.jpg',
       asset: 'assets/maps/campus_nanjing.jpg',
-      subtitle: '孝陵卫校区 · 2023年版高清校园导览',
+      subtitle: '孝陵卫校区 · 2023年版原版导览图',
     ),
     (
       name: '江阴校区',
       fileName: 'njust_campus_jiangyin.jpg',
       asset: 'assets/maps/campus_jiangyin.jpg',
-      subtitle: '江阴临港校区 · 高清校园导览',
+      subtitle: '江阴临港校区 · 原版导览图',
     ),
   ];
+
+  final GlobalKey _viewerKey = GlobalKey();
+  final GlobalKey _repaintBoundaryKey = GlobalKey();
+  final TransformationController _transformCtrl = TransformationController();
+  final TextEditingController _searchCtrl = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+
+  late final AnimationController _animCtrl;
+  Animation<Matrix4>? _matrixAnim;
+  TapDownDetails? _doubleTapDetails;
+
+  CampusVectorBundle? _bundle;
+  final Map<String, CampusCompiledMap> _compiledCache = {};
+  bool _loadingVector = true;
+  bool _vectorMode = true;
+  bool _saving = false;
+
+  int _campusIndex = 0;
+  bool _onlyMyClassrooms = false;
+  CampusPoiCategory? _selectedCategory;
+  String? _selectedPoiId;
+  String _searchQuery = '';
+  bool _showSearchResults = false;
+
+  Size _viewportSize = Size.zero;
+  double _fitScale = 1.0;
+  String? _fittedCampusId;
 
   @override
   void initState() {
     super.initState();
     _animCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 280),
     )..addListener(() {
         if (_matrixAnim != null) {
           _transformCtrl.value = _matrixAnim!.value;
         }
       });
+    _searchFocus.addListener(() {
+      if (mounted) {
+        setState(() => _showSearchResults = _searchFocus.hasFocus);
+      }
+    });
+    final preloaded = widget.initialBundle ?? _cachedBundle;
+    if (preloaded != null) {
+      _bundle = preloaded;
+      _loadingVector = false;
+    } else {
+      _loadVectorBundle();
+    }
   }
 
   @override
   void dispose() {
     _animCtrl.dispose();
     _transformCtrl.dispose();
+    _searchCtrl.dispose();
+    _searchFocus.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadVectorBundle() async {
+    try {
+      final data = await rootBundle.load(_vectorAssetPath);
+      final raw = utf8.decode(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      final parsed = CampusVectorBundle.fromJsonString(raw);
+      _cachedBundle = parsed;
+      if (!mounted) return;
+      setState(() {
+        _bundle = parsed;
+        _loadingVector = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadingVector = false;
+        _vectorMode = false;
+      });
+    }
+  }
+
+  CampusVectorMap? get _currentVectorMap {
+    final campuses = _bundle?.campuses;
+    if (campuses == null || campuses.isEmpty) return null;
+    final idx = _campusIndex.clamp(0, campuses.length - 1);
+    return campuses[idx];
+  }
+
+  CampusCompiledMap? _compiledFor(CampusVectorMap map) =>
+      _compiledCache.putIfAbsent(map.id, () => CampusCompiledMap.compile(map));
+
+  Matrix4 _fitMatrixFor(Size viewport, double contentW, double contentH) {
+    if (viewport.isEmpty || contentW <= 0 || contentH <= 0) {
+      return Matrix4.identity();
+    }
+    final pad = 16.0;
+    final sx = (viewport.width - pad) / contentW;
+    final sy = (viewport.height - pad) / contentH;
+    final fit = math.min(sx, sy).clamp(0.1, 4.0);
+    _fitScale = fit;
+    final tx = (viewport.width - contentW * fit) / 2.0;
+    final ty = (viewport.height - contentH * fit) / 2.0;
+    return Matrix4.identity()
+      ..translateByDouble(tx, ty, 0.0, 1.0)
+      ..scaleByDouble(fit, fit, 1.0, 1.0);
+  }
+
+  void _ensureInitialFit(Size viewport, CampusVectorMap? map) {
+    if (viewport.isEmpty) return;
+    final keyId = _vectorMode && map != null
+        ? 'vec_${map.id}'
+        : 'ras_$_campusIndex';
+    if (_viewportSize == viewport && _fittedCampusId == keyId) return;
+    _viewportSize = viewport;
+    _fittedCampusId = keyId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_vectorMode && map != null) {
+        _transformCtrl.value = _fitMatrixFor(viewport, map.width, map.height);
+      } else {
+        _fitScale = 1.0;
+        _transformCtrl.value = Matrix4.identity();
+      }
+    });
   }
 
   void _animateToMatrix(Matrix4 end) {
@@ -66,72 +181,155 @@ class _CampusMapPageState extends State<CampusMapPage>
     _animCtrl.forward(from: 0);
   }
 
-  void _handleDoubleTap() {
-    final currentScale = _transformCtrl.value.getMaxScaleOnAxis();
-    if (currentScale > 1.2) {
+  void _resetView() {
+    final map = _currentVectorMap;
+    if (_vectorMode && map != null && !_viewportSize.isEmpty) {
+      _animateToMatrix(_fitMatrixFor(_viewportSize, map.width, map.height));
+    } else {
       _animateToMatrix(Matrix4.identity());
+    }
+  }
+
+  void _handleDoubleTap() {
+    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox?;
+    final vpSize = box?.size ?? _viewportSize;
+    final currentScale = _transformCtrl.value.getMaxScaleOnAxis();
+    final relZoom = _fitScale > 0 ? (currentScale / _fitScale) : currentScale;
+
+    if (relZoom > 2.2) {
+      _resetView();
       return;
     }
-    final pos = _doubleTapDetails?.localPosition ?? Offset.zero;
-    const scale = 2.8;
-    final zoomed = Matrix4.identity()
-      ..translateByDouble(-pos.dx * (scale - 1), -pos.dy * (scale - 1), 0, 1)
-      ..scaleByDouble(scale, scale, 1, 1);
-    _animateToMatrix(zoomed);
+
+    final tapPos = _doubleTapDetails?.localPosition ??
+        Offset(vpSize.width / 2, vpSize.height / 2);
+    final scenePt = _transformCtrl.toScene(tapPos);
+    final maxAllowed = _vectorMode ? _fitScale * 10.0 : 6.0;
+    final nextScale = (currentScale * 2.4).clamp(_fitScale, maxAllowed);
+
+    final next = Matrix4.identity()
+      ..translateByDouble(
+        tapPos.dx - scenePt.dx * nextScale,
+        tapPos.dy - scenePt.dy * nextScale,
+        0.0,
+        1.0,
+      )
+      ..scaleByDouble(nextScale, nextScale, 1.0, 1.0);
+    _animateToMatrix(next);
   }
 
   void _zoomBy(double factor) {
+    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox?;
+    final vpSize = box?.size ?? _viewportSize;
     final currentScale = _transformCtrl.value.getMaxScaleOnAxis();
-    final nextScale = (currentScale * factor).clamp(1.0, 6.0);
-    if ((nextScale - 1.0).abs() < 0.05) {
-      _animateToMatrix(Matrix4.identity());
+    final minScale = _vectorMode ? _fitScale : 1.0;
+    final maxScale = _vectorMode ? _fitScale * 10.0 : 6.0;
+    final nextScale = (currentScale * factor).clamp(minScale, maxScale);
+
+    if ((nextScale - minScale).abs() < minScale * 0.06 && factor < 1.0) {
+      _resetView();
       return;
     }
-    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox? ??
-        (context.findRenderObject() as RenderBox?);
-    final center = box != null
-        ? Offset(box.size.width / 2, box.size.height / 2)
-        : Offset.zero;
-    final scenePoint = _transformCtrl.toScene(center);
+    final center = Offset(vpSize.width / 2, vpSize.height / 2);
+    final scenePt = _transformCtrl.toScene(center);
     final next = Matrix4.identity()
       ..translateByDouble(
-        center.dx - scenePoint.dx * nextScale,
-        center.dy - scenePoint.dy * nextScale,
-        0,
-        1,
+        center.dx - scenePt.dx * nextScale,
+        center.dy - scenePt.dy * nextScale,
+        0.0,
+        1.0,
       )
-      ..scaleByDouble(nextScale, nextScale, 1, 1);
+      ..scaleByDouble(nextScale, nextScale, 1.0, 1.0);
+    _animateToMatrix(next);
+  }
+
+  void _focusOnPoi(CampusPoi poi, {double targetRelZoom = 2.8}) {
+    setState(() {
+      _selectedPoiId = poi.id;
+      _showSearchResults = false;
+    });
+    _searchFocus.unfocus();
+
+    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox?;
+    final vpSize = box?.size ?? _viewportSize;
+    if (vpSize.isEmpty) return;
+
+    final currentScale = _transformCtrl.value.getMaxScaleOnAxis();
+    final targetScale = math.max(
+      currentScale,
+      _fitScale * targetRelZoom,
+    ).clamp(_fitScale, _fitScale * 10.0);
+
+    // Position slightly above center to leave breathing room for the bottom card.
+    final desiredScreen = Offset(vpSize.width / 2, vpSize.height * 0.42);
+    final next = Matrix4.identity()
+      ..translateByDouble(
+        desiredScreen.dx - poi.position.dx * targetScale,
+        desiredScreen.dy - poi.position.dy * targetScale,
+        0.0,
+        1.0,
+      )
+      ..scaleByDouble(targetScale, targetScale, 1.0, 1.0);
     _animateToMatrix(next);
   }
 
   void _selectCampus(int index) {
     if (_campusIndex == index) return;
     _animCtrl.stop();
-    _transformCtrl.value = Matrix4.identity();
-    setState(() => _campusIndex = index);
+    setState(() {
+      _campusIndex = index;
+      _selectedPoiId = null;
+      _onlyMyClassrooms = false;
+      _selectedCategory = null;
+      _searchQuery = '';
+      _searchCtrl.clear();
+      _showSearchResults = false;
+      _fittedCampusId = null;
+    });
   }
 
   Future<void> _saveCurrentMap() async {
     if (_saving) return;
-    final campus = _campuses[_campusIndex];
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _saving = true);
     try {
-      final data = await rootBundle.load(campus.asset);
-      final bytes = data.buffer.asUint8List(
-        data.offsetInBytes,
-        data.lengthInBytes,
-      );
+      Uint8List bytes;
+      String fileName;
+
+      if (_vectorMode && _currentVectorMap != null) {
+        final boundary = _repaintBoundaryKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
+        if (boundary == null) {
+          throw StateError('矢量画布尚未完成渲染');
+        }
+        final image = await boundary.toImage(pixelRatio: 3.0);
+        final byteData =
+            await image.toByteData(format: ui.ImageByteFormat.png);
+        if (byteData == null) {
+          throw StateError('无法编码高清 PNG 图像');
+        }
+        bytes = byteData.buffer.asUint8List();
+        fileName = 'njust_${_currentVectorMap!.id}_vector.png';
+      } else {
+        final fallback = _rasterFallbacks[_campusIndex];
+        final data = await rootBundle.load(fallback.asset);
+        bytes = data.buffer.asUint8List(
+          data.offsetInBytes,
+          data.lengthInBytes,
+        );
+        fileName = fallback.fileName;
+      }
+
       final res = await GallerySaverService.saveImage(
         bytes: bytes,
-        fileName: campus.fileName,
+        fileName: fileName,
       );
       if (!mounted) return;
       messenger.hideCurrentSnackBar();
       messenger.showSnackBar(SnackBar(content: Text(res.message)));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('读取地图资源失败: $e')));
+      messenger.showSnackBar(SnackBar(content: Text('保存地图失败: $e')));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -139,14 +337,45 @@ class _CampusMapPageState extends State<CampusMapPage>
 
   @override
   Widget build(BuildContext context) {
-    final settingsVm = AppScope.of(context).settingsViewModel;
+    final controller = AppScope.of(context);
+    final settingsVm = controller.settingsViewModel;
+    final scheduleVm = controller.scheduleViewModel;
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
-      listenable: settingsVm,
+      listenable: Listenable.merge([settingsVm, scheduleVm]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
-        final campus = _campuses[_campusIndex];
+        final vectorMap = _currentVectorMap;
+        final fallback = _rasterFallbacks[_campusIndex];
+
+        final matchedCourses = vectorMap != null
+            ? vectorMap.matchCoursesByPoi(scheduleVm.allBaseCourses)
+            : const <String, List<CourseBlockData>>{};
+        final matchedCourseCounts = <String, int>{
+          for (final entry in matchedCourses.entries)
+            entry.key: entry.value.length,
+        };
+        final myClassPoiIds = matchedCourses.keys.toSet();
+
+        final activeAllowedIds = (_onlyMyClassrooms && myClassPoiIds.isNotEmpty)
+            ? myClassPoiIds
+            : null;
+        final visiblePois = vectorMap == null
+            ? const <CampusPoi>[]
+            : vectorMap.searchPois(
+                _searchQuery,
+                category: _selectedCategory,
+                onlyPoiIds: activeAllowedIds,
+              );
+        final highlightedPoiIds = (_selectedCategory != null ||
+                _onlyMyClassrooms ||
+                _searchQuery.trim().isNotEmpty)
+            ? visiblePois.map((p) => p.id).toSet()
+            : null;
+
+        final selectedPoi = vectorMap?.poiById(_selectedPoiId);
 
         return Stack(
           fit: StackFit.expand,
@@ -159,8 +388,25 @@ class _CampusMapPageState extends State<CampusMapPage>
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
                 title: const Text('校园地图'),
                 actions: [
+                  if (_bundle != null)
+                    IconButton(
+                      key: const ValueKey('campus_map_mode_btn'),
+                      tooltip: _vectorMode ? '查看原版导览图' : '切换矢量 GIS 地图',
+                      icon: Icon(
+                        _vectorMode
+                            ? Icons.image_outlined
+                            : Icons.polyline_rounded,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _vectorMode = !_vectorMode;
+                          _fittedCampusId = null;
+                          if (!_vectorMode) _showSearchResults = false;
+                        });
+                      },
+                    ),
                   IconButton(
-                    tooltip: '保存地图到相册',
+                    tooltip: _vectorMode ? '导出高清矢量 PNG' : '保存原图到相册',
                     icon: _saving
                         ? const SizedBox(
                             width: 18,
@@ -173,14 +419,14 @@ class _CampusMapPageState extends State<CampusMapPage>
                   IconButton(
                     tooltip: '重置视图',
                     icon: const Icon(Icons.fit_screen_outlined),
-                    onPressed: () => _animateToMatrix(Matrix4.identity()),
+                    onPressed: _resetView,
                   ),
                 ],
               ),
               body: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
                     child: Column(
                       children: [
                         SizedBox(
@@ -204,137 +450,439 @@ class _CampusMapPageState extends State<CampusMapPage>
                                 _selectCampus(sel.first),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '${campus.subtitle} · 双指或双击放大细节',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
-                        ),
+                        if (_vectorMode && vectorMap != null) ...[
+                          const SizedBox(height: 8),
+                          TextField(
+                            key: const ValueKey('campus_map_search_field'),
+                            controller: _searchCtrl,
+                            focusNode: _searchFocus,
+                            onChanged: (val) => setState(() {
+                              _searchQuery = val;
+                              _showSearchResults = true;
+                            }),
+                            textInputAction: TextInputAction.search,
+                            decoration: InputDecoration(
+                              isDense: true,
+                              hintText: '搜索教学楼/简称/食堂/校门（如 四工、图书馆、格物）',
+                              prefixIcon: const Icon(Icons.search, size: 19),
+                              suffixIcon: _searchQuery.isNotEmpty
+                                  ? IconButton(
+                                      icon: const Icon(Icons.clear, size: 18),
+                                      onPressed: () {
+                                        _searchCtrl.clear();
+                                        setState(() {
+                                          _searchQuery = '';
+                                          _showSearchResults = false;
+                                        });
+                                      },
+                                    )
+                                  : null,
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 9,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          SizedBox(
+                            height: 36,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                FilterChip(
+                                  label: const Text('全部'),
+                                  selected: _selectedCategory == null &&
+                                      !_onlyMyClassrooms,
+                                  visualDensity: VisualDensity.compact,
+                                  onSelected: (_) => setState(() {
+                                    _selectedCategory = null;
+                                    _onlyMyClassrooms = false;
+                                  }),
+                                ),
+                                if (myClassPoiIds.isNotEmpty) ...[
+                                  const SizedBox(width: 6),
+                                  FilterChip(
+                                    avatar: const Icon(
+                                      Icons.menu_book_rounded,
+                                      size: 15,
+                                    ),
+                                    label: Text('我的教室 (${myClassPoiIds.length})'),
+                                    selected: _onlyMyClassrooms,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (v) => setState(() {
+                                      _onlyMyClassrooms = v;
+                                      if (v) _selectedCategory = null;
+                                    }),
+                                  ),
+                                ],
+                                for (final cat in CampusPoiCategory.values) ...[
+                                  const SizedBox(width: 6),
+                                  FilterChip(
+                                    label: Text(cat.label),
+                                    selected: _selectedCategory == cat &&
+                                        !_onlyMyClassrooms,
+                                    visualDensity: VisualDensity.compact,
+                                    onSelected: (v) => setState(() {
+                                      _onlyMyClassrooms = false;
+                                      _selectedCategory = v ? cat : null;
+                                    }),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                          if (visiblePois.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            SizedBox(
+                              height: 32,
+                              child: ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: math.min(visiblePois.length, 14),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(width: 6),
+                                itemBuilder: (context, i) {
+                                  final poi = visiblePois[i];
+                                  final isSel = poi.id == _selectedPoiId;
+                                  final hasClass =
+                                      matchedCourseCounts.containsKey(poi.id);
+                                  return ActionChip(
+                                    avatar: hasClass
+                                        ? Icon(
+                                            Icons.class_outlined,
+                                            size: 14,
+                                            color: scheme.primary,
+                                          )
+                                        : null,
+                                    label: Text(
+                                      poi.name,
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: isSel
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: isSel ? scheme.primary : null,
+                                      ),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                    backgroundColor: isSel
+                                        ? scheme.primaryContainer
+                                        : null,
+                                    onPressed: () => _focusOnPoi(poi),
+                                  );
+                                },
+                              ),
+                            ),
+                          ],
+                        ] else ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            '${fallback.subtitle} · 双指或双击放大细节',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        ],
                       ],
                     ),
                   ),
                   Expanded(
                     key: _viewerKey,
-                    child: Stack(
-                      children: [
-                        Positioned.fill(
-                          child: GestureDetector(
-                            onDoubleTapDown: (d) => _doubleTapDetails = d,
-                            onDoubleTap: _handleDoubleTap,
-                            child: InteractiveViewer(
-                              transformationController: _transformCtrl,
-                              minScale: 1.0,
-                              maxScale: 6.0,
-                              boundaryMargin: const EdgeInsets.all(48),
-                              child: Center(
-                                child: Image.asset(
-                                  campus.asset,
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (context, _, _) => Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.map_outlined,
-                                        size: 56,
-                                        color: scheme.outline,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final vpSize = constraints.biggest;
+                        _ensureInitialFit(vpSize, vectorMap);
+
+                        return Stack(
+                          children: [
+                            if (_loadingVector)
+                              Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.map_outlined,
+                                      size: 40,
+                                      color: scheme.primary,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      '正在加载校园矢量地图…',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodyMedium
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (_vectorMode && vectorMap != null)
+                              Positioned.fill(
+                                child: GestureDetector(
+                                  onDoubleTapDown: (d) =>
+                                      _doubleTapDetails = d,
+                                  onDoubleTap: _handleDoubleTap,
+                                  onTapUp: (details) {
+                                    final scenePt = _transformCtrl.toScene(
+                                      details.localPosition,
+                                    );
+                                    final curScale = _transformCtrl.value
+                                        .getMaxScaleOnAxis();
+                                    final relZoom = _fitScale > 0
+                                        ? (curScale / _fitScale)
+                                        : 1.0;
+                                    final hit = vectorMap.hitTestPoi(
+                                      scenePt,
+                                      maxMarkerRadius: 28.0 /
+                                          relZoom.clamp(1.0, 4.0),
+                                      allowedPoiIds: highlightedPoiIds,
+                                    );
+                                    _searchFocus.unfocus();
+                                    setState(() {
+                                      _showSearchResults = false;
+                                      _selectedPoiId = hit?.id;
+                                    });
+                                  },
+                                  child: InteractiveViewer(
+                                    transformationController: _transformCtrl,
+                                    constrained: false,
+                                    minScale: _fitScale * 0.85,
+                                    maxScale: _fitScale * 10.0,
+                                    boundaryMargin: const EdgeInsets.all(220),
+                                    child: RepaintBoundary(
+                                      key: _repaintBoundaryKey,
+                                      child: SizedBox(
+                                        width: vectorMap.width,
+                                        height: vectorMap.height,
+                                        child: ValueListenableBuilder<Matrix4>(
+                                          valueListenable: _transformCtrl,
+                                          builder: (context, matrix, _) {
+                                            final curScale =
+                                                matrix.getMaxScaleOnAxis();
+                                            final relZoom = _fitScale > 0
+                                                ? (curScale / _fitScale)
+                                                : 1.0;
+                                            return CustomPaint(
+                                              size: Size(
+                                                vectorMap.width,
+                                                vectorMap.height,
+                                              ),
+                                              painter: CampusVectorMapPainter(
+                                                compiled:
+                                                    _compiledFor(vectorMap)!,
+                                                zoomScale:
+                                                    relZoom.clamp(0.8, 12.0),
+                                                isDark: isDark,
+                                                accentColor: scheme.primary,
+                                                selectedPoiId: _selectedPoiId,
+                                                activeCategory:
+                                                    _selectedCategory,
+                                                matchedCourseCounts:
+                                                    matchedCourseCounts,
+                                                highlightedPoiIds:
+                                                    highlightedPoiIds,
+                                              ),
+                                            );
+                                          },
+                                        ),
                                       ),
-                                      const SizedBox(height: 8),
-                                      Text(campus.name),
-                                    ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                            else
+                              Positioned.fill(
+                                child: GestureDetector(
+                                  onDoubleTapDown: (d) =>
+                                      _doubleTapDetails = d,
+                                  onDoubleTap: _handleDoubleTap,
+                                  child: InteractiveViewer(
+                                    transformationController: _transformCtrl,
+                                    minScale: 1.0,
+                                    maxScale: 6.0,
+                                    boundaryMargin: const EdgeInsets.all(48),
+                                    child: Center(
+                                      child: Image.asset(
+                                        fallback.asset,
+                                        fit: BoxFit.contain,
+                                        errorBuilder: (context, _, _) =>
+                                            Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.map_outlined,
+                                              size: 56,
+                                              color: scheme.outline,
+                                            ),
+                                            const SizedBox(height: 8),
+                                            Text(fallback.name),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 16,
-                          bottom: 24,
-                          child: SafeArea(
-                            top: false,
-                            child: ValueListenableBuilder<Matrix4>(
-                              valueListenable: _transformCtrl,
-                              builder: (context, matrix, _) {
-                                final scale = matrix.getMaxScaleOnAxis();
-                                if (scale <= 1.05) {
-                                  return const SizedBox.shrink();
-                                }
-                                final label = '${scale.toStringAsFixed(1)}x';
-                                return IgnorePointer(
-                                  child: liquidGlass
-                                      ? LiquidGlassSurface(
-                                          borderRadius: 16,
-                                          blurSigma: 20,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 10,
-                                            vertical: 5,
-                                          ),
-                                          child: Text(
-                                            label,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: scheme.onSurface,
-                                            ),
-                                          ),
-                                        )
-                                      : Material(
-                                          elevation: 2,
-                                          borderRadius:
-                                              BorderRadius.circular(16),
-                                          color: scheme.surfaceContainerHigh,
-                                          child: Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 10,
-                                              vertical: 5,
-                                            ),
-                                            child: Text(
-                                              label,
-                                              style: TextStyle(
-                                                fontSize: 12,
-                                                fontWeight: FontWeight.w600,
-                                                color: scheme.onSurface,
-                                              ),
-                                            ),
+
+                            // Zoom scale badge.
+                            Positioned(
+                              left: 16,
+                              top: 12,
+                              child: IgnorePointer(
+                                child: ValueListenableBuilder<Matrix4>(
+                                  valueListenable: _transformCtrl,
+                                  builder: (context, matrix, _) {
+                                    final raw = matrix.getMaxScaleOnAxis();
+                                    final rel = _fitScale > 0
+                                        ? (raw / _fitScale)
+                                        : raw;
+                                    if (rel <= 1.08) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    final label = '${rel.toStringAsFixed(1)}x';
+                                    return Material(
+                                      elevation: 2,
+                                      borderRadius: BorderRadius.circular(14),
+                                      color: scheme.surfaceContainerHigh
+                                          .withValues(alpha: 0.92),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 4,
+                                        ),
+                                        child: Text(
+                                          label,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: scheme.onSurface,
                                           ),
                                         ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          right: 16,
-                          bottom: 24,
-                          child: SafeArea(
-                            top: false,
-                            child: liquidGlass
-                                ? LiquidGlassSurface(
-                                    borderRadius: 24,
-                                    blurSigma: 22,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 4,
-                                      vertical: 4,
-                                    ),
-                                    child: _buildZoomControls(scheme),
-                                  )
-                                : Material(
-                                    elevation: 3,
-                                    borderRadius: BorderRadius.circular(24),
-                                    color: scheme.surfaceContainerHigh,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 4,
-                                        vertical: 4,
                                       ),
-                                      child: _buildZoomControls(scheme),
-                                    ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+
+                            // Zoom +/- controls.
+                            Positioned(
+                              right: 16,
+                              top: 12,
+                              child: Material(
+                                elevation: 3,
+                                borderRadius: BorderRadius.circular(24),
+                                color: scheme.surfaceContainerHigh
+                                    .withValues(alpha: 0.94),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 2,
                                   ),
-                          ),
-                        ),
-                      ],
+                                  child: _buildZoomControls(scheme),
+                                ),
+                              ),
+                            ),
+
+                            // Search results overlay dropdown.
+                            if (_vectorMode &&
+                                _showSearchResults &&
+                                _searchQuery.trim().isNotEmpty &&
+                                vectorMap != null)
+                              Positioned(
+                                left: 16,
+                                right: 16,
+                                top: 6,
+                                child: Material(
+                                  elevation: 8,
+                                  borderRadius: BorderRadius.circular(16),
+                                  color: scheme.surface,
+                                  child: ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxHeight: 240,
+                                    ),
+                                    child: visiblePois.isEmpty
+                                        ? Padding(
+                                            padding: const EdgeInsets.all(16),
+                                            child: Text(
+                                              '未找到匹配「$_searchQuery」的建筑或地标',
+                                              style: TextStyle(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          )
+                                        : ListView.separated(
+                                            shrinkWrap: true,
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 4,
+                                            ),
+                                            itemCount: visiblePois.length,
+                                            separatorBuilder: (_, _) =>
+                                                const Divider(height: 1),
+                                            itemBuilder: (context, idx) {
+                                              final poi = visiblePois[idx];
+                                              final catColor = poi.category
+                                                  .accentColor(isDark: isDark);
+                                              return ListTile(
+                                                dense: true,
+                                                leading: Icon(
+                                                  poi.category.icon,
+                                                  color: catColor,
+                                                  size: 20,
+                                                ),
+                                                title: Text(
+                                                  poi.name,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                  ),
+                                                ),
+                                                subtitle: poi.aliases.isNotEmpty
+                                                    ? Text(
+                                                        '常见简称: ${poi.aliases.join(' / ')}',
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      )
+                                                    : null,
+                                                trailing: const Icon(
+                                                  Icons.near_me_outlined,
+                                                  size: 18,
+                                                ),
+                                                onTap: () => _focusOnPoi(poi),
+                                              );
+                                            },
+                                          ),
+                                  ),
+                                ),
+                              ),
+
+                            // Bottom selected landmark card.
+                            if (_vectorMode && selectedPoi != null)
+                              Positioned(
+                                left: 14,
+                                right: 14,
+                                bottom: 14,
+                                child: SafeArea(
+                                  top: false,
+                                  child: _buildSelectedPoiCard(
+                                    context,
+                                    poi: selectedPoi,
+                                    courses:
+                                        matchedCourses[selectedPoi.id] ?? const [],
+                                    liquidGlass: liquidGlass,
+                                    isDark: isDark,
+                                    scheme: scheme,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
                     ),
                   ),
                 ],
@@ -343,6 +891,152 @@ class _CampusMapPageState extends State<CampusMapPage>
           ],
         );
       },
+    );
+  }
+
+  Widget _buildSelectedPoiCard(
+    BuildContext context, {
+    required CampusPoi poi,
+    required List<CourseBlockData> courses,
+    required bool liquidGlass,
+    required bool isDark,
+    required ColorScheme scheme,
+  }) {
+    final catColor = poi.category.accentColor(isDark: isDark);
+    return LiquidGlassCard(
+      enabled: liquidGlass,
+      borderRadius: 20,
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: catColor.withValues(alpha: 0.14),
+                  foregroundColor: catColor,
+                  child: Icon(poi.category.icon, size: 18),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        poi.name,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      if (poi.aliases.isNotEmpty)
+                        Text(
+                          '简称：${poi.aliases.take(4).join(' / ')}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: catColor.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    poi.category.label,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: catColor,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: '关闭详情',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(Icons.close_rounded, size: 18),
+                  onPressed: () => setState(() => _selectedPoiId = null),
+                ),
+              ],
+            ),
+            if (poi.description.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Text(
+                poi.description,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                      height: 1.4,
+                    ),
+              ),
+            ],
+            if (courses.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer.withValues(alpha: 0.55),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '本学期在此上课：${courses.map((c) => '${c.name} (${c.classroom})').join('、')}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () => _focusOnPoi(poi, targetRelZoom: 3.6),
+                  icon: const Icon(Icons.center_focus_strong_outlined, size: 16),
+                  label: const Text('居中放大'),
+                  style: OutlinedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                ),
+                if (poi.category == CampusPoiCategory.academic) ...[
+                  const SizedBox(width: 8),
+                  FilledButton.tonalIcon(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute<void>(
+                        builder: (_) => const EmptyClassroomPage(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.meeting_room_outlined, size: 16),
+                    label: const Text('查空教室'),
+                    style: FilledButton.styleFrom(
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -360,7 +1054,7 @@ class _CampusMapPageState extends State<CampusMapPage>
           tooltip: '复位',
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.my_location_rounded, size: 19),
-          onPressed: () => _animateToMatrix(Matrix4.identity()),
+          onPressed: _resetView,
         ),
         IconButton(
           tooltip: '放大',

@@ -1,0 +1,157 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/models/campus_vector_map.dart';
+import 'package:njust_schedule/models/course_block_data.dart';
+import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/views/campus_map_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<CampusVectorBundle> _loadRealVectorBundle(WidgetTester tester) async {
+  final parsed = await tester.runAsync(() async {
+    final data = await rootBundle.load('assets/maps/campus_vector_data.json');
+    final raw = utf8.decode(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+    return CampusVectorBundle.fromJsonString(raw);
+  });
+  return parsed!;
+}
+
+void main() {
+  testWidgets(
+    'Campus vector JSON loads Nanjing & Jiangyin maps with shorthand search and classroom matching',
+    (tester) async {
+      final bundle = await _loadRealVectorBundle(tester);
+      expect(bundle.campuses.length, 2);
+
+      final nj = bundle.campuses.firstWhere((c) => c.id == 'nanjing');
+      final jy = bundle.campuses.firstWhere((c) => c.id == 'jiangyin');
+
+      expect(nj.boundaries, isNotEmpty);
+      expect(nj.roads, isNotEmpty);
+      expect(nj.buildings.length, greaterThan(100));
+      expect(nj.pois.length, greaterThan(30));
+
+      expect(jy.boundaries, isNotEmpty);
+      expect(jy.roads, isNotEmpty);
+      expect(jy.buildings.length, greaterThan(20));
+      expect(jy.pois.length, greaterThan(25));
+
+      final sgMatches = nj.searchPois('四工');
+      expect(sgMatches.any((p) => p.name.contains('第四教学楼')), isTrue);
+
+      final gwMatches = jy.searchPois('格物');
+      expect(gwMatches.any((p) => p.name.contains('格物楼')), isTrue);
+
+      final njCourses = [
+        CourseBlockData(
+          id: 'c1',
+          name: '编译原理',
+          weekday: 1,
+          startSection: 1,
+          endSection: 2,
+          weekSpec: WeekSpec.parse('1-16(周)'),
+          classroom: 'Ⅳ-A303',
+        ),
+      ];
+      final njMatched = nj.matchCoursesByPoi(njCourses);
+      expect(njMatched['nj_sigong']?.single.name, '编译原理');
+
+      final jyCourses = [
+        CourseBlockData(
+          id: 'c2',
+          name: '线性代数',
+          weekday: 2,
+          startSection: 3,
+          endSection: 4,
+          weekSpec: WeekSpec.parse('1-16(周)'),
+          classroom: '格物楼A201',
+        ),
+      ];
+      final jyMatched = jy.matchCoursesByPoi(jyCourses);
+      expect(jyMatched['jy_gewu']?.single.name, '线性代数');
+    },
+  );
+
+  testWidgets(
+    'CampusMapPage supports vector search, schedule linkage, Jiangyin switch, and raster toggle at 360px',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+
+      await controller.scheduleViewModel.setSchedule(
+        ScheduleResult(
+          semester: '2026-2027-1',
+          courses: [
+            CourseBlockData(
+              id: 'c1',
+              name: '编译原理',
+              weekday: 1,
+              startSection: 1,
+              endSection: 2,
+              weekSpec: WeekSpec.parse('1-16(周)'),
+              classroom: 'Ⅳ-A303',
+            ),
+          ],
+        ),
+      );
+
+      final bundle = await _loadRealVectorBundle(tester);
+
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: MaterialApp(home: CampusMapPage(initialBundle: bundle)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Nanjing vector map renders with '我的教室 (1)' chip and search field.
+      expect(find.text('南京校区'), findsOneWidget);
+      expect(find.text('我的教室 (1)'), findsOneWidget);
+
+      // Search '四工' and tap result to open floating landmark card with matched course.
+      await tester.tap(find.byKey(const ValueKey('campus_map_search_field')));
+      await tester.enterText(
+        find.byKey(const ValueKey('campus_map_search_field')),
+        '四工',
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('第四教学楼').last);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('本学期在此上课：编译原理'), findsOneWidget);
+      expect(find.text('查空教室'), findsOneWidget);
+
+      // Switch to Jiangyin campus and select 格物楼.
+      await tester.tap(find.text('江阴校区'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('campus_map_search_field')));
+      await tester.enterText(
+        find.byKey(const ValueKey('campus_map_search_field')),
+        '格物',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('格物楼 (A/B/C座)').last);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('格物楼 A/B/C 座'), findsOneWidget);
+
+      // Toggle raster fallback mode cleanly without errors.
+      await tester.tap(find.byKey(const ValueKey('campus_map_mode_btn')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('原版导览图'), findsOneWidget);
+    },
+  );
+}
