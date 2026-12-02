@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../models/app_settings.dart';
 import '../widgets/floating_nav_bar.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import 'backup_page.dart';
 import 'exams_page.dart';
@@ -86,25 +88,35 @@ class _RootPageState extends State<RootPage> {
     return ListenableBuilder(
       listenable: controller.settingsViewModel,
       builder: (context, _) {
-        final floating = controller.settingsViewModel.settings.floatingNavBar;
-        return Scaffold(
-          extendBody: floating,
-          body: IndexedStack(
-            index: _selectedIndex,
-            children: const [
-              SchedulePage(),
-              ScoresPage(),
-              ExamsPage(),
-              BackupPage(),
-              SettingsPage(),
-            ],
-          ),
-          bottomNavigationBar: FloatingNavBar(
-            selectedIndex: _selectedIndex,
-            destinations: _destinations,
-            floating: floating,
-            onSelect: (idx) => setState(() => _selectedIndex = idx),
-          ),
+        final settings = controller.settingsViewModel.settings;
+        const floating = AppSettings.fixedFloatingNavBar;
+        final liquidGlass = settings.liquidGlass;
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (liquidGlass) const LiquidGlassBackdrop(),
+            Scaffold(
+              backgroundColor: liquidGlass ? Colors.transparent : null,
+              extendBody: floating,
+              body: IndexedStack(
+                index: _selectedIndex,
+                children: const [
+                  SchedulePage(),
+                  ScoresPage(),
+                  ExamsPage(),
+                  BackupPage(),
+                  SettingsPage(),
+                ],
+              ),
+              bottomNavigationBar: FloatingNavBar(
+                selectedIndex: _selectedIndex,
+                destinations: _destinations,
+                floating: floating,
+                liquidGlass: liquidGlass,
+                onSelect: (idx) => setState(() => _selectedIndex = idx),
+              ),
+            ),
+          ],
         );
       },
     );

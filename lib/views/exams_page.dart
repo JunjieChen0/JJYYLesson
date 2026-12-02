@@ -11,17 +11,21 @@ class ExamsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final vm = AppScope.of(context).examsViewModel;
+    final controller = AppScope.of(context);
+    final vm = controller.examsViewModel;
+    final settingsVm = controller.settingsViewModel;
     final scheme = Theme.of(context).colorScheme;
     final fmt = DateFormat('yyyy-MM-dd HH:mm');
 
     return ListenableBuilder(
-      listenable: vm,
+      listenable: Listenable.merge([vm, settingsVm]),
       builder: (context, _) {
         final exams = vm.allExams;
         final now = ScheduleTimeFormat.nowBeijing();
 
         return Scaffold(
+          backgroundColor:
+              settingsVm.settings.liquidGlass ? Colors.transparent : null,
           appBar: AppBar(title: const Text('考试倒计时')),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () async {

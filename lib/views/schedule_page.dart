@@ -8,6 +8,7 @@ import '../models/exam_entry.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/week_selector.dart';
@@ -142,6 +143,7 @@ class _SchedulePageState extends State<SchedulePage> {
             scheduleVm.allBaseCourses.map((c) => c.name).toSet().length;
 
         return Scaffold(
+          backgroundColor: settings.liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
             titleSpacing: 16,
             title: GestureDetector(
@@ -374,6 +376,7 @@ class _SchedulePageState extends State<SchedulePage> {
                               showEndTime: settings.showSectionEndTime,
                               colorSetId: settings.colorSetId,
                               colorOverrides: settings.courseColorOverrides,
+                              liquidGlass: settings.liquidGlass,
                               onTapExam: (exam) => ExamDetailSheet.show(
                                 context,
                                 exam: exam,
@@ -399,6 +402,7 @@ class _SchedulePageState extends State<SchedulePage> {
                           showEndTime: settings.showSectionEndTime,
                           colorSetId: settings.colorSetId,
                           colorOverrides: settings.courseColorOverrides,
+                          liquidGlass: settings.liquidGlass,
                           onTapDayHeader: (weekday) {
                             scheduleVm.selectWeekday(weekday);
                             scheduleVm.setViewMode(ScheduleViewMode.day);
@@ -728,79 +732,98 @@ class _SchedulePageState extends State<SchedulePage> {
                       final cardOpacity =
                           (status != null && status.ended) ? 0.72 : 1.0;
 
-                      return Opacity(
-                        opacity: cardOpacity,
-                        child: Card(
-                          color: bg,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 6,
-                            ),
-                            onTap: () => _openDetailSheet(
-                              context,
-                              [course],
-                              selectedWeek,
-                            ),
-                            title: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    course.name,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      color: fg,
-                                    ),
-                                  ),
-                                ),
-                                if (status != null) ...[
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: status.inProgress
-                                          ? scheme.primary
-                                          : fg.withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(
-                                      status.label,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w600,
-                                        color: status.inProgress
-                                            ? scheme.onPrimary
-                                            : fg,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            ),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 4),
+                      final isDark =
+                          Theme.of(context).brightness == Brightness.dark;
+                      final listTile = ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 6,
+                        ),
+                        onTap: () => _openDetailSheet(
+                          context,
+                          [course],
+                          selectedWeek,
+                        ),
+                        title: Row(
+                          children: [
+                            Expanded(
                               child: Text(
-                                '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} · $range\n'
-                                '${course.classroom.isNotEmpty ? course.classroom : '地点待定'}'
-                                '${course.teacher.isNotEmpty ? ' · ${course.teacher}' : ''}',
-                                style:
-                                    TextStyle(color: fg.withValues(alpha: 0.85)),
+                                course.name,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: fg,
+                                ),
                               ),
                             ),
-                            trailing: course.category != null
-                                ? Chip(
-                                    label: Text(
-                                      course.category!,
-                                      style: const TextStyle(fontSize: 11),
-                                    ),
-                                  )
-                                : null,
+                            if (status != null) ...[
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: status.inProgress
+                                      ? scheme.primary
+                                      : fg.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  status.label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: status.inProgress
+                                        ? scheme.onPrimary
+                                        : fg,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} · $range\n'
+                            '${course.classroom.isNotEmpty ? course.classroom : '地点待定'}'
+                            '${course.teacher.isNotEmpty ? ' · ${course.teacher}' : ''}',
+                            style:
+                                TextStyle(color: fg.withValues(alpha: 0.85)),
                           ),
                         ),
+                        trailing: course.category != null
+                            ? Chip(
+                                label: Text(
+                                  course.category!,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                              )
+                            : null,
+                      );
+
+                      return Opacity(
+                        opacity: cardOpacity,
+                        child: settings.liquidGlass
+                            ? Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: LiquidGlassSurface(
+                                  borderRadius: 16,
+                                  blurSigma: 14,
+                                  tintColor: bg.withValues(
+                                    alpha: isDark ? 0.50 : 0.56,
+                                  ),
+                                  child: Material(
+                                    type: MaterialType.transparency,
+                                    child: listTile,
+                                  ),
+                                ),
+                              )
+                            : Card(
+                                color: bg,
+                                margin: const EdgeInsets.only(bottom: 10),
+                                child: listTile,
+                              ),
                       );
                     },
                   ),

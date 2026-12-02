@@ -67,8 +67,8 @@ void main() {
       cetScores: cetScores,
       exams: exams,
       settings: AppSettings(
-        colorSetId: 'morandi',
-        showWeekend: false,
+        colorSetId: 'sakura_mist',
+        liquidGlass: true,
         avatarBase64: base64Encode(const [1, 2, 3, 4]),
       ),
     );
@@ -82,8 +82,13 @@ void main() {
     expect(restored.cetScores.first.examName, '大学英语四级');
     expect(restored.cetScores.first.scoreText, '568');
     expect(restored.exams.length, 1);
-    expect(restored.settings.colorSetId, 'morandi');
-    expect(restored.settings.showWeekend, isFalse);
+    expect(restored.settings.colorSetId, 'sakura_mist');
+    expect(restored.settings.liquidGlass, isTrue);
+    expect(restored.settings.rowHeightMode, ScheduleRowHeightMode.compact);
+    expect(restored.settings.showWeekend, isTrue);
+    expect(restored.settings.showNonCurrentWeek, isFalse);
+    expect(restored.settings.showSectionEndTime, isTrue);
+    expect(restored.settings.floatingNavBar, isTrue);
     expect(restored.settings.avatarBase64, base64Encode(const [1, 2, 3, 4]));
     expect(restored.settings.decodeAvatarBytes(), Uint8List.fromList(const [1, 2, 3, 4]));
     expect(

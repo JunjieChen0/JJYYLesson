@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -31,6 +32,7 @@ class ScheduleGrid extends StatelessWidget {
     this.onTapDayHeader,
     this.breakBandHeight = 20.0,
     this.isSemesterOverview = false,
+    this.liquidGlass = false,
   });
 
   final List<CourseBlockData> courses;
@@ -48,6 +50,7 @@ class ScheduleGrid extends StatelessWidget {
   final ValueChanged<int>? onTapDayHeader;
   final double breakBandHeight;
   final bool isSemesterOverview;
+  final bool liquidGlass;
 
   static const List<String> _weekdayLabels = [
     '一',
@@ -94,6 +97,7 @@ class ScheduleGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
     final dayCount = showWeekend ? 7 : 5;
     final monday = DateTime(
       semesterStartDate.year,
@@ -127,10 +131,14 @@ class ScheduleGrid extends StatelessWidget {
         Container(
           height: 44,
           decoration: BoxDecoration(
-            color: scheme.surface.withValues(alpha: 0.72),
+            color: liquidGlass
+                ? scheme.surface.withValues(alpha: isDark ? 0.42 : 0.56)
+                : scheme.surface.withValues(alpha: 0.72),
             border: Border(
               bottom: BorderSide(
-                color: scheme.outlineVariant.withValues(alpha: 0.5),
+                color: liquidGlass
+                    ? Colors.white.withValues(alpha: isDark ? 0.14 : 0.55)
+                    : scheme.outlineVariant.withValues(alpha: 0.5),
               ),
             ),
           ),
@@ -511,104 +519,158 @@ class ScheduleGrid extends StatelessWidget {
       overrideHex: colorOverrides[primary.name],
       brightness: brightness,
     );
+    final isDark = brightness == Brightness.dark;
     final fg = CourseColorSets.foregroundFor(bg);
-    final effectiveBg =
-        isCurrent ? bg.withValues(alpha: 0.94) : bg.withValues(alpha: 0.42);
+    final effectiveBg = liquidGlass
+        ? (isCurrent
+            ? bg.withValues(alpha: isDark ? 0.54 : 0.58)
+            : bg.withValues(alpha: 0.28))
+        : (isCurrent ? bg.withValues(alpha: 0.94) : bg.withValues(alpha: 0.42));
     final effectiveFg =
         isCurrent ? fg : fg.withValues(alpha: 0.55);
+
+    final cardContent = Material(
+      color: liquidGlass ? Colors.transparent : effectiveBg,
+      borderRadius: BorderRadius.circular(liquidGlass ? 10 : 8),
+      elevation: liquidGlass ? 0 : (isCurrent ? 1 : 0),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(liquidGlass ? 10 : 8),
+        onTap: () => onTapCourses(group),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Stack(
+            children: [
+              SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isCurrent ? primary.name : '[非本周] ${primary.name}',
+                      maxLines: isSemesterOverview
+                          ? (primary.span >= 3 ? 2 : 1)
+                          : (primary.span >= 3 ? 3 : 2),
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 10.5,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: effectiveFg,
+                      ),
+                    ),
+                    if (primary.classroom.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        '@${primary.classroom}',
+                        maxLines: isSemesterOverview ? 1 : 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 9.5,
+                          height: 1.1,
+                          color: effectiveFg.withValues(alpha: 0.85),
+                        ),
+                      ),
+                    ],
+                    if (compactWeeks.isNotEmpty) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        compactWeeks,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 8.5,
+                          height: 1.1,
+                          color: effectiveFg.withValues(alpha: 0.78),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (group.length > 1)
+                Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 1,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      '+${group.length - 1}',
+                      style: const TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return Positioned(
       left: left,
       top: top,
       width: width,
       height: height,
-      child: Material(
-        color: effectiveBg,
-        borderRadius: BorderRadius.circular(8),
-        elevation: isCurrent ? 1 : 0,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: () => onTapCourses(group),
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: Stack(
-              children: [
-                SingleChildScrollView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isCurrent ? primary.name : '[非本周] ${primary.name}',
-                        maxLines: isSemesterOverview
-                            ? (primary.span >= 3 ? 2 : 1)
-                            : (primary.span >= 3 ? 3 : 2),
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 10.5,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                          color: effectiveFg,
-                        ),
-                      ),
-                      if (primary.classroom.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          '@${primary.classroom}',
-                          maxLines: isSemesterOverview ? 1 : 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 9.5,
-                            height: 1.1,
-                            color: effectiveFg.withValues(alpha: 0.85),
+      child: liquidGlass
+          ? DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(10),
+                boxShadow: isCurrent
+                    ? [
+                        BoxShadow(
+                          color: Colors.black.withValues(
+                            alpha: isDark ? 0.22 : 0.06,
                           ),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
                         ),
-                      ],
-                      if (compactWeeks.isNotEmpty) ...[
-                        const SizedBox(height: 1),
-                        Text(
-                          compactWeeks,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 8.5,
-                            height: 1.1,
-                            color: effectiveFg.withValues(alpha: 0.78),
+                      ]
+                    : null,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          Color.alphaBlend(
+                            Colors.white.withValues(
+                              alpha: isDark ? 0.14 : 0.42,
+                            ),
+                            effectiveBg,
                           ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (group.length > 1)
-                  Positioned(
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 1,
+                          effectiveBg,
+                        ],
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.55),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        '+${group.length - 1}',
-                        style: const TextStyle(
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      border: Border.all(
+                        color: Colors.white.withValues(
+                          alpha: isDark ? 0.22 : 0.78,
                         ),
+                        width: 0.9,
                       ),
                     ),
+                    child: cardContent,
                   ),
-              ],
-            ),
-          ),
-        ),
-      ),
+                ),
+              ),
+            )
+          : cardContent,
     );
   }
 

@@ -24,18 +24,20 @@ class SettingsPage extends StatelessWidget {
     final scheduleVm = controller.scheduleViewModel;
     final dateFmt = DateFormat('yyyy-MM-dd');
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('设置与外观')),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([settingsVm, loginVm, scheduleVm]),
-        builder: (context, _) {
-          final s = settingsVm.settings;
-          final scheme = Theme.of(context).colorScheme;
-          final avatarBytes = s.decodeAvatarBytes();
-          final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
-            overrideStart: s.semesterStartDate,
-          );
-          return ListView(
+    return ListenableBuilder(
+      listenable: Listenable.merge([settingsVm, loginVm, scheduleVm]),
+      builder: (context, _) {
+        final s = settingsVm.settings;
+        final scheme = Theme.of(context).colorScheme;
+        final avatarBytes = s.decodeAvatarBytes();
+        final activeColorSet = CourseColorSets.byId(s.colorSetId);
+        final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
+          overrideStart: s.semesterStartDate,
+        );
+        return Scaffold(
+          backgroundColor: s.liquidGlass ? Colors.transparent : null,
+          appBar: AppBar(title: const Text('设置与外观')),
+          body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               Text('账号', style: Theme.of(context).textTheme.titleSmall),
@@ -189,22 +191,56 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 6),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(14),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      SegmentedButton<ThemeMode>(
-                        segments: const [
-                          ButtonSegment(value: ThemeMode.system, label: Text('跟随系统')),
-                          ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
-                          ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
-                        ],
-                        selected: {s.themeMode},
-                        onSelectionChanged: (v) =>
-                            settingsVm.setThemeMode(v.first),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          style: SegmentedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              label: Text(
+                                '跟随系统',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              label: Text(
+                                '浅色',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              label: Text(
+                                '深色',
+                                maxLines: 1,
+                                softWrap: false,
+                              ),
+                            ),
+                          ],
+                          selected: {s.themeMode},
+                          onSelectionChanged: (v) =>
+                              settingsVm.setThemeMode(v.first),
+                        ),
                       ),
-                      const SizedBox(height: 12),
-                      const Text('课程配色方案'),
+                      const SizedBox(height: 14),
+                      Text(
+                        '课程配色方案 · ${activeColorSet.description}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
@@ -212,10 +248,28 @@ class SettingsPage extends StatelessWidget {
                         children: [
                           for (final set in CourseColorSets.all)
                             ChoiceChip(
-                              label: Text(set.name),
-                              avatar: CircleAvatar(
-                                backgroundColor: set.seedColor,
-                                radius: 8,
+                              showCheckmark: false,
+                              label: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  for (var k = 0; k < 3; k++)
+                                    Container(
+                                      width: 9,
+                                      height: 9,
+                                      margin: const EdgeInsets.only(right: 2),
+                                      decoration: BoxDecoration(
+                                        color: set.colors[k % set.colors.length],
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: scheme.outline
+                                              .withValues(alpha: 0.35),
+                                          width: 0.6,
+                                        ),
+                                      ),
+                                    ),
+                                  const SizedBox(width: 4),
+                                  Text(set.name),
+                                ],
                               ),
                               selected: s.colorSetId == set.id,
                               onSelected: (_) {
@@ -226,64 +280,22 @@ class SettingsPage extends StatelessWidget {
                             ),
                         ],
                       ),
+                      const Divider(height: 22),
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        secondary: Icon(
+                          Icons.blur_on_rounded,
+                          color: scheme.primary,
+                        ),
+                        title: const Text('液态玻璃效果'),
+                        subtitle: const Text('悬浮导航栏、课程卡片与面板启用通透毛玻璃质感'),
+                        value: s.liquidGlass,
+                        onChanged: (v) => settingsVm.update(
+                          s.copyWith(liquidGlass: v),
+                        ),
+                      ),
                     ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text('课表展示细节', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 6),
-              Card(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                      child: Row(
-                        children: [
-                          const Text('行高密度'),
-                          const Spacer(),
-                          SegmentedButton<ScheduleRowHeightMode>(
-                            showSelectedIcon: false,
-                            segments: [
-                              for (final m in ScheduleRowHeightMode.values)
-                                ButtonSegment(value: m, label: Text(m.label)),
-                            ],
-                            selected: {s.rowHeightMode},
-                            onSelectionChanged: (v) {
-                              settingsVm.update(
-                                s.copyWith(rowHeightMode: v.first),
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Divider(height: 1),
-                    SwitchListTile(
-                      title: const Text('显示周六与周日'),
-                      value: s.showWeekend,
-                      onChanged: (v) =>
-                          settingsVm.update(s.copyWith(showWeekend: v)),
-                    ),
-                    SwitchListTile(
-                      title: const Text('显示非本周课程（半透明）'),
-                      value: s.showNonCurrentWeek,
-                      onChanged: (v) =>
-                          settingsVm.update(s.copyWith(showNonCurrentWeek: v)),
-                    ),
-                    SwitchListTile(
-                      title: const Text('时间轴显示下课时间'),
-                      value: s.showSectionEndTime,
-                      onChanged: (v) =>
-                          settingsVm.update(s.copyWith(showSectionEndTime: v)),
-                    ),
-                    SwitchListTile(
-                      title: const Text('悬浮胶囊导航栏'),
-                      value: s.floatingNavBar,
-                      onChanged: (v) =>
-                          settingsVm.update(s.copyWith(floatingNavBar: v)),
-                    ),
-                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -364,9 +376,9 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

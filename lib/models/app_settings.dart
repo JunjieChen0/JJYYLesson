@@ -26,14 +26,22 @@ enum ScheduleRowHeightMode {
 
 /// Persisted UI, semester, and sync preferences for JJYY课表.
 class AppSettings {
+  static const ScheduleRowHeightMode fixedRowHeightMode =
+      ScheduleRowHeightMode.compact;
+  static const bool fixedShowWeekend = true;
+  static const bool fixedShowNonCurrentWeek = false;
+  static const bool fixedShowSectionEndTime = true;
+  static const bool fixedFloatingNavBar = true;
+
   const AppSettings({
     this.themeMode = ThemeMode.system,
     this.colorSetId = CourseColorSets.defaultId,
-    this.rowHeightMode = ScheduleRowHeightMode.standard,
-    this.showWeekend = true,
-    this.showNonCurrentWeek = false,
-    this.showSectionEndTime = false,
-    this.floatingNavBar = true,
+    this.rowHeightMode = fixedRowHeightMode,
+    this.showWeekend = fixedShowWeekend,
+    this.showNonCurrentWeek = fixedShowNonCurrentWeek,
+    this.showSectionEndTime = fixedShowSectionEndTime,
+    this.floatingNavBar = fixedFloatingNavBar,
+    this.liquidGlass = false,
     this.backgroundImagePath,
     this.backgroundOpacity = 0.22,
     this.semesterStartDate,
@@ -51,6 +59,7 @@ class AppSettings {
   final bool showNonCurrentWeek;
   final bool showSectionEndTime;
   final bool floatingNavBar;
+  final bool liquidGlass;
   final String? backgroundImagePath;
   final double backgroundOpacity;
   final DateTime? semesterStartDate;
@@ -87,6 +96,7 @@ class AppSettings {
     bool? showNonCurrentWeek,
     bool? showSectionEndTime,
     bool? floatingNavBar,
+    bool? liquidGlass,
     String? backgroundImagePath,
     bool clearBackgroundImage = false,
     double? backgroundOpacity,
@@ -102,11 +112,12 @@ class AppSettings {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       colorSetId: colorSetId ?? this.colorSetId,
-      rowHeightMode: rowHeightMode ?? this.rowHeightMode,
-      showWeekend: showWeekend ?? this.showWeekend,
-      showNonCurrentWeek: showNonCurrentWeek ?? this.showNonCurrentWeek,
-      showSectionEndTime: showSectionEndTime ?? this.showSectionEndTime,
-      floatingNavBar: floatingNavBar ?? this.floatingNavBar,
+      rowHeightMode: fixedRowHeightMode,
+      showWeekend: fixedShowWeekend,
+      showNonCurrentWeek: fixedShowNonCurrentWeek,
+      showSectionEndTime: fixedShowSectionEndTime,
+      floatingNavBar: fixedFloatingNavBar,
+      liquidGlass: liquidGlass ?? this.liquidGlass,
       backgroundImagePath: clearBackgroundImage
           ? null
           : (backgroundImagePath ?? this.backgroundImagePath),
@@ -125,11 +136,12 @@ class AppSettings {
   Map<String, dynamic> toJson() => {
         'themeMode': themeMode.name,
         'colorSetId': colorSetId,
-        'rowHeightMode': rowHeightMode.id,
-        'showWeekend': showWeekend,
-        'showNonCurrentWeek': showNonCurrentWeek,
-        'showSectionEndTime': showSectionEndTime,
-        'floatingNavBar': floatingNavBar,
+        'rowHeightMode': fixedRowHeightMode.id,
+        'showWeekend': fixedShowWeekend,
+        'showNonCurrentWeek': fixedShowNonCurrentWeek,
+        'showSectionEndTime': fixedShowSectionEndTime,
+        'floatingNavBar': fixedFloatingNavBar,
+        'liquidGlass': liquidGlass,
         'backgroundImagePath': backgroundImagePath,
         'backgroundOpacity': backgroundOpacity,
         'semesterStartDate': semesterStartDate?.toIso8601String(),
@@ -157,12 +169,12 @@ class AppSettings {
       themeMode: theme,
       colorSetId:
           (json['colorSetId'] as String?) ?? CourseColorSets.defaultId,
-      rowHeightMode:
-          ScheduleRowHeightMode.fromId(json['rowHeightMode'] as String?),
-      showWeekend: (json['showWeekend'] as bool?) ?? true,
-      showNonCurrentWeek: (json['showNonCurrentWeek'] as bool?) ?? false,
-      showSectionEndTime: (json['showSectionEndTime'] as bool?) ?? false,
-      floatingNavBar: (json['floatingNavBar'] as bool?) ?? true,
+      rowHeightMode: fixedRowHeightMode,
+      showWeekend: fixedShowWeekend,
+      showNonCurrentWeek: fixedShowNonCurrentWeek,
+      showSectionEndTime: fixedShowSectionEndTime,
+      floatingNavBar: fixedFloatingNavBar,
+      liquidGlass: (json['liquidGlass'] as bool?) ?? false,
       backgroundImagePath: json['backgroundImagePath'] as String?,
       backgroundOpacity:
           ((json['backgroundOpacity'] as num?) ?? 0.22).toDouble().clamp(0.05, 0.8),

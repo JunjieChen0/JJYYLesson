@@ -45,21 +45,58 @@ class NjustScheduleApp extends StatelessWidget {
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
             ],
-            theme: ThemeData(
-              useMaterial3: true,
-              colorSchemeSeed: colorSet.seedColor,
-              brightness: Brightness.light,
+            theme: _buildTheme(
+              colorSet.seedColor,
+              Brightness.light,
+              settings.liquidGlass,
             ),
-            darkTheme: ThemeData(
-              useMaterial3: true,
-              colorSchemeSeed: colorSet.seedColor,
-              brightness: Brightness.dark,
+            darkTheme: _buildTheme(
+              colorSet.seedColor,
+              Brightness.dark,
+              settings.liquidGlass,
             ),
             home: (isAuthenticated || (kDebugMode && _kLocalUiDebugBypassGate))
                 ? const RootPage()
                 : const LoginPage(isGate: true),
           );
         },
+      ),
+    );
+  }
+
+  static ThemeData _buildTheme(
+    Color seedColor,
+    Brightness brightness,
+    bool liquidGlass,
+  ) {
+    final isDark = brightness == Brightness.dark;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: seedColor,
+      brightness: brightness,
+    );
+    if (!liquidGlass) {
+      return ThemeData(useMaterial3: true, colorScheme: scheme);
+    }
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surface.withValues(alpha: isDark ? 0.50 : 0.66),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.72),
+            width: 1.0,
+          ),
+        ),
       ),
     );
   }

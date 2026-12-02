@@ -24,28 +24,30 @@ class BackupPage extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final syncFmt = DateFormat('MM-dd HH:mm');
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('教务同步与本地备份')),
-      body: ListenableBuilder(
-        listenable: Listenable.merge([
-          scheduleVm,
-          scoresVm,
-          examsVm,
-          loginVm,
-          settingsVm,
-        ]),
-        builder: (context, _) {
-          final syncedAt = scheduleVm.schedule.syncedAt;
-          final avatarBytes = settingsVm.settings.decodeAvatarBytes();
-          final subtitleParts = <String>[
-            if (loginVm.lastStudentId.isNotEmpty)
-              '学号: ${loginVm.lastStudentId}'
-            else
-              '统一身份认证 · 课表 / 成绩 / 考试',
-            if (syncedAt != null) '上次同步 ${syncFmt.format(syncedAt)}',
-          ];
+    return ListenableBuilder(
+      listenable: Listenable.merge([
+        scheduleVm,
+        scoresVm,
+        examsVm,
+        loginVm,
+        settingsVm,
+      ]),
+      builder: (context, _) {
+        final syncedAt = scheduleVm.schedule.syncedAt;
+        final avatarBytes = settingsVm.settings.decodeAvatarBytes();
+        final subtitleParts = <String>[
+          if (loginVm.lastStudentId.isNotEmpty)
+            '学号: ${loginVm.lastStudentId}'
+          else
+            '统一身份认证 · 课表 / 成绩 / 考试',
+          if (syncedAt != null) '上次同步 ${syncFmt.format(syncedAt)}',
+        ];
 
-          return ListView(
+        return Scaffold(
+          backgroundColor:
+              settingsVm.settings.liquidGlass ? Colors.transparent : null,
+          appBar: AppBar(title: const Text('教务同步与本地备份')),
+          body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               // Hero Sync Card
@@ -257,9 +259,9 @@ class BackupPage extends StatelessWidget {
                 ],
               ),
             ],
-          );
-        },
-      ),
+          ),
+        );
+      },
     );
   }
 

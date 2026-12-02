@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_scope.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/schedule_grid.dart';
 
 class ScheduleFullscreenPage extends StatelessWidget {
@@ -24,59 +25,70 @@ class ScheduleFullscreenPage extends StatelessWidget {
           week,
           includeInactive: settings.showNonCurrentWeek,
         );
-        return Scaffold(
-          appBar: AppBar(
-            title: Text(
-              scheduleVm.isSemesterView ? '学期全屏课表' : '第 $week 周全屏课表',
-            ),
-            actions: [
-              if (!scheduleVm.isSemesterView) ...[
-                IconButton(
-                  icon: const Icon(Icons.chevron_left),
-                  onPressed: week > 1
-                      ? () => scheduleVm.selectWeek(
-                            week - 1,
-                            totalWeeks: settings.totalWeeks,
-                          )
-                      : null,
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (settings.liquidGlass) const LiquidGlassBackdrop(),
+            Scaffold(
+              backgroundColor:
+                  settings.liquidGlass ? Colors.transparent : null,
+              appBar: AppBar(
+                title: Text(
+                  scheduleVm.isSemesterView ? '学期全屏课表' : '第 $week 周全屏课表',
                 ),
-                IconButton(
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: week < settings.totalWeeks
-                      ? () => scheduleVm.selectWeek(
-                            week + 1,
-                            totalWeeks: settings.totalWeeks,
-                          )
-                      : null,
-                ),
-              ],
-            ],
-          ),
-          body: ScheduleGrid(
-            courses: scheduleVm.isSemesterView
-                ? scheduleVm.allBaseCourses
-                : courses,
-            exams: scheduleVm.isSemesterView ? const [] : examsVm.allExams,
-            selectedWeek: week,
-            semesterStartDate: scheduleVm.schedule.effectiveSemesterStart(
-              overrideStart: settings.semesterStartDate,
-            ),
-            isSemesterOverview: scheduleVm.isSemesterView,
-            slotHeight: settings.rowHeightMode.slotHeight,
-            showWeekend: settings.showWeekend,
-            showNonCurrentWeek: settings.showNonCurrentWeek,
-            showEndTime: settings.showSectionEndTime,
-            colorSetId: settings.colorSetId,
-            colorOverrides: settings.courseColorOverrides,
-            onTapExam: (exam) => ExamDetailSheet.show(context, exam: exam),
-            onTapCourses: (group) {
-              CourseDetailSheet.show(
-                context,
-                coursesAtSlot: group,
+                actions: [
+                  if (!scheduleVm.isSemesterView) ...[
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: week > 1
+                          ? () => scheduleVm.selectWeek(
+                                week - 1,
+                                totalWeeks: settings.totalWeeks,
+                              )
+                          : null,
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: week < settings.totalWeeks
+                          ? () => scheduleVm.selectWeek(
+                                week + 1,
+                                totalWeeks: settings.totalWeeks,
+                              )
+                          : null,
+                    ),
+                  ],
+                ],
+              ),
+              body: ScheduleGrid(
+                courses: scheduleVm.isSemesterView
+                    ? scheduleVm.allBaseCourses
+                    : courses,
+                exams:
+                    scheduleVm.isSemesterView ? const [] : examsVm.allExams,
                 selectedWeek: week,
-              );
-            },
-          ),
+                semesterStartDate:
+                    scheduleVm.schedule.effectiveSemesterStart(
+                  overrideStart: settings.semesterStartDate,
+                ),
+                isSemesterOverview: scheduleVm.isSemesterView,
+                slotHeight: settings.rowHeightMode.slotHeight,
+                showWeekend: settings.showWeekend,
+                showNonCurrentWeek: settings.showNonCurrentWeek,
+                showEndTime: settings.showSectionEndTime,
+                colorSetId: settings.colorSetId,
+                colorOverrides: settings.courseColorOverrides,
+                liquidGlass: settings.liquidGlass,
+                onTapExam: (exam) => ExamDetailSheet.show(context, exam: exam),
+                onTapCourses: (group) {
+                  CourseDetailSheet.show(
+                    context,
+                    coursesAtSlot: group,
+                    selectedWeek: week,
+                  );
+                },
+              ),
+            ),
+          ],
         );
       },
     );

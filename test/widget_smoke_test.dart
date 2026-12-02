@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/data/course_color_sets.dart';
 import 'package:njust_schedule/data/schedule_time_format.dart';
 import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
@@ -148,6 +149,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('退出登录'), findsOneWidget);
     expect(find.text('查看诊断日志'), findsNothing);
+    expect(find.text('课表展示细节'), findsNothing);
+    expect(find.text('行高密度'), findsNothing);
     expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('意见反馈'),
@@ -356,5 +359,71 @@ void main() {
     expect(find.text('+1'), findsOneWidget);
     expect(find.textContaining('[非本周]'), findsNothing);
     expect(find.text('第1周'), findsNothing);
+  });
+
+  testWidgets('Liquid Glass toggle, 10 palettes, and ScheduleGrid glass mode work cleanly', (
+    tester,
+  ) async {
+    expect(CourseColorSets.all.length, greaterThanOrEqualTo(10));
+    for (final palette in CourseColorSets.all) {
+      expect(palette.colors.length, greaterThanOrEqualTo(8));
+    }
+
+    SharedPreferences.setMockInitialValues({});
+    final controller = await AppController.create(loadAssets: false);
+    addTearDown(controller.dispose);
+    controller.loginViewModel.setAuthenticatedForTest(true);
+    await controller.scheduleViewModel.addCustomCourse(
+      CourseBlockData(
+        id: 'glass_c1',
+        name: '编译原理',
+        weekday: ScheduleTimeFormat.nowBeijing().weekday,
+        startSection: 2,
+        endSection: 3,
+        weekSpec: WeekSpec.parse('1-20(周)'),
+        classroom: 'Ⅳ-A303',
+        isCustom: true,
+      ),
+    );
+
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(NjustScheduleApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+
+    final settingsScroll = find.descendant(
+      of: find.byType(ListView).last,
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('液态玻璃效果'),
+      200,
+      scrollable: settingsScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('液态玻璃效果'));
+    await tester.pumpAndSettle();
+    expect(controller.settingsViewModel.settings.liquidGlass, isTrue);
+
+    await tester.scrollUntilVisible(
+      find.text('樱花粉雾'),
+      -200,
+      scrollable: settingsScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('樱花粉雾'));
+    await tester.pumpAndSettle();
+    expect(controller.settingsViewModel.settings.colorSetId, 'sakura_mist');
+    expect(find.text('日落琥珀'), findsOneWidget);
+
+    await tester.tap(find.text('课表'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('周课表'));
+    await tester.pumpAndSettle();
+    expect(find.text('编译原理'), findsOneWidget);
   });
 }

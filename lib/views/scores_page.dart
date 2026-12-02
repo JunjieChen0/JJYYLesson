@@ -18,11 +18,13 @@ class _ScoresPageState extends State<ScoresPage> {
 
   @override
   Widget build(BuildContext context) {
-    final vm = AppScope.of(context).scoresViewModel;
+    final controller = AppScope.of(context);
+    final vm = controller.scoresViewModel;
+    final settingsVm = controller.settingsViewModel;
     final scheme = Theme.of(context).colorScheme;
 
     return ListenableBuilder(
-      listenable: vm,
+      listenable: Listenable.merge([vm, settingsVm]),
       builder: (context, _) {
         final summary = vm.filteredSummary;
         final scores = vm.filteredScores;
@@ -30,6 +32,8 @@ class _ScoresPageState extends State<ScoresPage> {
         final cetSummary = vm.cetSummary;
 
         return Scaffold(
+          backgroundColor:
+              settingsVm.settings.liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
             title: const Text('成绩与绩点模拟'),
             actions: [
