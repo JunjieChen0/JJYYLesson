@@ -1,0 +1,787 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../app/app_scope.dart';
+import '../models/lost_found_item.dart';
+import '../services/njust_ehall_service.dart';
+import '../services/njust_session.dart';
+import '../widgets/liquid_glass.dart';
+import 'login_page.dart';
+
+class LostFoundPage extends StatefulWidget {
+  const LostFoundPage({super.key});
+
+  @override
+  State<LostFoundPage> createState() => _LostFoundPageState();
+}
+
+class _LostFoundPageState extends State<LostFoundPage> {
+  final _searchCtrl = TextEditingController();
+  late final NjustEhallService _ehall;
+
+  LostFoundPostType _postType = LostFoundPostType.found;
+  List<LostFoundCategory> _categories = LostFoundCategory.defaultCategories;
+  String _selectedCategoryId = 'all';
+
+  List<LostFoundItem> _items = const [];
+  int _pageNumber = 1;
+  int _total = 0;
+  bool _hasMore = false;
+  bool _loading = false;
+  bool _loadingMore = false;
+  bool _needsLogin = false;
+  String? _errorMessage;
+  bool _initialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final controller = AppScope.of(context);
+    _ehall = NjustEhallService(controller.session);
+    if (controller.loginViewModel.hasSessionCookies) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadInitial();
+      });
+    } else {
+      _needsLogin = true;
+    }
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadInitial() async {
+    final controller = AppScope.of(context);
+    if (!controller.loginViewModel.hasSessionCookies) {
+      setState(() => _needsLogin = true);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _needsLogin = false;
+      _errorMessage = null;
+    });
+    try {
+      final cats = await _ehall.fetchCategories();
+      final res = await _ehall.fetchItems(
+        postType: _postType,
+        itemType: _selectedCategoryId,
+        searchText: _searchCtrl.text,
+        pageNumber: 1,
+        pageSize: 15,
+      );
+      if (!mounted) return;
+      setState(() {
+        _categories = cats;
+        if (!_categories.any((c) => c.id == _selectedCategoryId)) {
+          _selectedCategoryId = 'all';
+        }
+        _items = res.items;
+        _pageNumber = res.pageNumber;
+        _total = res.total;
+        _hasMore = res.hasMore;
+        _loading = false;
+      });
+    } on IdsLoginException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _needsLogin = true;
+        _errorMessage = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _errorMessage = '拉取失物招领失败: $e';
+      });
+    }
+  }
+
+  Future<void> _fetchPage({required int page}) async {
+    if (page == 1) {
+      setState(() {
+        _loading = true;
+        _needsLogin = false;
+        _errorMessage = null;
+      });
+    } else {
+      setState(() => _loadingMore = true);
+    }
+
+    try {
+      final res = await _ehall.fetchItems(
+        postType: _postType,
+        itemType: _selectedCategoryId,
+        searchText: _searchCtrl.text,
+        pageNumber: page,
+        pageSize: 15,
+      );
+      if (!mounted) return;
+      setState(() {
+        _items = page == 1 ? res.items : [..._items, ...res.items];
+        _pageNumber = res.pageNumber;
+        _total = res.total;
+        _hasMore = res.hasMore;
+        _loading = false;
+        _loadingMore = false;
+      });
+    } on IdsLoginException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        _needsLogin = true;
+        _errorMessage = e.message;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _loadingMore = false;
+        _errorMessage = '加载失物招领失败: $e';
+      });
+    }
+  }
+
+  Future<void> _openLogin() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+    );
+    if (mounted && AppScope.of(context).loginViewModel.hasSessionCookies) {
+      await _loadInitial();
+    }
+  }
+
+  Future<void> _openWebPortal() async {
+    await launchUrl(
+      NjustEhallService.swzlWebPortalUri,
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsVm = AppScope.of(context).settingsViewModel;
+    final scheme = Theme.of(context).colorScheme;
+
+    return ListenableBuilder(
+      listenable: settingsVm,
+      builder: (context, _) {
+        final liquidGlass = settingsVm.settings.liquidGlass;
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (liquidGlass) const LiquidGlassBackdrop(),
+            Scaffold(
+              backgroundColor: liquidGlass ? Colors.transparent : null,
+              appBar: AppBar(
+                flexibleSpace:
+                    liquidGlass ? const LiquidGlassAppBarBackground() : null,
+                title: const Text('失物招领'),
+                actions: [
+                  IconButton(
+                    tooltip: '网页发布 / 查看原站',
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    onPressed: _openWebPortal,
+                  ),
+                  IconButton(
+                    tooltip: '刷新',
+                    icon: const Icon(Icons.refresh_rounded),
+                    onPressed: _loading ? null : _loadInitial,
+                  ),
+                ],
+              ),
+              body: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<LostFoundPostType>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(
+                                value: LostFoundPostType.found,
+                                icon: Icon(Icons.volunteer_activism_outlined),
+                                label: Text('招领（捡到）'),
+                              ),
+                              ButtonSegment(
+                                value: LostFoundPostType.lost,
+                                icon: Icon(Icons.search_off_outlined),
+                                label: Text('失物（寻物）'),
+                              ),
+                            ],
+                            selected: {_postType},
+                            onSelectionChanged: (sel) {
+                              setState(() => _postType = sel.first);
+                              if (!_needsLogin) _fetchPage(page: 1);
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          controller: _searchCtrl,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) {
+                            if (!_needsLogin) _fetchPage(page: 1);
+                          },
+                          decoration: InputDecoration(
+                            isDense: true,
+                            hintText: '搜索关键词（如 一卡通 / 耳机 / 水杯）',
+                            prefixIcon: const Icon(Icons.search, size: 19),
+                            suffixIcon: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_searchCtrl.text.isNotEmpty)
+                                  IconButton(
+                                    icon: const Icon(Icons.clear, size: 18),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() {});
+                                      if (!_needsLogin) _fetchPage(page: 1);
+                                    },
+                                  ),
+                                TextButton(
+                                  onPressed: _loading || _needsLogin
+                                      ? null
+                                      : () => _fetchPage(page: 1),
+                                  child: const Text('搜索'),
+                                ),
+                              ],
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 42,
+                    child: ListView.separated(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      scrollDirection: Axis.horizontal,
+                      itemCount: _categories.length,
+                      separatorBuilder: (_, _) => const SizedBox(width: 6),
+                      itemBuilder: (context, idx) {
+                        final cat = _categories[idx];
+                        return ChoiceChip(
+                          label: Text(cat.name),
+                          selected: cat.id == _selectedCategoryId,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) {
+                            setState(() => _selectedCategoryId = cat.id);
+                            if (!_needsLogin) _fetchPage(page: 1);
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Expanded(
+                    child: _buildBody(context, liquidGlass, scheme),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildBody(
+    BuildContext context,
+    bool liquidGlass,
+    ColorScheme scheme,
+  ) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_needsLogin) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          LiquidGlassCard(
+            enabled: liquidGlass,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              children: [
+                Icon(
+                  Icons.lock_outline_rounded,
+                  size: 42,
+                  color: scheme.primary,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  _errorMessage ?? '需登录统一身份认证后查看智慧理工失物招领',
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  onPressed: _openLogin,
+                  icon: const Icon(Icons.login_rounded),
+                  label: const Text('前往登录统一身份认证'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    if (_errorMessage != null && _items.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          LiquidGlassCard(
+            enabled: liquidGlass,
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              children: [
+                Text(_errorMessage!, style: TextStyle(color: scheme.error)),
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  onPressed: _loadInitial,
+                  child: const Text('重试'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+    if (_items.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: () => _fetchPage(page: 1),
+        child: ListView(
+          padding: const EdgeInsets.all(32),
+          children: [
+            Center(
+              child: Text(
+                '暂无匹配的${_postType.label}信息',
+                style: TextStyle(color: scheme.onSurfaceVariant),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: () => _fetchPage(page: 1),
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        itemCount: _items.length + (_hasMore ? 1 : 1),
+        itemBuilder: (context, idx) {
+          if (idx == _items.length) {
+            if (_hasMore) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(
+                  child: OutlinedButton(
+                    onPressed: _loadingMore
+                        ? null
+                        : () => _fetchPage(page: _pageNumber + 1),
+                    child: _loadingMore
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text('加载更多（已显示 ${_items.length} / $_total）'),
+                  ),
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Center(
+                child: Text(
+                  '共 $_total 条${_postType.label}信息 · 数据来自智慧理工失物招领',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+            );
+          }
+
+          final item = _items[idx];
+          return LiquidGlassCard(
+            enabled: liquidGlass,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => _openDetail(item),
+              child: Padding(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _AuthItemThumbnail(
+                      ehall: _ehall,
+                      photoToken: item.photoToken,
+                      width: 72,
+                      height: 72,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                          if (item.description.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              item.description,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ],
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: _postType == LostFoundPostType.found
+                                      ? scheme.primaryContainer
+                                      : scheme.tertiaryContainer,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  _postType.label,
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: _postType == LostFoundPostType.found
+                                        ? scheme.onPrimaryContainer
+                                        : scheme.onTertiaryContainer,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  item.publishTime,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        fontSize: 11,
+                                        color: scheme.onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openDetail(LostFoundItem item) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _LostFoundDetailSheet(item: item, ehall: _ehall),
+    );
+  }
+}
+
+class _AuthItemThumbnail extends StatefulWidget {
+  const _AuthItemThumbnail({
+    required this.ehall,
+    required this.photoToken,
+    required this.width,
+    required this.height,
+  });
+
+  final NjustEhallService ehall;
+  final String photoToken;
+  final double width;
+  final double height;
+
+  @override
+  State<_AuthItemThumbnail> createState() => _AuthItemThumbnailState();
+}
+
+class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
+  Future<Uint8List?>? _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _initFuture();
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuthItemThumbnail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.photoToken != widget.photoToken) {
+      _initFuture();
+    }
+  }
+
+  void _initFuture() {
+    final t = widget.photoToken.trim();
+    if (t.isEmpty || t.toLowerCase() == 'null') {
+      _future = null;
+    } else {
+      _future = widget.ehall.fetchItemPhotoBytes(t);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        width: widget.width,
+        height: widget.height,
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.65),
+        child: _future == null
+            ? Icon(Icons.inventory_2_outlined, color: scheme.outline)
+            : FutureBuilder<Uint8List?>(
+                future: _future,
+                builder: (context, snapshot) {
+                  final bytes = snapshot.data;
+                  if (bytes != null && bytes.isNotEmpty) {
+                    return Image.memory(bytes, fit: BoxFit.cover);
+                  }
+                  return Icon(
+                    Icons.image_outlined,
+                    color: scheme.outline,
+                  );
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _LostFoundDetailSheet extends StatefulWidget {
+  const _LostFoundDetailSheet({required this.item, required this.ehall});
+
+  final LostFoundItem item;
+  final NjustEhallService ehall;
+
+  @override
+  State<_LostFoundDetailSheet> createState() => _LostFoundDetailSheetState();
+}
+
+class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
+  late LostFoundItem _detail;
+  bool _loading = true;
+  bool _copied = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _detail = widget.item;
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final enriched = await widget.ehall.fetchItemDetail(widget.item);
+      if (!mounted) return;
+      setState(() {
+        _detail = enriched;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final photoSources = _detail.attachmentUrls.isNotEmpty
+        ? _detail.attachmentUrls
+        : (_detail.hasValidPhoto ? [_detail.photoToken] : const <String>[]);
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      _detail.categoryLabel.isNotEmpty
+                          ? _detail.categoryLabel
+                          : _detail.postType.label,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  if (_loading)
+                    const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _detail.title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '发布时间：${_detail.publishTime}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+              if (photoSources.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 160,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: photoSources.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 8),
+                    itemBuilder: (context, idx) => _AuthItemThumbnail(
+                      ehall: widget.ehall,
+                      photoToken: photoSources[idx],
+                      width: 210,
+                      height: 160,
+                    ),
+                  ),
+                ),
+              ],
+              if (_detail.description.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text('物品描述', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(_detail.description),
+              ],
+              const SizedBox(height: 12),
+              if (_detail.pickupLocation.isNotEmpty)
+                _infoRow('领取地点', _detail.pickupLocation),
+              if (_detail.place.isNotEmpty) _infoRow('发现/丢失地', _detail.place),
+              if (_detail.cardName.isNotEmpty)
+                _infoRow('证件姓名', _detail.cardName),
+              if (_detail.cardNumber.isNotEmpty)
+                _infoRow('卡号/学号', _detail.cardNumber),
+              if (_detail.contactName.isNotEmpty)
+                _infoRow('联系人', _detail.contactName),
+              if (_detail.contactInfo.isNotEmpty)
+                _infoRow(
+                  _detail.contactType.isNotEmpty
+                      ? _detail.contactType
+                      : '联系方式',
+                  _detail.contactInfo,
+                ),
+              if (_copied) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '已复制联系方式到剪贴板',
+                  style: TextStyle(fontSize: 12.5, color: scheme.primary),
+                ),
+              ],
+              const SizedBox(height: 14),
+              if (_detail.contactInfo.isNotEmpty)
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () async {
+                      await Clipboard.setData(
+                        ClipboardData(text: _detail.contactInfo),
+                      );
+                      if (mounted) setState(() => _copied = true);
+                    },
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: Text('复制联系方式 (${_detail.contactInfo})'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 5),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 88,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+}

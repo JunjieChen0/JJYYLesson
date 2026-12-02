@@ -1,13 +1,17 @@
+import 'dart:convert';
+
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
 import '../data/schedule_time_format.dart';
 import '../models/cet_score_entry.dart';
+import '../models/classroom_availability.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
 import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
+import '../models/teaching_calendar.dart';
 import '../models/week_spec.dart';
 import 'njust_session.dart';
 import 'schedule_xls_parser.dart';
@@ -38,6 +42,15 @@ class NjustJwcService {
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/xsks/xsksap_query');
   static final Uri jxzlUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/jxzl/jxzl_query?Ves632DSdyV=NEW_XSD_WDZM',
+  );
+  static final Uri classroomQueryUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_classroom',
+  );
+  static final Uri classroomBuildingsAjaxUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/getJxlByAjax',
+  );
+  static final Uri classroomTimetableIfrUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_classroom_ifr',
   );
 
   Future<ScheduleResult> fetchSchedule({
@@ -445,6 +458,459 @@ class NjustJwcService {
     if (dates.isEmpty) return null;
     dates.sort();
     return ScheduleResult.snapToMonday(dates.first);
+  }
+
+  /// Fetches the full teaching calendar (`jxzl_query`) including all weeks and semester options.
+  Future<TeachingCalendarData> fetchTeachingCalendar({String? semester}) async {
+    final headers = {
+      'Referer': session.resolveTargetUri(xsMainUri).toString(),
+    };
+    final html = semester != null && semester.isNotEmpty
+        ? await session.postFormHtml(
+            jxzlUri,
+            {'xnxq01id': semester},
+            headers: headers,
+          )
+        : await session.getHtml(jxzlUri, headers: headers);
+    _assertValidJwcPage(html, pageLabel: '教学周历');
+    return parseJxzlCalendarHtml(html, fallbackSemester: semester);
+  }
+
+  /// Parses full week list, semester options, and remarks from `jxzl_query` HTML.
+  static TeachingCalendarData parseJxzlCalendarHtml(
+    String html, {
+    String? fallbackSemester,
+  }) {
+    final doc = html_parser.parse(html);
+    final semSelect = doc.querySelector('select[name="xnxq01id"], #xnxq01id');
+    final availableSemesters = <String>[];
+    var selectedSemester = '';
+    if (semSelect != null) {
+      for (final opt in semSelect.querySelectorAll('option')) {
+        final val = (opt.attributes['value'] ?? opt.text).trim();
+        if (val.isEmpty) continue;
+        if (!availableSemesters.contains(val)) {
+          availableSemesters.add(val);
+        }
+        if (opt.attributes.containsKey('selected') || selectedSemester.isEmpty) {
+          if (opt.attributes.containsKey('selected')) {
+            selectedSemester = val;
+          }
+        }
+      }
+    }
+    if (selectedSemester.isEmpty) {
+      selectedSemester = fallbackSemester?.trim() ??
+          (availableSemesters.isNotEmpty ? availableSemesters.first : '');
+    }
+
+    final firstMonday = parseJxzlFirstWeekStartDate(
+      html,
+      semester: selectedSemester.isNotEmpty ? selectedSemester : fallbackSemester,
+    );
+
+    final table = doc.querySelector('#kbtable') ?? doc.querySelector('table');
+    final parsedWeeks = <int, TeachingCalendarWeek>{};
+    final dateRegex = RegExp(r'(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})');
+
+    if (table != null) {
+      for (final row in table.querySelectorAll('tr')) {
+        final cells = row.querySelectorAll('th, td');
+        if (cells.length < 3) continue;
+
+        final firstText = _cleanCellText(cells.first.text);
+        final weekMatch = RegExp(r'第?\s*(\d{1,2})\s*周?').firstMatch(firstText);
+        if (weekMatch == null || firstText.contains('周次')) continue;
+        final weekNum = int.tryParse(weekMatch.group(1)!);
+        if (weekNum == null || weekNum < 1 || weekNum > 30) continue;
+
+        final rowDates = <DateTime>[];
+        for (var c = 1; c < cells.length; c++) {
+          final candidates = [
+            cells[c].attributes['title'] ?? '',
+            cells[c].text,
+          ];
+          for (final raw in candidates) {
+            for (final m in dateRegex.allMatches(raw)) {
+              final y = int.parse(m.group(1)!);
+              final mo = int.parse(m.group(2)!);
+              final d = int.parse(m.group(3)!);
+              final dt = DateTime(y, mo, d);
+              if (dt.year == y && dt.month == mo && dt.day == d) {
+                rowDates.add(dt);
+              }
+            }
+          }
+        }
+
+        DateTime weekStart;
+        DateTime weekEnd;
+        if (rowDates.isNotEmpty) {
+          rowDates.sort();
+          weekStart = ScheduleResult.snapToMonday(rowDates.first);
+          weekEnd = DateTime(
+            weekStart.year,
+            weekStart.month,
+            weekStart.day + 6,
+          );
+        } else if (firstMonday != null) {
+          weekStart = DateTime(
+            firstMonday.year,
+            firstMonday.month,
+            firstMonday.day + (weekNum - 1) * 7,
+          );
+          weekEnd = DateTime(
+            weekStart.year,
+            weekStart.month,
+            weekStart.day + 6,
+          );
+        } else {
+          continue;
+        }
+
+        var remark = '';
+        if (cells.length >= 9) {
+          final lastText = _cleanCellText(cells.last.text);
+          if (lastText.isNotEmpty &&
+              !dateRegex.hasMatch(lastText) &&
+              int.tryParse(lastText) == null) {
+            remark = lastText;
+          }
+        }
+        parsedWeeks[weekNum] = TeachingCalendarWeek(
+          weekNumber: weekNum,
+          startDate: weekStart,
+          endDate: weekEnd,
+          remark: remark,
+        );
+      }
+    }
+
+    final resolvedFirstMonday = firstMonday ??
+        (parsedWeeks.isNotEmpty
+            ? parsedWeeks.entries
+                .reduce((a, b) => a.key < b.key ? a : b)
+                .value
+                .startDate
+            : null);
+
+    final sortedWeeks = parsedWeeks.values.toList()
+      ..sort((a, b) => a.weekNumber.compareTo(b.weekNumber));
+
+    return TeachingCalendarData(
+      semester: selectedSemester,
+      availableSemesters: availableSemesters,
+      firstWeekMonday: resolvedFirstMonday,
+      weeks: sortedWeeks,
+      fetchedAt: DateTime.now(),
+    );
+  }
+
+  /// Fetches available semesters and campuses from `kbxx_classroom`.
+  Future<ClassroomQueryMeta> fetchClassroomQueryMeta() async {
+    final headers = {
+      'Referer': session.resolveTargetUri(xsMainUri).toString(),
+    };
+    final html = await session.getHtml(classroomQueryUri, headers: headers);
+    _assertValidJwcPage(html, pageLabel: '空教室查询');
+    return parseClassroomQueryMeta(html);
+  }
+
+  /// Parses semester options and campus options from `kbxx_classroom` HTML.
+  static ClassroomQueryMeta parseClassroomQueryMeta(String html) {
+    final doc = html_parser.parse(html);
+    final semesters = <String>[];
+    var selectedSemester = '';
+    final semSelect = doc.querySelector('#xnxqh, select[name="xnxqh"]');
+    if (semSelect != null) {
+      for (final opt in semSelect.querySelectorAll('option')) {
+        final val = (opt.attributes['value'] ?? opt.text).trim();
+        if (val.isEmpty) continue;
+        if (!semesters.contains(val)) semesters.add(val);
+        if (opt.attributes.containsKey('selected')) {
+          selectedSemester = val;
+        }
+      }
+    }
+    if (selectedSemester.isEmpty && semesters.isNotEmpty) {
+      selectedSemester = semesters.first;
+    }
+
+    final campuses = <CampusOption>[];
+    final xqSelect = doc.querySelector('#xqid, select[name="xqid"]');
+    if (xqSelect != null) {
+      for (final opt in xqSelect.querySelectorAll('option')) {
+        final id = (opt.attributes['value'] ?? '').trim();
+        final name = _cleanCellText(opt.text);
+        if (id.isEmpty || name.isEmpty || name.contains('请选择')) continue;
+        campuses.add(CampusOption(id: id, name: name));
+      }
+    }
+
+    return ClassroomQueryMeta(
+      semesters: semesters,
+      selectedSemester: selectedSemester,
+      campuses:
+          campuses.isNotEmpty ? campuses : ClassroomQueryMeta.defaultCampuses,
+    );
+  }
+
+  /// Loads buildings for a specific campus (`01` 孝陵卫, `4y` 江阴校区).
+  Future<List<BuildingOption>> fetchBuildingsForCampus(String campusId) async {
+    final resp = await session.postFormHtml(
+      classroomBuildingsAjaxUri,
+      {'xqid': campusId},
+      headers: {
+        'Referer': session.resolveTargetUri(classroomQueryUri).toString(),
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+    );
+    if (resp.contains('<!DOCTYPE') || resp.contains('<html')) {
+      _assertValidJwcPage(resp, pageLabel: '教学楼列表');
+    }
+    return parseBuildingsJson(resp);
+  }
+
+  static List<BuildingOption> parseBuildingsJson(String body) {
+    final decoded = jsonDecode(body);
+    if (decoded is! List) return const [];
+    final buildings = <BuildingOption>[];
+    for (final item in decoded) {
+      if (item is! Map) continue;
+      final id = (item['dm'] ?? item['id'] ?? '').toString().trim();
+      final name = (item['dmmc'] ?? item['name'] ?? '').toString().trim();
+      if (id.isEmpty || name.isEmpty) continue;
+      buildings.add(BuildingOption(id: id, name: name));
+    }
+    return buildings;
+  }
+
+  /// Queries all 5 big-section periods for matching classrooms via `kbxx_classroom_ifr`.
+  Future<List<ClassroomStatus>> fetchClassroomOccupancy({
+    required String semester,
+    required String campusId,
+    String buildingId = '',
+    required int week,
+    required int weekday,
+  }) async {
+    final html = await session.postFormHtml(
+      classroomTimetableIfrUri,
+      {
+        'xnxqh': semester,
+        'skyx': '',
+        'xqid': campusId,
+        'jzwid': buildingId,
+        'zc1': '$week',
+        'zc2': '$week',
+        'xq': '$weekday',
+        'xq2': '$weekday',
+        'jc1': '',
+        'jc2': '',
+      },
+      headers: {
+        'Referer': session.resolveTargetUri(classroomQueryUri).toString(),
+      },
+    );
+    _assertValidJwcPage(html, pageLabel: '教室课表');
+    return parseClassroomTimetableHtml(html, targetWeekday: weekday);
+  }
+
+  /// Parses QiangZhi `kbxx_classroom_ifr` HTML matrix into normalized 5-period classroom availability.
+  static List<ClassroomStatus> parseClassroomTimetableHtml(
+    String html, {
+    required int targetWeekday,
+  }) {
+    final doc = html_parser.parse(html);
+    dom.Element? table = doc.querySelector('#kbtable');
+    if (table == null) {
+      for (final candidate in doc.querySelectorAll('table')) {
+        if (candidate.text.contains('教室') &&
+            candidate.querySelectorAll('tr').length >= 2) {
+          table = candidate;
+          break;
+        }
+      }
+    }
+    if (table == null) return const [];
+
+    final rows = table.querySelectorAll('tr');
+    if (rows.length < 2) return const [];
+
+    // Locate header rows before data rows.
+    final headerRows = <dom.Element>[];
+    final dataRows = <dom.Element>[];
+    for (final row in rows) {
+      final cells = row.querySelectorAll('th, td');
+      if (cells.isEmpty) continue;
+      final isHeader = row.querySelector('th') != null ||
+          (dataRows.isEmpty &&
+              (cells.first.text.contains('教室') ||
+                  row.text.contains('第一大节') ||
+                  row.text.contains('1-3') ||
+                  row.text.contains('星期')));
+      if (isHeader && dataRows.isEmpty) {
+        headerRows.add(row);
+      } else {
+        dataRows.add(row);
+      }
+    }
+    if (headerRows.isEmpty || dataRows.isEmpty) return const [];
+
+    // Expand column header labels (supporting 1-row or 2-row QiangZhi headers).
+    final topExpanded = _expandRowHeaders(headerRows.first);
+    final bottomExpanded = headerRows.length > 1
+        ? _expandRowHeaders(headerRows.last)
+        : const <String>[];
+
+    // Map each column index (after col 0 = classroom name) to (weekday, slotIndex 0..4).
+    final colMap = <int, ({int? weekday, int slotIndex})>{};
+    final totalDataCols = bottomExpanded.isNotEmpty
+        ? bottomExpanded.length
+        : topExpanded.length;
+
+    for (var c = 1; c < totalDataCols; c++) {
+      final topLabel = c < topExpanded.length ? topExpanded[c] : '';
+      final bottomLabel = c < bottomExpanded.length ? bottomExpanded[c] : '';
+      final combined = '$topLabel $bottomLabel';
+      final day = _parseWeekdayLabel(topLabel) ?? _parseWeekdayLabel(combined);
+      final slotIdx = _mapPeriodToBigSlotIndex(
+        bottomLabel.isNotEmpty ? bottomLabel : topLabel,
+        fallbackPos: (c - 1) % 5,
+      );
+      colMap[c] = (weekday: day, slotIndex: slotIdx);
+    }
+
+    final targetCols = <int, int>{};
+    for (final entry in colMap.entries) {
+      if (entry.value.weekday == targetWeekday) {
+        targetCols[entry.value.slotIndex] = entry.key;
+      }
+    }
+    // Single-day response without explicit weekday header uses columns 1..5 directly.
+    if (targetCols.isEmpty) {
+      for (final entry in colMap.entries) {
+        if (entry.value.weekday == null &&
+            !targetCols.containsKey(entry.value.slotIndex)) {
+          targetCols[entry.value.slotIndex] = entry.key;
+        }
+      }
+    }
+
+    final results = <ClassroomStatus>[];
+    for (final row in dataRows) {
+      final expandedCells = _expandDataCells(row);
+      if (expandedCells.length < 2) continue;
+      final rawRoom = _cleanCellText(expandedCells.first);
+      if (rawRoom.isEmpty ||
+          rawRoom.contains('注：') ||
+          rawRoom.contains('教室名称')) {
+        continue;
+      }
+
+      int? capacity;
+      var displayName = rawRoom;
+      final capMatch =
+          RegExp(r'^(.+?)\s*[\(（](\d{1,4})人?[\)）]\s*$').firstMatch(rawRoom);
+      if (capMatch != null) {
+        displayName = capMatch.group(1)!.trim();
+        capacity = int.tryParse(capMatch.group(2)!);
+      }
+
+      final slots = <ClassroomSlotStatus>[];
+      for (var slotIdx = 0;
+          slotIdx < ClassroomStatus.bigSectionDefs.length;
+          slotIdx++) {
+        final def = ClassroomStatus.bigSectionDefs[slotIdx];
+        final colIdx = targetCols[slotIdx];
+        final cellText = (colIdx != null && colIdx < expandedCells.length)
+            ? _cleanCellText(expandedCells[colIdx])
+            : '';
+        final free = cellText.isEmpty ||
+            cellText == '-' ||
+            cellText == '无' ||
+            cellText == '空闲';
+        slots.add(
+          ClassroomSlotStatus(
+            slotIndex: slotIdx,
+            label: def.label,
+            startSection: def.start,
+            endSection: def.end,
+            isFree: free,
+            occupiedText: free ? '' : cellText,
+          ),
+        );
+      }
+      results.add(
+        ClassroomStatus(name: displayName, capacity: capacity, slots: slots),
+      );
+    }
+
+    return results;
+  }
+
+  static List<String> _expandRowHeaders(dom.Element row) {
+    final labels = <String>[];
+    for (final cell in row.querySelectorAll('th, td')) {
+      final text = _cleanCellText(cell.text);
+      final span = int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1;
+      for (var i = 0; i < span.clamp(1, 16); i++) {
+        labels.add(text);
+      }
+    }
+    return labels;
+  }
+
+  static List<String> _expandDataCells(dom.Element row) {
+    final values = <String>[];
+    for (final cell in row.querySelectorAll('th, td')) {
+      final text = _cleanCellText(cell.text);
+      final span = int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1;
+      for (var i = 0; i < span.clamp(1, 16); i++) {
+        values.add(text);
+      }
+    }
+    return values;
+  }
+
+  static String _cleanCellText(String raw) => raw
+      .replaceAll('\u00A0', ' ')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  static int? _parseWeekdayLabel(String text) {
+    if (text.contains('星期一') || text.contains('周一')) return 1;
+    if (text.contains('星期二') || text.contains('周二')) return 2;
+    if (text.contains('星期三') || text.contains('周三')) return 3;
+    if (text.contains('星期四') || text.contains('周四')) return 4;
+    if (text.contains('星期五') || text.contains('周五')) return 5;
+    if (text.contains('星期六') || text.contains('周六')) return 6;
+    if (text.contains('星期日') || text.contains('星期天') || text.contains('周日')) {
+      return 7;
+    }
+    return null;
+  }
+
+  static int _mapPeriodToBigSlotIndex(String label, {required int fallbackPos}) {
+    final norm = label.replaceAll(RegExp(r'\s+'), '');
+    if (norm.contains('第一') || norm.contains('1-3') || norm.contains('0102')) {
+      return 0;
+    }
+    if (norm.contains('第二') || norm.contains('4-5') || norm.contains('0304')) {
+      return 1;
+    }
+    if (norm.contains('第三') || norm.contains('6-7') || norm.contains('0506')) {
+      return 2;
+    }
+    if (norm.contains('第四') || norm.contains('8-10') || norm.contains('0708')) {
+      return 3;
+    }
+    if (norm.contains('第五') ||
+        norm.contains('11-13') ||
+        norm.contains('0910')) {
+      return 4;
+    }
+    return fallbackPos.clamp(0, 4);
   }
 
   static void _assertValidJwcPage(String html, {required String pageLabel}) {

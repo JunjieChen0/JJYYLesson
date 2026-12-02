@@ -572,6 +572,20 @@ class NjustSession {
     return _decodeResponse(resp);
   }
 
+  /// Fetches binary bytes (e.g., authenticated photos), rejecting HTML redirects or errors.
+  Future<Uint8List?> getBytes(Uri uri, {Map<String, String>? headers}) async {
+    final target = resolveTargetUri(uri);
+    final resp = await sendWithRedirects('GET', target, headers: headers);
+    if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
+      return null;
+    }
+    final ct = (resp.headers['content-type'] ?? '').toLowerCase();
+    if (ct.contains('text/html')) {
+      return null;
+    }
+    return resp.bodyBytes;
+  }
+
   Future<String> postFormHtml(
     Uri uri,
     Map<String, String> fields, {

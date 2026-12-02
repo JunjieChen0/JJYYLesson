@@ -149,7 +149,24 @@ void main() {
     expect(find.text('校园地图'), findsOneWidget);
     expect(find.text('校历查询'), findsOneWidget);
     expect(find.text('空教室查询'), findsOneWidget);
-    expect(find.text('作息与班车'), findsOneWidget);
+    expect(find.text('失物招领'), findsOneWidget);
+    expect(find.text('作息与班车'), findsNothing);
+
+    await tester.tap(find.text('校园地图'));
+    await tester.pumpAndSettle();
+    expect(find.text('南京校区'), findsOneWidget);
+    expect(find.text('江阴校区'), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('校历查询'));
+    await tester.pumpAndSettle();
+    expect(find.text('月历视图'), findsOneWidget);
+    expect(find.text('学期周历'), findsOneWidget);
+    await tester.tap(find.text('学期周历'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();
@@ -486,6 +503,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('校园功能'), findsOneWidget);
     expect(find.text('校园地图'), findsOneWidget);
+    expect(find.text('失物招领'), findsOneWidget);
+
+    await tester.tap(find.text('空教室查询'));
+    await tester.pumpAndSettle();
+    expect(find.text('孝陵卫'), findsOneWidget);
+    expect(find.text('江阴校区'), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('失物招领'));
+    await tester.pumpAndSettle();
+    expect(find.text('招领（捡到）'), findsOneWidget);
+    expect(find.text('失物（寻物）'), findsOneWidget);
+    await tester.tap(find.byType(BackButton).last);
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('设置'));
     await tester.pumpAndSettle();

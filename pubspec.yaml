@@ -1,7 +1,7 @@
 name: njust_schedule
 description: "JJYY课表 - 南京理工大学课表与校园学业助手"
 publish_to: 'none'
-version: 1.4.2+10142
+version: 1.4.3+10143
 
 environment:
   sdk: ^3.14.0
@@ -38,3 +38,5 @@ flutter:
   assets:
     - assets/course_categories.json
     - assets/runtime_config.json
+    - assets/maps/campus_nanjing.jpg
+    - assets/maps/campus_jiangyin.jpg

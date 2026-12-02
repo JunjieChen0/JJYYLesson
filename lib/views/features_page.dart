@@ -4,6 +4,10 @@ import '../app/app_scope.dart';
 import '../services/app_update_service.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
+import 'campus_map_page.dart';
+import 'empty_classroom_page.dart';
+import 'lost_found_page.dart';
+import 'school_calendar_page.dart';
 
 class FeaturesPage extends StatelessWidget {
   const FeaturesPage({super.key});
@@ -68,7 +72,7 @@ class FeaturesPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '南理工常用校园工具聚合，更多功能陆续上线中',
+                              '南理工常用校园工具一站直达',
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -100,10 +104,11 @@ class FeaturesPage extends StatelessWidget {
                     child: _FeatureToolCard(
                       icon: Icons.map_outlined,
                       title: '校园地图',
-                      subtitle: '校园建筑、教学楼与场馆导览',
+                      subtitle: '南京 / 江阴双校区高清导览',
+                      badge: '双校区',
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _showComingSoon(context, '校园地图'),
+                      onTap: () => _openPage(context, const CampusMapPage()),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -111,10 +116,12 @@ class FeaturesPage extends StatelessWidget {
                     child: _FeatureToolCard(
                       icon: Icons.calendar_month_outlined,
                       title: '校历查询',
-                      subtitle: '学期周次、节假日与重要节点',
+                      subtitle: '月历周历与教务校历同步',
+                      badge: '教务同步',
                       tint: scheme.tertiary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _showComingSoon(context, '校历查询'),
+                      onTap: () =>
+                          _openPage(context, const SchoolCalendarPage()),
                     ),
                   ),
                 ],
@@ -126,21 +133,24 @@ class FeaturesPage extends StatelessWidget {
                     child: _FeatureToolCard(
                       icon: Icons.meeting_room_outlined,
                       title: '空教室查询',
-                      subtitle: '按节次查找当前空闲自习教室',
+                      subtitle: '按校区教学楼查实时空教室',
+                      badge: '实时查询',
                       tint: scheme.secondary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _showComingSoon(context, '空教室查询'),
+                      onTap: () =>
+                          _openPage(context, const EmptyClassroomPage()),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: _FeatureToolCard(
-                      icon: Icons.directions_bus_outlined,
-                      title: '作息与班车',
-                      subtitle: '上课作息时间与校车班次查询',
+                      icon: Icons.find_in_page_outlined,
+                      title: '失物招领',
+                      subtitle: '智慧理工招领与寻物实时查',
+                      badge: '智慧理工',
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _showComingSoon(context, '作息与班车'),
+                      onTap: () => _openPage(context, const LostFoundPage()),
                     ),
                   ),
                 ],
@@ -163,11 +173,10 @@ class FeaturesPage extends StatelessWidget {
     );
   }
 
-  void _showComingSoon(BuildContext context, String title) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text('「$title」正在开发中，敬请期待')),
+  void _openPage(BuildContext context, Widget page) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => page),
     );
   }
 
@@ -200,6 +209,7 @@ class _FeatureToolCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    required this.badge,
     required this.tint,
     required this.liquidGlass,
     required this.onTap,
@@ -208,6 +218,7 @@ class _FeatureToolCard extends StatelessWidget {
   final IconData icon;
   final String title;
   final String subtitle;
+  final String badge;
   final Color tint;
   final bool liquidGlass;
   final VoidCallback onTap;
@@ -251,17 +262,15 @@ class _FeatureToolCard extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest.withValues(
-                        alpha: 0.72,
-                      ),
+                      color: tint.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      '开发中',
+                      badge,
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight: FontWeight.w500,
-                        color: scheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                        color: tint,
                       ),
                     ),
                   ),
