@@ -203,8 +203,10 @@ class CourseDetailSheet extends StatelessWidget {
     final controller = AppScope.of(context);
     var toWeek = selectedWeek;
     var weekday = course.weekday;
-    var startSec = course.startSection;
-    var endSec = course.endSection;
+    var startSec = course.startSection.clamp(1, ScheduleTimeFormat.maxSection);
+    var endSec = startSec == ScheduleTimeFormat.noonSection
+        ? ScheduleTimeFormat.noonSection
+        : course.endSection.clamp(startSec, ScheduleTimeFormat.totalSections);
     final roomCtrl = TextEditingController(text: course.classroom);
 
     final ok = await showDialog<bool>(
@@ -248,12 +250,23 @@ class CourseDetailSheet extends StatelessWidget {
                         initialValue: startSec,
                         decoration: const InputDecoration(labelText: '开始节'),
                         items: [
-                          for (var s = 1; s <= 13; s++)
+                          for (var s = 1;
+                              s <= ScheduleTimeFormat.totalSections;
+                              s++)
                             DropdownMenuItem(value: s, child: Text('第$s节')),
+                          const DropdownMenuItem(
+                            value: ScheduleTimeFormat.noonSection,
+                            child: Text('中午 (第14节)'),
+                          ),
                         ],
                         onChanged: (v) => setState(() {
                           startSec = v ?? startSec;
-                          if (endSec < startSec) endSec = startSec;
+                          if (ScheduleTimeFormat.isNoonSection(startSec)) {
+                            endSec = ScheduleTimeFormat.noonSection;
+                          } else if (ScheduleTimeFormat.isNoonSection(endSec) ||
+                              endSec < startSec) {
+                            endSec = startSec;
+                          }
                         }),
                       ),
                     ),
@@ -262,10 +275,22 @@ class CourseDetailSheet extends StatelessWidget {
                       child: DropdownButtonFormField<int>(
                         initialValue: endSec,
                         decoration: const InputDecoration(labelText: '结束节'),
-                        items: [
-                          for (var s = startSec; s <= 13; s++)
-                            DropdownMenuItem(value: s, child: Text('第$s节')),
-                        ],
+                        items: ScheduleTimeFormat.isNoonSection(startSec)
+                            ? const [
+                                DropdownMenuItem(
+                                  value: ScheduleTimeFormat.noonSection,
+                                  child: Text('中午 (第14节)'),
+                                ),
+                              ]
+                            : [
+                                for (var s = startSec;
+                                    s <= ScheduleTimeFormat.totalSections;
+                                    s++)
+                                  DropdownMenuItem(
+                                    value: s,
+                                    child: Text('第$s节'),
+                                  ),
+                              ],
                         onChanged: (v) => setState(() => endSec = v ?? endSec),
                       ),
                     ),

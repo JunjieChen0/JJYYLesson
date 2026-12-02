@@ -68,21 +68,47 @@ class NjustJwcService {
       throw FormatException('未能从教务页面解析到课表表格（页面标题: $title）');
     }
 
-    final parsed = _parseScheduleHtmlInternal(
-      html,
-      catalog: catalog,
-      source: 'bkjw',
-    );
-
+    final initialSemester = _extractSelectedSemester(doc);
     final effectiveSemester = semester?.trim().isNotEmpty == true
         ? semester!.trim()
-        : parsed.result.semester;
+        : initialSemester;
     final formFields = _extractScheduleFormFields(
       doc,
       semester: effectiveSemester,
     );
+
+    final extraDataListHtmls = <String>[];
+    final totalPages = _extractDataListTotalPages(doc);
+    if (totalPages > 1) {
+      final listReferer = session.resolveTargetUri(scheduleUri).toString();
+      for (var page = 2; page <= totalPages; page++) {
+        try {
+          final pageHtml = await session.postFormHtml(
+            scheduleUri,
+            {...formFields, 'pageIndex': '$page'},
+            headers: {'Referer': listReferer},
+          );
+          _assertValidJwcPage(pageHtml, pageLabel: '课表明细第$page页');
+          extraDataListHtmls.add(pageHtml);
+        } on IdsLoginException {
+          rethrow;
+        } catch (e) {
+          session.log.warn('JWC', '课表明细第$page页抓取失败，将跳过该页: $e');
+        }
+      }
+    }
+
+    final parsed = _parseScheduleHtmlInternal(
+      html,
+      catalog: catalog,
+      source: 'bkjw',
+      extraDataListHtmls: extraDataListHtmls,
+    );
+
     final printResult = await _tryFetchSchedulePrintExport(
-      semester: effectiveSemester,
+      semester: effectiveSemester.isNotEmpty
+          ? effectiveSemester
+          : parsed.result.semester,
       formFields: formFields,
       catalog: catalog,
     );
@@ -99,6 +125,30 @@ class NjustJwcService {
       '课表抓取完成 ($modeLabel, len=${html.length}, title=$title, semester=${merged.semester}, courses=${merged.courses.length})',
     );
     return merged;
+  }
+
+  static int _extractDataListTotalPages(dom.Document doc) {
+    final pagingText = doc.querySelector('#PagingControl1_divOuterClass')?.text ??
+        doc.querySelector('form#Form1')?.text ??
+        '';
+    final m = RegExp(r'共\s*(\d+)\s*页').firstMatch(pagingText);
+    if (m == null) return 1;
+    return (int.tryParse(m.group(1)!) ?? 1).clamp(1, 5);
+  }
+
+  static String _extractSelectedSemester(dom.Document doc) {
+    final termSelect = doc.querySelector('select[name="xnxq01id"], #xnxq01id');
+    if (termSelect == null) return '';
+    String? firstVal;
+    for (final opt in termSelect.querySelectorAll('option')) {
+      final val = (opt.attributes['value'] ?? opt.text).trim();
+      if (val.isEmpty) continue;
+      firstVal ??= val;
+      if (opt.attributes.containsKey('selected')) {
+        return val;
+      }
+    }
+    return firstVal ?? '';
   }
 
   static Map<String, String> _extractScheduleFormFields(
@@ -498,14 +548,21 @@ class NjustJwcService {
     String html, {
     CourseCategoryCatalog? catalog,
     String source = 'bkjw',
+    List<String> extraDataListHtmls = const [],
   }) =>
-      _parseScheduleHtmlInternal(html, catalog: catalog, source: source).result;
+      _parseScheduleHtmlInternal(
+        html,
+        catalog: catalog,
+        source: source,
+        extraDataListHtmls: extraDataListHtmls,
+      ).result;
 
   static ({ScheduleResult result, Set<String> explicitCourseIds})
       _parseScheduleHtmlInternal(
     String html, {
     CourseCategoryCatalog? catalog,
     String source = 'bkjw',
+    List<String> extraDataListHtmls = const [],
   }) {
     final doc = html_parser.parse(html);
 
@@ -527,32 +584,19 @@ class NjustJwcService {
       selectedSemester = semesters.first;
     }
 
-    // 2. Enrich metadata (courseCode, credits, & exact section map) from #dataList.
+    // 2. Enrich metadata (courseCode, credits, & exact section map) from #dataList (including paginated pages).
     final codeByName = <String, String>{};
     final creditByName = <String, double>{};
-    var dataListSlots = const <String, List<_DataListSlot>>{};
-    final dataTable =
-        doc.querySelector('#dataList') ?? _findScheduleDataListTable(doc);
-    if (dataTable != null) {
-      final headers = _extractHeaders(dataTable);
-      final idxCode = _findColumn(headers, ['课程号', '课程编号', '课程代码']);
-      final idxName = _findColumn(headers, ['课程名称', '课程']);
-      final idxCredit = _findColumn(headers, ['学分']);
-      for (final row in dataTable.querySelectorAll('tr').skip(1)) {
-        final cells = row.querySelectorAll('td');
-        if (cells.isEmpty || idxName == null || idxName >= cells.length) continue;
-        final name = cells[idxName].text.trim();
-        if (name.isEmpty) continue;
-        if (idxCode != null && idxCode < cells.length) {
-          final code = cells[idxCode].text.trim();
-          if (code.isNotEmpty) codeByName[name] = code;
-        }
-        if (idxCredit != null && idxCredit < cells.length) {
-          final credit = double.tryParse(cells[idxCredit].text.trim());
-          if (credit != null) creditByName[name] = credit;
-        }
-      }
-      dataListSlots = _parseDataListSectionMap(dataTable);
+    final dataListSlots = <String, List<_DataListSlot>>{};
+    _mergeDataListFromDoc(doc, codeByName, creditByName, dataListSlots);
+    for (final extraHtml in extraDataListHtmls) {
+      if (extraHtml.trim().isEmpty) continue;
+      _mergeDataListFromDoc(
+        html_parser.parse(extraHtml),
+        codeByName,
+        creditByName,
+        dataListSlots,
+      );
     }
 
     // 3. Parse #kbtable grid cells.
@@ -720,10 +764,12 @@ class NjustJwcService {
       if (bestMatch != null) {
         final courseSpan = course.endSection - course.startSection;
         final printSpan = bestMatch.endSection - bestMatch.startSection;
-        final shouldRefineSections = !hasExplicit ||
-            (bestMatch.startSection >= course.startSection &&
-                bestMatch.endSection <= course.endSection &&
-                printSpan < courseSpan);
+        final shouldRefineSections = !hasExplicit &&
+            !ScheduleTimeFormat.isNoonSection(course.startSection) &&
+            !ScheduleTimeFormat.isNoonSection(bestMatch.startSection) &&
+            bestMatch.startSection >= course.startSection &&
+            bestMatch.endSection <= course.endSection &&
+            printSpan < courseSpan;
         mergedCourses.add(
           course.copyWith(
             startSection:
@@ -1223,6 +1269,9 @@ class NjustJwcService {
 
   static (int, int) defaultSectionRangeForRow(int row, String thText) {
     final cleaned = thText.replaceAll(RegExp(r'\d{1,2}:\d{2}'), '');
+    if (cleaned.contains('中午') || cleaned.contains('午间')) {
+      return (ScheduleTimeFormat.noonSection, ScheduleTimeFormat.noonSection);
+    }
     final explicit =
         RegExp(r'(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)').firstMatch(cleaned);
     if (explicit != null) {
@@ -1231,7 +1280,7 @@ class NjustJwcService {
           .map((m) => int.parse(m.group(0)!))
           .toList();
       if (nums.isNotEmpty &&
-          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.maxSection)) {
         nums.sort();
         return (nums.first, nums.last);
       }
@@ -1280,7 +1329,7 @@ class NjustJwcService {
             nums.add(int.parse(code.substring(i, i + 2)));
           }
           final validBounds = nums.every(
-            (n) => n >= 1 && n <= ScheduleTimeFormat.totalSections,
+            (n) => n >= 1 && n <= ScheduleTimeFormat.maxSection,
           );
           var strictlyAscending = true;
           for (var i = 0; i + 1 < nums.length; i++) {
@@ -1306,7 +1355,7 @@ class NjustJwcService {
           .map((m) => int.parse(m.group(0)!))
           .toList();
       if (nums.isNotEmpty &&
-          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.maxSection)) {
         nums.sort();
         ranges.add((nums.first, nums.last));
       }
@@ -1356,15 +1405,68 @@ class NjustJwcService {
 
   /// Returns true when a plain timetable line looks like a building/classroom name.
   static bool looksLikeClassroomLine(String line) {
-    if (line.contains('教授') || line.contains('教师') || line.contains('助教')) {
+    if (line.contains('教授') ||
+        line.contains('教师') ||
+        line.contains('助教') ||
+        line.contains('讲师') ||
+        line.contains('研究员') ||
+        line.contains('实验师')) {
       return false;
     }
     return line.contains('楼') ||
         line.contains('室') ||
         line.contains('馆') ||
         line.contains('操场') ||
+        line.contains('球场') ||
+        line.contains('体育场') ||
+        line.contains('田径场') ||
+        line.contains('线上') ||
+        line.contains('中心') ||
         RegExp(r'(?:[一二三四五六七八九十\d]|新|旧|主|东|西|南|北)教').hasMatch(line) ||
         RegExp(r'[A-Za-z]-?\d{2,4}|\d{3,4}').hasMatch(line);
+  }
+
+  static void _mergeDataListFromDoc(
+    dom.Document doc,
+    Map<String, String> codeByName,
+    Map<String, double> creditByName,
+    Map<String, List<_DataListSlot>> dataListSlots,
+  ) {
+    final dataTable =
+        doc.querySelector('#dataList') ?? _findScheduleDataListTable(doc);
+    if (dataTable == null) return;
+    final headers = _extractHeaders(dataTable);
+    final idxCode = _findColumn(headers, ['课程号', '课程编号', '课程代码']);
+    final idxName = _findColumn(headers, ['课程名称', '课程']);
+    final idxCredit = _findColumn(headers, ['学分']);
+    for (final row in dataTable.querySelectorAll('tr').skip(1)) {
+      final cells = row.querySelectorAll('td');
+      if (cells.isEmpty || idxName == null || idxName >= cells.length) continue;
+      final name = cells[idxName].text.trim();
+      if (name.isEmpty) continue;
+      if (idxCode != null && idxCode < cells.length) {
+        final code = cells[idxCode].text.trim();
+        if (code.isNotEmpty) codeByName[name] = code;
+      }
+      if (idxCredit != null && idxCredit < cells.length) {
+        final credit = double.tryParse(cells[idxCredit].text.trim());
+        if (credit != null) creditByName[name] = credit;
+      }
+    }
+    final pageSlots = _parseDataListSectionMap(dataTable);
+    for (final entry in pageSlots.entries) {
+      final list = dataListSlots.putIfAbsent(entry.key, () => []);
+      for (final slot in entry.value) {
+        final exists = list.any(
+          (s) =>
+              s.weekday == slot.weekday &&
+              s.startSection == slot.startSection &&
+              s.endSection == slot.endSection &&
+              s.teacher == slot.teacher,
+        );
+        if (!exists) list.add(slot);
+      }
+    }
   }
 
   static String _normalizeCourseName(String raw) => raw
@@ -1466,9 +1568,9 @@ class NjustJwcService {
           }
         }
 
-        // Pattern 3: QiangZhi kcsj 5/7-digit codes (e.g. 10102, 1010203, 3080910).
+        // Pattern 3: QiangZhi kcsj 5/7-digit codes (e.g. 10102, 1010203, 3080910, 21414).
         for (final m in RegExp(
-          r'(?<!\d)([1-7])((?:0[1-9]|1[0-3]){2,3})(?!\d)',
+          r'(?<!\d)([1-7])((?:0[1-9]|1[0-4]){2,3})(?!\d)',
         ).allMatches(text)) {
           final weekday = int.tryParse(m.group(1)!);
           if (weekday == null) continue;

@@ -25,15 +25,16 @@ class WeekSpec {
     // Strip section suffix like "[01-02节]" or "(01-02节)" if attached.
     var cleaned = trimmed
         .replaceAll(RegExp(r'\[[^\]]*节[^\]]*\]'), '')
-        .replaceAll(RegExp(r'\([^\)]*节[^\)]*\)'), '')
+        .replaceAll(RegExp(r'[（(][^）)]*节[^）)]*[)）]'), '')
         .trim();
 
-    // Detect global odd/even modifier like "1-16(单周)" or "1-16周(双)".
-    final globalOdd = RegExp(r'\(单周?\)|单周$').hasMatch(cleaned);
-    final globalEven = RegExp(r'\(双周?\)|双周$').hasMatch(cleaned);
+    // Detect global odd/even modifier like "1-16(单周)", "1-16[单周]", or "1-16周(双)".
+    final globalOdd = RegExp(r'[（(\[]\s*单周?\s*[)）\]]|单周$').hasMatch(cleaned);
+    final globalEven = RegExp(r'[（(\[]\s*双周?\s*[)）\]]|双周$').hasMatch(cleaned);
 
     cleaned = cleaned
-        .replaceAll(RegExp(r'\(周\)|\(单周?\)|\(双周?\)'), '')
+        .replaceAll(RegExp(r'[（(\[]\s*(?:单|双|全)?周?\s*[)）\]]'), '')
+        .replaceAll(RegExp(r'[\[\]（）()]'), '')
         .replaceAll('周', '')
         .replaceAll('，', ',')
         .replaceAll('、', ',')

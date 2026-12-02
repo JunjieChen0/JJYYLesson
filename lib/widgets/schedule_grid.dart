@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../data/course_color_sets.dart';
@@ -55,21 +57,35 @@ class ScheduleGrid extends StatelessWidget {
     '日',
   ];
 
-  double _topForSection(int section) {
-    final s = section.clamp(1, 13);
+  double _bandHeightFor(ScheduleBreakBand band, double noonBandHeight) =>
+      band.afterSection == 5 ? noonBandHeight : breakBandHeight;
+
+  double _topForSection(int section, double noonBandHeight) {
+    if (ScheduleTimeFormat.isNoonSection(section)) {
+      return 5 * slotHeight;
+    }
+    final s = section.clamp(1, ScheduleTimeFormat.totalSections);
     var top = (s - 1) * slotHeight;
     for (final band in ScheduleTimeFormat.breakBands) {
       if (s > band.afterSection) {
-        top += breakBandHeight;
+        top += _bandHeightFor(band, noonBandHeight);
       }
     }
     return top;
   }
 
-  double _heightForRange(int startSection, int endSection) {
-    final startTop = _topForSection(startSection);
-    final endBottom = _topForSection(endSection) + slotHeight;
-    return (endBottom - startTop).clamp(slotHeight, 13 * slotHeight + 40);
+  double _heightForRange(
+    int startSection,
+    int endSection,
+    double noonBandHeight,
+    double totalGridHeight,
+  ) {
+    if (ScheduleTimeFormat.isNoonSection(startSection)) {
+      return noonBandHeight;
+    }
+    final startTop = _topForSection(startSection, noonBandHeight);
+    final endBottom = _topForSection(endSection, noonBandHeight) + slotHeight;
+    return (endBottom - startTop).clamp(slotHeight, totalGridHeight);
   }
 
   @override
@@ -88,10 +104,20 @@ class ScheduleGrid extends StatelessWidget {
       monday.day + (selectedWeek - 1) * 7,
     );
     final now = ScheduleTimeFormat.nowBeijing();
+    final dayBuckets = _buildDisplayGroups(dayCount);
+    final weekExams = _buildWeekExams(weekStart, dayCount);
+    final hasNoonCourses = dayBuckets.any(
+      (g) => ScheduleTimeFormat.isNoonSection(g.first.startSection),
+    );
+    final effectiveNoonBandHeight = hasNoonCourses
+        ? math.max(breakBandHeight, slotHeight * 1.35)
+        : breakBandHeight;
 
-    final totalGridHeight =
-        ScheduleTimeFormat.totalSections * slotHeight +
-            ScheduleTimeFormat.breakBands.length * breakBandHeight;
+    final totalGridHeight = ScheduleTimeFormat.totalSections * slotHeight +
+        ScheduleTimeFormat.breakBands.fold<double>(
+          0,
+          (sum, b) => sum + _bandHeightFor(b, effectiveNoonBandHeight),
+        );
 
     return Column(
       children: [
@@ -150,31 +176,34 @@ class ScheduleGrid extends StatelessWidget {
                             vertical: 4,
                             horizontal: 2,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '周${_weekdayLabels[d]}',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: isToday
-                                      ? FontWeight.w700
-                                      : FontWeight.w500,
-                                  color: isToday
-                                      ? scheme.primary
-                                      : scheme.onSurface,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  '周${_weekdayLabels[d]}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: isToday
+                                        ? FontWeight.w700
+                                        : FontWeight.w500,
+                                    color: isToday
+                                        ? scheme.primary
+                                        : scheme.onSurface,
+                                  ),
                                 ),
-                              ),
-                              Text(
-                                '${date.month}/${date.day}',
-                                style: TextStyle(
-                                  fontSize: 9.5,
-                                  color: isToday
-                                      ? scheme.primary
-                                      : scheme.onSurfaceVariant,
+                                Text(
+                                  '${date.month}/${date.day}',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    color: isToday
+                                        ? scheme.primary
+                                        : scheme.onSurfaceVariant,
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );
@@ -196,14 +225,13 @@ class ScheduleGrid extends StatelessWidget {
                   ScheduleTimeAxis(
                     slotHeight: slotHeight,
                     breakBandHeight: breakBandHeight,
+                    noonBandHeight: effectiveNoonBandHeight,
                     showEndTime: showEndTime,
                   ),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
                         final colWidth = constraints.maxWidth / dayCount;
-                        final dayBuckets = _buildDisplayGroups(dayCount);
-                        final weekExams = _buildWeekExams(weekStart, dayCount);
 
                         return Stack(
                           children: [
@@ -276,20 +304,19 @@ class ScheduleGrid extends StatelessWidget {
                                   for (final band
                                       in ScheduleTimeFormat.breakBands)
                                     if (band.afterSection == sec.section)
-                                      Container(
-                                        height: breakBandHeight,
-                                        width: double.infinity,
-                                        color: scheme.surfaceContainerHighest
-                                            .withValues(alpha: 0.35),
-                                        alignment: Alignment.center,
-                                        child: Text(
-                                          '${band.label} (${band.timeRange})',
-                                          style: TextStyle(
-                                            fontSize: 9.5,
-                                            color: scheme.onSurfaceVariant
-                                                .withValues(alpha: 0.75),
-                                          ),
+                                      _buildBreakBandRow(
+                                        scheme: scheme,
+                                        band: band,
+                                        bandHeight: _bandHeightFor(
+                                          band,
+                                          effectiveNoonBandHeight,
                                         ),
+                                        showColumns:
+                                            band.afterSection == 5 &&
+                                            hasNoonCourses,
+                                        dayCount: dayCount,
+                                        weekStart: weekStart,
+                                        now: now,
                                       ),
                                 ],
                               ],
@@ -301,6 +328,8 @@ class ScheduleGrid extends StatelessWidget {
                                 group: group,
                                 colWidth: colWidth,
                                 brightness: brightness,
+                                noonBandHeight: effectiveNoonBandHeight,
+                                totalGridHeight: totalGridHeight,
                               ),
                             // Exam blocks overlaid in distinct warning styling
                             for (final item in weekExams)
@@ -309,6 +338,8 @@ class ScheduleGrid extends StatelessWidget {
                                 exam: item.exam,
                                 dayIndex: item.dayIndex,
                                 colWidth: colWidth,
+                                noonBandHeight: effectiveNoonBandHeight,
+                                totalGridHeight: totalGridHeight,
                               ),
                           ],
                         );
@@ -359,17 +390,103 @@ class ScheduleGrid extends StatelessWidget {
     return groups;
   }
 
+  Widget _buildBreakBandRow({
+    required ColorScheme scheme,
+    required ScheduleBreakBand band,
+    required double bandHeight,
+    required bool showColumns,
+    required int dayCount,
+    required DateTime weekStart,
+    required DateTime now,
+  }) {
+    final label = Text(
+      '${band.label} (${band.timeRange})',
+      style: TextStyle(
+        fontSize: 9.5,
+        color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+      ),
+    );
+    if (!showColumns) {
+      return Container(
+        height: bandHeight,
+        width: double.infinity,
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        alignment: Alignment.center,
+        child: label,
+      );
+    }
+    return Container(
+      height: bandHeight,
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
+        border: Border(
+          bottom: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: 0.55),
+            width: 1.0,
+          ),
+        ),
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Row(
+            children: [
+              for (var d = 0; d < dayCount; d++)
+                Expanded(
+                  child: Builder(
+                    builder: (_) {
+                      final colDate = DateTime(
+                        weekStart.year,
+                        weekStart.month,
+                        weekStart.day + d,
+                      );
+                      final isTodayCol = colDate.year == now.year &&
+                          colDate.month == now.month &&
+                          colDate.day == now.day;
+                      return Container(
+                        decoration: BoxDecoration(
+                          color: isTodayCol
+                              ? scheme.primaryContainer.withValues(alpha: 0.14)
+                              : null,
+                          border: Border(
+                            right: BorderSide(
+                              color:
+                                  scheme.outlineVariant.withValues(alpha: 0.2),
+                              width: 0.5,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+          label,
+        ],
+      ),
+    );
+  }
+
   Widget _buildCourseCard({
     required BuildContext context,
     required List<CourseBlockData> group,
     required double colWidth,
     required Brightness brightness,
+    required double noonBandHeight,
+    required double totalGridHeight,
   }) {
     final primary = group.first;
     final isCurrent = primary.isActiveInWeek(selectedWeek);
-    final top = _topForSection(primary.startSection) + 1.5;
-    final height =
-        _heightForRange(primary.startSection, primary.endSection) - 3.0;
+    final top = _topForSection(primary.startSection, noonBandHeight) + 1.5;
+    final height = _heightForRange(
+          primary.startSection,
+          primary.endSection,
+          noonBandHeight,
+          totalGridHeight,
+        ) -
+        3.0;
     final left = (primary.weekday - 1) * colWidth + 1.5;
     final width = (colWidth - 3.0).clamp(24.0, 500.0);
 
@@ -485,14 +602,18 @@ class ScheduleGrid extends StatelessWidget {
     required ExamEntry exam,
     required int dayIndex,
     required double colWidth,
+    required double noonBandHeight,
+    required double totalGridHeight,
   }) {
     final scheme = Theme.of(context).colorScheme;
     final (startSec, endSec) = ScheduleTimeFormat.sectionRangeForClock(
       exam.startDateTime!,
       exam.endDateTime,
     );
-    final top = _topForSection(startSec) + 1.5;
-    final height = _heightForRange(startSec, endSec) - 3.0;
+    final top = _topForSection(startSec, noonBandHeight) + 1.5;
+    final height =
+        _heightForRange(startSec, endSec, noonBandHeight, totalGridHeight) -
+            3.0;
     final left = dayIndex * colWidth + 1.5;
     final width = (colWidth - 3.0).clamp(24.0, 500.0);
 

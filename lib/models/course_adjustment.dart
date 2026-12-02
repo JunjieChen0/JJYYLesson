@@ -1,3 +1,4 @@
+import '../data/schedule_time_format.dart';
 import 'course_block_data.dart';
 import 'week_spec.dart';
 
@@ -141,9 +142,9 @@ class CourseAdjustmentResolver {
                 weekday: (adj.newWeekday ?? origin?.weekday ?? 1).clamp(1, 7),
                 startSection:
                     (adj.newStartSection ?? origin?.startSection ?? 1)
-                        .clamp(1, 13),
-                endSection:
-                    (adj.newEndSection ?? origin?.endSection ?? 2).clamp(1, 13),
+                        .clamp(1, ScheduleTimeFormat.maxSection),
+                endSection: (adj.newEndSection ?? origin?.endSection ?? 2)
+                    .clamp(1, ScheduleTimeFormat.maxSection),
                 weekSpec: WeekSpec.fromWeeks([week]),
                 credits: origin?.credits,
                 category: origin?.category,

@@ -7,6 +7,7 @@ import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/widgets/schedule_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -144,5 +145,69 @@ void main() {
     await tester.tap(find.text('编译原理').first);
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.event_busy_outlined), findsOneWidget);
+  });
+
+  testWidgets('ScheduleGrid renders noon section 14 without colliding with evening slot 11-13', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(412, 915));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final courses = [
+      CourseBlockData(
+        id: 'c_se',
+        name: '软件工程',
+        weekday: 2,
+        startSection: 2,
+        endSection: 3,
+        weekSpec: WeekSpec.parse('11-18(周)'),
+        classroom: 'Ⅳ-A303',
+      ),
+      CourseBlockData(
+        id: 'c_noon',
+        name: '形势与政策（Ⅴ）',
+        weekday: 2,
+        startSection: 14,
+        endSection: 14,
+        weekSpec: WeekSpec.parse('13-16(周)'),
+        classroom: '线上',
+      ),
+      CourseBlockData(
+        id: 'c_art',
+        name: '中国美术的历史与鉴赏',
+        weekday: 2,
+        startSection: 11,
+        endSection: 13,
+        weekSpec: WeekSpec.parse('4-6,8-15(周)'),
+        classroom: 'Ⅳ-B312',
+      ),
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ScheduleGrid(
+            courses: courses,
+            selectedWeek: 15,
+            semesterStartDate: DateTime(2026, 8, 31),
+            slotHeight: 56.0,
+            showWeekend: true,
+            showNonCurrentWeek: false,
+            showEndTime: true,
+            colorSetId: 'morandi',
+            colorOverrides: const {},
+            onTapCourses: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('软件工程'), findsOneWidget);
+    expect(find.text('形势与政策（Ⅴ）'), findsOneWidget);
+    expect(find.text('中国美术的历史与鉴赏'), findsOneWidget);
+    expect(find.text('+1'), findsNothing);
+    expect(find.text('12:15'), findsWidgets);
+    expect(find.text('14:00'), findsWidgets);
   });
 }

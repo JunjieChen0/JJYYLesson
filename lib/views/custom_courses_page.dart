@@ -139,9 +139,13 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
           : '1-16(周)',
     );
     final codeCtrl = TextEditingController(text: existing?.courseCode ?? '');
-    var weekday = existing?.weekday ?? 1;
-    var startSec = existing?.startSection ?? 1;
-    var endSec = existing?.endSection ?? 2;
+    var weekday = (existing?.weekday ?? 1).clamp(1, 7);
+    var startSec =
+        (existing?.startSection ?? 1).clamp(1, ScheduleTimeFormat.maxSection);
+    var endSec = ScheduleTimeFormat.isNoonSection(startSec)
+        ? ScheduleTimeFormat.noonSection
+        : (existing?.endSection ?? 2)
+            .clamp(startSec, ScheduleTimeFormat.totalSections);
 
     final saved = await showDialog<CourseBlockData>(
       context: context,
@@ -196,17 +200,30 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                         initialValue: startSec,
                         decoration: const InputDecoration(labelText: '开始节'),
                         items: [
-                          for (var s = 1; s <= ScheduleTimeFormat.totalSections; s++)
+                          for (var s = 1;
+                              s <= ScheduleTimeFormat.totalSections;
+                              s++)
                             DropdownMenuItem(
                               value: s,
                               child: Text(
                                 '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
                               ),
                             ),
+                          DropdownMenuItem(
+                            value: ScheduleTimeFormat.noonSection,
+                            child: Text(
+                              '中午 (${ScheduleTimeFormat.noonSectionTime.start}-${ScheduleTimeFormat.noonSectionTime.end})',
+                            ),
+                          ),
                         ],
                         onChanged: (v) => setState(() {
                           startSec = v ?? startSec;
-                          if (endSec < startSec) endSec = startSec;
+                          if (ScheduleTimeFormat.isNoonSection(startSec)) {
+                            endSec = ScheduleTimeFormat.noonSection;
+                          } else if (ScheduleTimeFormat.isNoonSection(endSec) ||
+                              endSec < startSec) {
+                            endSec = startSec;
+                          }
                         }),
                       ),
                     ),
@@ -215,15 +232,26 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                       child: DropdownButtonFormField<int>(
                         initialValue: endSec,
                         decoration: const InputDecoration(labelText: '结束节'),
-                        items: [
-                          for (var s = startSec; s <= ScheduleTimeFormat.totalSections; s++)
-                            DropdownMenuItem(
-                              value: s,
-                              child: Text(
-                                '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
-                              ),
-                            ),
-                        ],
+                        items: ScheduleTimeFormat.isNoonSection(startSec)
+                            ? [
+                                DropdownMenuItem(
+                                  value: ScheduleTimeFormat.noonSection,
+                                  child: Text(
+                                    '中午 (${ScheduleTimeFormat.noonSectionTime.start}-${ScheduleTimeFormat.noonSectionTime.end})',
+                                  ),
+                                ),
+                              ]
+                            : [
+                                for (var s = startSec;
+                                    s <= ScheduleTimeFormat.totalSections;
+                                    s++)
+                                  DropdownMenuItem(
+                                    value: s,
+                                    child: Text(
+                                      '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
+                                    ),
+                                  ),
+                              ],
                         onChanged: (v) => setState(() => endSec = v ?? endSec),
                       ),
                     ),

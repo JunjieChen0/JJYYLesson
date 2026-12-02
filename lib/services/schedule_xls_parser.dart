@@ -196,7 +196,7 @@ class ScheduleXlsParser {
     r'^[（(\[]?\s*(?:[总共计讲课实验上机理论实践]{1,4}\s*[:：]?\s*)?\d{1,3}\s*学时\s*[)）\]]?$',
   );
   static final RegExp _weekLinePattern = RegExp(
-    r'(?:\d{1,2}\s*[-~,、]\s*\d{1,2}|\b\d{1,2})\s*\(?(?:单|双|全)?周\)?|第\s*\d{1,2}\s*周|\[\d{1,2}',
+    r'(?:\d{1,2}\s*[-~,、]\s*\d{1,2}|\b\d{1,2})\s*[（(\[]?\s*(?:单|双|全)?周\s*[)）\]]?|第\s*\d{1,2}\s*周|\[\d{1,2}',
   );
 
   /// Extracts per-session class hours (e.g. `2学时`, `3学时`) while ignoring total hours.
@@ -444,8 +444,11 @@ class ScheduleXlsParser {
           teacher: cols[1],
           classroom: cols[2],
           weekday: weekday.clamp(1, 7),
-          startSection: start.clamp(1, 13),
-          endSection: end.clamp(start.clamp(1, 13), 13),
+          startSection: start.clamp(1, ScheduleTimeFormat.maxSection),
+          endSection: end.clamp(
+            start.clamp(1, ScheduleTimeFormat.maxSection),
+            ScheduleTimeFormat.maxSection,
+          ),
           weekSpec: WeekSpec.parse(cols[6]),
           courseCode: code,
           credits: credit,

@@ -163,9 +163,30 @@ class BackupPage extends StatelessWidget {
                                       final msg = ok
                                           ? loginVm.statusMessage
                                           : (loginVm.errorMessage ?? '刷新失败');
+                                      final expired = !ok &&
+                                          (msg.contains('失效') ||
+                                              msg.contains('重新登录'));
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
-                                        SnackBar(content: Text(msg)),
+                                        SnackBar(
+                                          content: Text(msg),
+                                          duration: Duration(
+                                            seconds: expired ? 5 : 4,
+                                          ),
+                                          action: expired
+                                              ? SnackBarAction(
+                                                  label: '去登录',
+                                                  onPressed: () =>
+                                                      Navigator.push(
+                                                    context,
+                                                    MaterialPageRoute<void>(
+                                                      builder: (_) =>
+                                                          const LoginPage(),
+                                                    ),
+                                                  ),
+                                                )
+                                              : null,
+                                        ),
                                       );
                                     },
                               icon: const Icon(Icons.refresh_rounded),

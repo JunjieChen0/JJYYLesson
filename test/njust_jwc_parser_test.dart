@@ -8,8 +8,10 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:njust_schedule/data/schedule_time_format.dart';
 import 'package:njust_schedule/models/cet_score_entry.dart';
+import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/services/calendar_export_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
@@ -1499,6 +1501,310 @@ void main() {
       expect(calc.name, '高等数学');
       expect((calc.startSection, calc.endSection), (1, 3));
       expect(ScheduleTimeFormat.timeRangeFor(calc.startSection, calc.endSection), '08:00-10:25');
+    });
+
+    test('parses real NJUST 2026-2027-1 xskb_list.do HTML with 02-03小节, 08-09小节, and Row 6 中午(14-14小节)', () {
+      const realLikeHtml = '''
+      <html><body>
+        <form name="Form1" id="Form1" method="post">
+          <select name="xnxq01id" id="xnxq01id">
+            <option value="2026-2027-1" selected="selected">2026-2027-1</option>
+          </select>
+          <table id="kbtable">
+            <tr><th>&nbsp;</th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+            <tr>
+              <th>第一大节&nbsp;</th>
+              <td><div class="kbcontent1">软件课程设计（Ⅰ）<br><font title="周次(节次)">1(周)</font><br></div><div style="display: none;" class="kbcontent">软件课程设计（Ⅰ）<br><font title="老师">周涛</font><br><font title="周次(节次)">1(周)</font><br><font title="教室">Ⅳ-B406</font><br></div></td>
+              <td><div class="kbcontent1">软件工程<br><font title="周次(节次)">11-18(周)</font><br></div><div style="display: none;" class="kbcontent">软件工程<br><font title="老师">宋巍</font><br><font title="周次(节次)">11-18(周)</font><br><font title="教室">Ⅳ-A303</font><br></div></td>
+              <td><div class="kbcontent1">移动互联网业务平台及应用<br><font title="周次(节次)">12,14-16(周)</font><br></div><div style="display: none;" class="kbcontent">移动互联网业务平台及应用<br><font title="老师">徐雷</font><br><font title="周次(节次)">12,14-16(周)</font><br><font title="教室">Ⅳ-A307</font><br></div></td>
+              <td><div class="kbcontent1">人机交互技术<br><font title="周次(节次)">2-5,7-10(周)</font><br>----------------------<br>机器学习<br><font title="周次(节次)">11-18(周)</font><br></div><div style="display: none;" class="kbcontent">人机交互技术<br><font title="老师">马勇</font><br><font title="周次(节次)">2-5,7-10(周)</font><br><font title="教室">Ⅳ-A203</font><br>---------------------<br>机器学习<br><font title="老师">王慧慧</font><br><font title="周次(节次)">11-18(周)</font><br><font title="教室">Ⅳ-A301</font><br></div></td>
+              <td><div class="kbcontent1">计算机组成原理<br><font title="周次(节次)">2-5,7-18(周)</font><br></div><div style="display: none;" class="kbcontent">计算机组成原理<br><font title="老师">王晓峰</font><br><font title="周次(节次)">2-5,7-18(周)</font><br><font title="教室">Ⅳ-C105</font><br></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+            </tr>
+            <tr>
+              <th>第二大节&nbsp;</th>
+              <td><div class="kbcontent">编译原理<br><font title="老师">王永利</font><br><font title="周次(节次)">1-6,8-11(周)</font><br><font title="教室">Ⅳ-A303</font></div></td>
+              <td><div class="kbcontent">体育（Ⅴ）<br><font title="分组名">游泳</font><br><font title="老师">童绍刚</font><br><font title="周次(节次)">4-6,8-19(周)</font><br><font title="教室">二运篮球场</font></div></td>
+              <td><div class="kbcontent">移动互联网业务平台及应用<br><font title="老师">徐雷</font><br><font title="周次(节次)">14(周)</font><br><font title="教室">Ⅳ-A310</font><br>---------------------<br>编译原理<br><font title="老师">王永利</font><br><font title="周次(节次)">1-6,8-11(周)</font><br><font title="教室">Ⅳ-A303</font></div></td>
+              <td><div class="kbcontent">信息技术前沿与综合素养<br><font title="老师">赵林</font><br><font title="周次(节次)">2-5,7-8(周)</font><br><font title="教室">I-206</font></div></td>
+              <td><div class="kbcontent">移动互联网业务平台及应用<br><font title="老师">徐雷</font><br><font title="周次(节次)">13(周)</font><br><font title="教室">Ⅳ-A311</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+            </tr>
+            <tr>
+              <th>第三大节&nbsp;</th>
+              <td><div class="kbcontent">人机交互技术<br><font title="老师">马勇</font><br><font title="周次(节次)">2-3,5-6,8-10(周)</font><br><font title="教室">Ⅳ-A203</font></div></td>
+              <td><div class="kbcontent">计算机组成原理<br><font title="老师">王晓峰</font><br><font title="周次(节次)">2-6,8-18(周)</font><br><font title="教室">Ⅳ-C105</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">软件工程<br><font title="老师">宋巍</font><br><font title="周次(节次)">11-18(周)</font><br><font title="教室">Ⅳ-A303</font></div></td>
+              <td><div class="kbcontent">移动互联网业务平台及应用<br><font title="老师">徐雷</font><br><font title="周次(节次)">12-13,15-16(周)</font><br><font title="教室">Ⅳ-A307</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+            </tr>
+            <tr>
+              <th>第四大节&nbsp;</th>
+              <td><div class="kbcontent">人机交互技术<br><font title="老师">马勇</font><br><font title="周次(节次)">10(周)</font><br><font title="教室">Ⅳ-A502</font></div></td>
+              <td><div class="kbcontent">信息技术前沿与综合素养<br><font title="老师">赵林</font><br><font title="周次(节次)">2-6,8(周)</font><br><font title="教室">I-206</font><br>---------------------<br>机器学习<br><font title="老师">王慧慧</font><br><font title="周次(节次)">11-18(周)</font><br><font title="教室">Ⅳ-A301</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">毛泽东思想和中国特色社会主义理论体系概论<br><font title="老师">吴佳佳</font><br><font title="周次(节次)">4,7-18(周)</font><br><font title="教室">Ⅳ-A206</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">中国音乐的历史与鉴赏<br><font title="老师">朱苏华</font><br><font title="周次(节次)">4-5,7-15(周)</font><br><font title="教室">Ⅳ-A109</font></div></td>
+            </tr>
+            <tr>
+              <th>第五大节&nbsp;</th>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">中国美术的历史与鉴赏<br><font title="老师">富珺仪</font><br><font title="周次(节次)">4-6,8-15(周)</font><br><font title="教室">Ⅳ-B312</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">毛泽东思想和中国特色社会主义理论体系概论<br><font title="老师">吴佳佳</font><br><font title="周次(节次)">7(周)</font><br><font title="教室">Ⅳ-A206</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+            </tr>
+            <tr>
+              <th>中午&nbsp;</th>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">形势与政策（Ⅴ）<br><font title="老师">张娜</font><br><font title="周次(节次)">13-16(周)</font><br><font title="教室">线上</font></div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+              <td><div class="kbcontent">&nbsp;</div></td>
+            </tr>
+          </table>
+          <table id="dataList">
+            <tr><th>序号</th><th>课程号</th><th>课序号</th><th>课程名称</th><th>教师</th><th>时间</th><th>学分</th><th>地点</th><th>课程属性</th><th>选课阶段</th></tr>
+            <tr><td>1</td><td>06125403</td><td>0</td><td>软件课程设计（Ⅰ）</td><td>周涛</td><td>星期一(02-03小节)</td><td>1</td><td>Ⅳ-B406</td><td>必修</td><td>预置</td></tr>
+            <tr><td>2</td><td>06035901</td><td>0</td><td>软件工程</td><td>宋巍</td><td>星期二(02-03小节)<br>星期四(06-07小节)</td><td>2</td><td>Ⅳ-A303,Ⅳ-A303</td><td>必修</td><td>预置</td></tr>
+            <tr><td>3</td><td>06033201</td><td>0</td><td>移动互联网业务平台及应用</td><td>徐雷</td><td>星期三(01-03小节)<br>星期三(04-05小节)<br>星期五(04-05小节)<br>星期五(06-07小节)</td><td>2</td><td>Ⅳ-A307,Ⅳ-A307,Ⅳ-A310,Ⅳ-A311</td><td>任选</td><td>一选</td></tr>
+            <tr><td>4</td><td>06029202</td><td>0</td><td>人机交互技术</td><td>马勇</td><td>星期一(06-07小节)<br>星期一(08-10小节)<br>星期四(02-03小节)</td><td>3</td><td>Ⅳ-A203,Ⅳ-A203,Ⅳ-A502</td><td>必修</td><td>预置</td></tr>
+            <tr><td>5</td><td>06021904</td><td>0</td><td>编译原理</td><td>王永利</td><td>星期一(04-05小节)<br>星期三(04-05小节)</td><td>2.5</td><td>Ⅳ-A303,Ⅳ-A303</td><td>必修</td><td>预置</td></tr>
+            <tr><td>6</td><td>06020802</td><td>0</td><td>计算机组成原理</td><td>王晓峰</td><td>星期二(06-07小节)<br>星期五(02-03小节)</td><td>4.5</td><td>Ⅳ-C105,Ⅳ-C105</td><td>必修</td><td>预置</td></tr>
+            <tr><td>7</td><td>06040801</td><td>1</td><td>信息技术前沿与综合素养</td><td>赵林</td><td>星期二(08-10小节)<br>星期四(04-05小节)</td><td>2</td><td>I-206,I-206</td><td>任选</td><td>一选</td></tr>
+            <tr><td>8</td><td>15045305</td><td>18</td><td>毛泽东思想和中国特色社会主义理论体系概论</td><td>吴佳佳</td><td>星期五(08-10小节)<br>星期五(11-13小节)</td><td>3</td><td>Ⅳ-A206,Ⅳ-A206</td><td>必修</td><td>预置</td></tr>
+            <tr><td>9</td><td>06035801</td><td>2</td><td>机器学习</td><td>王慧慧</td><td>星期二(08-09小节)<br>星期四(02-03小节)</td><td>2</td><td>Ⅳ-A301,Ⅳ-A301</td><td>必修</td><td>预置</td></tr>
+            <tr><td>10</td><td>36500002</td><td>12</td><td>形势与政策（Ⅴ）</td><td>张娜</td><td>星期二(14-14小节)</td><td>0.2</td><td>线上</td><td>必修</td><td>预置</td></tr>
+            <tr><td>11</td><td>00000594</td><td>2</td><td>中国美术的历史与鉴赏</td><td>富珺仪</td><td>星期二(11-13小节)</td><td>1</td><td>Ⅳ-B312</td><td>公选</td><td>一选</td></tr>
+            <tr><td>12</td><td>00000468</td><td>0</td><td>中国音乐的历史与鉴赏</td><td>朱苏华</td><td>星期日(08-10小节)</td><td>1</td><td>Ⅳ-A109</td><td>公选</td><td>补退选</td></tr>
+            <tr><td>13</td><td>21520102</td><td>2230</td><td>体育（Ⅴ）</td><td>童绍刚</td><td>星期二(04-05小节)</td><td>0.5</td><td>二运篮球场</td><td>必修</td><td>一选</td></tr>
+          </table>
+          <div id="PagingControl1_divOuterClass"><span> 共1页&nbsp;13条</span></div>
+        </form>
+      </body></html>
+      ''';
+
+      final res = NjustJwcService.parseScheduleHtml(realLikeHtml);
+      CourseBlockData findCourse(String name, int weekday, [int? startSec]) =>
+          res.courses.firstWhere(
+            (c) =>
+                c.name == name &&
+                c.weekday == weekday &&
+                (startSec == null || c.startSection == startSec),
+          );
+
+      // Morning Row 1 exact small sections:
+      final seDesign = findCourse('软件课程设计（Ⅰ）', 1);
+      expect((seDesign.startSection, seDesign.endSection), (2, 3));
+      expect(ScheduleTimeFormat.timeRangeFor(2, 3), '08:50-10:25');
+
+      final seTue = findCourse('软件工程', 2);
+      expect((seTue.startSection, seTue.endSection), (2, 3));
+      expect(findCourse('软件工程', 4).startSection, 6);
+
+      final mobileWed1 = findCourse('移动互联网业务平台及应用', 3, 1);
+      expect((mobileWed1.startSection, mobileWed1.endSection), (1, 3));
+      expect(findCourse('移动互联网业务平台及应用', 3, 4).endSection, 5);
+      expect(findCourse('移动互联网业务平台及应用', 5, 4).endSection, 5);
+      expect(findCourse('移动互联网业务平台及应用', 5, 6).endSection, 7);
+
+      final hciThu = findCourse('人机交互技术', 4);
+      expect((hciThu.startSection, hciThu.endSection), (2, 3));
+      expect((findCourse('人机交互技术', 1, 6).startSection, findCourse('人机交互技术', 1, 6).endSection), (6, 7));
+      expect((findCourse('人机交互技术', 1, 8).startSection, findCourse('人机交互技术', 1, 8).endSection), (8, 10));
+
+      final compFri = findCourse('计算机组成原理', 5);
+      expect((compFri.startSection, compFri.endSection), (2, 3));
+      expect((findCourse('计算机组成原理', 2).startSection, findCourse('计算机组成原理', 2).endSection), (6, 7));
+
+      // Afternoon Row 4: 机器学习 Tue 08-09 vs 信息技术前沿 Tue 08-10:
+      final mlTue = findCourse('机器学习', 2);
+      expect((mlTue.startSection, mlTue.endSection), (8, 9));
+      final mlThu = findCourse('机器学习', 4);
+      expect((mlThu.startSection, mlThu.endSection), (2, 3));
+      final itTue = findCourse('信息技术前沿与综合素养', 2);
+      expect((itTue.startSection, itTue.endSection), (8, 10));
+
+      // Physical Ed groupName & noon/evening separation:
+      final pe = findCourse('体育（Ⅴ）', 2);
+      expect((pe.startSection, pe.endSection), (4, 5));
+      expect(pe.groupName, '游泳');
+
+      final xingshi = findCourse('形势与政策（Ⅴ）', 2);
+      expect((xingshi.startSection, xingshi.endSection), (14, 14));
+      expect(ScheduleTimeFormat.timeRangeFor(14, 14), '12:15-14:00');
+      expect(ScheduleTimeFormat.formatSectionSummary(14, 14), '中午 第14节');
+      expect(xingshi.classroom, '线上');
+      expect(xingshi.weekSpec.weeks, {13, 14, 15, 16});
+
+      final meishu = findCourse('中国美术的历史与鉴赏', 2);
+      expect((meishu.startSection, meishu.endSection), (11, 13));
+      expect(xingshi.overlapsWith(meishu), isFalse);
+
+      // Verify JSON round-trip preserves section 14 without clamping to 13:
+      final roundTrip = CourseBlockData.fromJson(xingshi.toJson());
+      expect((roundTrip.startSection, roundTrip.endSection), (14, 14));
+
+      // Verify Sunday course & Mao Zedong courses:
+      expect((findCourse('中国音乐的历史与鉴赏', 7).startSection, findCourse('中国音乐的历史与鉴赏', 7).endSection), (8, 10));
+      expect((findCourse('毛泽东思想和中国特色社会主义理论体系概论', 5, 8).startSection, findCourse('毛泽东思想和中国特色社会主义理论体系概论', 5, 8).endSection), (8, 10));
+      expect((findCourse('毛泽东思想和中国特色社会主义理论体系概论', 5, 11).startSection, findCourse('毛泽东思想和中国特色社会主义理论体系概论', 5, 11).endSection), (11, 13));
+
+      // Merging an xskb_print.do result without small sections must NOT widen 02-03 to 01-03 or overwrite 14-14:
+      final fakePrint = ScheduleResult(
+        semester: '2026-2027-1',
+        courses: [
+          CourseBlockData(
+            id: 'p1',
+            name: '软件工程',
+            weekday: 2,
+            startSection: 1,
+            endSection: 3,
+            weekSpec: WeekSpec.parse('11-18[周]'),
+          ),
+          CourseBlockData(
+            id: 'p2',
+            name: '形势与政策（Ⅴ）',
+            weekday: 2,
+            startSection: 11,
+            endSection: 12,
+            weekSpec: WeekSpec.parse('13-16[周]'),
+          ),
+        ],
+      );
+      final afterMerge = NjustJwcService.mergeScheduleSources(
+        htmlResult: res,
+        printResult: fakePrint,
+      );
+      final seAfter = afterMerge.courses.firstWhere((c) => c.name == '软件工程' && c.weekday == 2);
+      expect((seAfter.startSection, seAfter.endSection), (2, 3));
+      final xsAfter = afterMerge.courses.firstWhere((c) => c.name == '形势与政策（Ⅴ）');
+      expect((xsAfter.startSection, xsAfter.endSection), (14, 14));
+    });
+
+    test('fetchSchedule fetches additional #dataList pages when PagingControl reports 共2页', () async {
+      const page1Html = '''
+      <html><head><title>学期理论课表</title></head><body>
+        <form id="Form1" action="/njlgdx/xskb/xskb_list.do" method="post">
+          <select name="xnxq01id" id="xnxq01id"><option value="2026-2027-1" selected="selected">2026-2027-1</option></select>
+          <table id="kbtable">
+            <tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr>
+            <tr>
+              <th>第一大节</th>
+              <td><div class="kbcontent">编译原理<br/><font title="老师">王老师</font><br/><font title="周次(节次)">1-16(周)</font></div></td>
+              <td></td><td></td><td></td><td></td><td></td><td></td>
+            </tr>
+          </table>
+          <table id="dataList">
+            <tr><th>序号</th><th>课程号</th><th>课程名称</th><th>教师</th><th>时间</th><th>学分</th></tr>
+            <tr><td>1</td><td>1001</td><td>高等数学</td><td>张老师</td><td>星期二(01-02小节)</td><td>5</td></tr>
+          </table>
+          <div id="PagingControl1_divOuterClass">
+            <input name="pageIndex" type="text" value="1" />
+            <span> 共2页&nbsp;11条</span>
+          </div>
+        </form>
+      </body></html>
+      ''';
+
+      const page2Html = '''
+      <html><head><title>学期理论课表</title></head><body>
+        <table id="dataList">
+          <tr><th>序号</th><th>课程号</th><th>课程名称</th><th>教师</th><th>时间</th><th>学分</th></tr>
+          <tr><td>11</td><td>1011</td><td>编译原理</td><td>王老师</td><td>星期一(02-03小节)</td><td>3.5</td></tr>
+        </table>
+      </body></html>
+      ''';
+
+      String? capturedPageIndex;
+      final client = MockClient((req) async {
+        if (req.url.path == '/njlgdx/xskb/xskb_list.do') {
+          if (req.method == 'POST') {
+            final fields = Uri.splitQueryString(req.body);
+            capturedPageIndex = fields['pageIndex'];
+            if (capturedPageIndex == '2') {
+              return http.Response(
+                page2Html,
+                200,
+                headers: {'content-type': 'text/html; charset=utf-8'},
+              );
+            }
+          }
+          return http.Response(
+            page1Html,
+            200,
+            headers: {'content-type': 'text/html; charset=utf-8'},
+          );
+        }
+        return http.Response('Not Found', 404);
+      });
+
+      final session = NjustSession(client: client);
+      final jwc = NjustJwcService(session);
+      final res = await jwc.fetchSchedule();
+      expect(capturedPageIndex, '2');
+      expect(res.courses, hasLength(1));
+      expect(res.courses.first.courseCode, '1011');
+      expect(res.courses.first.credits, 3.5);
+      expect((res.courses.first.startSection, res.courses.first.endSection), (2, 3));
+    });
+
+    test('ScheduleXlsParser.parseBiffRows parses NJUST xskb_print.do cells with [周], 讲师, and 球场', () {
+      final rows = <List<String>>[
+        ['南京理工大学 2026-2027-1 学期课表', '', '', '', '', '', '', ''],
+        ['节次', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'],
+        [
+          '第一大节',
+          '软件课程设计\n周涛(教授)\n1[周]\nⅣ-B406',
+          '软件工程\n宋巍(教授)\n11-18[周]\nⅣ-A303',
+          '移动互联网业务平台及应用\n徐雷(教授)\n12,14-16[周]\nⅣ-A307',
+          '',
+          '计算机组成原理\n王晓峰(副教授)\n2-5,7-18[周]\nⅣ-C105',
+          '',
+          '',
+        ],
+        [
+          '第二大节',
+          '',
+          '体育（Ⅴ）\n童绍刚(副教授)\n4-6,8-19[周]\n二运篮球场',
+          '',
+          '',
+          '',
+          '',
+          '',
+        ],
+        [
+          '第四大节',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '',
+          '中国音乐的历史与鉴赏\n朱苏华(讲师)\n4-5,7-15[周]\nⅣ-A109',
+        ],
+      ];
+
+      final res = ScheduleXlsParser.parseBiffRows(rows);
+      expect(res.semester, '2026-2027-1');
+      expect(res.courses, hasLength(6));
+      expect(res.courses[0].weekSpec.weeks, {1});
+      expect(res.courses[1].weekSpec.weeks, {11, 12, 13, 14, 15, 16, 17, 18});
+      expect(res.courses[2].weekSpec.weeks, {12, 14, 15, 16});
+      expect(res.courses[4].teacher, '童绍刚(副教授)');
+      expect(res.courses[4].classroom, '二运篮球场');
+      expect(res.courses[5].teacher, '朱苏华(讲师)');
+      expect(res.courses[5].classroom, 'Ⅳ-A109');
     });
   });
 }

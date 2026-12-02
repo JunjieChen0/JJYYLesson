@@ -45,7 +45,19 @@ class ScheduleTimeFormat {
   const ScheduleTimeFormat._();
 
   static const int totalSections = 13;
+  static const int noonSection = 14;
+  static const int maxSection = 14;
   static const Duration beijingOffset = Duration(hours: 8);
+
+  static bool isNoonSection(int section) => section == noonSection;
+
+  static const SectionTime noonSectionTime = SectionTime(
+    section: noonSection,
+    bigSection: 0,
+    start: '12:15',
+    end: '14:00',
+    periodGroup: '中午',
+  );
 
   static const List<BigSectionPeriod> bigSections = [
     BigSectionPeriod(index: 1, label: '第一大节', startSection: 1, endSection: 3),
@@ -77,6 +89,7 @@ class ScheduleTimeFormat {
   ];
 
   static SectionTime sectionAt(int section) {
+    if (isNoonSection(section)) return noonSectionTime;
     final idx = (section - 1).clamp(0, sections.length - 1);
     return sections[idx];
   }
@@ -91,13 +104,19 @@ class ScheduleTimeFormat {
   }
 
   static String? bigSectionLabelForRange(int startSection, int endSection) {
+    if (isNoonSection(startSection) && isNoonSection(endSection)) {
+      return '中午';
+    }
     final startGroup = sectionAt(startSection).bigSection;
     final endGroup = sectionAt(endSection).bigSection;
-    if (startGroup != endGroup) return null;
+    if (startGroup == 0 || startGroup != endGroup) return null;
     return bigSections[startGroup - 1].label;
   }
 
   static String formatSectionSummary(int startSection, int endSection) {
+    if (isNoonSection(startSection) && isNoonSection(endSection)) {
+      return '中午 第$noonSection节';
+    }
     final secPart = startSection == endSection
         ? '第$startSection节'
         : '第$startSection-$endSection节';

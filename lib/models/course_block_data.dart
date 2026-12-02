@@ -1,3 +1,4 @@
+import '../data/schedule_time_format.dart';
 import 'week_spec.dart';
 
 /// Represents a single scheduled course block on the weekly timetable.
@@ -28,10 +29,10 @@ class CourseBlockData {
   /// 1 = Monday .. 7 = Sunday.
   final int weekday;
 
-  /// 1..13 inclusive.
+  /// 1..14 inclusive, where 14 = 中午.
   final int startSection;
 
-  /// 1..13 inclusive.
+  /// 1..14 inclusive, where 14 = 中午.
   final int endSection;
 
   final WeekSpec weekSpec;
@@ -41,7 +42,8 @@ class CourseBlockData {
   final String? note;
   final bool isCustom;
 
-  int get span => (endSection - startSection + 1).clamp(1, 13);
+  int get span =>
+      (endSection - startSection + 1).clamp(1, ScheduleTimeFormat.maxSection);
 
   bool isActiveInWeek(int week) => weekSpec.containsWeek(week);
 
@@ -109,8 +111,12 @@ class CourseBlockData {
       teacher: (json['teacher'] as String?) ?? '',
       classroom: (json['classroom'] as String?) ?? '',
       weekday: ((json['weekday'] as num?) ?? 1).toInt().clamp(1, 7),
-      startSection: ((json['startSection'] as num?) ?? 1).toInt().clamp(1, 13),
-      endSection: ((json['endSection'] as num?) ?? 2).toInt().clamp(1, 13),
+      startSection: ((json['startSection'] as num?) ?? 1)
+          .toInt()
+          .clamp(1, ScheduleTimeFormat.maxSection),
+      endSection: ((json['endSection'] as num?) ?? 2)
+          .toInt()
+          .clamp(1, ScheduleTimeFormat.maxSection),
       weekSpec: json['weekSpec'] is Map<String, dynamic>
           ? WeekSpec.fromJson(json['weekSpec'] as Map<String, dynamic>)
           : WeekSpec.parse((json['weekText'] as String?) ?? ''),

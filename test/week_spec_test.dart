@@ -25,5 +25,18 @@ void main() {
       expect(spec.weeks, {1, 2, 3, 5, 9});
       expect(spec.formatCompact(), '1-3,5,9周');
     });
+
+    test('parses NJUST xskb_print square-bracket and full-width week formats', () {
+      expect(WeekSpec.parse('1[周]').weeks, {1});
+      expect(WeekSpec.parse('11-18[周]').weeks, {11, 12, 13, 14, 15, 16, 17, 18});
+      expect(WeekSpec.parse('12,14-16[周]').weeks, {12, 14, 15, 16});
+      expect(
+        WeekSpec.parse('2-5,7-18[周]').weeks,
+        {2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18},
+      );
+      expect(WeekSpec.parse('1-16[单周]').weeks, {1, 3, 5, 7, 9, 11, 13, 15});
+      expect(WeekSpec.parse('2-16[双周]').weeks, {2, 4, 6, 8, 10, 12, 14, 16});
+      expect(WeekSpec.parse('1-16（周）').weeks, {for (var i = 1; i <= 16; i++) i});
+    });
   });
 }

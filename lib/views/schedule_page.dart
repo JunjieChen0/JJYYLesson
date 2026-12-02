@@ -428,8 +428,11 @@ class _SchedulePageState extends State<SchedulePage> {
     final weekdayChar = _weekdayChars[day - 1];
     final nextUpcomingId = isViewingToday
         ? _findFirstUpcomingCourseId(
-            [...dayCourses]
-              ..sort((a, b) => a.startSection.compareTo(b.startSection)),
+            [...dayCourses]..sort(
+                (a, b) => _courseStartMinutes(a).compareTo(
+                  _courseStartMinutes(b),
+                ),
+              ),
             selectedDate,
             now,
           )
