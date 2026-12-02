@@ -7,6 +7,7 @@ import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import 'liquid_glass.dart';
 import 'schedule_time_axis.dart';
 
 typedef CourseGroupTapCallback = void Function(
@@ -128,102 +129,29 @@ class ScheduleGrid extends StatelessWidget {
     return Column(
       children: [
         // Day header row
-        Container(
-          height: 44,
-          decoration: BoxDecoration(
-            color: liquidGlass
-                ? scheme.surface.withValues(alpha: isDark ? 0.42 : 0.56)
-                : scheme.surface.withValues(alpha: 0.72),
-            border: Border(
-              bottom: BorderSide(
-                color: liquidGlass
-                    ? Colors.white.withValues(alpha: isDark ? 0.14 : 0.55)
-                    : scheme.outlineVariant.withValues(alpha: 0.5),
-              ),
-            ),
-          ),
-          child: Row(
-            children: [
-              SizedBox(
-                width: 44,
-                child: Center(
-                  child: Text(
-                    isSemesterOverview ? '全学期' : '${weekStart.month}月',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onSurfaceVariant,
-                    ),
+        ClipRect(
+          child: liquidGlass
+              ? BackdropFilter(
+                  filter: ImageFilter.blur(
+                    sigmaX: 18,
+                    sigmaY: 18,
+                    tileMode: TileMode.clamp,
                   ),
-                ),
-              ),
-              for (var d = 0; d < dayCount; d++)
-                Expanded(
-                  child: Builder(
-                    builder: (context) {
-                      final date = DateTime(
-                        weekStart.year,
-                        weekStart.month,
-                        weekStart.day + d,
-                      );
-                      final isToday = !isSemesterOverview &&
-                          date.year == now.year &&
-                          date.month == now.month &&
-                          date.day == now.day;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: onTapDayHeader != null
-                            ? () => onTapDayHeader!(d + 1)
-                            : null,
-                        child: Container(
-                          decoration: isToday
-                              ? BoxDecoration(
-                                  color: scheme.primaryContainer
-                                      .withValues(alpha: 0.55),
-                                  borderRadius: BorderRadius.circular(8),
-                                )
-                              : null,
-                          margin: const EdgeInsets.symmetric(
-                            vertical: 4,
-                            horizontal: 2,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  '周${_weekdayLabels[d]}',
-                                  style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: isToday
-                                        ? FontWeight.w700
-                                        : FontWeight.w500,
-                                    color: isToday
-                                        ? scheme.primary
-                                        : scheme.onSurface,
-                                  ),
-                                ),
-                                if (!isSemesterOverview)
-                                  Text(
-                                    '${date.month}/${date.day}',
-                                    style: TextStyle(
-                                      fontSize: 9.5,
-                                      color: isToday
-                                          ? scheme.primary
-                                          : scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
+                  child: _buildDayHeaderBar(
+                    scheme: scheme,
+                    isDark: isDark,
+                    dayCount: dayCount,
+                    weekStart: weekStart,
+                    now: now,
                   ),
+                )
+              : _buildDayHeaderBar(
+                  scheme: scheme,
+                  isDark: isDark,
+                  dayCount: dayCount,
+                  weekStart: weekStart,
+                  now: now,
                 ),
-            ],
-          ),
         ),
         // Scrollable timetable body
         Expanded(
@@ -366,6 +294,123 @@ class ScheduleGrid extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildDayHeaderBar({
+    required ColorScheme scheme,
+    required bool isDark,
+    required int dayCount,
+    required DateTime weekStart,
+    required DateTime now,
+  }) {
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: liquidGlass
+            ? (isDark
+                ? const Color(0xFF141C2A).withValues(alpha: 0.30)
+                : Colors.white.withValues(alpha: 0.34))
+            : scheme.surface.withValues(alpha: 0.72),
+        border: Border(
+          bottom: BorderSide(
+            color: liquidGlass
+                ? Colors.white.withValues(alpha: isDark ? 0.16 : 0.68)
+                : scheme.outlineVariant.withValues(alpha: 0.5),
+            width: liquidGlass ? 0.8 : 1.0,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 44,
+            child: Center(
+              child: Text(
+                isSemesterOverview ? '全学期' : '${weekStart.month}月',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+          for (var d = 0; d < dayCount; d++)
+            Expanded(
+              child: Builder(
+                builder: (context) {
+                  final date = DateTime(
+                    weekStart.year,
+                    weekStart.month,
+                    weekStart.day + d,
+                  );
+                  final isToday = !isSemesterOverview &&
+                      date.year == now.year &&
+                      date.month == now.month &&
+                      date.day == now.day;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    onTap: onTapDayHeader != null
+                        ? () => onTapDayHeader!(d + 1)
+                        : null,
+                    child: Container(
+                      decoration: isToday
+                          ? BoxDecoration(
+                              color: scheme.primaryContainer.withValues(
+                                alpha: liquidGlass ? 0.48 : 0.55,
+                              ),
+                              borderRadius: BorderRadius.circular(8),
+                              border: liquidGlass
+                                  ? Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: isDark ? 0.22 : 0.78,
+                                      ),
+                                      width: 0.8,
+                                    )
+                                  : null,
+                            )
+                          : null,
+                      margin: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 2,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '周${_weekdayLabels[d]}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: isToday
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color:
+                                    isToday ? scheme.primary : scheme.onSurface,
+                              ),
+                            ),
+                            if (!isSemesterOverview)
+                              Text(
+                                '${date.month}/${date.day}',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  color: isToday
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -522,19 +567,17 @@ class ScheduleGrid extends StatelessWidget {
     final isDark = brightness == Brightness.dark;
     final fg = CourseColorSets.foregroundFor(bg);
     final effectiveBg = liquidGlass
-        ? (isCurrent
-            ? bg.withValues(alpha: isDark ? 0.54 : 0.58)
-            : bg.withValues(alpha: 0.28))
+        ? bg.withValues(alpha: isCurrent ? (isDark ? 0.44 : 0.48) : 0.22)
         : (isCurrent ? bg.withValues(alpha: 0.94) : bg.withValues(alpha: 0.42));
     final effectiveFg =
         isCurrent ? fg : fg.withValues(alpha: 0.55);
 
     final cardContent = Material(
       color: liquidGlass ? Colors.transparent : effectiveBg,
-      borderRadius: BorderRadius.circular(liquidGlass ? 10 : 8),
+      borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
       elevation: liquidGlass ? 0 : (isCurrent ? 1 : 0),
       child: InkWell(
-        borderRadius: BorderRadius.circular(liquidGlass ? 10 : 8),
+        borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
         onTap: () => onTapCourses(group),
         child: Padding(
           padding: const EdgeInsets.all(4),
@@ -623,52 +666,14 @@ class ScheduleGrid extends StatelessWidget {
       width: width,
       height: height,
       child: liquidGlass
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: isCurrent
-                    ? [
-                        BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: isDark ? 0.22 : 0.06,
-                          ),
-                          blurRadius: 8,
-                          offset: const Offset(0, 3),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(10),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Color.alphaBlend(
-                            Colors.white.withValues(
-                              alpha: isDark ? 0.14 : 0.42,
-                            ),
-                            effectiveBg,
-                          ),
-                          effectiveBg,
-                        ],
-                      ),
-                      border: Border.all(
-                        color: Colors.white.withValues(
-                          alpha: isDark ? 0.22 : 0.78,
-                        ),
-                        width: 0.9,
-                      ),
-                    ),
-                    child: cardContent,
-                  ),
-                ),
-              ),
+          ? LiquidGlassSurface(
+              borderRadius: 11,
+              blurSigma: 12,
+              tintColor: effectiveBg,
+              accentColor: bg,
+              enableShadow: isCurrent,
+              rimOpacity: isCurrent ? 0.95 : 0.50,
+              child: cardContent,
             )
           : cardContent,
     );
@@ -703,6 +708,7 @@ class ScheduleGrid extends StatelessWidget {
     required double totalGridHeight,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final (startSec, endSec) = ScheduleTimeFormat.sectionRangeForClock(
       exam.startDateTime!,
       exam.endDateTime,
@@ -714,68 +720,83 @@ class ScheduleGrid extends StatelessWidget {
     final left = dayIndex * colWidth + 1.5;
     final width = (colWidth - 3.0).clamp(24.0, 500.0);
 
+    final examInkWell = InkWell(
+      borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
+      onTap: onTapExam != null ? () => onTapExam!(exam) : null,
+      child: Padding(
+        padding: const EdgeInsets.all(4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '[考试] ${exam.courseName}',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                height: 1.15,
+                fontWeight: FontWeight.w700,
+                color: scheme.onErrorContainer,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              exam.clockRangeText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 9,
+                height: 1.1,
+                fontWeight: FontWeight.w600,
+                color: scheme.onErrorContainer.withValues(alpha: 0.9),
+              ),
+            ),
+            if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
+              Text(
+                '@${exam.room}${exam.seat.isNotEmpty ? ' ${exam.seat}座' : ''}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9,
+                  height: 1.1,
+                  color: scheme.onErrorContainer.withValues(alpha: 0.85),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
     return Positioned(
       left: left,
       top: top,
       width: width,
       height: height,
-      child: Material(
-        color: scheme.errorContainer.withValues(alpha: 0.96),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(
-            color: scheme.error.withValues(alpha: 0.72),
-            width: 1.2,
-          ),
-        ),
-        elevation: 1.5,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTapExam != null ? () => onTapExam!(exam) : null,
-          child: Padding(
-            padding: const EdgeInsets.all(4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '[考试] ${exam.courseName}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 10.5,
-                    height: 1.15,
-                    fontWeight: FontWeight.w700,
-                    color: scheme.onErrorContainer,
-                  ),
+      child: liquidGlass
+          ? LiquidGlassSurface(
+              borderRadius: 11,
+              blurSigma: 12,
+              tintColor: scheme.errorContainer.withValues(
+                alpha: isDark ? 0.58 : 0.64,
+              ),
+              accentColor: scheme.error,
+              child: Material(
+                type: MaterialType.transparency,
+                child: examInkWell,
+              ),
+            )
+          : Material(
+              color: scheme.errorContainer.withValues(alpha: 0.96),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(
+                  color: scheme.error.withValues(alpha: 0.72),
+                  width: 1.2,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  exam.clockRangeText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 9,
-                    height: 1.1,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onErrorContainer.withValues(alpha: 0.9),
-                  ),
-                ),
-                if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
-                  Text(
-                    '@${exam.room}${exam.seat.isNotEmpty ? ' ${exam.seat}座' : ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      height: 1.1,
-                      color: scheme.onErrorContainer.withValues(alpha: 0.85),
-                    ),
-                  ),
-              ],
+              ),
+              elevation: 1.5,
+              child: examInkWell,
             ),
-          ),
-        ),
-      ),
     );
   }
 }

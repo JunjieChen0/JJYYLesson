@@ -33,6 +33,9 @@ class ScheduleFullscreenPage extends StatelessWidget {
               backgroundColor:
                   settings.liquidGlass ? Colors.transparent : null,
               appBar: AppBar(
+                flexibleSpace: settings.liquidGlass
+                    ? const LiquidGlassAppBarBackground()
+                    : null,
                 title: Text(
                   scheduleVm.isSemesterView ? '学期全屏课表' : '第 $week 周全屏课表',
                 ),

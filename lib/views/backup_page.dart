@@ -8,6 +8,7 @@ import 'package:intl/intl.dart';
 import '../app/app_scope.dart';
 import '../services/backup_service.dart';
 import '../services/calendar_export_service.dart';
+import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 
 class BackupPage extends StatelessWidget {
@@ -33,6 +34,8 @@ class BackupPage extends StatelessWidget {
         settingsVm,
       ]),
       builder: (context, _) {
+        final liquidGlass = settingsVm.settings.liquidGlass;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final syncedAt = scheduleVm.schedule.syncedAt;
         final avatarBytes = settingsVm.settings.decodeAvatarBytes();
         final subtitleParts = <String>[
@@ -44,19 +47,28 @@ class BackupPage extends StatelessWidget {
         ];
 
         return Scaffold(
-          backgroundColor:
-              settingsVm.settings.liquidGlass ? Colors.transparent : null,
-          appBar: AppBar(title: const Text('教务同步与本地备份')),
+          backgroundColor: liquidGlass ? Colors.transparent : null,
+          appBar: AppBar(
+            flexibleSpace:
+                liquidGlass ? const LiquidGlassAppBarBackground() : null,
+            title: const Text('教务同步与本地备份'),
+          ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               // Hero Sync Card
-              Card(
-                color: scheme.primaryContainer,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
+              LiquidGlassCard(
+                enabled: liquidGlass,
+                borderRadius: 20,
+                tintColor: scheme.primaryContainer.withValues(
+                  alpha: isDark ? 0.42 : 0.46,
+                ),
+                accentColor: scheme.primary,
+                cardColor: scheme.primaryContainer,
+                cardShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
+                margin: EdgeInsets.zero,
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
@@ -219,6 +231,7 @@ class BackupPage extends StatelessWidget {
                       title: '导入课表',
                       subtitle: '教务 XLS / HTML',
                       tint: scheme.primary,
+                      liquidGlass: liquidGlass,
                       onTap: () => _importXls(context),
                     ),
                   ),
@@ -229,6 +242,7 @@ class BackupPage extends StatelessWidget {
                       title: '导出日历',
                       subtitle: 'ICS 含课程与考试',
                       tint: scheme.tertiary,
+                      liquidGlass: liquidGlass,
                       onTap: () => _exportIcs(context),
                     ),
                   ),
@@ -243,6 +257,7 @@ class BackupPage extends StatelessWidget {
                       title: '导出备份',
                       subtitle: '保存全部本地数据',
                       tint: scheme.secondary,
+                      liquidGlass: liquidGlass,
                       onTap: () => _exportBackup(context),
                     ),
                   ),
@@ -253,6 +268,7 @@ class BackupPage extends StatelessWidget {
                       title: '恢复备份',
                       subtitle: '从本地备份还原',
                       tint: scheme.primary,
+                      liquidGlass: liquidGlass,
                       onTap: () => _importBackup(context),
                     ),
                   ),
@@ -434,6 +450,7 @@ class _QuickActionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.tint,
+    required this.liquidGlass,
     required this.onTap,
   });
 
@@ -441,20 +458,25 @@ class _QuickActionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final Color tint;
+  final bool liquidGlass;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
-      elevation: 0,
-      color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
+    return LiquidGlassCard(
+      enabled: liquidGlass,
+      borderRadius: 16,
+      blurSigma: 18,
+      accentColor: tint,
+      cardColor: scheme.surfaceContainerLow,
+      cardShape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
           color: scheme.outlineVariant.withValues(alpha: 0.4),
         ),
       ),
+      margin: EdgeInsets.zero,
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,

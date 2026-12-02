@@ -11,6 +11,7 @@ import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/feedback_dialog.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -36,13 +37,19 @@ class SettingsPage extends StatelessWidget {
         );
         return Scaffold(
           backgroundColor: s.liquidGlass ? Colors.transparent : null,
-          appBar: AppBar(title: const Text('设置与外观')),
+          appBar: AppBar(
+            flexibleSpace: s.liquidGlass
+                ? const LiquidGlassAppBarBackground()
+                : null,
+            title: const Text('设置与外观'),
+          ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               Text('账号', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
-              Card(
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
                 child: ListTile(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -125,7 +132,8 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text('学期配置', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
-              Card(
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
                 child: Column(
                   children: [
                     ListTile(
@@ -189,7 +197,8 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text('主题与配色', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
-              Card(
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Column(
@@ -288,7 +297,7 @@ class SettingsPage extends StatelessWidget {
                           color: scheme.primary,
                         ),
                         title: const Text('液态玻璃效果'),
-                        subtitle: const Text('悬浮导航栏、课程卡片与面板启用通透毛玻璃质感'),
+                        subtitle: const Text('iOS 风格悬浮导航栏、顶栏、课表与面板通透玻璃质感'),
                         value: s.liquidGlass,
                         onChanged: (v) => settingsVm.update(
                           s.copyWith(liquidGlass: v),
@@ -301,7 +310,8 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text('课表背景图', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
-              Card(
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
                 child: Column(
                   children: [
                     ListTile(
@@ -352,7 +362,8 @@ class SettingsPage extends StatelessWidget {
               const SizedBox(height: 14),
               Text('应用与更新', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
-              Card(
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
                 child: Column(
                   children: [
                     ListTile(

@@ -93,6 +93,11 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void cycleViewMode() {
+    final modes = ScheduleViewMode.values;
+    setViewMode(modes[(_viewMode.index + 1) % modes.length]);
+  }
+
   void toggleDayView([bool? value]) {
     final next = value == null
         ? (_viewMode == ScheduleViewMode.day

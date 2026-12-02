@@ -5,6 +5,7 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../widgets/exam_editor_dialog.dart';
+import '../widgets/liquid_glass.dart';
 
 class ExamsPage extends StatelessWidget {
   const ExamsPage({super.key});
@@ -20,13 +21,17 @@ class ExamsPage extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([vm, settingsVm]),
       builder: (context, _) {
+        final liquidGlass = settingsVm.settings.liquidGlass;
         final exams = vm.allExams;
         final now = ScheduleTimeFormat.nowBeijing();
 
         return Scaffold(
-          backgroundColor:
-              settingsVm.settings.liquidGlass ? Colors.transparent : null,
-          appBar: AppBar(title: const Text('考试倒计时')),
+          backgroundColor: liquidGlass ? Colors.transparent : null,
+          appBar: AppBar(
+            flexibleSpace:
+                liquidGlass ? const LiquidGlassAppBarBackground() : null,
+            title: const Text('考试倒计时'),
+          ),
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () async {
               final created = await ExamEditorDialog.show(context);
@@ -50,7 +55,8 @@ class ExamsPage extends StatelessWidget {
                         ? '${fmt.format(exam.startDateTime!)}${exam.endDateTime != null ? ' - ${DateFormat('HH:mm').format(exam.endDateTime!)}' : ''}'
                         : (exam.timeText.isNotEmpty ? exam.timeText : '时间待定');
 
-                    return Card(
+                    return LiquidGlassCard(
+                      enabled: liquidGlass,
                       child: ListTile(
                         leading: Container(
                           width: 58,

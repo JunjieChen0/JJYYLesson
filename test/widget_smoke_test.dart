@@ -96,21 +96,29 @@ void main() {
     expect(find.text('编译原理'), findsWidgets);
     expect(find.text('计算机网络考试'), findsOneWidget);
 
-    // Switch to weekly view, then semester overview via view-mode menu, then back to day view.
+    // Switch to weekly view, then single tap switcher through semester -> day -> week,
+    // and long press to pick a mode directly from the menu.
     await tester.tap(find.text('周课表'));
     await tester.pumpAndSettle();
     expect(controller.scheduleViewModel.isDayView, isFalse);
     expect(find.text('[考试] 计算机网络考试'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('切换课表视图'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('学期课表').last);
+    final switcherBtn = find.byKey(const ValueKey('schedule_view_switch_btn'));
+    await tester.tap(switcherBtn);
     await tester.pumpAndSettle();
     expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
     expect(find.text('学期课表'), findsOneWidget);
     expect(find.text('全学期'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('切换课表视图'));
+    await tester.tap(switcherBtn);
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.day);
+
+    await tester.tap(switcherBtn);
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
+
+    await tester.longPress(switcherBtn);
     await tester.pumpAndSettle();
     await tester.tap(find.text('当日课程').last);
     await tester.pumpAndSettle();
@@ -346,7 +354,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('切换课表视图'));
+    await tester.longPress(find.byKey(const ValueKey('schedule_view_switch_btn')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('学期课表').last);
     await tester.pumpAndSettle();
@@ -422,8 +430,29 @@ void main() {
 
     await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('周课表'));
+    expect(find.text('编译原理'), findsWidgets);
+
+    final switcherBtn = find.byKey(const ValueKey('schedule_view_switch_btn'));
+    await tester.tap(switcherBtn);
     await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
     expect(find.text('编译原理'), findsOneWidget);
+
+    await tester.tap(switcherBtn);
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
+    expect(find.text('全学期'), findsOneWidget);
+
+    await tester.tap(find.text('成绩'));
+    await tester.pumpAndSettle();
+    expect(find.text('成绩与绩点模拟'), findsOneWidget);
+
+    await tester.tap(find.text('考试'));
+    await tester.pumpAndSettle();
+    expect(find.text('考试倒计时'), findsOneWidget);
+
+    await tester.tap(find.text('同步'));
+    await tester.pumpAndSettle();
+    expect(find.text('教务同步与本地备份'), findsOneWidget);
   });
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
@@ -145,6 +146,9 @@ class _SchedulePageState extends State<SchedulePage> {
         return Scaffold(
           backgroundColor: settings.liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
+            flexibleSpace: settings.liquidGlass
+                ? const LiquidGlassAppBarBackground()
+                : null,
             titleSpacing: 16,
             title: GestureDetector(
               onTap: () => scheduleVm.jumpToToday(
@@ -246,25 +250,56 @@ class _SchedulePageState extends State<SchedulePage> {
                   totalWeeks: totalWeeks,
                 ),
               ),
-              PopupMenuButton<ScheduleViewMode>(
-                tooltip: '切换课表视图',
-                icon: Icon(_viewModeIcon(scheduleVm.viewMode)),
-                onSelected: (mode) => scheduleVm.setViewMode(mode),
-                itemBuilder: (_) => [
-                  for (final mode in ScheduleViewMode.values)
-                    PopupMenuItem(
-                      value: mode,
-                      child: ListTile(
-                        leading: Icon(_viewModeIcon(mode)),
-                        title: Text(mode.label),
-                        trailing: scheduleVm.viewMode == mode
-                            ? Icon(Icons.check_rounded, color: scheme.primary)
-                            : null,
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
+              Builder(
+                builder: (btnContext) => Tooltip(
+                  message: '点击切换课表视图，长按选择',
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      key: const ValueKey('schedule_view_switch_btn'),
+                      customBorder: const CircleBorder(),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        scheduleVm.cycleViewMode();
+                      },
+                      onLongPress: () {
+                        HapticFeedback.mediumImpact();
+                        _showViewModeMenu(btnContext, scheduleVm);
+                      },
+                      child: SizedBox(
+                        width: 40,
+                        height: 40,
+                        child: Center(
+                          child: settings.liquidGlass
+                              ? Container(
+                                  width: 32,
+                                  height: 32,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: scheme.primaryContainer
+                                        .withValues(alpha: 0.45),
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: Theme.of(context).brightness ==
+                                                Brightness.dark
+                                            ? 0.28
+                                            : 0.78,
+                                      ),
+                                      width: 0.9,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    _viewModeIcon(scheduleVm.viewMode),
+                                    size: 19,
+                                    color: scheme.primary,
+                                  ),
+                                )
+                              : Icon(_viewModeIcon(scheduleVm.viewMode)),
+                        ),
                       ),
                     ),
-                ],
+                  ),
+                ),
               ),
               PopupMenuButton<String>(
                 tooltip: '更多操作',
@@ -338,6 +373,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       selectedWeek: selectedWeek,
                       currentWeek: currentWeek,
                       totalWeeks: totalWeeks,
+                      liquidGlass: settings.liquidGlass,
                       onSelectWeek: (w) =>
                           scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
                     ),
@@ -426,6 +462,50 @@ class _SchedulePageState extends State<SchedulePage> {
         ScheduleViewMode.week => Icons.calendar_view_week_rounded,
         ScheduleViewMode.semester => Icons.grid_view_rounded,
       };
+
+  Future<void> _showViewModeMenu(
+    BuildContext btnContext,
+    ScheduleViewModel scheduleVm,
+  ) async {
+    final overlayObj = Overlay.of(btnContext).context.findRenderObject();
+    final buttonObj = btnContext.findRenderObject();
+    if (overlayObj is! RenderBox || buttonObj is! RenderBox) return;
+
+    final scheme = Theme.of(btnContext).colorScheme;
+    final position = RelativeRect.fromRect(
+      Rect.fromPoints(
+        buttonObj.localToGlobal(Offset.zero, ancestor: overlayObj),
+        buttonObj.localToGlobal(
+          buttonObj.size.bottomRight(Offset.zero),
+          ancestor: overlayObj,
+        ),
+      ),
+      Offset.zero & overlayObj.size,
+    );
+
+    final selected = await showMenu<ScheduleViewMode>(
+      context: btnContext,
+      position: position,
+      items: [
+        for (final mode in ScheduleViewMode.values)
+          PopupMenuItem<ScheduleViewMode>(
+            value: mode,
+            child: ListTile(
+              leading: Icon(_viewModeIcon(mode)),
+              title: Text(mode.label),
+              trailing: scheduleVm.viewMode == mode
+                  ? Icon(Icons.check_rounded, color: scheme.primary)
+                  : null,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+            ),
+          ),
+      ],
+    );
+    if (selected != null) {
+      scheduleVm.setViewMode(selected);
+    }
+  }
 
   Widget _buildDayView(
     BuildContext context, {
@@ -538,83 +618,108 @@ class _SchedulePageState extends State<SchedulePage> {
                     dt.day == chipDate.day;
               });
 
-              return Expanded(
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final chipContent = InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => scheduleVm.selectWeekday(w),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Material(
-                    color: selected
-                        ? scheme.primary
-                        : (isChipToday
-                            ? scheme.primaryContainer.withValues(alpha: 0.65)
-                            : scheme.surfaceContainerHighest
-                                .withValues(alpha: 0.45)),
-                    borderRadius: BorderRadius.circular(10),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => scheduleVm.selectWeekday(w),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  _weekdayChars[i],
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: selected
-                                        ? scheme.onPrimary
-                                        : (isChipToday
-                                            ? scheme.primary
-                                            : scheme.onSurface),
-                                  ),
-                                ),
-                                if (hasExam) ...[
-                                  const SizedBox(width: 2),
-                                  Container(
-                                    width: 5,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? scheme.errorContainer
-                                          : scheme.error,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ] else if (isChipToday) ...[
-                                  const SizedBox(width: 2),
-                                  Container(
-                                    width: 5,
-                                    height: 5,
-                                    decoration: BoxDecoration(
-                                      color: selected
-                                          ? scheme.onPrimary
-                                          : scheme.primary,
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                ],
-                              ],
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _weekdayChars[i],
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? scheme.onPrimary
+                                  : (isChipToday
+                                      ? scheme.primary
+                                      : scheme.onSurface),
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${chipDate.month}/${chipDate.day}',
-                              style: TextStyle(
-                                fontSize: 10.5,
+                          ),
+                          if (hasExam) ...[
+                            const SizedBox(width: 2),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
                                 color: selected
-                                    ? scheme.onPrimary.withValues(alpha: 0.9)
-                                    : scheme.onSurfaceVariant,
+                                    ? scheme.errorContainer
+                                    : scheme.error,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ] else if (isChipToday) ...[
+                            const SizedBox(width: 2),
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? scheme.onPrimary
+                                    : scheme.primary,
+                                shape: BoxShape.circle,
                               ),
                             ),
                           ],
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${chipDate.month}/${chipDate.day}',
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          color: selected
+                              ? scheme.onPrimary.withValues(alpha: 0.9)
+                              : scheme.onSurfaceVariant,
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+              );
+
+              return Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 2),
+                  child: settings.liquidGlass
+                      ? LiquidGlassSurface(
+                          borderRadius: 12,
+                          blurSigma: 12,
+                          enableShadow: selected,
+                          accentColor: selected || isChipToday
+                              ? scheme.primary
+                              : null,
+                          tintColor: selected
+                              ? scheme.primary.withValues(
+                                  alpha: isDark ? 0.78 : 0.84,
+                                )
+                              : (isChipToday
+                                  ? scheme.primaryContainer
+                                      .withValues(alpha: 0.44)
+                                  : null),
+                          child: Material(
+                            type: MaterialType.transparency,
+                            child: chipContent,
+                          ),
+                        )
+                      : Material(
+                          color: selected
+                              ? scheme.primary
+                              : (isChipToday
+                                  ? scheme.primaryContainer
+                                      .withValues(alpha: 0.65)
+                                  : scheme.surfaceContainerHighest
+                                      .withValues(alpha: 0.45)),
+                          borderRadius: BorderRadius.circular(10),
+                          child: chipContent,
+                        ),
                 ),
               );
             }),
@@ -707,6 +812,7 @@ class _SchedulePageState extends State<SchedulePage> {
                           isViewingToday: isViewingToday,
                           isNextUpcoming: entry.exam!.id == nextUpcomingExamId,
                           now: now,
+                          liquidGlass: settings.liquidGlass,
                         );
                       }
                       final course = entry.course!;
@@ -808,11 +914,12 @@ class _SchedulePageState extends State<SchedulePage> {
                             ? Padding(
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: LiquidGlassSurface(
-                                  borderRadius: 16,
-                                  blurSigma: 14,
+                                  borderRadius: 18,
+                                  blurSigma: 18,
                                   tintColor: bg.withValues(
-                                    alpha: isDark ? 0.50 : 0.56,
+                                    alpha: isDark ? 0.44 : 0.48,
                                   ),
+                                  accentColor: bg,
                                   child: Material(
                                     type: MaterialType.transparency,
                                     child: listTile,
@@ -839,8 +946,10 @@ class _SchedulePageState extends State<SchedulePage> {
     required bool isViewingToday,
     required bool isNextUpcoming,
     required DateTime now,
+    required bool liquidGlass,
   }) {
     final scheme = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final status = isViewingToday
         ? _examStatusForToday(exam, now, isNextUpcoming: isNextUpcoming)
         : null;
@@ -848,9 +957,16 @@ class _SchedulePageState extends State<SchedulePage> {
 
     return Opacity(
       opacity: ended ? 0.72 : 1.0,
-      child: Card(
-        color: scheme.errorContainer,
-        shape: RoundedRectangleBorder(
+      child: LiquidGlassCard(
+        enabled: liquidGlass,
+        borderRadius: 18,
+        blurSigma: 18,
+        tintColor: scheme.errorContainer.withValues(
+          alpha: isDark ? 0.58 : 0.64,
+        ),
+        accentColor: scheme.error,
+        cardColor: scheme.errorContainer,
+        cardShape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
             color: scheme.error.withValues(alpha: 0.55),

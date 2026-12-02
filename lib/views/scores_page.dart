@@ -4,6 +4,7 @@ import '../app/app_scope.dart';
 import '../models/cet_score_entry.dart';
 import '../models/score_entry.dart';
 import '../viewmodels/scores_view_model.dart';
+import '../widgets/liquid_glass.dart';
 import '../widgets/score_edit_dialog.dart';
 
 class ScoresPage extends StatefulWidget {
@@ -26,15 +27,18 @@ class _ScoresPageState extends State<ScoresPage> {
     return ListenableBuilder(
       listenable: Listenable.merge([vm, settingsVm]),
       builder: (context, _) {
+        final liquidGlass = settingsVm.settings.liquidGlass;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final summary = vm.filteredSummary;
         final scores = vm.filteredScores;
         final cetScores = vm.cetScores;
         final cetSummary = vm.cetSummary;
 
         return Scaffold(
-          backgroundColor:
-              settingsVm.settings.liquidGlass ? Colors.transparent : null,
+          backgroundColor: liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
+            flexibleSpace:
+                liquidGlass ? const LiquidGlassAppBarBackground() : null,
             title: const Text('成绩与绩点模拟'),
             actions: [
               if (_tabIndex == 0) ...[
@@ -93,8 +97,13 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
               const SizedBox(height: 12),
               if (_tabIndex == 0) ...[
-                Card(
-                  color: scheme.primaryContainer,
+                LiquidGlassCard(
+                  enabled: liquidGlass,
+                  tintColor: scheme.primaryContainer.withValues(
+                    alpha: isDark ? 0.44 : 0.48,
+                  ),
+                  accentColor: scheme.primary,
+                  cardColor: scheme.primaryContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -158,10 +167,21 @@ class _ScoresPageState extends State<ScoresPage> {
                     child: Center(child: Text('暂无成绩记录')),
                   )
                 else
-                  for (final entry in scores) _buildCourseScoreCard(context, vm, entry),
+                  for (final entry in scores)
+                    _buildCourseScoreCard(
+                      context,
+                      vm,
+                      entry,
+                      liquidGlass: liquidGlass,
+                    ),
               ] else ...[
-                Card(
-                  color: scheme.primaryContainer,
+                LiquidGlassCard(
+                  enabled: liquidGlass,
+                  tintColor: scheme.primaryContainer.withValues(
+                    alpha: isDark ? 0.44 : 0.48,
+                  ),
+                  accentColor: scheme.primary,
+                  cardColor: scheme.primaryContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -230,7 +250,8 @@ class _ScoresPageState extends State<ScoresPage> {
                     ),
                   )
                 else
-                  for (final entry in cetScores) _buildCetCard(context, entry),
+                  for (final entry in cetScores)
+                    _buildCetCard(context, entry, liquidGlass: liquidGlass),
               ],
             ],
           ),
@@ -242,10 +263,12 @@ class _ScoresPageState extends State<ScoresPage> {
   Widget _buildCourseScoreCard(
     BuildContext context,
     ScoresViewModel vm,
-    ScoreEntry entry,
-  ) {
+    ScoreEntry entry, {
+    required bool liquidGlass,
+  }) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
+    return LiquidGlassCard(
+      enabled: liquidGlass,
       child: ListTile(
         leading: vm.simulationMode
             ? Checkbox(
@@ -320,7 +343,11 @@ class _ScoresPageState extends State<ScoresPage> {
     );
   }
 
-  Widget _buildCetCard(BuildContext context, CetScoreEntry entry) {
+  Widget _buildCetCard(
+    BuildContext context,
+    CetScoreEntry entry, {
+    required bool liquidGlass,
+  }) {
     final scheme = Theme.of(context).colorScheme;
     final passed = entry.isPassed;
     final badgeBg =
@@ -336,7 +363,8 @@ class _ScoresPageState extends State<ScoresPage> {
       if (entry.ticketNumber.isNotEmpty) '准考证 ${entry.ticketNumber}',
     ];
 
-    return Card(
+    return LiquidGlassCard(
+      enabled: liquidGlass,
       child: ListTile(
         leading: Container(
           width: 56,
