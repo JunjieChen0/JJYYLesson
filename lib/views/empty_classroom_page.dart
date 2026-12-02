@@ -10,7 +10,16 @@ import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 
 class EmptyClassroomPage extends StatefulWidget {
-  const EmptyClassroomPage({super.key});
+  const EmptyClassroomPage({
+    super.key,
+    this.initialWeek,
+    this.initialWeekday,
+    this.initialBigSectionIndex,
+  });
+
+  final int? initialWeek;
+  final int? initialWeekday;
+  final int? initialBigSectionIndex;
 
   @override
   State<EmptyClassroomPage> createState() => _EmptyClassroomPageState();
@@ -59,14 +68,18 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     final now = ScheduleTimeFormat.nowBeijing();
     final effectiveStart = controller.scheduleViewModel.schedule
         .effectiveSemesterStart(overrideStart: s.semesterStartDate);
-    _selectedWeek = controller.scheduleViewModel.schedule
+    final computedWeek = controller.scheduleViewModel.schedule
         .currentWeekForDate(
           now,
           overrideStart: effectiveStart,
           maxWeeks: s.totalWeeks,
-        )
-        .clamp(1, s.totalWeeks);
-    _selectedWeekday = now.weekday.clamp(1, 7);
+        );
+    _selectedWeek = (widget.initialWeek ?? computedWeek).clamp(1, s.totalWeeks);
+    _selectedWeekday = (widget.initialWeekday ?? now.weekday).clamp(1, 7);
+    final initPeriod = widget.initialBigSectionIndex;
+    if (initPeriod != null && initPeriod >= 0 && initPeriod < 5) {
+      _periodFilterIndex = initPeriod;
+    }
     _selectedSemester = controller.scheduleViewModel.schedule.semester;
 
     if (controller.loginViewModel.hasSessionCookies) {

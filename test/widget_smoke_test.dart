@@ -153,6 +153,8 @@ void main() {
     expect(find.text('校历查询'), findsOneWidget);
     expect(find.text('空教室查询'), findsOneWidget);
     expect(find.text('失物招领'), findsOneWidget);
+    expect(find.text('好友空闲对比'), findsOneWidget);
+    expect(find.text('服务导航黄页'), findsOneWidget);
     expect(find.text('作息与班车'), findsNothing);
 
     await tester.tap(find.text('校园地图'));

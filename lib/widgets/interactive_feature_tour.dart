@@ -171,15 +171,15 @@ class _InteractiveFeatureTourOverlayState
         requiredTabIndex: 2,
         targetKey: a.navFeaturesTabKey,
         title: '打开南理工校园工具箱',
-        instruction: '点击底部「功能」标签，直达空教室、双校区地图、校历同步与失物招领。',
+        instruction: '点击底部「功能」标签，直达空教室、矢量校区地图、校历、失物招领、好友空闲对比与服务导航黄页。',
         actionHint: '点击高亮「功能」标签 →',
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
         requiredTabIndex: 3,
         targetKey: a.featuresToolsGridKey,
-        title: '体验四项校园工具',
-        instruction: '点击任意工具卡片进入实际页面体验（查空教室、缩放校区地图、查教学周历或看失物招领），返回后自动进入下一步。',
+        title: '体验六项校园工具',
+        instruction: '点击任意工具卡片进入实际页面体验（矢量校园地图、好友空闲对比、服务导航黄页、空教室、校历或失物招领），返回后自动推进。',
         actionHint: '点开任一工具体验（或点右侧跳过）→',
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
@@ -277,7 +277,9 @@ class _InteractiveFeatureTourOverlayState
       ancestor: overlayBox,
     );
     final rect = topLeft & targetBox.size;
-    final nextPlaceBelow = rect.center.dy < overlayBox.size.height * 0.52;
+    final spaceBelow = overlayBox.size.height - rect.bottom;
+    final spaceAbove = rect.top;
+    final nextPlaceBelow = spaceBelow >= spaceAbove;
 
     if (_currentRect == null) {
       setState(() {

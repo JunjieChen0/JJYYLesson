@@ -5,9 +5,11 @@ import '../services/app_update_service.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import 'campus_map_page.dart';
+import 'campus_portal_page.dart';
 import 'empty_classroom_page.dart';
 import 'feature_onboarding_page.dart';
 import 'lost_found_page.dart';
+import 'peer_schedule_page.dart';
 import 'school_calendar_page.dart';
 
 class FeaturesPage extends StatelessWidget {
@@ -24,6 +26,66 @@ class FeaturesPage extends StatelessWidget {
       listenable: settingsVm,
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
+        final textScale =
+            MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
+        final unifiedCardHeight = (116.0 * textScale).roundToDouble();
+        final tools = <_FeatureToolSpec>[
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_map'),
+            icon: Icons.map_outlined,
+            title: '校园地图',
+            subtitle: '南京 / 江阴双校区矢量导览',
+            badge: '双校区',
+            tint: scheme.primary,
+            onTap: () => _openPage(context, const CampusMapPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_calendar'),
+            icon: Icons.calendar_month_outlined,
+            title: '校历查询',
+            subtitle: '月历周历与教务校历同步',
+            badge: '教务同步',
+            tint: scheme.tertiary,
+            onTap: () => _openPage(context, const SchoolCalendarPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_classroom'),
+            icon: Icons.meeting_room_outlined,
+            title: '空教室查询',
+            subtitle: '按校区教学楼查实时空教室',
+            badge: '实时查询',
+            tint: scheme.secondary,
+            onTap: () => _openPage(context, const EmptyClassroomPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_lost_found'),
+            icon: Icons.find_in_page_outlined,
+            title: '失物招领',
+            subtitle: '智慧理工招领与寻物实时查',
+            badge: '智慧理工',
+            tint: scheme.primary,
+            onTap: () => _openPage(context, const LostFoundPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_peer_schedule'),
+            icon: Icons.groups_outlined,
+            title: '好友空闲对比',
+            subtitle: '口令导入多人课表查共同空闲',
+            badge: '约课自习',
+            tint: scheme.tertiary,
+            onTap: () => _openPage(context, const PeerSchedulePage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_campus_portal'),
+            icon: Icons.travel_explore_outlined,
+            title: '服务导航黄页',
+            subtitle: 'WebVPN链接转换与双校区黄页',
+            badge: '校外直连',
+            tint: scheme.secondary,
+            onTap: () => _openPage(context, const CampusPortalPage()),
+          ),
+        ];
+
         return Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
@@ -57,14 +119,14 @@ class FeaturesPage extends StatelessWidget {
                 ),
                 margin: EdgeInsets.zero,
                 child: Padding(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.all(15),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 24,
+                        radius: 22,
                         backgroundColor: scheme.primary,
                         foregroundColor: scheme.onPrimary,
-                        child: const Icon(Icons.explore_rounded, size: 24),
+                        child: const Icon(Icons.explore_rounded, size: 22),
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -81,7 +143,7 @@ class FeaturesPage extends StatelessWidget {
                                     color: scheme.onPrimaryContainer,
                                   ),
                             ),
-                            const SizedBox(height: 3),
+                            const SizedBox(height: 2),
                             Text(
                               '南理工常用校园工具一站直达',
                               style: Theme.of(context)
@@ -99,7 +161,7 @@ class FeaturesPage extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
@@ -111,73 +173,33 @@ class FeaturesPage extends StatelessWidget {
               ),
               KeyedSubtree(
                 key: controller.tourAnchors.featuresToolsGridKey,
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _FeatureToolCard(
-                            icon: Icons.map_outlined,
-                            title: '校园地图',
-                            subtitle: '南京 / 江阴双校区高清导览',
-                            badge: '双校区',
-                            tint: scheme.primary,
-                            liquidGlass: liquidGlass,
-                            onTap: () =>
-                                _openPage(context, const CampusMapPage()),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _FeatureToolCard(
-                            icon: Icons.calendar_month_outlined,
-                            title: '校历查询',
-                            subtitle: '月历周历与教务校历同步',
-                            badge: '教务同步',
-                            tint: scheme.tertiary,
-                            liquidGlass: liquidGlass,
-                            onTap: () =>
-                                _openPage(context, const SchoolCalendarPage()),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _FeatureToolCard(
-                            icon: Icons.meeting_room_outlined,
-                            title: '空教室查询',
-                            subtitle: '按校区教学楼查实时空教室',
-                            badge: '实时查询',
-                            tint: scheme.secondary,
-                            liquidGlass: liquidGlass,
-                            onTap: () => _openPage(
-                              context,
-                              const EmptyClassroomPage(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _FeatureToolCard(
-                            icon: Icons.find_in_page_outlined,
-                            title: '失物招领',
-                            subtitle: '智慧理工招领与寻物实时查',
-                            badge: '智慧理工',
-                            tint: scheme.primary,
-                            liquidGlass: liquidGlass,
-                            onTap: () =>
-                                _openPage(context, const LostFoundPage()),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: EdgeInsets.zero,
+                  itemCount: tools.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    mainAxisExtent: unifiedCardHeight,
+                  ),
+                  itemBuilder: (context, index) {
+                    final item = tools[index];
+                    return _FeatureToolCard(
+                      key: item.key,
+                      icon: item.icon,
+                      title: item.title,
+                      subtitle: item.subtitle,
+                      badge: item.badge,
+                      tint: item.tint,
+                      liquidGlass: liquidGlass,
+                      onTap: item.onTap,
+                    );
+                  },
                 ),
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
               LiquidGlassCard(
                 enabled: liquidGlass,
                 child: ListTile(
@@ -226,8 +248,29 @@ class FeaturesPage extends StatelessWidget {
   }
 }
 
+class _FeatureToolSpec {
+  const _FeatureToolSpec({
+    required this.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.badge,
+    required this.tint,
+    required this.onTap,
+  });
+
+  final Key key;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String badge;
+  final Color tint;
+  final VoidCallback onTap;
+}
+
 class _FeatureToolCard extends StatelessWidget {
   const _FeatureToolCard({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -261,62 +304,67 @@ class _FeatureToolCard extends StatelessWidget {
         ),
       ),
       margin: EdgeInsets.zero,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: tint.withValues(alpha: 0.14),
-                    foregroundColor: tint,
-                    child: Icon(icon, size: 20),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
+      child: SizedBox.expand(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 17,
+                      backgroundColor: tint.withValues(alpha: 0.14),
+                      foregroundColor: tint,
+                      child: Icon(icon, size: 19),
                     ),
-                    decoration: BoxDecoration(
-                      color: tint.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      badge,
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: tint,
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tint.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        badge,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: tint,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                ),
+                const SizedBox(height: 2),
+                Expanded(
+                  child: Text(
+                    subtitle,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          height: 1.25,
+                        ),
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                subtitle,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
