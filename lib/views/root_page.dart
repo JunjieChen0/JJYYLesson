@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../models/app_settings.dart';
+import '../viewmodels/schedule_view_model.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
@@ -19,9 +20,28 @@ class RootPage extends StatefulWidget {
   State<RootPage> createState() => _RootPageState();
 }
 
-class _RootPageState extends State<RootPage> {
+class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   bool _checkedUpdate = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _checkPendingLaunchRoute();
+    }
+  }
 
   @override
   void didChangeDependencies() {
@@ -36,7 +56,28 @@ class _RootPageState extends State<RootPage> {
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autoCheckUpdate(controller);
+      _checkPendingLaunchRoute();
     });
+  }
+
+  Future<void> _checkPendingLaunchRoute() async {
+    if (!mounted) return;
+    final controller = AppScope.of(context);
+    final route = await controller.systemIntegrationService.consumeLaunchRoute();
+    if (!mounted || route == null) return;
+    switch (route) {
+      case 'exams':
+        setState(() => _selectedIndex = 2);
+        break;
+      case 'schedule_week':
+        controller.scheduleViewModel.setViewMode(ScheduleViewMode.week);
+        setState(() => _selectedIndex = 0);
+        break;
+      case 'schedule_day':
+        controller.scheduleViewModel.setViewMode(ScheduleViewMode.day);
+        setState(() => _selectedIndex = 0);
+        break;
+    }
   }
 
   Future<void> _autoCheckUpdate(AppController controller) async {

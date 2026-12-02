@@ -327,6 +327,8 @@ class BackupPage extends StatelessWidget {
         cetScores: controller.scoresViewModel.cetScores,
         exams: controller.examsViewModel.allExams,
         settings: controller.settingsViewModel.settings,
+        courseNotes: controller.courseNotesViewModel.allNotes,
+        reminderSettings: controller.systemIntegrationService.reminderSettings,
       );
       final bytes = BackupService.encodeBackupBytes(payload);
       final savedUri = await FilePicker.saveFile(
@@ -369,6 +371,11 @@ class BackupPage extends StatelessWidget {
         custom: payload.exams.where((e) => e.isCustom).toList(),
       );
       await controller.settingsViewModel.update(payload.settings);
+      await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
+      if (payload.reminderSettings != null) {
+        await controller.systemIntegrationService
+            .updateReminderSettings(payload.reminderSettings!);
+      }
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('已从备份恢复所有数据')),

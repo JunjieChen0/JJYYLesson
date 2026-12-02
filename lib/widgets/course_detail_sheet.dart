@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
+import '../models/course_note.dart';
+import '../viewmodels/course_notes_view_model.dart';
 
 class CourseDetailSheet extends StatelessWidget {
   const CourseDetailSheet({
@@ -39,161 +43,439 @@ class CourseDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
-    final settings = controller.settingsViewModel.settings;
-    final palette = CourseColorSets.byId(settings.colorSetId).colors;
+    final notesVm = controller.courseNotesViewModel;
+    final settingsVm = controller.settingsViewModel;
     const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-    return SafeArea(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.of(context).size.height * 0.78,
-        ),
-        child: ListView.separated(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-          itemCount: coursesAtSlot.length,
-          separatorBuilder: (_, __) => const Divider(height: 28),
-          itemBuilder: (context, idx) {
-            final course = coursesAtSlot[idx];
-            final timeRange = ScheduleTimeFormat.timeRangeFor(
-              course.startSection,
-              course.endSection,
-            );
-            final currentOverride = settings.courseColorOverrides[course.name];
+    return ListenableBuilder(
+      listenable: Listenable.merge([notesVm, settingsVm]),
+      builder: (context, _) {
+        final settings = settingsVm.settings;
+        final palette = CourseColorSets.byId(settings.colorSetId).colors;
 
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(context).size.height * 0.82,
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+              itemCount: coursesAtSlot.length,
+              separatorBuilder: (_, __) => const Divider(height: 28),
+              itemBuilder: (context, idx) {
+                final course = coursesAtSlot[idx];
+                final timeRange = ScheduleTimeFormat.timeRangeFor(
+                  course.startSection,
+                  course.endSection,
+                );
+                final currentOverride =
+                    settings.courseColorOverrides[course.name];
+                final courseNote = notesVm.noteFor(course.name);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            course.name,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleLarge
+                                ?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        if (course.category != null &&
+                            course.category!.isNotEmpty)
+                          Chip(
+                            label: Text(course.category!),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    _detailRow(
+                      Icons.access_time_rounded,
+                      '${weekdays[(course.weekday - 1).clamp(0, 6)]} '
+                      '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} '
+                      '($timeRange 北京时间)',
+                    ),
+                    _detailRow(
+                      Icons.date_range_rounded,
+                      '周次: ${course.weekSpec.rawText.isNotEmpty ? course.weekSpec.rawText : course.weekSpec.formatCompact()}',
+                    ),
+                    if (course.classroom.isNotEmpty)
+                      _detailRow(
+                        Icons.location_on_outlined,
+                        '教室: ${course.classroom}',
+                      ),
+                    if (course.teacher.isNotEmpty)
+                      _detailRow(Icons.person_outline, '教师: ${course.teacher}'),
+                    if (course.courseCode.isNotEmpty)
+                      _detailRow(
+                        Icons.tag_rounded,
+                        '课程编号: ${course.courseCode}',
+                      ),
+                    if (course.credits != null)
+                      _detailRow(
+                        Icons.school_outlined,
+                        '学分: ${course.credits}',
+                      ),
+                    if (course.groupName != null &&
+                        course.groupName!.isNotEmpty)
+                      _detailRow(
+                        Icons.group_outlined,
+                        '分组: ${course.groupName}',
+                      ),
+                    if (course.note != null && course.note!.isNotEmpty)
+                      _detailRow(Icons.notes_rounded, '备注: ${course.note}'),
+                    const SizedBox(height: 14),
+                    _buildNotesAndTodosCard(
+                      context,
+                      course: course,
+                      noteData: courseNote,
+                      notesVm: notesVm,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      '卡片专属配色',
+                      style: Theme.of(context).textTheme.labelMedium,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        ActionChip(
+                          label: const Text('默认'),
+                          onPressed: () {
+                            controller.settingsViewModel
+                                .setCourseColorOverride(course.name, null);
+                          },
+                        ),
+                        for (final c in palette)
+                          GestureDetector(
+                            onTap: () {
+                              controller.settingsViewModel
+                                  .setCourseColorOverride(
+                                course.name,
+                                CourseColorSets.toHex(c),
+                              );
+                            },
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: c,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: currentOverride ==
+                                          CourseColorSets.toHex(c)
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Colors.black26,
+                                  width: currentOverride ==
+                                          CourseColorSets.toHex(c)
+                                      ? 2.5
+                                      : 1,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        OutlinedButton.icon(
+                          icon: const Icon(
+                            Icons.event_busy_outlined,
+                            size: 18,
+                          ),
+                          label: Text('第$selectedWeek周停课'),
+                          onPressed: () async {
+                            await controller.scheduleViewModel.addAdjustment(
+                              CourseAdjustment(
+                                id: 'adj_${DateTime.now().microsecondsSinceEpoch}',
+                                courseId: course.id,
+                                courseName: course.name,
+                                kind: CourseAdjustmentKind.cancel,
+                                fromWeek: selectedWeek,
+                                reason: '单周停课',
+                              ),
+                            );
+                            if (context.mounted) Navigator.pop(context);
+                          },
+                        ),
+                        OutlinedButton.icon(
+                          icon: const Icon(Icons.swap_horiz_rounded, size: 18),
+                          label: const Text('单周调课'),
+                          onPressed: () async {
+                            await _promptQuickMove(context, course);
+                          },
+                        ),
+                        if (course.isCustom && onEditCustom != null)
+                          FilledButton.tonalIcon(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            label: const Text('编辑'),
+                            onPressed: () {
+                              Navigator.pop(context);
+                              onEditCustom!(course);
+                            },
+                          ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildNotesAndTodosCard(
+    BuildContext context, {
+    required CourseBlockData course,
+    required CourseNoteData noteData,
+    required CourseNotesViewModel notesVm,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final dateFmt = DateFormat('MM-dd');
+    final now = ScheduleTimeFormat.nowBeijing();
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: scheme.outlineVariant.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.edit_note_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  '课堂备忘与作业 DDL',
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                ),
+              ),
+              TextButton.icon(
+                style: TextButton.styleFrom(
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                ),
+                onPressed: () =>
+                    _promptEditMetadata(context, course, noteData, notesVm),
+                icon: const Icon(Icons.edit_outlined, size: 15),
+                label: Text(
+                  noteData.noteText.isEmpty &&
+                          noteData.groupNumber.isEmpty &&
+                          noteData.teacherContact.isEmpty
+                      ? '添备注'
+                      : '编辑备注',
+                ),
+              ),
+            ],
+          ),
+          if (noteData.groupNumber.isNotEmpty ||
+              noteData.teacherContact.isNotEmpty ||
+              noteData.noteText.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            if (noteData.groupNumber.isNotEmpty)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '课程群：${noteData.groupNumber}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                  InkWell(
+                    onTap: () {
+                      Clipboard.setData(
+                        ClipboardData(text: noteData.groupNumber),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('已复制课程群号：${noteData.groupNumber}'),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        '复制',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.primary,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            if (noteData.teacherContact.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  '教师联系：${noteData.teacherContact}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            if (noteData.noteText.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: Text(
+                  noteData.noteText,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                ),
+              ),
+          ],
+          const SizedBox(height: 6),
+          if (noteData.todos.isNotEmpty)
+            for (final todo in noteData.todos)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      height: 28,
+                      child: Checkbox(
+                        value: todo.completed,
+                        visualDensity: VisualDensity.compact,
+                        onChanged: (_) =>
+                            notesVm.toggleTodo(course.name, todo.id),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                     Expanded(
                       child: Text(
-                        course.name,
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
+                        todo.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              decoration: todo.completed
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: todo.completed
+                                  ? scheme.onSurfaceVariant
+                                  : scheme.onSurface,
                             ),
                       ),
                     ),
-                    if (course.category != null && course.category!.isNotEmpty)
-                      Chip(
-                        label: Text(course.category!),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _detailRow(
-                  Icons.access_time_rounded,
-                  '${weekdays[(course.weekday - 1).clamp(0, 6)]} '
-                  '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} '
-                  '($timeRange 北京时间)',
-                ),
-                _detailRow(
-                  Icons.date_range_rounded,
-                  '周次: ${course.weekSpec.rawText.isNotEmpty ? course.weekSpec.rawText : course.weekSpec.formatCompact()}',
-                ),
-                if (course.classroom.isNotEmpty)
-                  _detailRow(Icons.location_on_outlined, '教室: ${course.classroom}'),
-                if (course.teacher.isNotEmpty)
-                  _detailRow(Icons.person_outline, '教师: ${course.teacher}'),
-                if (course.courseCode.isNotEmpty)
-                  _detailRow(Icons.tag_rounded, '课程编号: ${course.courseCode}'),
-                if (course.credits != null)
-                  _detailRow(Icons.school_outlined, '学分: ${course.credits}'),
-                if (course.groupName != null && course.groupName!.isNotEmpty)
-                  _detailRow(Icons.group_outlined, '分组: ${course.groupName}'),
-                if (course.note != null && course.note!.isNotEmpty)
-                  _detailRow(Icons.notes_rounded, '备注: ${course.note}'),
-                const SizedBox(height: 12),
-                Text(
-                  '卡片专属配色',
-                  style: Theme.of(context).textTheme.labelMedium,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    ActionChip(
-                      label: const Text('默认'),
-                      onPressed: () {
-                        controller.settingsViewModel
-                            .setCourseColorOverride(course.name, null);
-                      },
-                    ),
-                    for (final c in palette)
-                      GestureDetector(
-                        onTap: () {
-                          controller.settingsViewModel.setCourseColorOverride(
-                            course.name,
-                            CourseColorSets.toHex(c),
-                          );
-                        },
-                        child: Container(
-                          width: 28,
-                          height: 28,
-                          decoration: BoxDecoration(
-                            color: c,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: currentOverride == CourseColorSets.toHex(c)
-                                  ? Theme.of(context).colorScheme.primary
-                                  : Colors.black26,
-                              width: currentOverride == CourseColorSets.toHex(c)
-                                  ? 2.5
-                                  : 1,
-                            ),
+                    if (todo.dueDate != null)
+                      Container(
+                        margin: const EdgeInsets.only(left: 6),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1.5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: todo.isOverdueAt(now)
+                              ? scheme.errorContainer
+                              : scheme.primaryContainer.withValues(alpha: 0.7),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(
+                          '${dateFmt.format(todo.dueDate!)} 截止',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                            color: todo.isOverdueAt(now)
+                                ? scheme.onErrorContainer
+                                : scheme.onPrimaryContainer,
                           ),
                         ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.event_busy_outlined, size: 18),
-                      label: Text('第$selectedWeek周停课'),
-                      onPressed: () async {
-                        await controller.scheduleViewModel.addAdjustment(
-                          CourseAdjustment(
-                            id: 'adj_${DateTime.now().microsecondsSinceEpoch}',
-                            courseId: course.id,
-                            courseName: course.name,
-                            kind: CourseAdjustmentKind.cancel,
-                            fromWeek: selectedWeek,
-                            reason: '单周停课',
-                          ),
-                        );
-                        if (context.mounted) Navigator.pop(context);
-                      },
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                      label: const Text('单周调课'),
-                      onPressed: () async {
-                        await _promptQuickMove(context, course);
-                      },
-                    ),
-                    if (course.isCustom && onEditCustom != null)
-                      FilledButton.tonalIcon(
-                        icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('编辑'),
-                        onPressed: () {
-                          Navigator.pop(context);
-                          onEditCustom!(course);
-                        },
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 28,
+                        minHeight: 28,
                       ),
+                      icon: const Icon(Icons.close_rounded, size: 16),
+                      onPressed: () =>
+                          notesVm.deleteTodo(course.name, todo.id),
+                    ),
                   ],
                 ),
-              ],
-            );
-          },
-        ),
+              ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ActionChip(
+              key: const ValueKey('course_add_todo_btn'),
+              avatar: const Icon(Icons.add_task_rounded, size: 15),
+              label: const Text('新增作业 / DDL'),
+              visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
+              labelStyle: const TextStyle(fontSize: 12),
+              onPressed: () => _promptAddTodo(context, course.name, notesVm),
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Future<void> _promptEditMetadata(
+    BuildContext context,
+    CourseBlockData course,
+    CourseNoteData current,
+    CourseNotesViewModel notesVm,
+  ) async {
+    final res = await showDialog<({String group, String contact, String note})>(
+      context: context,
+      builder: (_) => _CourseMetadataDialog(
+        courseName: course.name,
+        initial: current,
+      ),
+    );
+    if (res != null) {
+      await notesVm.saveNoteMetadata(
+        course.name,
+        noteText: res.note,
+        teacherContact: res.contact,
+        groupNumber: res.group,
+      );
+    }
+  }
+
+  Future<void> _promptAddTodo(
+    BuildContext context,
+    String courseName,
+    CourseNotesViewModel notesVm,
+  ) async {
+    final res = await showDialog<({String title, DateTime? dueDate})>(
+      context: context,
+      builder: (_) => _CourseTodoDialog(courseName: courseName),
+    );
+    if (res != null && res.title.isNotEmpty) {
+      await notesVm.addTodo(
+        courseName,
+        res.title,
+        dueDate: res.dueDate,
+      );
+    }
   }
 
   Future<void> _promptQuickMove(
@@ -349,6 +631,183 @@ class CourseDetailSheet extends StatelessWidget {
           Expanded(child: Text(text)),
         ],
       ),
+    );
+  }
+}
+
+class _CourseMetadataDialog extends StatefulWidget {
+  const _CourseMetadataDialog({
+    required this.courseName,
+    required this.initial,
+  });
+
+  final String courseName;
+  final CourseNoteData initial;
+
+  @override
+  State<_CourseMetadataDialog> createState() => _CourseMetadataDialogState();
+}
+
+class _CourseMetadataDialogState extends State<_CourseMetadataDialog> {
+  late final TextEditingController _groupCtrl;
+  late final TextEditingController _contactCtrl;
+  late final TextEditingController _noteCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _groupCtrl = TextEditingController(text: widget.initial.groupNumber);
+    _contactCtrl = TextEditingController(text: widget.initial.teacherContact);
+    _noteCtrl = TextEditingController(text: widget.initial.noteText);
+  }
+
+  @override
+  void dispose() {
+    _groupCtrl.dispose();
+    _contactCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('课程备注：${widget.courseName}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _groupCtrl,
+              decoration: const InputDecoration(
+                labelText: '课程 QQ/微信群号',
+                hintText: '可选，方便一键复制',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _contactCtrl,
+              decoration: const InputDecoration(
+                labelText: '教师邮箱 / 办公室',
+                hintText: '例如：teacher@njust.edu.cn',
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _noteCtrl,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: '课堂要求 / 考核方式备忘',
+                hintText: '例如：平时30%+期末70%，实验需交纸质报告',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            (
+              group: _groupCtrl.text,
+              contact: _contactCtrl.text,
+              note: _noteCtrl.text,
+            ),
+          ),
+          child: const Text('保存'),
+        ),
+      ],
+    );
+  }
+}
+
+class _CourseTodoDialog extends StatefulWidget {
+  const _CourseTodoDialog({required this.courseName});
+
+  final String courseName;
+
+  @override
+  State<_CourseTodoDialog> createState() => _CourseTodoDialogState();
+}
+
+class _CourseTodoDialogState extends State<_CourseTodoDialog> {
+  final TextEditingController _titleCtrl = TextEditingController();
+  DateTime? _dueDate;
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('新增作业 / DDL：${widget.courseName}'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              key: const ValueKey('todo_title_input'),
+              controller: _titleCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: '任务名称',
+                hintText: '例如：提交第三章课后作业 / 实验二报告',
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _dueDate != null
+                        ? '截止日期：${DateFormat('yyyy-MM-dd').format(_dueDate!)}'
+                        : '截止日期：未设置',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () async {
+                    final now = ScheduleTimeFormat.nowBeijing();
+                    final picked = await showDatePicker(
+                      context: context,
+                      initialDate: _dueDate ?? now,
+                      firstDate: now.subtract(const Duration(days: 7)),
+                      lastDate: now.add(const Duration(days: 365)),
+                    );
+                    if (picked != null && mounted) {
+                      setState(() => _dueDate = picked);
+                    }
+                  },
+                  child: Text(_dueDate != null ? '修改日期' : '选择日期'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final title = _titleCtrl.text.trim();
+            if (title.isEmpty) return;
+            Navigator.pop(context, (title: title, dueDate: _dueDate));
+          },
+          child: const Text('添加'),
+        ),
+      ],
     );
   }
 }

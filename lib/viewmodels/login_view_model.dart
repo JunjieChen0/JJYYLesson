@@ -5,6 +5,7 @@ import '../repositories/settings_repository.dart';
 import '../services/diagnostic_log.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
+import 'course_notes_view_model.dart';
 import 'exams_view_model.dart';
 import 'schedule_view_model.dart';
 import 'scores_view_model.dart';
@@ -18,12 +19,14 @@ class LoginViewModel extends ChangeNotifier {
     required ScoresViewModel scoresViewModel,
     required ExamsViewModel examsViewModel,
     required SettingsViewModel settingsViewModel,
+    CourseNotesViewModel? courseNotesViewModel,
   })  : _session = session,
         _settingsRepository = settingsRepository,
         _scheduleVm = scheduleViewModel,
         _scoresVm = scoresViewModel,
         _examsVm = examsViewModel,
-        _settingsVm = settingsViewModel;
+        _settingsVm = settingsViewModel,
+        _courseNotesVm = courseNotesViewModel;
 
   final NjustSession _session;
   final SettingsRepository _settingsRepository;
@@ -31,6 +34,7 @@ class LoginViewModel extends ChangeNotifier {
   final ScoresViewModel _scoresVm;
   final ExamsViewModel _examsVm;
   final SettingsViewModel _settingsVm;
+  final CourseNotesViewModel? _courseNotesVm;
 
   AccountType _accountType = AccountType.undergraduate;
   String _lastStudentId = '';
@@ -118,6 +122,7 @@ class LoginViewModel extends ChangeNotifier {
       await _scheduleVm.clearAll();
       await _scoresVm.clearAll();
       await _examsVm.clearAll();
+      await _courseNotesVm?.clearAll();
     }
     notifyListeners();
   }

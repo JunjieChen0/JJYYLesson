@@ -5,7 +5,9 @@ import '../models/app_settings.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
+import '../models/course_note.dart';
 import '../models/exam_entry.dart';
+import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 
@@ -21,6 +23,8 @@ class BackupPayload {
     this.cetScores = const [],
     required this.exams,
     required this.settings,
+    this.courseNotes = const [],
+    this.reminderSettings,
   });
 
   final int schemaVersion;
@@ -32,12 +36,14 @@ class BackupPayload {
   final List<CetScoreEntry> cetScores;
   final List<ExamEntry> exams;
   final AppSettings settings;
+  final List<CourseNoteData> courseNotes;
+  final ReminderSettings? reminderSettings;
 }
 
 class BackupService {
   const BackupService._();
 
-  static const int currentSchemaVersion = 1;
+  static const int currentSchemaVersion = 2;
 
   static String encodeBackup(BackupPayload payload) {
     final map = <String, dynamic>{
@@ -51,6 +57,10 @@ class BackupService {
       'cetScores': payload.cetScores.map((c) => c.toJson()).toList(),
       'exams': payload.exams.map((e) => e.toJson()).toList(),
       'settings': payload.settings.toJson(),
+      if (payload.courseNotes.isNotEmpty)
+        'courseNotes': payload.courseNotes.map((n) => n.toJson()).toList(),
+      if (payload.reminderSettings != null)
+        'reminderSettings': payload.reminderSettings!.toJson(),
     };
     return const JsonEncoder.withIndent('  ').convert(map);
   }
@@ -104,6 +114,18 @@ class BackupService {
         ? AppSettings.fromJson(settingsJson)
         : const AppSettings();
 
+    final courseNotes = (decoded['courseNotes'] as List<dynamic>?)
+            ?.whereType<Map<String, dynamic>>()
+            .map(CourseNoteData.fromJson)
+            .where((n) => n.courseKey.isNotEmpty && !n.isEmpty)
+            .toList() ??
+        const <CourseNoteData>[];
+
+    final reminderJson = decoded['reminderSettings'];
+    final reminderSettings = reminderJson is Map<String, dynamic>
+        ? ReminderSettings.fromJson(reminderJson)
+        : null;
+
     return BackupPayload(
       schemaVersion: ((decoded['schemaVersion'] as num?) ?? 1).toInt(),
       exportedAt: decoded['exportedAt'] != null
@@ -116,6 +138,8 @@ class BackupService {
       cetScores: cetScores,
       exams: exams,
       settings: settings,
+      courseNotes: courseNotes,
+      reminderSettings: reminderSettings,
     );
   }
 

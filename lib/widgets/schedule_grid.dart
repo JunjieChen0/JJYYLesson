@@ -34,6 +34,7 @@ class ScheduleGrid extends StatelessWidget {
     this.breakBandHeight = 20.0,
     this.isSemesterOverview = false,
     this.liquidGlass = false,
+    this.coursesWithPendingTodos = const <String>{},
   });
 
   final List<CourseBlockData> courses;
@@ -52,6 +53,7 @@ class ScheduleGrid extends StatelessWidget {
   final double breakBandHeight;
   final bool isSemesterOverview;
   final bool liquidGlass;
+  final Set<String> coursesWithPendingTodos;
 
   static const List<String> _weekdayLabels = [
     '一',
@@ -650,6 +652,25 @@ class ScheduleGrid extends StatelessWidget {
                         fontSize: 9,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
+              if (coursesWithPendingTodos.contains(primary.name.trim()))
+                Positioned(
+                  right: 1,
+                  top: 1,
+                  child: Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFFFBBF24)
+                          : const Color(0xFFD97706),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        width: 0.8,
                       ),
                     ),
                   ),

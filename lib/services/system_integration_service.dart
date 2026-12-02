@@ -1,0 +1,208 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/app_settings.dart';
+import '../models/course_adjustment.dart';
+import '../models/course_block_data.dart';
+import '../models/exam_entry.dart';
+import '../models/reminder_settings.dart';
+import '../models/schedule_result.dart';
+import 'widget_schedule_evaluator.dart';
+
+enum HomeWidgetKind {
+  todayList('today_list', '今日课程列表 (4×2)', '展示当日课程时间教室与最近考试预告'),
+  nextCourse('next_course', '下一节课迷你卡 (2×2)', '紧凑显示当前上课状态与下节课倒计时'),
+  weekOverview('week_overview', '本周课表概览 (4×3)', '整周彩色格子总览，支持小组件内前后切周');
+
+  const HomeWidgetKind(this.id, this.title, this.subtitle);
+
+  final String id;
+  final String title;
+  final String subtitle;
+}
+
+class ReminderPermissionStatus {
+  const ReminderPermissionStatus({
+    required this.notificationsGranted,
+    required this.exactAlarmGranted,
+  });
+
+  final bool notificationsGranted;
+  final bool exactAlarmGranted;
+
+  static const ReminderPermissionStatus unknown = ReminderPermissionStatus(
+    notificationsGranted: true,
+    exactAlarmGranted: true,
+  );
+}
+
+/// Manages reminder settings persistence and Android native widget/alarm channel calls.
+class SystemIntegrationService extends ChangeNotifier {
+  static const String _keyReminderSettings = 'njust_reminder_settings_v1';
+  static const MethodChannel _channel = MethodChannel(
+    'com.junjie.jjyylesson/system_integration',
+  );
+
+  ReminderSettings _reminderSettings = const ReminderSettings();
+
+  ReminderSettings get reminderSettings => _reminderSettings;
+
+  bool get _isAndroidNative =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  Future<void> initialize() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_keyReminderSettings);
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          _reminderSettings = ReminderSettings.fromJson(decoded);
+        }
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
+  Future<void> updateReminderSettings(ReminderSettings next) async {
+    _reminderSettings = next;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyReminderSettings, jsonEncode(next.toJson()));
+    notifyListeners();
+  }
+
+  Future<void> toggleCourseMuted(String courseName) async {
+    final clean = courseName.trim();
+    if (clean.isEmpty) return;
+    final nextMuted = Set<String>.from(_reminderSettings.mutedCourseNames);
+    if (!nextMuted.add(clean)) {
+      nextMuted.remove(clean);
+    }
+    await updateReminderSettings(
+      _reminderSettings.copyWith(mutedCourseNames: nextMuted),
+    );
+  }
+
+  Future<void> syncToNative({
+    required ScheduleResult schedule,
+    required List<CourseBlockData> baseCourses,
+    required List<CourseAdjustment> adjustments,
+    required List<ExamEntry> exams,
+    required AppSettings settings,
+    required Set<String> coursesWithPendingTodos,
+  }) async {
+    if (!_isAndroidNative) return;
+    try {
+      final payload = WidgetScheduleEvaluator.buildSnapshotPayload(
+        schedule: schedule,
+        baseCourses: baseCourses,
+        adjustments: adjustments,
+        exams: exams,
+        settings: settings,
+        reminderSettings: _reminderSettings,
+        coursesWithPendingTodos: coursesWithPendingTodos,
+      );
+      await _channel.invokeMethod<void>(
+        'syncSnapshot',
+        <String, dynamic>{'payloadJson': jsonEncode(payload)},
+      );
+    } on MissingPluginException {
+      // Ignored in unit/widget tests or non-Android runtimes.
+    } catch (_) {}
+  }
+
+  Future<bool> refreshWidgets() async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>('refreshWidgets');
+      return res ?? true;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> requestPinWidget(HomeWidgetKind kind) async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>(
+        'requestPinWidget',
+        <String, dynamic>{'kind': kind.id},
+      );
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<ReminderPermissionStatus> getPermissionStatus() async {
+    if (!_isAndroidNative) return ReminderPermissionStatus.unknown;
+    try {
+      final map = await _channel.invokeMapMethod<String, dynamic>(
+        'getPermissionStatus',
+      );
+      if (map == null) return ReminderPermissionStatus.unknown;
+      return ReminderPermissionStatus(
+        notificationsGranted: map['notificationsGranted'] == true,
+        exactAlarmGranted: map['exactAlarmGranted'] == true,
+      );
+    } on MissingPluginException {
+      return ReminderPermissionStatus.unknown;
+    } catch (_) {
+      return ReminderPermissionStatus.unknown;
+    }
+  }
+
+  Future<bool> requestNotificationPermission() async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res =
+          await _channel.invokeMethod<bool>('requestNotificationPermission');
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> openExactAlarmSettings() async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>('openExactAlarmSettings');
+    } on MissingPluginException {
+      // Ignored on non-Android.
+    } catch (_) {}
+  }
+
+  Future<bool> sendTestNotification() async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>('sendTestNotification');
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> consumeLaunchRoute() async {
+    if (!_isAndroidNative) return null;
+    try {
+      final route = await _channel.invokeMethod<String>('consumeLaunchRoute');
+      if (route == null || route.trim().isEmpty) return null;
+      return route.trim();
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+}

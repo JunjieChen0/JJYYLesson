@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../models/course_category_catalog.dart';
+import '../repositories/course_notes_repository.dart';
 import '../repositories/exams_repository.dart';
 import '../repositories/schedule_repository.dart';
 import '../repositories/scores_repository.dart';
@@ -10,6 +13,8 @@ import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/feedback_service.dart';
 import '../services/njust_session.dart';
+import '../services/system_integration_service.dart';
+import '../viewmodels/course_notes_view_model.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
@@ -23,24 +28,58 @@ class AppController {
     required this.session,
     required this.updateService,
     required this.feedbackService,
+    required this.systemIntegrationService,
     required this.enableAutoUpdateCheck,
     required this.settingsViewModel,
     required this.scheduleViewModel,
     required this.scoresViewModel,
     required this.examsViewModel,
+    required this.courseNotesViewModel,
     required this.loginViewModel,
-  });
+  }) {
+    scheduleViewModel.addListener(_scheduleNativeSync);
+    examsViewModel.addListener(_scheduleNativeSync);
+    settingsViewModel.addListener(_scheduleNativeSync);
+    courseNotesViewModel.addListener(_scheduleNativeSync);
+    systemIntegrationService.addListener(_scheduleNativeSync);
+  }
 
   final DiagnosticLog diagnosticLog;
   final NjustSession session;
   final AppUpdateService updateService;
   final FeedbackService feedbackService;
+  final SystemIntegrationService systemIntegrationService;
   final bool enableAutoUpdateCheck;
   final SettingsViewModel settingsViewModel;
   final ScheduleViewModel scheduleViewModel;
   final ScoresViewModel scoresViewModel;
   final ExamsViewModel examsViewModel;
+  final CourseNotesViewModel courseNotesViewModel;
   final LoginViewModel loginViewModel;
+
+  Timer? _nativeSyncDebounce;
+  bool _disposed = false;
+
+  void _scheduleNativeSync() {
+    if (_disposed) return;
+    _nativeSyncDebounce?.cancel();
+    _nativeSyncDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (!_disposed) {
+        unawaited(syncNativeWidgetsAndReminders());
+      }
+    });
+  }
+
+  Future<void> syncNativeWidgetsAndReminders() {
+    return systemIntegrationService.syncToNative(
+      schedule: scheduleViewModel.schedule,
+      baseCourses: scheduleViewModel.allBaseCourses,
+      adjustments: scheduleViewModel.adjustments,
+      exams: examsViewModel.allExams,
+      settings: settingsViewModel.settings,
+      coursesWithPendingTodos: courseNotesViewModel.coursesWithPendingTodos,
+    );
+  }
 
   static Future<AppController> create({
     bool loadAssets = true,
@@ -51,10 +90,14 @@ class AppController {
     final session = NjustSession(log: log);
     final updateService = AppUpdateService();
     final fbService = feedbackService ?? FeedbackService();
+    final sysIntegration = SystemIntegrationService();
+    await sysIntegration.initialize();
+
     final settingsRepo = SettingsRepository();
     final scheduleRepo = ScheduleRepository();
     final scoresRepo = ScoresRepository();
     final examsRepo = ExamsRepository();
+    final notesRepo = CourseNotesRepository();
 
     final catalog = loadAssets
         ? await CourseCategoryService.loadCatalog()
@@ -78,6 +121,9 @@ class AppController {
     final examsVm = ExamsViewModel(repository: examsRepo);
     await examsVm.initialize();
 
+    final notesVm = CourseNotesViewModel(repository: notesRepo);
+    await notesVm.initialize();
+
     final loginVm = LoginViewModel(
       session: session,
       settingsRepository: settingsRepo,
@@ -85,31 +131,45 @@ class AppController {
       scoresViewModel: scoresVm,
       examsViewModel: examsVm,
       settingsViewModel: settingsVm,
+      courseNotesViewModel: notesVm,
     );
     await loginVm.initialize();
 
-    return AppController._(
+    final controller = AppController._(
       diagnosticLog: log,
       session: session,
       updateService: updateService,
       feedbackService: fbService,
+      systemIntegrationService: sysIntegration,
       enableAutoUpdateCheck: enableAutoUpdateCheck ?? loadAssets,
       settingsViewModel: settingsVm,
       scheduleViewModel: scheduleVm,
       scoresViewModel: scoresVm,
       examsViewModel: examsVm,
+      courseNotesViewModel: notesVm,
       loginViewModel: loginVm,
     );
+    unawaited(controller.syncNativeWidgetsAndReminders());
+    return controller;
   }
 
   void dispose() {
+    _disposed = true;
+    _nativeSyncDebounce?.cancel();
+    scheduleViewModel.removeListener(_scheduleNativeSync);
+    examsViewModel.removeListener(_scheduleNativeSync);
+    settingsViewModel.removeListener(_scheduleNativeSync);
+    courseNotesViewModel.removeListener(_scheduleNativeSync);
+    systemIntegrationService.removeListener(_scheduleNativeSync);
     session.dispose();
     updateService.dispose();
     feedbackService.dispose();
+    systemIntegrationService.dispose();
     settingsViewModel.dispose();
     scheduleViewModel.dispose();
     scoresViewModel.dispose();
     examsViewModel.dispose();
+    courseNotesViewModel.dispose();
     loginViewModel.dispose();
   }
 }

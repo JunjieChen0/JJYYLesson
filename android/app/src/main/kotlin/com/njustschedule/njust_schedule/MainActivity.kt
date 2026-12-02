@@ -1,14 +1,29 @@
 package com.njustschedule.njust_schedule
 
+import android.Manifest
+import android.app.AlarmManager
+import android.app.NotificationManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.njustschedule.njust_schedule.widget.NextCourseWidgetProvider
+import com.njustschedule.njust_schedule.widget.ScheduleReminderReceiver
+import com.njustschedule.njust_schedule.widget.TodayListWidgetProvider
+import com.njustschedule.njust_schedule.widget.WeekOverviewWidgetProvider
+import com.njustschedule.njust_schedule.widget.WidgetSnapshotStore
+import com.njustschedule.njust_schedule.widget.WidgetUpdater
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -17,6 +32,44 @@ import java.io.File
 class MainActivity : FlutterActivity() {
     companion object {
         private const val UPDATER_CHANNEL = "com.junjie.jjyylesson/updater"
+        private const val SYSTEM_INTEGRATION_CHANNEL = "com.junjie.jjyylesson/system_integration"
+        private const val REQ_NOTIFICATION_PERMISSION = 3010
+    }
+
+    private var pendingLaunchRoute: String? = null
+    private var pendingNotifResult: MethodChannel.Result? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        captureLaunchRoute(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureLaunchRoute(intent)
+    }
+
+    private fun captureLaunchRoute(intent: Intent?) {
+        val route = intent?.getStringExtra(WidgetUpdater.EXTRA_LAUNCH_ROUTE)
+        if (!route.isNullOrBlank()) {
+            pendingLaunchRoute = route
+            intent.removeExtra(WidgetUpdater.EXTRA_LAUNCH_ROUTE)
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == REQ_NOTIFICATION_PERMISSION) {
+            val granted = grantResults.isNotEmpty() &&
+                grantResults[0] == PackageManager.PERMISSION_GRANTED
+            pendingNotifResult?.success(granted)
+            pendingNotifResult = null
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -126,6 +179,152 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_INTEGRATION_CHANNEL)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "syncSnapshot" -> {
+                        val payloadJson = call.argument<String>("payloadJson") ?: ""
+                        WidgetSnapshotStore.savePayloadJson(applicationContext, payloadJson)
+                        WidgetUpdater.refreshAll(applicationContext)
+                        ScheduleReminderReceiver.scheduleNextReminder(applicationContext)
+                        result.success(true)
+                    }
+
+                    "refreshWidgets" -> {
+                        WidgetUpdater.refreshAll(applicationContext)
+                        result.success(true)
+                    }
+
+                    "requestPinWidget" -> {
+                        val kind = call.argument<String>("kind") ?: "today_list"
+                        result.success(requestPinWidget(kind))
+                    }
+
+                    "getPermissionStatus" -> {
+                        result.success(
+                            mapOf(
+                                "notificationsGranted" to areNotificationsGranted(),
+                                "exactAlarmGranted" to canScheduleExactAlarms(),
+                            ),
+                        )
+                    }
+
+                    "requestNotificationPermission" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            val granted = ContextCompat.checkSelfPermission(
+                                this,
+                                Manifest.permission.POST_NOTIFICATIONS,
+                            ) == PackageManager.PERMISSION_GRANTED
+                            if (granted && areNotificationsGranted()) {
+                                result.success(true)
+                            } else if (!granted) {
+                                pendingNotifResult?.error("CANCELLED", "Superseded", null)
+                                pendingNotifResult = result
+                                ActivityCompat.requestPermissions(
+                                    this,
+                                    arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                                    REQ_NOTIFICATION_PERMISSION,
+                                )
+                            } else {
+                                openNotificationSettings()
+                                result.success(false)
+                            }
+                        } else {
+                            if (!areNotificationsGranted()) {
+                                openNotificationSettings()
+                            }
+                            result.success(areNotificationsGranted())
+                        }
+                    }
+
+                    "openExactAlarmSettings" -> {
+                        openExactAlarmSettingsPage()
+                        result.success(true)
+                    }
+
+                    "sendTestNotification" -> {
+                        result.success(ScheduleReminderReceiver.sendTestNotification(applicationContext))
+                    }
+
+                    "consumeLaunchRoute" -> {
+                        val route = pendingLaunchRoute
+                        pendingLaunchRoute = null
+                        result.success(route)
+                    }
+
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun requestPinWidget(kind: String): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
+        val manager = AppWidgetManager.getInstance(this)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        val providerClass = when (kind) {
+            "next_course" -> NextCourseWidgetProvider::class.java
+            "week_overview" -> WeekOverviewWidgetProvider::class.java
+            else -> TodayListWidgetProvider::class.java
+        }
+        return manager.requestPinAppWidget(ComponentName(this, providerClass), null, null)
+    }
+
+    private fun areNotificationsGranted(): Boolean {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+        val appEnabled = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            nm?.areNotificationsEnabled() ?: true
+        } else {
+            true
+        }
+        if (!appEnabled) return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            return ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+        return true
+    }
+
+    private fun canScheduleExactAlarms(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val am = getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return am.canScheduleExactAlarms()
+    }
+
+    private fun openNotificationSettings() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+            }
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            )
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    private fun openExactAlarmSettingsPage() {
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            Intent(
+                Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                Uri.parse("package:$packageName"),
+            )
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            )
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+        }
     }
 
     private fun saveImageToMediaStore(

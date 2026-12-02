@@ -12,6 +12,7 @@ import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
 import '../widgets/schedule_grid.dart';
+import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/week_selector.dart';
 import 'custom_courses_page.dart';
 import 'login_page.dart';
@@ -77,9 +78,10 @@ class _SchedulePageState extends State<SchedulePage> {
     final scheduleVm = controller.scheduleViewModel;
     final settingsVm = controller.settingsViewModel;
     final examsVm = controller.examsViewModel;
+    final notesVm = controller.courseNotesViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm]),
+      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm, notesVm]),
       builder: (context, _) {
         final settings = settingsVm.settings;
         final totalWeeks = settings.totalWeeks;
@@ -329,6 +331,12 @@ class _SchedulePageState extends State<SchedulePage> {
                         ),
                       );
                       break;
+                    case 'poster':
+                      SchedulePosterSheet.show(
+                        context,
+                        selectedWeek: selectedWeek,
+                      );
+                      break;
                   }
                 },
                 itemBuilder: (_) => const [
@@ -346,6 +354,15 @@ class _SchedulePageState extends State<SchedulePage> {
                     child: ListTile(
                       leading: Icon(Icons.fullscreen_rounded),
                       title: Text('全屏课表'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'poster',
+                    child: ListTile(
+                      leading: Icon(Icons.image_outlined),
+                      title: Text('导出课表图片 / 壁纸'),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
@@ -413,6 +430,8 @@ class _SchedulePageState extends State<SchedulePage> {
                               colorSetId: settings.colorSetId,
                               colorOverrides: settings.courseColorOverrides,
                               liquidGlass: settings.liquidGlass,
+                              coursesWithPendingTodos:
+                                  notesVm.coursesWithPendingTodos,
                               onTapExam: (exam) => ExamDetailSheet.show(
                                 context,
                                 exam: exam,
@@ -439,6 +458,8 @@ class _SchedulePageState extends State<SchedulePage> {
                           colorSetId: settings.colorSetId,
                           colorOverrides: settings.courseColorOverrides,
                           liquidGlass: settings.liquidGlass,
+                          coursesWithPendingTodos:
+                              notesVm.coursesWithPendingTodos,
                           onTapDayHeader: (weekday) {
                             scheduleVm.selectWeekday(weekday);
                             scheduleVm.setViewMode(ScheduleViewMode.day);
@@ -518,6 +539,7 @@ class _SchedulePageState extends State<SchedulePage> {
   }) {
     final controller = AppScope.of(context);
     final scheduleVm = controller.scheduleViewModel;
+    final notesVm = controller.courseNotesViewModel;
     final settings = controller.settingsViewModel.settings;
     final scheme = Theme.of(context).colorScheme;
     final day = scheduleVm.selectedWeekday;
@@ -898,14 +920,38 @@ class _SchedulePageState extends State<SchedulePage> {
                                 TextStyle(color: fg.withValues(alpha: 0.85)),
                           ),
                         ),
-                        trailing: course.category != null
-                            ? Chip(
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (notesVm.pendingCountFor(course.name) > 0)
+                              Container(
+                                margin: const EdgeInsets.only(right: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.tertiaryContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  '待办 ${notesVm.pendingCountFor(course.name)}',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: scheme.onTertiaryContainer,
+                                  ),
+                                ),
+                              ),
+                            if (course.category != null)
+                              Chip(
                                 label: Text(
                                   course.category!,
                                   style: const TextStyle(fontSize: 11),
                                 ),
-                              )
-                            : null,
+                              ),
+                          ],
+                        ),
                       );
 
                       return Opacity(

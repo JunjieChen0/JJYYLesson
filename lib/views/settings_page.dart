@@ -14,6 +14,7 @@ import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import 'backup_page.dart';
+import 'reminder_widget_settings_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -142,6 +143,19 @@ class SettingsPage extends StatelessWidget {
                         context,
                         MaterialPageRoute<void>(
                           builder: (_) => const BackupPage(),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.widgets_outlined),
+                      title: const Text('桌面小组件与上课提醒'),
+                      subtitle: const Text('添加桌面课程卡片、设置课前与考前提醒'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ReminderWidgetSettingsPage(),
                         ),
                       ),
                     ),
