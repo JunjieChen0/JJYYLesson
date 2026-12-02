@@ -107,8 +107,8 @@ class NjustScheduleApp extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.58),
-            width: 0.9,
+            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.85),
+            width: 1.0,
           ),
         ),
       ),
@@ -120,8 +120,8 @@ class NjustScheduleApp extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.58),
-            width: 0.9,
+            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.88),
+            width: 1.0,
           ),
         ),
       ),
@@ -133,8 +133,8 @@ class NjustScheduleApp extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.14 : 0.58),
-            width: 0.9,
+            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.88),
+            width: 1.0,
           ),
         ),
       ),
