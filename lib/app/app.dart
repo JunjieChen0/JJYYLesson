@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/course_color_sets.dart';
+import '../views/feature_onboarding_page.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import 'app_scope.dart';
@@ -25,11 +26,13 @@ class NjustScheduleApp extends StatelessWidget {
         listenable: Listenable.merge([
           controller.settingsViewModel,
           controller.loginViewModel,
+          controller.onboardingService,
         ]),
         builder: (context, _) {
           final settings = controller.settingsViewModel.settings;
           final colorSet = CourseColorSets.byId(settings.colorSetId);
           final isAuthenticated = controller.loginViewModel.isAuthenticated;
+          final showOnboarding = controller.onboardingService.shouldShowOnboarding;
 
           return MaterialApp(
             title: 'JJYY课表',
@@ -55,9 +58,13 @@ class NjustScheduleApp extends StatelessWidget {
               Brightness.dark,
               settings.liquidGlass,
             ),
-            home: (isAuthenticated || (kDebugMode && _kLocalUiDebugBypassGate))
-                ? const RootPage()
-                : const LoginPage(isGate: true),
+            home: showOnboarding
+                ? FeatureOnboardingPage(
+                    onFinish: controller.onboardingService.dismissOnboarding,
+                  )
+                : (isAuthenticated || (kDebugMode && _kLocalUiDebugBypassGate))
+                    ? const RootPage()
+                    : const LoginPage(isGate: true),
           );
         },
       ),

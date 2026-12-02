@@ -13,6 +13,7 @@ import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/feedback_service.dart';
 import '../services/njust_session.dart';
+import '../services/onboarding_service.dart';
 import '../services/system_integration_service.dart';
 import '../viewmodels/course_notes_view_model.dart';
 import '../viewmodels/exams_view_model.dart';
@@ -29,6 +30,7 @@ class AppController {
     required this.updateService,
     required this.feedbackService,
     required this.systemIntegrationService,
+    required this.onboardingService,
     required this.enableAutoUpdateCheck,
     required this.settingsViewModel,
     required this.scheduleViewModel,
@@ -49,6 +51,7 @@ class AppController {
   final AppUpdateService updateService;
   final FeedbackService feedbackService;
   final SystemIntegrationService systemIntegrationService;
+  final OnboardingService onboardingService;
   final bool enableAutoUpdateCheck;
   final SettingsViewModel settingsViewModel;
   final ScheduleViewModel scheduleViewModel;
@@ -84,8 +87,15 @@ class AppController {
   static Future<AppController> create({
     bool loadAssets = true,
     bool? enableAutoUpdateCheck,
+    bool? enableOnboardingGate,
     FeedbackService? feedbackService,
   }) async {
+    final onboardingService = OnboardingService();
+    await onboardingService.initialize(
+      enableGate: enableOnboardingGate ?? loadAssets,
+      checkPlatformInstallTime: loadAssets,
+    );
+
     final log = DiagnosticLog();
     final session = NjustSession(log: log);
     final updateService = AppUpdateService();
@@ -141,6 +151,7 @@ class AppController {
       updateService: updateService,
       feedbackService: fbService,
       systemIntegrationService: sysIntegration,
+      onboardingService: onboardingService,
       enableAutoUpdateCheck: enableAutoUpdateCheck ?? loadAssets,
       settingsViewModel: settingsVm,
       scheduleViewModel: scheduleVm,
@@ -165,6 +176,7 @@ class AppController {
     updateService.dispose();
     feedbackService.dispose();
     systemIntegrationService.dispose();
+    onboardingService.dispose();
     settingsViewModel.dispose();
     scheduleViewModel.dispose();
     scoresViewModel.dispose();

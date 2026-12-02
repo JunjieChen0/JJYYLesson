@@ -14,6 +14,7 @@ import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import 'backup_page.dart';
+import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -536,6 +537,25 @@ class SettingsPage extends StatelessWidget {
                 enabled: s.liquidGlass,
                 child: Column(
                   children: [
+                    ListTile(
+                      leading: const Icon(Icons.auto_awesome_outlined),
+                      title: const Text('功能引导'),
+                      subtitle: const Text(
+                        '查看全功能导览与操作技巧',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const FeatureOnboardingPage(
+                            isReplay: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.system_update_outlined),
                       title: const Text('检查更新'),

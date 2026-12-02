@@ -101,6 +101,8 @@ class MainActivity : FlutterActivity() {
                                     "versionName" to (pkgInfo.versionName ?: ""),
                                     "versionCode" to versionCode.toInt(),
                                     "abis" to Build.SUPPORTED_ABIS.toList(),
+                                    "firstInstallTime" to pkgInfo.firstInstallTime,
+                                    "lastUpdateTime" to pkgInfo.lastUpdateTime,
                                 ),
                             )
                         } catch (e: Exception) {

@@ -6,6 +6,7 @@ import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import 'campus_map_page.dart';
 import 'empty_classroom_page.dart';
+import 'feature_onboarding_page.dart';
 import 'lost_found_page.dart';
 import 'school_calendar_page.dart';
 
@@ -29,6 +30,16 @@ class FeaturesPage extends StatelessWidget {
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
             title: const Text('校园功能'),
+            actions: [
+              IconButton(
+                tooltip: '功能引导',
+                icon: const Icon(Icons.help_outline_rounded),
+                onPressed: () => _openPage(
+                  context,
+                  const FeatureOnboardingPage(isReplay: true),
+                ),
+              ),
+            ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
