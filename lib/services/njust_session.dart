@@ -39,11 +39,16 @@ class PreparedIdsForm {
   final String captchaFieldName;
 }
 
-class _RedirectResult {
-  const _RedirectResult(this.response, this.finalUri);
+class HttpFetchResult {
+  const HttpFetchResult({
+    required this.response,
+    required this.finalUri,
+    this.redirectCount = 0,
+  });
 
   final http.Response response;
   final Uri finalUri;
+  final int redirectCount;
 }
 
 /// Manages authenticated HTTP sessions against NJUST IDS CAS & bkjw/WebVPN.
@@ -420,7 +425,7 @@ class NjustSession {
 
     resetPendingLogin();
 
-    late _RedirectResult finalBkjwResult;
+    late HttpFetchResult finalBkjwResult;
     if (useWebVpn) {
       finalBkjwResult = await _establishBkjwViaWebVpn();
     } else {
@@ -454,7 +459,7 @@ class NjustSession {
     );
   }
 
-  Future<_RedirectResult> _establishBkjwViaWebVpn() async {
+  Future<HttpFetchResult> _establishBkjwViaWebVpn() async {
     var result = await _sendWithRedirectsDetailed(
       'GET',
       WebVpnService.toWebVpnUri(jwcSsoService),
@@ -463,7 +468,7 @@ class NjustSession {
     return result;
   }
 
-  Future<_RedirectResult> _submitSingleSessionForm(
+  Future<HttpFetchResult> _submitSingleSessionForm(
     String html,
     Uri pageUri,
   ) async {
@@ -525,8 +530,8 @@ class NjustSession {
     );
   }
 
-  Future<_RedirectResult> _followClientRedirectIfNeeded(
-    _RedirectResult current,
+  Future<HttpFetchResult> _followClientRedirectIfNeeded(
+    HttpFetchResult current,
   ) async {
     var result = current;
     for (var step = 0; step < 3; step++) {
@@ -566,6 +571,51 @@ class NjustSession {
     return result;
   }
 
+  Uri _resolveDirectOrProxyUri(Uri uri, {bool bypassWebVpn = false}) {
+    if (!bypassWebVpn) {
+      return resolveTargetUri(uri);
+    }
+    final proxy = proxyBaseUrl.trim();
+    if (proxy.isEmpty) return uri;
+    final normalizedProxy = proxy.endsWith('/') ? proxy : '$proxy/';
+    return Uri.parse(
+      '$normalizedProxy?url=${Uri.encodeComponent(uri.toString())}',
+    );
+  }
+
+  Future<HttpFetchResult> getResponse(
+    Uri uri, {
+    Map<String, String>? headers,
+    bool bypassWebVpn = false,
+  }) {
+    final target = _resolveDirectOrProxyUri(uri, bypassWebVpn: bypassWebVpn);
+    return _sendWithRedirectsDetailed(
+      'GET',
+      target,
+      headers: headers,
+      allowWebVpnRewrite: !bypassWebVpn,
+    );
+  }
+
+  Future<HttpFetchResult> postFormResponse(
+    Uri uri,
+    Map<String, String> fields, {
+    Map<String, String>? headers,
+    bool bypassWebVpn = false,
+  }) {
+    final target = _resolveDirectOrProxyUri(uri, bypassWebVpn: bypassWebVpn);
+    return _sendWithRedirectsDetailed(
+      'POST',
+      target,
+      formBody: fields,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        if (headers != null) ...headers,
+      },
+      allowWebVpnRewrite: !bypassWebVpn,
+    );
+  }
+
   Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async {
     final target = resolveTargetUri(uri);
     final resp = await sendWithRedirects('GET', target, headers: headers);
@@ -573,9 +623,17 @@ class NjustSession {
   }
 
   /// Fetches binary bytes (e.g., authenticated photos), rejecting HTML redirects or errors.
-  Future<Uint8List?> getBytes(Uri uri, {Map<String, String>? headers}) async {
-    final target = resolveTargetUri(uri);
-    final resp = await sendWithRedirects('GET', target, headers: headers);
+  Future<Uint8List?> getBytes(
+    Uri uri, {
+    Map<String, String>? headers,
+    bool bypassWebVpn = false,
+  }) async {
+    final res = await getResponse(
+      uri,
+      headers: headers,
+      bypassWebVpn: bypassWebVpn,
+    );
+    final resp = res.response;
     if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
       return null;
     }
@@ -623,7 +681,7 @@ class NjustSession {
     return res.response;
   }
 
-  Future<_RedirectResult> _sendWithRedirectsDetailed(
+  Future<HttpFetchResult> _sendWithRedirectsDetailed(
     String method,
     Uri initialUri, {
     Map<String, String>? formBody,
@@ -634,6 +692,7 @@ class NjustSession {
     var currentUri = initialUri;
     var currentMethod = method.toUpperCase();
     Map<String, String>? currentForm = formBody;
+    var redirects = 0;
 
     for (var hop = 0; hop <= maxRedirects; hop++) {
       final req = http.Request(currentMethod, currentUri)
@@ -665,8 +724,13 @@ class NjustSession {
       if (resp.statusCode >= 300 && resp.statusCode < 400) {
         final location = resp.headers['location'];
         if (location == null || location.isEmpty) {
-          return _RedirectResult(resp, currentUri);
+          return HttpFetchResult(
+            response: resp,
+            finalUri: currentUri,
+            redirectCount: redirects,
+          );
         }
+        redirects++;
         currentUri = _resolveRedirectUri(
           currentUri,
           location,
@@ -683,7 +747,11 @@ class NjustSession {
         'HTTP',
         '完成 ${resp.statusCode} final=$currentUri cookies=${cookieJar.cookieNamesFor(currentUri)}',
       );
-      return _RedirectResult(resp, currentUri);
+      return HttpFetchResult(
+        response: resp,
+        finalUri: currentUri,
+        redirectCount: redirects,
+      );
     }
 
     throw const IdsLoginException('重定向次数过多，请检查网络或代理设置');

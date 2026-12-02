@@ -11,6 +11,23 @@ class TeachingCalendarWeek {
   final DateTime startDate;
   final DateTime endDate;
   final String remark;
+
+  Map<String, dynamic> toJson() => {
+        'weekNumber': weekNumber,
+        'startDate': startDate.toIso8601String(),
+        'endDate': endDate.toIso8601String(),
+        'remark': remark,
+      };
+
+  factory TeachingCalendarWeek.fromJson(Map<String, dynamic> json) =>
+      TeachingCalendarWeek(
+        weekNumber: (json['weekNumber'] as num?)?.toInt() ?? 1,
+        startDate: DateTime.tryParse(json['startDate']?.toString() ?? '') ??
+            DateTime(2026, 8, 31),
+        endDate: DateTime.tryParse(json['endDate']?.toString() ?? '') ??
+            DateTime(2026, 9, 6),
+        remark: (json['remark'] as String?) ?? '',
+      );
 }
 
 /// Complete teaching calendar parsed from NJUST `jxzl_query`.
@@ -28,4 +45,38 @@ class TeachingCalendarData {
   final DateTime? firstWeekMonday;
   final List<TeachingCalendarWeek> weeks;
   final DateTime fetchedAt;
+
+  Map<String, dynamic> toJson() => {
+        'semester': semester,
+        'availableSemesters': availableSemesters,
+        'firstWeekMonday': firstWeekMonday?.toIso8601String(),
+        'weeks': weeks.map((w) => w.toJson()).toList(),
+        'fetchedAt': fetchedAt.toIso8601String(),
+      };
+
+  factory TeachingCalendarData.fromJson(Map<String, dynamic> json) {
+    final rawSemesters = json['availableSemesters'];
+    final rawWeeks = json['weeks'];
+    return TeachingCalendarData(
+      semester: (json['semester'] as String?) ?? '',
+      availableSemesters: rawSemesters is List
+          ? rawSemesters.map((e) => e.toString()).toList()
+          : const [],
+      firstWeekMonday: json['firstWeekMonday'] != null
+          ? DateTime.tryParse(json['firstWeekMonday'].toString())
+          : null,
+      weeks: rawWeeks is List
+          ? rawWeeks
+              .whereType<Map>()
+              .map(
+                (m) => TeachingCalendarWeek.fromJson(
+                  Map<String, dynamic>.from(m),
+                ),
+              )
+              .toList()
+          : const [],
+      fetchedAt: DateTime.tryParse(json['fetchedAt']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+  }
 }

@@ -52,10 +52,14 @@ class ClassroomStatus {
     required this.name,
     required this.slots,
     this.capacity,
+    this.buildingName = '',
+    this.fromFreeQuery = false,
   });
 
   final String name;
   final int? capacity;
+  final String buildingName;
+  final bool fromFreeQuery;
   final List<ClassroomSlotStatus> slots;
 
   static const List<({String label, int start, int end})> bigSectionDefs = [

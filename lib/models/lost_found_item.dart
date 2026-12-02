@@ -23,6 +23,15 @@ class LostFoundCategory {
     LostFoundCategory(id: 'WP_QB', name: '钱包/背包'),
     LostFoundCategory(id: 'WP_QT', name: '其他'),
   ];
+
+  static String labelForId(String id) {
+    final trimmed = id.trim();
+    if (trimmed.isEmpty) return '';
+    for (final cat in defaultCategories) {
+      if (cat.id == trimmed) return cat.name;
+    }
+    return '';
+  }
 }
 
 class LostFoundItem {
@@ -42,6 +51,7 @@ class LostFoundItem {
     this.cardName = '',
     this.cardNumber = '',
     this.place = '',
+    this.statusLabel = '',
     this.attachmentUrls = const [],
   });
 
@@ -60,11 +70,27 @@ class LostFoundItem {
   final String cardName;
   final String cardNumber;
   final String place;
+  final String statusLabel;
   final List<String> attachmentUrls;
 
   bool get hasValidPhoto =>
       photoToken.trim().isNotEmpty &&
       photoToken.trim().toLowerCase() != 'null';
+
+  static String contactTypeLabelForCode(String code) {
+    switch (code.trim().toUpperCase()) {
+      case 'LXFS_SJ':
+        return '手机';
+      case 'LXFS_WX':
+        return '微信';
+      case 'LXFS_QQ':
+        return 'QQ';
+      case 'LXFS_YX':
+        return '邮箱';
+      default:
+        return '';
+    }
+  }
 
   LostFoundItem copyWith({
     String? title,
@@ -80,6 +106,7 @@ class LostFoundItem {
     String? cardName,
     String? cardNumber,
     String? place,
+    String? statusLabel,
     List<String>? attachmentUrls,
   }) =>
       LostFoundItem(
@@ -98,6 +125,7 @@ class LostFoundItem {
         cardName: cardName ?? this.cardName,
         cardNumber: cardNumber ?? this.cardNumber,
         place: place ?? this.place,
+        statusLabel: statusLabel ?? this.statusLabel,
         attachmentUrls: attachmentUrls ?? this.attachmentUrls,
       );
 }

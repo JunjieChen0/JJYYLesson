@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
@@ -19,11 +22,14 @@ class SchoolCalendarPage extends StatefulWidget {
 }
 
 class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
+  static const String _cacheKey = 'cached_teaching_calendar_v1';
+
   int _modeIndex = 0; // 0 = 月历视图, 1 = 学期周历
   late DateTime _visibleMonth;
   late DateTime _selectedDate;
   TeachingCalendarData? _syncedCalendar;
   bool _syncing = false;
+  bool _initialized = false;
 
   static const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -35,11 +41,54 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     _visibleMonth = DateTime(now.year, now.month, 1);
   }
 
-  Future<void> _syncFromJwc({String? semester}) async {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadCachedAndMaybeSync();
+    });
+  }
+
+  Future<void> _loadCachedAndMaybeSync() async {
+    TeachingCalendarData? cached;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_cacheKey);
+      if (raw != null && raw.trim().isNotEmpty) {
+        final decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          cached = TeachingCalendarData.fromJson(decoded);
+        }
+      }
+    } catch (_) {}
+
+    if (mounted && cached != null) {
+      setState(() => _syncedCalendar = cached);
+    }
+
+    if (!mounted) return;
+    final controller = AppScope.of(context);
+    final isStale = cached == null ||
+        DateTime.now().difference(cached.fetchedAt).inDays >= 7;
+    if (isStale && controller.loginViewModel.hasSessionCookies) {
+      await _syncFromJwc(silent: true);
+    }
+  }
+
+  Future<void> _saveCalendarCache(TeachingCalendarData cal) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_cacheKey, jsonEncode(cal.toJson()));
+    } catch (_) {}
+  }
+
+  Future<void> _syncFromJwc({String? semester, bool silent = false}) async {
     final controller = AppScope.of(context);
     final messenger = ScaffoldMessenger.of(context);
     if (!controller.loginViewModel.hasSessionCookies) {
-      _promptLogin(messenger);
+      if (!silent) _promptLogin(messenger);
       return;
     }
 
@@ -47,6 +96,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     try {
       final jwc = NjustJwcService(controller.session);
       final cal = await jwc.fetchTeachingCalendar(semester: semester);
+      await _saveCalendarCache(cal);
       if (!mounted) return;
       setState(() {
         _syncedCalendar = cal;
@@ -64,25 +114,27 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
           );
           if (!mounted) return;
         }
-        messenger.hideCurrentSnackBar();
-        messenger.showSnackBar(
-          SnackBar(
-            content: Text(
-              '已同步 ${cal.semester.isNotEmpty ? cal.semester : '当前学期'} 校历（开学周一 ${DateFormat('yyyy-MM-dd').format(start)}）',
+        if (!silent) {
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(
+                '已同步 ${cal.semester.isNotEmpty ? cal.semester : '当前学期'} 校历（开学周一 ${DateFormat('yyyy-MM-dd').format(start)}）',
+              ),
+              action: diffDays > 0 && s.semesterStartDate != null
+                  ? SnackBarAction(
+                      label: '应用开学日期',
+                      onPressed: () {
+                        controller.settingsViewModel.update(
+                          s.copyWith(semesterStartDate: start),
+                        );
+                      },
+                    )
+                  : null,
             ),
-            action: diffDays > 0 && s.semesterStartDate != null
-                ? SnackBarAction(
-                    label: '应用开学日期',
-                    onPressed: () {
-                      controller.settingsViewModel.update(
-                        s.copyWith(semesterStartDate: start),
-                      );
-                    },
-                  )
-                : null,
-          ),
-        );
-      } else {
+          );
+        }
+      } else if (!silent) {
         messenger.showSnackBar(
           SnackBar(content: Text('已刷新教学周历（${cal.weeks.length} 周）')),
         );
@@ -90,20 +142,24 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     } on IdsLoginException catch (e) {
       if (!mounted) return;
       setState(() => _syncing = false);
-      messenger.hideCurrentSnackBar();
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(e.message),
-          action: SnackBarAction(
-            label: '去登录',
-            onPressed: _openLogin,
+      if (!silent) {
+        messenger.hideCurrentSnackBar();
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            action: SnackBarAction(
+              label: '去登录',
+              onPressed: _openLogin,
+            ),
           ),
-        ),
-      );
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() => _syncing = false);
-      messenger.showSnackBar(SnackBar(content: Text('校历同步失败: $e')));
+      if (!silent) {
+        messenger.showSnackBar(SnackBar(content: Text('校历同步失败: $e')));
+      }
     }
   }
 
@@ -643,6 +699,26 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                   );
                 },
               ),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                _CalendarLegendItem(
+                  dotColor: scheme.primary,
+                  label: '有课',
+                ),
+                const SizedBox(width: 12),
+                _CalendarLegendItem(
+                  dotColor: scheme.error,
+                  label: '有考试',
+                ),
+                const SizedBox(width: 12),
+                _CalendarLegendItem(
+                  boxColor: scheme.primaryContainer.withValues(alpha: 0.7),
+                  label: '今天',
+                ),
+              ],
+            ),
           ],
         ),
       ),
@@ -832,5 +908,47 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
           },
         ),
     ];
+  }
+}
+
+class _CalendarLegendItem extends StatelessWidget {
+  const _CalendarLegendItem({
+    required this.label,
+    this.dotColor,
+    this.boxColor,
+  });
+
+  final String label;
+  final Color? dotColor;
+  final Color? boxColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (dotColor != null)
+          Container(
+            width: 6,
+            height: 6,
+            decoration: BoxDecoration(color: dotColor, shape: BoxShape.circle),
+          )
+        else if (boxColor != null)
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: boxColor,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        const SizedBox(width: 4),
+        Text(
+          label,
+          style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
+        ),
+      ],
+    );
   }
 }

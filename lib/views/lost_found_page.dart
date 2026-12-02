@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
 import '../models/lost_found_item.dart';
+import '../services/gallery_saver_service.dart';
 import '../services/njust_ehall_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
@@ -354,10 +355,23 @@ class _LostFoundPageState extends State<LostFoundPage> {
             child: Column(
               children: [
                 Text(_errorMessage!, style: TextStyle(color: scheme.error)),
-                const SizedBox(height: 10),
-                OutlinedButton(
-                  onPressed: _loadInitial,
-                  child: const Text('重试'),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _loadInitial,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('重试'),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: _openWebPortal,
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('打开官方页面'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -465,7 +479,10 @@ class _LostFoundPageState extends State<LostFoundPage> {
                             ),
                           ],
                           const SizedBox(height: 6),
-                          Row(
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
                               Container(
                                 padding: const EdgeInsets.symmetric(
@@ -489,10 +506,48 @@ class _LostFoundPageState extends State<LostFoundPage> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  item.publishTime,
+                              if (item.categoryLabel.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    item.categoryLabel,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              if (item.statusLabel.isNotEmpty)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: scheme.secondaryContainer,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    item.statusLabel,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      color: scheme.onSecondaryContainer,
+                                    ),
+                                  ),
+                                ),
+                              if (item.pickupLocation.isNotEmpty ||
+                                  item.place.isNotEmpty)
+                                Text(
+                                  item.pickupLocation.isNotEmpty
+                                      ? item.pickupLocation
+                                      : item.place,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context)
@@ -500,9 +555,20 @@ class _LostFoundPageState extends State<LostFoundPage> {
                                       .bodySmall
                                       ?.copyWith(
                                         fontSize: 11,
-                                        color: scheme.onSurfaceVariant,
+                                        color: scheme.primary,
                                       ),
                                 ),
+                              Text(
+                                item.publishTime,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      fontSize: 11,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
                               ),
                             ],
                           ),
@@ -535,12 +601,14 @@ class _AuthItemThumbnail extends StatefulWidget {
     required this.photoToken,
     required this.width,
     required this.height,
+    this.enablePreviewOnTap = false,
   });
 
   final NjustEhallService ehall;
   final String photoToken;
   final double width;
   final double height;
+  final bool enablePreviewOnTap;
 
   @override
   State<_AuthItemThumbnail> createState() => _AuthItemThumbnailState();
@@ -548,6 +616,7 @@ class _AuthItemThumbnail extends StatefulWidget {
 
 class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
   Future<Uint8List?>? _future;
+  Uint8List? _loadedBytes;
 
   @override
   void initState() {
@@ -559,6 +628,7 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
   void didUpdateWidget(covariant _AuthItemThumbnail oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.photoToken != widget.photoToken) {
+      _loadedBytes = null;
       _initFuture();
     }
   }
@@ -568,8 +638,66 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
     if (t.isEmpty || t.toLowerCase() == 'null') {
       _future = null;
     } else {
-      _future = widget.ehall.fetchItemPhotoBytes(t);
+      _future = widget.ehall.fetchItemPhotoBytes(t).then((bytes) {
+        _loadedBytes = bytes;
+        return bytes;
+      });
     }
+  }
+
+  void _openFullScreenPhoto(BuildContext context, Uint8List bytes) {
+    showDialog<void>(
+      context: context,
+      barrierColor: Colors.black87,
+      builder: (dialogCtx) => Dialog.fullscreen(
+        backgroundColor: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            InteractiveViewer(
+              minScale: 1.0,
+              maxScale: 5.0,
+              child: Center(
+                child: Image.memory(bytes, fit: BoxFit.contain),
+              ),
+            ),
+            Positioned(
+              top: 12,
+              right: 12,
+              child: SafeArea(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.filledTonal(
+                      tooltip: '保存到相册',
+                      icon: const Icon(Icons.download_rounded),
+                      onPressed: () async {
+                        final res = await GallerySaverService.saveImage(
+                          bytes: bytes,
+                          fileName:
+                              'jjyy_swzl_${DateTime.now().millisecondsSinceEpoch}.jpg',
+                        );
+                        if (dialogCtx.mounted) {
+                          ScaffoldMessenger.of(dialogCtx).showSnackBar(
+                            SnackBar(content: Text(res.message)),
+                          );
+                        }
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: '关闭',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.of(dialogCtx).pop(),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -586,9 +714,35 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
             : FutureBuilder<Uint8List?>(
                 future: _future,
                 builder: (context, snapshot) {
-                  final bytes = snapshot.data;
+                  final bytes = snapshot.data ?? _loadedBytes;
                   if (bytes != null && bytes.isNotEmpty) {
-                    return Image.memory(bytes, fit: BoxFit.cover);
+                    final img = Image.memory(bytes, fit: BoxFit.cover);
+                    if (!widget.enablePreviewOnTap) return img;
+                    return GestureDetector(
+                      onTap: () => _openFullScreenPhoto(context, bytes),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          img,
+                          Positioned(
+                            right: 6,
+                            bottom: 6,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(
+                                Icons.zoom_in_rounded,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
                   }
                   return Icon(
                     Icons.image_outlined,
@@ -674,6 +828,27 @@ class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
                       ),
                     ),
                   ),
+                  if (_detail.statusLabel.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        _detail.statusLabel,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onSecondaryContainer,
+                        ),
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   if (_loading)
                     const SizedBox(
@@ -710,6 +885,7 @@ class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
                       photoToken: photoSources[idx],
                       width: 210,
                       height: 160,
+                      enablePreviewOnTap: true,
                     ),
                   ),
                 ),

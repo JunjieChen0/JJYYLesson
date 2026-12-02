@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
@@ -51,6 +52,9 @@ class NjustJwcService {
   );
   static final Uri classroomTimetableIfrUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_classroom_ifr',
+  );
+  static final Uri freeClassroomJsjyUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbxx/jsjy_query2',
   );
 
   Future<ScheduleResult> fetchSchedule({
@@ -756,15 +760,15 @@ class NjustJwcService {
     }
     if (headerRows.isEmpty || dataRows.isEmpty) return const [];
 
-    // Expand column header labels (supporting 1-row or 2-row QiangZhi headers).
+    // Expand column header labels (supporting 1-row or 2-row QiangZhi headers with rowspan).
     final topExpanded = _expandRowHeaders(headerRows.first);
     final bottomExpanded = headerRows.length > 1
-        ? _expandRowHeaders(headerRows.last)
+        ? _expandSecondHeaderRow(headerRows.first, headerRows.last)
         : const <String>[];
 
     // Map each column index (after col 0 = classroom name) to (weekday, slotIndex 0..4).
     final colMap = <int, ({int? weekday, int slotIndex})>{};
-    final totalDataCols = bottomExpanded.isNotEmpty
+    final totalDataCols = bottomExpanded.length > topExpanded.length
         ? bottomExpanded.length
         : topExpanded.length;
 
@@ -848,6 +852,173 @@ class NjustJwcService {
     return results;
   }
 
+  /// Queries idle classrooms for a section window via QiangZhi `kbxx/jsjy_query2`.
+  Future<List<ClassroomStatus>> fetchFreeClassroomsViaJsjy({
+    required String semester,
+    required String campusId,
+    String buildingId = '',
+    required int week,
+    required int weekday,
+    required int startSection,
+    required int endSection,
+  }) async {
+    final html = await session.postFormHtml(
+      freeClassroomJsjyUri,
+      {
+        'typewhere': 'jszq',
+        'xnxqid': semester,
+        'xqbh': campusId,
+        'jxqbh': '',
+        'jxlbh': buildingId,
+        'jsbh': '',
+        'bj': '',
+        'zc1': '$week',
+        'zc2': '$week',
+        'XQ1': '$weekday',
+        'xq2': '$weekday',
+        'jc1': startSection.toString().padLeft(2, '0'),
+        'jc2': endSection.toString().padLeft(2, '0'),
+      },
+      headers: {
+        'Referer': session.resolveTargetUri(xsMainUri).toString(),
+      },
+    );
+    _assertValidJwcPage(html, pageLabel: '空闲教室');
+    return parseFreeClassroomsJsjyHtml(
+      html,
+      freeStartSection: startSection,
+      freeEndSection: endSection,
+    );
+  }
+
+  /// Parses QiangZhi `kbxx/jsjy_query2` idle-classroom `#dataList` HTML into [ClassroomStatus] entries.
+  @visibleForTesting
+  static List<ClassroomStatus> parseFreeClassroomsJsjyHtml(
+    String html, {
+    required int freeStartSection,
+    required int freeEndSection,
+  }) {
+    final doc = html_parser.parse(html);
+    dom.Element? table = doc.querySelector('#dataList');
+    if (table == null) {
+      for (final candidate in doc.querySelectorAll('table')) {
+        final t = candidate.text;
+        if ((t.contains('教室') || t.contains('座位数')) &&
+            candidate.querySelectorAll('tr').length >= 2) {
+          table = candidate;
+          break;
+        }
+      }
+    }
+    if (table == null) return const [];
+
+    final rows = table.querySelectorAll('tr');
+    if (rows.length < 2) return const [];
+
+    int? nameCol;
+    int? capacityCol;
+    int? buildingCol;
+    int dataStartRow = 0;
+
+    for (var r = 0; r < rows.length; r++) {
+      final headers = rows[r]
+          .querySelectorAll('th, td')
+          .map((e) => _cleanCellText(e.text))
+          .toList();
+      if (headers.isEmpty) continue;
+      final foundName = headers.indexWhere(
+        (h) => h == '教室' || h == '教室名称' || h.contains('教室名称'),
+      );
+      final foundCap = headers.indexWhere(
+        (h) => h.contains('座位数') || h.contains('容量') || h.contains('有效座位'),
+      );
+      if (foundName >= 0 || foundCap >= 0 || rows[r].querySelector('th') != null) {
+        nameCol = foundName >= 0 ? foundName : null;
+        capacityCol = foundCap >= 0 ? foundCap : null;
+        final foundBld = headers.indexWhere((h) => h.contains('教学楼'));
+        buildingCol = foundBld >= 0 ? foundBld : null;
+        dataStartRow = r + 1;
+        break;
+      }
+    }
+
+    final results = <ClassroomStatus>[];
+    for (var r = dataStartRow; r < rows.length; r++) {
+      final cells = rows[r]
+          .querySelectorAll('td')
+          .map((e) => _cleanCellText(e.text))
+          .toList();
+      if (cells.isEmpty) continue;
+
+      String rawName = '';
+      if (nameCol != null && nameCol < cells.length) {
+        rawName = cells[nameCol];
+      } else {
+        for (final c in cells) {
+          if (c.isEmpty ||
+              int.tryParse(c) != null ||
+              c.contains('全选') ||
+              c == '选择') {
+            continue;
+          }
+          rawName = c;
+          break;
+        }
+      }
+      if (rawName.isEmpty ||
+          rawName.contains('暂无') ||
+          rawName.contains('无记录') ||
+          rawName.contains('没有符合')) {
+        continue;
+      }
+
+      int? capacity;
+      var displayName = rawName;
+      final capInName =
+          RegExp(r'^(.+?)\s*[\(（](\d{1,4})人?[\)）]\s*$').firstMatch(rawName);
+      if (capInName != null) {
+        displayName = capInName.group(1)!.trim();
+        capacity = int.tryParse(capInName.group(2)!);
+      } else if (capacityCol != null && capacityCol < cells.length) {
+        final m = RegExp(r'\d{1,4}').firstMatch(cells[capacityCol]);
+        if (m != null) capacity = int.tryParse(m.group(0)!);
+      }
+
+      final building = (buildingCol != null && buildingCol < cells.length)
+          ? cells[buildingCol]
+          : '';
+
+      final slots = <ClassroomSlotStatus>[];
+      for (var i = 0; i < ClassroomStatus.bigSectionDefs.length; i++) {
+        final def = ClassroomStatus.bigSectionDefs[i];
+        final overlaps =
+            def.start <= freeEndSection && def.end >= freeStartSection;
+        slots.add(
+          ClassroomSlotStatus(
+            slotIndex: i,
+            label: def.label,
+            startSection: def.start,
+            endSection: def.end,
+            isFree: overlaps,
+            occupiedText: overlaps ? '' : '未查该时段',
+          ),
+        );
+      }
+
+      results.add(
+        ClassroomStatus(
+          name: displayName,
+          capacity: capacity,
+          buildingName: building,
+          fromFreeQuery: true,
+          slots: slots,
+        ),
+      );
+    }
+
+    return results;
+  }
+
   static List<String> _expandRowHeaders(dom.Element row) {
     final labels = <String>[];
     for (final cell in row.querySelectorAll('th, td')) {
@@ -858,6 +1029,39 @@ class NjustJwcService {
       }
     }
     return labels;
+  }
+
+  static List<String> _expandSecondHeaderRow(
+    dom.Element firstRow,
+    dom.Element secondRow,
+  ) {
+    final spannedDown = <bool>[];
+    for (final cell in firstRow.querySelectorAll('th, td')) {
+      final colSpan = int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1;
+      final rowSpan = int.tryParse(cell.attributes['rowspan'] ?? '1') ?? 1;
+      for (var i = 0; i < colSpan.clamp(1, 16); i++) {
+        spannedDown.add(rowSpan > 1);
+      }
+    }
+
+    final result = <String>[];
+    void fillSpannedColumns() {
+      while (result.length < spannedDown.length && spannedDown[result.length]) {
+        result.add('');
+      }
+    }
+
+    for (final cell in secondRow.querySelectorAll('th, td')) {
+      fillSpannedColumns();
+      final text = _cleanCellText(cell.text);
+      final colSpan = int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1;
+      for (var i = 0; i < colSpan.clamp(1, 16); i++) {
+        fillSpannedColumns();
+        result.add(text);
+      }
+    }
+    fillSpannedColumns();
+    return result;
   }
 
   static List<String> _expandDataCells(dom.Element row) {
@@ -893,25 +1097,45 @@ class NjustJwcService {
 
   static int _mapPeriodToBigSlotIndex(String label, {required int fallbackPos}) {
     final norm = label.replaceAll(RegExp(r'\s+'), '');
-    if (norm.contains('第一') || norm.contains('1-3') || norm.contains('0102')) {
+    if (norm.contains('第一') ||
+        norm.contains('1-3') ||
+        norm.contains('010203') ||
+        norm.contains('0102')) {
       return 0;
     }
-    if (norm.contains('第二') || norm.contains('4-5') || norm.contains('0304')) {
+    if (norm.contains('第二') ||
+        norm.contains('4-5') ||
+        norm.contains('0405') ||
+        norm.contains('0304')) {
       return 1;
     }
-    if (norm.contains('第三') || norm.contains('6-7') || norm.contains('0506')) {
+    if (norm.contains('第三') ||
+        norm.contains('6-7') ||
+        norm.contains('0607') ||
+        norm.contains('0506')) {
       return 2;
     }
-    if (norm.contains('第四') || norm.contains('8-10') || norm.contains('0708')) {
+    if (norm.contains('第四') ||
+        norm.contains('8-10') ||
+        norm.contains('080910') ||
+        norm.contains('0708')) {
       return 3;
     }
     if (norm.contains('第五') ||
         norm.contains('11-13') ||
+        norm.contains('111213') ||
         norm.contains('0910')) {
       return 4;
     }
     return fallbackPos.clamp(0, 4);
   }
+
+  @visibleForTesting
+  static void assertValidJwcPageForTest(
+    String html, {
+    required String pageLabel,
+  }) =>
+      _assertValidJwcPage(html, pageLabel: pageLabel);
 
   static void _assertValidJwcPage(String html, {required String pageLabel}) {
     if (html.contains('id="pwdFromId"') ||
@@ -927,11 +1151,20 @@ class NjustJwcService {
         (html.contains('webvpn.njust.edu.cn') && html.contains('cas_login'))) {
       throw const IdsLoginException('WebVPN 会话已失效，请重新登录');
     }
-    if ((html.contains('未评教') ||
-            html.contains('请先评教') ||
-            html.contains('教学评价')) &&
-        !html.contains('kbtable') &&
-        !html.contains('dataList')) {
+    final hasValidContent = html.contains('kbtable') ||
+        html.contains('dataList') ||
+        html.contains('id="xqid"') ||
+        html.contains('name="xnxqh"') ||
+        html.contains('name="xnxq01id"') ||
+        html.contains('kbxx_classroom') ||
+        html.contains('jsjy_query') ||
+        html.contains('jxzl_query');
+    final isEvalBlocked = html.contains('未评教') ||
+        html.contains('请先评教') ||
+        html.contains('评教未完成') ||
+        html.contains('请先完成教学评价') ||
+        html.contains('需要先进行教学评价');
+    if (isEvalBlocked && !hasValidContent) {
       throw FormatException('教务系统提示需先完成教学评价，暂时无法拉取$pageLabel');
     }
   }

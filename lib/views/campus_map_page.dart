@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../app/app_scope.dart';
+import '../services/gallery_saver_service.dart';
 import '../widgets/liquid_glass.dart';
 
 class CampusMapPage extends StatefulWidget {
@@ -13,20 +15,24 @@ class CampusMapPage extends StatefulWidget {
 class _CampusMapPageState extends State<CampusMapPage>
     with SingleTickerProviderStateMixin {
   int _campusIndex = 0;
+  bool _saving = false;
+  final GlobalKey _viewerKey = GlobalKey();
   final TransformationController _transformCtrl = TransformationController();
   late final AnimationController _animCtrl;
   Animation<Matrix4>? _matrixAnim;
   TapDownDetails? _doubleTapDetails;
 
-  static const List<({String name, String asset, String subtitle})> _campuses =
-      [
+  static const List<({String name, String fileName, String asset, String subtitle})>
+      _campuses = [
     (
       name: '南京校区',
+      fileName: 'njust_campus_nanjing_2023.jpg',
       asset: 'assets/maps/campus_nanjing.jpg',
       subtitle: '孝陵卫校区 · 2023年版高清校园导览',
     ),
     (
       name: '江阴校区',
+      fileName: 'njust_campus_jiangyin.jpg',
       asset: 'assets/maps/campus_jiangyin.jpg',
       subtitle: '江阴临港校区 · 高清校园导览',
     ),
@@ -81,7 +87,8 @@ class _CampusMapPageState extends State<CampusMapPage>
       _animateToMatrix(Matrix4.identity());
       return;
     }
-    final box = context.findRenderObject() as RenderBox?;
+    final box = _viewerKey.currentContext?.findRenderObject() as RenderBox? ??
+        (context.findRenderObject() as RenderBox?);
     final center = box != null
         ? Offset(box.size.width / 2, box.size.height / 2)
         : Offset.zero;
@@ -102,6 +109,32 @@ class _CampusMapPageState extends State<CampusMapPage>
     _animCtrl.stop();
     _transformCtrl.value = Matrix4.identity();
     setState(() => _campusIndex = index);
+  }
+
+  Future<void> _saveCurrentMap() async {
+    if (_saving) return;
+    final campus = _campuses[_campusIndex];
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      final data = await rootBundle.load(campus.asset);
+      final bytes = data.buffer.asUint8List(
+        data.offsetInBytes,
+        data.lengthInBytes,
+      );
+      final res = await GallerySaverService.saveImage(
+        bytes: bytes,
+        fileName: campus.fileName,
+      );
+      if (!mounted) return;
+      messenger.hideCurrentSnackBar();
+      messenger.showSnackBar(SnackBar(content: Text(res.message)));
+    } catch (e) {
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('读取地图资源失败: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   @override
@@ -126,6 +159,17 @@ class _CampusMapPageState extends State<CampusMapPage>
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
                 title: const Text('校园地图'),
                 actions: [
+                  IconButton(
+                    tooltip: '保存地图到相册',
+                    icon: _saving
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.download_rounded),
+                    onPressed: _saving ? null : _saveCurrentMap,
+                  ),
                   IconButton(
                     tooltip: '重置视图',
                     icon: const Icon(Icons.fit_screen_outlined),
@@ -172,6 +216,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                     ),
                   ),
                   Expanded(
+                    key: _viewerKey,
                     child: Stack(
                       children: [
                         Positioned.fill(
@@ -201,6 +246,62 @@ class _CampusMapPageState extends State<CampusMapPage>
                                   ),
                                 ),
                               ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 16,
+                          bottom: 24,
+                          child: SafeArea(
+                            top: false,
+                            child: ValueListenableBuilder<Matrix4>(
+                              valueListenable: _transformCtrl,
+                              builder: (context, matrix, _) {
+                                final scale = matrix.getMaxScaleOnAxis();
+                                if (scale <= 1.05) {
+                                  return const SizedBox.shrink();
+                                }
+                                final label = '${scale.toStringAsFixed(1)}x';
+                                return IgnorePointer(
+                                  child: liquidGlass
+                                      ? LiquidGlassSurface(
+                                          borderRadius: 16,
+                                          blurSigma: 20,
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 10,
+                                            vertical: 5,
+                                          ),
+                                          child: Text(
+                                            label,
+                                            style: TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w600,
+                                              color: scheme.onSurface,
+                                            ),
+                                          ),
+                                        )
+                                      : Material(
+                                          elevation: 2,
+                                          borderRadius:
+                                              BorderRadius.circular(16),
+                                          color: scheme.surfaceContainerHigh,
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 10,
+                                              vertical: 5,
+                                            ),
+                                            child: Text(
+                                              label,
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                                color: scheme.onSurface,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                );
+                              },
                             ),
                           ),
                         ),

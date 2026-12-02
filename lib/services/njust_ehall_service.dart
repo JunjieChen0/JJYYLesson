@@ -4,48 +4,63 @@ import 'dart:typed_data';
 import '../models/lost_found_item.dart';
 import 'njust_session.dart';
 
-/// Client for NJUST eHall Lost & Found portal (`http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/`).
+/// Client for NJUST eHall Lost & Found portal (`https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/`).
 class NjustEhallService {
   NjustEhallService(this.session);
 
   final NjustSession session;
 
-  static final Uri swzlAppShowUri = Uri.parse(
-    'http://ehall.njust.edu.cn/appShow?appId=4672504622173902',
+  static final Uri swzlMobileIndexUri = Uri.parse(
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/mobile/lostFound/index.html',
   );
-  static final Uri swzlIndexUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/index.do?THEME=magenta&EMAP_LANG=zh',
+  static final Uri swzlPcIndexUri = Uri.parse(
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/index.do?THEME=magenta&EMAP_LANG=zh',
   );
-  static final Uri swzlWebPortalUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/index.do?THEME=magenta&EMAP_LANG=zh#/lostHeader',
+  static final Uri swzlWebPortalUri = swzlMobileIndexUri;
+
+  static final Uri swzlMobileListUri = Uri.parse(
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/api/getLostAndFoundPagiNation.do',
   );
+  static final Uri swzlMobileDetailUri = Uri.parse(
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/api/getItemDetailById.do',
+  );
+
   static final Uri swzlCategoriesUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/getAllItemTypes.do',
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/getAllItemTypes.do',
   );
-  static final Uri swzlItemsUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/getLostItems.do',
+  static final Uri swzlPcListUri = Uri.parse(
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/getLostItems.do',
   );
   static final Uri swzlFoundDetailUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/modelpage/swzlxxgl/zl_select.do',
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/modelpage/swzlxxgl/zl_select.do',
   );
   static final Uri swzlLostDetailUri = Uri.parse(
-    'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/modelpage/xwxxgl/xwxx_select.do',
+    'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/modelpage/xwxxgl/xwxx_select.do',
   );
 
   static Uri swzlPhotoUri(String token) => Uri.parse(
-        'http://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/itemPicShow/${Uri.encodeComponent(token)}.do',
+        'https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/itemFind/itemPicShow/${Uri.encodeComponent(token)}.do',
       );
 
   static Uri swzlAttachmentsUri(String token) => Uri.parse(
-        'http://ehall.njust.edu.cn/publicappnew/sys/emapcomponent/file/getUploadedAttachment/${Uri.encodeComponent(token)}.do',
+        'https://ehall.njust.edu.cn/publicappnew/sys/emapcomponent/file/getUploadedAttachment/${Uri.encodeComponent(token)}.do',
       );
 
   bool _swzlReady = false;
+  bool _pcSessionWarmed = false;
+  bool _useWebVpnForEhall = false;
   final Map<String, Uint8List?> _photoCache = {};
+  final Map<String, List<String>> _attachmentCache = {};
 
-  Map<String, String> get _ajaxHeaders => {
-        'Referer': session.resolveTargetUri(swzlIndexUri).toString(),
+  Uri _effectiveReferer(Uri refererUri) => _useWebVpnForEhall
+      ? session.resolveTargetUri(refererUri)
+      : refererUri;
+
+  Map<String, String> _ajaxHeaders(Uri refererUri) => {
+        'Referer': _effectiveReferer(refererUri).toString(),
+        'Origin': 'https://ehall.njust.edu.cn',
         'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json, text/javascript, */*; q=0.01',
       };
 
   static bool _looksLikeCasLogin(String body) {
@@ -56,57 +71,271 @@ class NjustEhallService {
         (lower.contains('authserver') && lower.contains('pwdencryptsalt'));
   }
 
-  /// Ensures authenticated eHall `_WEU` / `MOD_AUTH_CAS` cookies for `swzlxt`.
+  static bool _isImageBytes(Uint8List bytes) {
+    if (bytes.length < 4) return false;
+    // JPEG: FF D8 FF
+    if (bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) return true;
+    // PNG: 89 50 4E 47
+    if (bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4E &&
+        bytes[3] == 0x47) {
+      return true;
+    }
+    // GIF: 47 49 46
+    if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46) return true;
+    // WebP: RIFF....WEBP
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 &&
+        bytes[1] == 0x49 &&
+        bytes[2] == 0x46 &&
+        bytes[3] == 0x46 &&
+        bytes[8] == 0x57 &&
+        bytes[9] == 0x45 &&
+        bytes[10] == 0x42 &&
+        bytes[11] == 0x50) {
+      return true;
+    }
+    return false;
+  }
+
+  static bool _looksLikeJsonBytes(Uint8List bytes, String? contentType) {
+    if (_isImageBytes(bytes)) return false;
+    final ct = (contentType ?? '').toLowerCase();
+    if (ct.startsWith('image/')) return false;
+    final text = NjustSession.decodeResponseBytes(
+      bytes,
+      contentType: contentType,
+    ).trimLeft();
+    return text.startsWith('{') || text.startsWith('[');
+  }
+
+  Future<HttpFetchResult> _sendGet(
+    Uri uri, {
+    Map<String, String>? headers,
+  }) async {
+    try {
+      return await session.getResponse(
+        uri,
+        headers: headers,
+        bypassWebVpn: !_useWebVpnForEhall,
+      );
+    } on IdsLoginException {
+      rethrow;
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      if (!_useWebVpnForEhall && session.useWebVpn) {
+        session.log.warn('EHALL', '直连 ehall 失败，尝试通过 WebVPN 重试: $e');
+        _useWebVpnForEhall = true;
+        return session.getResponse(
+          uri,
+          headers: headers,
+          bypassWebVpn: false,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  Future<HttpFetchResult> _sendPost(
+    Uri uri,
+    Map<String, String> fields, {
+    Map<String, String>? headers,
+  }) async {
+    try {
+      return await session.postFormResponse(
+        uri,
+        fields,
+        headers: headers,
+        bypassWebVpn: !_useWebVpnForEhall,
+      );
+    } on IdsLoginException {
+      rethrow;
+    } on FormatException {
+      rethrow;
+    } catch (e) {
+      if (!_useWebVpnForEhall && session.useWebVpn) {
+        session.log.warn('EHALL', '直连 ehall POST 失败，尝试通过 WebVPN 重试: $e');
+        _useWebVpnForEhall = true;
+        return session.postFormResponse(
+          uri,
+          fields,
+          headers: headers,
+          bypassWebVpn: false,
+        );
+      }
+      rethrow;
+    }
+  }
+
+  /// Ensures authenticated eHall session cookies for `swzlxt` via mobile entry with PC fallback.
   Future<void> ensureSwzlSession({bool force = false}) async {
     if (_swzlReady && !force) return;
-    final html = await session.getHtml(swzlAppShowUri);
-    if (_looksLikeCasLogin(html)) {
+
+    final mobileRes = await _sendGet(swzlMobileIndexUri);
+    final mobileResp = mobileRes.response;
+    final mobileCt = (mobileResp.headers['content-type'] ?? '').toLowerCase();
+    final mobileIsImg =
+        _isImageBytes(mobileResp.bodyBytes) || mobileCt.startsWith('image/');
+    final mobileBody = mobileIsImg
+        ? ''
+        : NjustSession.decodeResponseBytes(
+            mobileResp.bodyBytes,
+            contentType: mobileResp.headers['content-type'],
+          );
+
+    if (!mobileIsImg && _looksLikeCasLogin(mobileBody)) {
       throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
     }
-    if (!html.contains('swzlxt') && !html.contains('itemFind')) {
-      final fallbackHtml = await session.getHtml(swzlIndexUri);
-      if (_looksLikeCasLogin(fallbackHtml)) {
-        throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
-      }
+
+    session.log.info(
+      'EHALL',
+      'mobile bootstrap status=${mobileResp.statusCode} final=${mobileRes.finalUri} cookies=${session.cookieJar.cookieNamesFor(mobileRes.finalUri)}',
+    );
+
+    if (mobileResp.statusCode < 400 && !mobileIsImg) {
+      _swzlReady = true;
+      return;
     }
+
+    // Fallback to PC entry page if mobile entry returned error/image.
+    await _ensurePcSwzlSession();
     _swzlReady = true;
+  }
+
+  Future<void> _ensurePcSwzlSession() async {
+    if (_pcSessionWarmed) return;
+    final pcRes = await _sendGet(swzlPcIndexUri);
+    final pcResp = pcRes.response;
+    final pcCt = (pcResp.headers['content-type'] ?? '').toLowerCase();
+    final pcIsImg =
+        _isImageBytes(pcResp.bodyBytes) || pcCt.startsWith('image/');
+    final pcBody = pcIsImg
+        ? ''
+        : NjustSession.decodeResponseBytes(
+            pcResp.bodyBytes,
+            contentType: pcResp.headers['content-type'],
+          );
+    if (!pcIsImg && _looksLikeCasLogin(pcBody)) {
+      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+    }
+    session.log.info(
+      'EHALL',
+      'pc bootstrap status=${pcResp.statusCode} final=${pcRes.finalUri} cookies=${session.cookieJar.cookieNamesFor(pcRes.finalUri)}',
+    );
+    if (pcResp.statusCode >= 400 || pcIsImg) {
+      throw FormatException('失物招领服务暂时不可用（HTTP ${pcResp.statusCode}）');
+    }
+    _pcSessionWarmed = true;
+  }
+
+  Future<dynamic> _postSwzlJson(
+    Uri uri,
+    Map<String, String> fields, {
+    required Uri refererUri,
+  }) async {
+    final hdrs = _ajaxHeaders(refererUri);
+    var res = await _sendPost(uri, fields, headers: hdrs);
+
+    // If first POST triggered a CAS 302 dance (converted POST->GET on hop), replay POST once.
+    if (res.redirectCount > 0 &&
+        (res.response.statusCode != 200 ||
+            !_looksLikeJsonBytes(
+              res.response.bodyBytes,
+              res.response.headers['content-type'],
+            ))) {
+      if (!_isImageBytes(res.response.bodyBytes)) {
+        final hopText = NjustSession.decodeResponseBytes(
+          res.response.bodyBytes,
+          contentType: res.response.headers['content-type'],
+        );
+        if (_looksLikeCasLogin(hopText)) {
+          throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+        }
+      }
+      session.log.info('EHALL', '检测到跳转后会话建立，重放 POST $uri');
+      res = await _sendPost(uri, fields, headers: hdrs);
+    }
+
+    final resp = res.response;
+    final ct = (resp.headers['content-type'] ?? '').toLowerCase();
+    if (_isImageBytes(resp.bodyBytes) || ct.startsWith('image/')) {
+      session.log.warn(
+        'EHALL',
+        '接口返回异常图片响应 status=${resp.statusCode} ct=$ct final=${res.finalUri}',
+      );
+      throw FormatException('失物招领接口返回了异常图片响应（HTTP ${resp.statusCode}）');
+    }
+
+    final body = NjustSession.decodeResponseBytes(
+      resp.bodyBytes,
+      contentType: resp.headers['content-type'],
+    );
+    if (_looksLikeCasLogin(body)) {
+      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+    }
+    if (resp.statusCode != 200) {
+      throw FormatException('失物招领请求失败（HTTP ${resp.statusCode}）');
+    }
+    final trimmed = body.trimLeft();
+    if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
+      throw FormatException('失物招领返回了非 JSON 页面（HTTP ${resp.statusCode}）');
+    }
+    return jsonDecode(trimmed);
   }
 
   /// Loads Lost & Found item categories from `itemFind/getAllItemTypes.do`.
   Future<List<LostFoundCategory>> fetchCategories() async {
     await ensureSwzlSession();
-    var body = await session.getHtml(swzlCategoriesUri, headers: _ajaxHeaders);
-    if (_looksLikeCasLogin(body)) {
-      await ensureSwzlSession(force: true);
-      body = await session.getHtml(swzlCategoriesUri, headers: _ajaxHeaders);
-      if (_looksLikeCasLogin(body)) {
-        throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
-      }
-    }
-
     try {
-      final decoded = jsonDecode(body);
-      final rows = (decoded is Map)
-          ? (((decoded['datas'] as Map?)?['code'] as Map?)?['rows'] as List?)
-          : null;
-      if (rows != null && rows.isNotEmpty) {
-        final list = <LostFoundCategory>[
-          const LostFoundCategory(id: 'all', name: '全部类型'),
-        ];
-        for (final row in rows) {
-          if (row is! Map) continue;
-          final id = (row['id'] ?? row['ID'] ?? '').toString().trim();
-          final name = (row['name'] ?? row['NAME'] ?? '').toString().trim();
-          if (id.isEmpty || name.isEmpty) continue;
-          list.add(LostFoundCategory(id: id, name: name));
+      var res = await _sendGet(
+        swzlCategoriesUri,
+        headers: _ajaxHeaders(swzlMobileIndexUri),
+      );
+      if (res.response.statusCode == 200 &&
+          _looksLikeJsonBytes(
+            res.response.bodyBytes,
+            res.response.headers['content-type'],
+          )) {
+        final body = NjustSession.decodeResponseBytes(
+          res.response.bodyBytes,
+          contentType: res.response.headers['content-type'],
+        );
+        final decoded = jsonDecode(body);
+        final rows = (decoded is Map)
+            ? (((decoded['datas'] as Map?)?['code'] as Map?)?['rows'] as List?)
+            : null;
+        if (rows != null && rows.isNotEmpty) {
+          final list = <LostFoundCategory>[
+            const LostFoundCategory(id: 'all', name: '全部类型'),
+          ];
+          for (final row in rows) {
+            if (row is! Map) continue;
+            final id = (row['id'] ?? row['ID'] ?? '').toString().trim();
+            final name = (row['name'] ?? row['NAME'] ?? '').toString().trim();
+            if (id.isEmpty || name.isEmpty) continue;
+            list.add(LostFoundCategory(id: id, name: name));
+          }
+          if (list.length > 1) return list;
         }
-        if (list.length > 1) return list;
+      } else if (!_isImageBytes(res.response.bodyBytes)) {
+        final body = NjustSession.decodeResponseBytes(
+          res.response.bodyBytes,
+          contentType: res.response.headers['content-type'],
+        );
+        if (_looksLikeCasLogin(body)) {
+          throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+        }
       }
+    } on IdsLoginException {
+      rethrow;
     } catch (_) {}
     return LostFoundCategory.defaultCategories;
   }
 
-  /// Queries paginated Lost (`sw`) or Found (`zl`) posts via `itemFind/getLostItems.do`.
+  /// Queries paginated Lost (`sw`) or Found (`zl`) posts via mobile `api/getLostAndFoundPagiNation.do`
+  /// with automatic fallback to `itemFind/getLostItems.do`.
   Future<LostFoundPageResult> fetchItems({
     required LostFoundPostType postType,
     String itemType = 'all',
@@ -126,58 +355,149 @@ class NjustEhallService {
       'pageNumber': '$pageNumber',
     };
 
-    var body = await session.postFormHtml(
-      swzlItemsUri,
-      params,
-      headers: _ajaxHeaders,
-    );
-    if (_looksLikeCasLogin(body)) {
-      await ensureSwzlSession(force: true);
-      body = await session.postFormHtml(
-        swzlItemsUri,
+    dynamic decoded;
+    try {
+      decoded = await _postSwzlJson(
+        swzlMobileListUri,
         params,
-        headers: _ajaxHeaders,
+        refererUri: swzlMobileIndexUri,
       );
-      if (_looksLikeCasLogin(body)) {
-        throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      final parsedMobile = _extractListPayload(decoded);
+      if (parsedMobile != null) {
+        return _buildPageResult(
+          rawItems: parsedMobile.rows,
+          total: parsedMobile.total ?? parsedMobile.rows.length,
+          postType: postType,
+          pageNumber: pageNumber,
+          pageSize: pageSize,
+        );
+      }
+      throw const FormatException('失物招领移动端返回格式未识别');
+    } on IdsLoginException {
+      rethrow;
+    } catch (e) {
+      session.log.warn('EHALL', '移动端列表接口失败，切换 PC 接口回退: $e');
+      await _ensurePcSwzlSession();
+      decoded = await _postSwzlJson(
+        swzlPcListUri,
+        params,
+        refererUri: swzlPcIndexUri,
+      );
+      final parsedPc = _extractListPayload(decoded);
+      if (parsedPc == null) {
+        throw const FormatException('失物招领返回格式异常');
+      }
+      return _buildPageResult(
+        rawItems: parsedPc.rows,
+        total: parsedPc.total ?? parsedPc.rows.length,
+        postType: postType,
+        pageNumber: pageNumber,
+        pageSize: pageSize,
+      );
+    }
+  }
+
+  static ({List<dynamic> rows, int? total})? _extractListPayload(
+    dynamic decoded,
+  ) {
+    if (decoded is! Map) return null;
+    final map = Map<String, dynamic>.from(decoded);
+
+    if (map['items'] is List) {
+      return (
+        rows: map['items'] as List,
+        total: _parseInt(map['total'] ?? map['totalSize']),
+      );
+    }
+    if (map['rows'] is List) {
+      return (
+        rows: map['rows'] as List,
+        total: _parseInt(map['total'] ?? map['totalSize']),
+      );
+    }
+
+    final datas = map['datas'];
+    if (datas is Map) {
+      if (datas['rows'] is List) {
+        return (
+          rows: datas['rows'] as List,
+          total: _parseInt(datas['totalSize'] ?? datas['total']),
+        );
+      }
+      for (final val in datas.values) {
+        if (val is Map && val['rows'] is List) {
+          return (
+            rows: val['rows'] as List,
+            total: _parseInt(val['totalSize'] ?? val['total']),
+          );
+        }
       }
     }
 
-    final decoded = jsonDecode(body);
-    if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('失物招领返回格式异常');
+    final data = map['data'];
+    if (data is Map) {
+      final list = data['rows'] ?? data['items'] ?? data['list'];
+      if (list is List) {
+        return (
+          rows: list,
+          total: _parseInt(data['total'] ?? data['totalSize']),
+        );
+      }
+    } else if (data is List) {
+      return (rows: data, total: _parseInt(map['total'] ?? map['totalSize']));
     }
-    final rawItems = decoded['items'] as List? ?? const [];
-    final total = _parseInt(decoded['total']) ?? rawItems.length;
+
+    return null;
+  }
+
+  static LostFoundPageResult _buildPageResult({
+    required List<dynamic> rawItems,
+    required int total,
+    required LostFoundPostType postType,
+    required int pageNumber,
+    required int pageSize,
+  }) {
     final items = <LostFoundItem>[];
     for (final raw in rawItems) {
       if (raw is! Map) continue;
       final map = Map<String, dynamic>.from(raw);
-      final wid = _str(map['WID']);
+      final wid = _firstNonEmpty(map, ['WID', 'wid', 'ID', 'id']);
       if (wid.isEmpty) continue;
+      final catId = _firstNonEmpty(map, ['WPLX', 'wplx', 'itemType']);
+      final catDisplay = _firstNonEmpty(map, ['WPLX_DISPLAY']);
+      final resolvedCatLabel = catDisplay.isNotEmpty
+          ? catDisplay
+          : LostFoundCategory.labelForId(catId);
+      final contactTypeDisplay = _firstNonEmpty(map, ['LXFSLX_DISPLAY']);
+      final contactTypeCode = _firstNonEmpty(map, ['LXFSLX']);
+      final resolvedContactType = contactTypeDisplay.isNotEmpty
+          ? contactTypeDisplay
+          : (LostFoundItem.contactTypeLabelForCode(contactTypeCode).isNotEmpty
+              ? LostFoundItem.contactTypeLabelForCode(contactTypeCode)
+              : contactTypeCode);
+      final contactInfo = _firstNonEmpty(
+        map,
+        ['LXFS', 'LXFS_SJ', 'LXFS_WX', 'LXFS_QQ', 'LXFS_YX'],
+      );
+      final title = _firstNonEmpty(map, ['BT', 'bt']);
       items.add(
         LostFoundItem(
           wid: wid,
           postType: postType,
-          title: _str(map['BT']).isNotEmpty ? _str(map['BT']) : '未命名物品',
-          description: _str(map['WPMS']),
-          publishTime: _formatTime(_str(map['FBSJ'])),
-          photoToken: _str(map['WPZP']),
-          categoryId: _str(map['WPLX']),
-          categoryLabel: _str(map['WPLX_DISPLAY']),
-          pickupLocation: _str(map['LQDD']),
-          contactName: _str(map['LXRXM']),
-          contactInfo: _str(map['LXFS']),
-          contactType: _str(map['LXFSLX_DISPLAY']).isNotEmpty
-              ? _str(map['LXFSLX_DISPLAY'])
-              : _str(map['LXFSLX']),
-          cardName: _str(map['KPXM']),
-          cardNumber: _str(map['KPHM']),
-          place: _str(map['DSDD']).isNotEmpty
-              ? _str(map['DSDD'])
-              : (_str(map['SJDD']).isNotEmpty
-                  ? _str(map['SJDD'])
-                  : _str(map['JSDD'])),
+          title: title.isNotEmpty ? title : '未命名物品',
+          description: _firstNonEmpty(map, ['WPMS', 'wpms']),
+          publishTime: _formatTime(_firstNonEmpty(map, ['FBSJ', 'SJ', 'fbsj'])),
+          photoToken: _firstNonEmpty(map, ['WPZP', 'wpzp']),
+          categoryId: catId,
+          categoryLabel: resolvedCatLabel,
+          pickupLocation: _firstNonEmpty(map, ['LQDD', 'lqdd']),
+          contactName: _firstNonEmpty(map, ['LXRXM', 'lxrxm']),
+          contactInfo: contactInfo,
+          contactType: resolvedContactType,
+          cardName: _firstNonEmpty(map, ['KPXM', 'kpxm']),
+          cardNumber: _firstNonEmpty(map, ['KPHM', 'kphm']),
+          place: _firstNonEmpty(map, ['DSDD', 'SJDD', 'JSDD', 'DD']),
+          statusLabel: _firstNonEmpty(map, ['ZT_DISPLAY', 'ZT', 'zt']),
         ),
       );
     }
@@ -190,90 +510,187 @@ class NjustEhallService {
     );
   }
 
-  /// Fetches full item detail (`zl_select.do` / `xwxx_select.do`) and attachment URLs.
+  /// Fetches full item detail (`api/getItemDetailById.do` with `zl_select.do`/`xwxx_select.do` fallback)
+  /// and attachment URLs.
   Future<LostFoundItem> fetchItemDetail(LostFoundItem item) async {
     await ensureSwzlSession();
-    final isFound = item.postType == LostFoundPostType.found;
-    final uri = isFound ? swzlFoundDetailUri : swzlLostDetailUri;
-    final key = isFound ? 'zl_select' : 'xwxx_select';
-
-    final body = await session.postFormHtml(
-      uri,
-      {'WID': item.wid},
-      headers: _ajaxHeaders,
-    );
-    if (_looksLikeCasLogin(body)) {
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
-    }
-
     var enriched = item;
+
+    Map<String, dynamic>? detailMap;
     try {
-      final decoded = jsonDecode(body);
-      if (decoded is Map) {
-        final rows = ((decoded['datas'] as Map?)?[key] as Map?)?['rows'];
-        if (rows is List && rows.isNotEmpty && rows.first is Map) {
-          final map = Map<String, dynamic>.from(rows.first as Map);
-          enriched = item.copyWith(
-            title: _str(map['BT']).isNotEmpty ? _str(map['BT']) : null,
-            description:
-                _str(map['WPMS']).isNotEmpty ? _str(map['WPMS']) : null,
-            publishTime: _str(map['FBSJ']).isNotEmpty
-                ? _formatTime(_str(map['FBSJ']))
-                : null,
-            photoToken: _str(map['WPZP']).isNotEmpty ? _str(map['WPZP']) : null,
-            categoryId: _str(map['WPLX']).isNotEmpty ? _str(map['WPLX']) : null,
-            categoryLabel: _str(map['WPLX_DISPLAY']).isNotEmpty
-                ? _str(map['WPLX_DISPLAY'])
-                : null,
-            pickupLocation:
-                _str(map['LQDD']).isNotEmpty ? _str(map['LQDD']) : null,
-            contactName:
-                _str(map['LXRXM']).isNotEmpty ? _str(map['LXRXM']) : null,
-            contactInfo:
-                _str(map['LXFS']).isNotEmpty ? _str(map['LXFS']) : null,
-            contactType: _str(map['LXFSLX_DISPLAY']).isNotEmpty
-                ? _str(map['LXFSLX_DISPLAY'])
-                : (_str(map['LXFSLX']).isNotEmpty ? _str(map['LXFSLX']) : null),
-            cardName: _str(map['KPXM']).isNotEmpty ? _str(map['KPXM']) : null,
-            cardNumber:
-                _str(map['KPHM']).isNotEmpty ? _str(map['KPHM']) : null,
-            place: _str(map['DSDD']).isNotEmpty
-                ? _str(map['DSDD'])
-                : (_str(map['SJDD']).isNotEmpty
-                    ? _str(map['SJDD'])
-                    : (_str(map['JSDD']).isNotEmpty ? _str(map['JSDD']) : null)),
-          );
-        }
-      }
+      final mobileDecoded = await _postSwzlJson(
+        swzlMobileDetailUri,
+        {
+          'WID': item.wid,
+          'wid': item.wid,
+          'type': item.postType.apiValue,
+        },
+        refererUri: swzlMobileIndexUri,
+      );
+      detailMap = _extractDetailMap(mobileDecoded, preferredKey: null);
+    } on IdsLoginException {
+      rethrow;
     } catch (_) {}
 
-    if (enriched.hasValidPhoto) {
+    if (detailMap != null) {
+      enriched = _mergeDetailMap(enriched, detailMap);
+    }
+
+    final needsPcFallback = detailMap == null ||
+        (enriched.contactInfo.isEmpty &&
+            enriched.pickupLocation.isEmpty &&
+            enriched.description.isEmpty);
+    if (needsPcFallback) {
       try {
-        final attBody = await session.postFormHtml(
-          swzlAttachmentsUri(enriched.photoToken),
-          const {},
-          headers: _ajaxHeaders,
+        await _ensurePcSwzlSession();
+        final isFound = item.postType == LostFoundPostType.found;
+        final uri = isFound ? swzlFoundDetailUri : swzlLostDetailUri;
+        final key = isFound ? 'zl_select' : 'xwxx_select';
+        final pcDecoded = await _postSwzlJson(
+          uri,
+          {'WID': item.wid},
+          refererUri: swzlPcIndexUri,
         );
-        final attDecoded = jsonDecode(attBody);
-        final rawAtts = (attDecoded is Map) ? attDecoded['items'] as List? : null;
-        if (rawAtts != null && rawAtts.isNotEmpty) {
-          final urls = <String>[];
-          for (final a in rawAtts) {
-            if (a is! Map) continue;
-            final fileUrl = _str(a['fileUrl']);
-            if (fileUrl.isEmpty) continue;
-            urls.add(
-              Uri.parse('http://ehall.njust.edu.cn').resolve(fileUrl).toString(),
-            );
-          }
-          if (urls.isNotEmpty) {
-            enriched = enriched.copyWith(attachmentUrls: urls);
-          }
+        final pcMap = _extractDetailMap(pcDecoded, preferredKey: key);
+        if (pcMap != null) {
+          enriched = _mergeDetailMap(enriched, pcMap);
         }
+      } on IdsLoginException {
+        rethrow;
       } catch (_) {}
     }
 
+    if (enriched.hasValidPhoto) {
+      final urls = await _fetchAttachmentUrls(enriched.photoToken);
+      if (urls.isNotEmpty) {
+        enriched = enriched.copyWith(attachmentUrls: urls);
+      }
+    }
+
     return enriched;
+  }
+
+  static Map<String, dynamic>? _extractDetailMap(
+    dynamic decoded, {
+    required String? preferredKey,
+  }) {
+    if (decoded is! Map) return null;
+    final map = Map<String, dynamic>.from(decoded);
+    final datas = map['datas'];
+    if (datas is Map) {
+      if (preferredKey != null && datas[preferredKey] is Map) {
+        final rows = (datas[preferredKey] as Map)['rows'];
+        if (rows is List && rows.isNotEmpty && rows.first is Map) {
+          return Map<String, dynamic>.from(rows.first as Map);
+        }
+      }
+      if (datas['rows'] is List && (datas['rows'] as List).isNotEmpty) {
+        final first = (datas['rows'] as List).first;
+        if (first is Map) return Map<String, dynamic>.from(first);
+      }
+      for (final v in datas.values) {
+        if (v is Map && v['rows'] is List && (v['rows'] as List).isNotEmpty) {
+          final first = (v['rows'] as List).first;
+          if (first is Map) return Map<String, dynamic>.from(first);
+        }
+      }
+      if (datas.containsKey('WID') ||
+          datas.containsKey('BT') ||
+          datas.containsKey('WPMS')) {
+        return Map<String, dynamic>.from(datas);
+      }
+    }
+    final data = map['data'];
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    if (map.containsKey('WID') ||
+        map.containsKey('wid') ||
+        map.containsKey('BT') ||
+        map.containsKey('WPMS')) {
+      return map;
+    }
+    return null;
+  }
+
+  static LostFoundItem _mergeDetailMap(
+    LostFoundItem item,
+    Map<String, dynamic> map,
+  ) {
+    final title = _firstNonEmpty(map, ['BT', 'bt']);
+    final desc = _firstNonEmpty(map, ['WPMS', 'wpms']);
+    final fbsj = _firstNonEmpty(map, ['FBSJ', 'SJ', 'fbsj']);
+    final wpzp = _firstNonEmpty(map, ['WPZP', 'wpzp']);
+    final wplx = _firstNonEmpty(map, ['WPLX', 'wplx', 'itemType']);
+    final wplxDisplay = _firstNonEmpty(map, ['WPLX_DISPLAY']);
+    final lqdd = _firstNonEmpty(map, ['LQDD', 'lqdd']);
+    final lxrxm = _firstNonEmpty(map, ['LXRXM', 'lxrxm']);
+    final lxfs = _firstNonEmpty(
+      map,
+      ['LXFS', 'LXFS_SJ', 'LXFS_WX', 'LXFS_QQ', 'LXFS_YX'],
+    );
+    final lxfslxDisplay = _firstNonEmpty(map, ['LXFSLX_DISPLAY']);
+    final lxfslx = _firstNonEmpty(map, ['LXFSLX']);
+    final kpxm = _firstNonEmpty(map, ['KPXM', 'kpxm']);
+    final kphm = _firstNonEmpty(map, ['KPHM', 'kphm']);
+    final place = _firstNonEmpty(map, ['DSDD', 'SJDD', 'JSDD', 'DD']);
+    final status = _firstNonEmpty(map, ['ZT_DISPLAY', 'ZT', 'zt']);
+
+    final resolvedCategory = wplxDisplay.isNotEmpty
+        ? wplxDisplay
+        : (wplx.isNotEmpty ? LostFoundCategory.labelForId(wplx) : '');
+    final resolvedContactType = lxfslxDisplay.isNotEmpty
+        ? lxfslxDisplay
+        : (LostFoundItem.contactTypeLabelForCode(lxfslx).isNotEmpty
+            ? LostFoundItem.contactTypeLabelForCode(lxfslx)
+            : lxfslx);
+
+    return item.copyWith(
+      title: title.isNotEmpty ? title : null,
+      description: desc.isNotEmpty ? desc : null,
+      publishTime: fbsj.isNotEmpty ? _formatTime(fbsj) : null,
+      photoToken: wpzp.isNotEmpty ? wpzp : null,
+      categoryId: wplx.isNotEmpty ? wplx : null,
+      categoryLabel: resolvedCategory.isNotEmpty ? resolvedCategory : null,
+      pickupLocation: lqdd.isNotEmpty ? lqdd : null,
+      contactName: lxrxm.isNotEmpty ? lxrxm : null,
+      contactInfo: lxfs.isNotEmpty ? lxfs : null,
+      contactType: resolvedContactType.isNotEmpty ? resolvedContactType : null,
+      cardName: kpxm.isNotEmpty ? kpxm : null,
+      cardNumber: kphm.isNotEmpty ? kphm : null,
+      place: place.isNotEmpty ? place : null,
+      statusLabel: status.isNotEmpty ? status : null,
+    );
+  }
+
+  Future<List<String>> _fetchAttachmentUrls(String photoToken) async {
+    final trimmed = photoToken.trim();
+    if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return const [];
+    final cached = _attachmentCache[trimmed];
+    if (cached != null) return cached;
+
+    try {
+      final decoded = await _postSwzlJson(
+        swzlAttachmentsUri(trimmed),
+        const {},
+        refererUri: swzlMobileIndexUri,
+      );
+      final rawAtts = (decoded is Map) ? decoded['items'] as List? : null;
+      if (rawAtts != null && rawAtts.isNotEmpty) {
+        final urls = <String>[];
+        for (final a in rawAtts) {
+          if (a is! Map) continue;
+          final fileUrl = _str(a['fileUrl']);
+          if (fileUrl.isEmpty) continue;
+          urls.add(
+            Uri.parse('https://ehall.njust.edu.cn').resolve(fileUrl).toString(),
+          );
+        }
+        _attachmentCache[trimmed] = urls;
+        return urls;
+      }
+    } catch (_) {}
+    return const [];
   }
 
   /// Fetches authenticated photo bytes (accepting either a raw `WPZP` token or a `fileUrl`).
@@ -285,24 +702,53 @@ class NjustEhallService {
     }
 
     await ensureSwzlSession();
-    final uri = (trimmed.startsWith('http://') ||
-            trimmed.startsWith('https://') ||
-            trimmed.startsWith('/'))
-        ? Uri.parse('http://ehall.njust.edu.cn').resolve(trimmed)
-        : swzlPhotoUri(trimmed);
+    final isUrlOrPath = trimmed.startsWith('http://') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('/');
 
-    final bytes = await session.getBytes(
-      uri,
-      headers: {
-        'Referer': session.resolveTargetUri(swzlIndexUri).toString(),
-      },
-    );
+    Uint8List? bytes;
+    if (isUrlOrPath) {
+      final resolved = Uri.parse('https://ehall.njust.edu.cn').resolve(trimmed);
+      final httpsUri = resolved.scheme == 'http' &&
+              resolved.host.toLowerCase() == 'ehall.njust.edu.cn'
+          ? resolved.replace(scheme: 'https')
+          : resolved;
+      bytes = await _downloadVerifiedImage(httpsUri);
+    } else {
+      final attachmentUrls = await _fetchAttachmentUrls(trimmed);
+      for (final url in attachmentUrls) {
+        bytes = await _downloadVerifiedImage(Uri.parse(url));
+        if (bytes != null) break;
+      }
+      bytes ??= await _downloadVerifiedImage(swzlPhotoUri(trimmed));
+    }
 
     if (_photoCache.length >= 60) {
       _photoCache.remove(_photoCache.keys.first);
     }
     _photoCache[trimmed] = bytes;
     return bytes;
+  }
+
+  Future<Uint8List?> _downloadVerifiedImage(Uri uri) async {
+    final headers = {'Referer': _effectiveReferer(swzlMobileIndexUri).toString()};
+    final bytes = await session.getBytes(
+      uri,
+      headers: headers,
+      bypassWebVpn: !_useWebVpnForEhall,
+    );
+    if (bytes == null || !_isImageBytes(bytes)) {
+      return null;
+    }
+    return bytes;
+  }
+
+  static String _firstNonEmpty(Map<String, dynamic> map, List<String> keys) {
+    for (final k in keys) {
+      final v = _str(map[k]);
+      if (v.isNotEmpty) return v;
+    }
+    return '';
   }
 
   static String _str(Object? val) {

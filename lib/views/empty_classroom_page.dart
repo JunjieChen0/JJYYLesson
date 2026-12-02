@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
@@ -16,6 +17,9 @@ class EmptyClassroomPage extends StatefulWidget {
 }
 
 class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
+  static const String _prefCampusKey = 'empty_classroom_last_campus';
+  static const String _prefBuildingKey = 'empty_classroom_last_building';
+
   static const List<String> _weekdays = [
     '周一',
     '周二',
@@ -35,7 +39,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
   String _selectedBuildingId = '';
   int _selectedWeek = 1;
   int _selectedWeekday = 1;
-  int _periodFilterIndex = -1; // -1 = 全天都有空, 0..4 = 对应大节
+  int _periodFilterIndex = -1; // -1 = 有空闲时段, 0..4 = 对应大节
   bool _onlyFree = true;
 
   bool _loadingMeta = false;
@@ -67,7 +71,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
 
     if (controller.loginViewModel.hasSessionCookies) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _loadMetaAndBuildings();
+        if (mounted) _loadSavedSelectionThenMeta();
       });
     } else {
       _needsLogin = true;
@@ -78,6 +82,31 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
   void dispose() {
     _keywordCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadSavedSelectionThenMeta() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedCampus = prefs.getString(_prefCampusKey) ?? '';
+      final savedBuilding = prefs.getString(_prefBuildingKey) ?? '';
+      if (mounted) {
+        setState(() {
+          if (savedCampus.isNotEmpty) _selectedCampusId = savedCampus;
+          if (savedBuilding.isNotEmpty) _selectedBuildingId = savedBuilding;
+        });
+      }
+    } catch (_) {}
+    if (mounted) {
+      await _loadMetaAndBuildings();
+    }
+  }
+
+  Future<void> _persistSelection() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_prefCampusKey, _selectedCampusId);
+      await prefs.setString(_prefBuildingKey, _selectedBuildingId);
+    } catch (_) {}
   }
 
   Future<void> _loadMetaAndBuildings() async {
@@ -102,16 +131,20 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
           : campuses.first.id;
       final buildings = await jwc.fetchBuildingsForCampus(campusId);
       if (!mounted) return;
+      final validBuildingId = buildings.any((b) => b.id == _selectedBuildingId)
+          ? _selectedBuildingId
+          : '';
       setState(() {
         _campuses = campuses;
         _selectedCampusId = campusId;
         _buildings = buildings;
-        _selectedBuildingId = '';
+        _selectedBuildingId = validBuildingId;
         if (meta.selectedSemester.isNotEmpty) {
           _selectedSemester = meta.selectedSemester;
         }
         _loadingMeta = false;
       });
+      await _persistSelection();
       await _queryClassrooms();
     } on IdsLoginException catch (e) {
       if (!mounted) return;
@@ -138,6 +171,8 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       _loadingMeta = true;
       _errorMessage = null;
     });
+    await _persistSelection();
+    if (!mounted) return;
     try {
       final jwc = NjustJwcService(AppScope.of(context).session);
       final buildings = await jwc.fetchBuildingsForCampus(campusId);
@@ -178,13 +213,43 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     });
     try {
       final jwc = NjustJwcService(controller.session);
-      final rooms = await jwc.fetchClassroomOccupancy(
+      var rooms = await jwc.fetchClassroomOccupancy(
         semester: _selectedSemester,
         campusId: _selectedCampusId,
         buildingId: _selectedBuildingId,
         week: _selectedWeek,
         weekday: _selectedWeekday,
       );
+
+      if (_periodFilterIndex >= 0 &&
+          _periodFilterIndex < ClassroomStatus.bigSectionDefs.length) {
+        final def = ClassroomStatus.bigSectionDefs[_periodFilterIndex];
+        try {
+          final supplementary = await jwc.fetchFreeClassroomsViaJsjy(
+            semester: _selectedSemester,
+            campusId: _selectedCampusId,
+            buildingId: _selectedBuildingId,
+            week: _selectedWeek,
+            weekday: _selectedWeekday,
+            startSection: def.start,
+            endSection: def.end,
+          );
+          if (supplementary.isNotEmpty) {
+            final known = rooms.map((r) => r.name.trim().toLowerCase()).toSet();
+            final extras = supplementary
+                .where((r) => !known.contains(r.name.trim().toLowerCase()))
+                .toList();
+            if (extras.isNotEmpty) {
+              rooms = [...rooms, ...extras];
+            }
+          }
+        } on IdsLoginException {
+          rethrow;
+        } catch (e) {
+          controller.session.log.warn('JWC', 'jsjy_query2 补充空教室失败（已忽略）: $e');
+        }
+      }
+
       if (!mounted) return;
       setState(() {
         _rooms = rooms;
@@ -216,11 +281,53 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     }
   }
 
+  void _applyQuickPreset({required bool isNow, bool tomorrow = false}) {
+    final controller = AppScope.of(context);
+    final s = controller.settingsViewModel.settings;
+    final effectiveStart = controller.scheduleViewModel.schedule
+        .effectiveSemesterStart(overrideStart: s.semesterStartDate);
+    final now = ScheduleTimeFormat.nowBeijing();
+    final targetDate = tomorrow
+        ? DateTime(now.year, now.month, now.day + 1)
+        : DateTime(now.year, now.month, now.day);
+    final mapped = controller.scheduleViewModel.schedule.weekAndDayForDate(
+      targetDate,
+      overrideStart: effectiveStart,
+      maxWeeks: s.totalWeeks,
+    );
+
+    int nextPeriod = _periodFilterIndex;
+    if (isNow) {
+      final nowMin = now.hour * 60 + now.minute;
+      nextPeriod = 4;
+      for (var i = 0; i < ClassroomStatus.bigSectionDefs.length; i++) {
+        final def = ClassroomStatus.bigSectionDefs[i];
+        final endClock = ScheduleTimeFormat.sectionAt(def.end).end;
+        final hm = ScheduleTimeFormat.parseHm(endClock);
+        if (nowMin <= hm.$1 * 60 + hm.$2) {
+          nextPeriod = i;
+          break;
+        }
+      }
+    } else {
+      nextPeriod = -1;
+    }
+
+    setState(() {
+      _selectedWeek = mapped.week.clamp(1, s.totalWeeks);
+      _selectedWeekday = mapped.weekday.clamp(1, 7);
+      _periodFilterIndex = nextPeriod;
+    });
+    if (!_needsLogin) _queryClassrooms();
+  }
+
   List<ClassroomStatus> _filteredRooms() {
     final source = _rooms ?? const <ClassroomStatus>[];
     final kw = _keywordCtrl.text.trim().toLowerCase();
     return source.where((room) {
-      if (kw.isNotEmpty && !room.name.toLowerCase().contains(kw)) {
+      if (kw.isNotEmpty &&
+          !room.name.toLowerCase().contains(kw) &&
+          !room.buildingName.toLowerCase().contains(kw)) {
         return false;
       }
       if (!_onlyFree) return true;
@@ -318,50 +425,84 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           ],
                         ),
                         const SizedBox(height: 10),
+                        DropdownButtonFormField<String>(
+                          initialValue: _buildings.any(
+                            (b) => b.id == _selectedBuildingId,
+                          )
+                              ? _selectedBuildingId
+                              : '',
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            isDense: true,
+                            labelText: '教学楼',
+                            border: OutlineInputBorder(),
+                            contentPadding: EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                          ),
+                          items: [
+                            const DropdownMenuItem<String>(
+                              value: '',
+                              child: Text('全部教学楼'),
+                            ),
+                            for (final b in _buildings)
+                              DropdownMenuItem<String>(
+                                value: b.id,
+                                child: Text(
+                                  b.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                          onChanged: (val) {
+                            if (val == null) return;
+                            setState(() => _selectedBuildingId = val);
+                            _persistSelection();
+                            if (!_needsLogin) _queryClassrooms();
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Text(
+                              '快捷',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: scheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(width: 8),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              avatar: const Icon(Icons.bolt_rounded, size: 16),
+                              label: const Text('现在'),
+                              onPressed: () => _applyQuickPreset(isNow: true),
+                            ),
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('今天'),
+                              onPressed: () => _applyQuickPreset(isNow: false),
+                            ),
+                            const SizedBox(width: 6),
+                            ActionChip(
+                              visualDensity: VisualDensity.compact,
+                              label: const Text('明天'),
+                              onPressed: () => _applyQuickPreset(
+                                isNow: false,
+                                tomorrow: true,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
                         Row(
                           children: [
                             Expanded(
-                              flex: 3,
-                              child: DropdownButtonFormField<String>(
-                                initialValue: _buildings.any(
-                                  (b) => b.id == _selectedBuildingId,
-                                )
-                                    ? _selectedBuildingId
-                                    : '',
-                                isExpanded: true,
-                                decoration: const InputDecoration(
-                                  isDense: true,
-                                  labelText: '教学楼',
-                                  border: OutlineInputBorder(),
-                                  contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
-                                ),
-                                items: [
-                                  const DropdownMenuItem<String>(
-                                    value: '',
-                                    child: Text('全部教学楼'),
-                                  ),
-                                  for (final b in _buildings)
-                                    DropdownMenuItem<String>(
-                                      value: b.id,
-                                      child: Text(
-                                        b.name,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: (val) {
-                                  if (val == null) return;
-                                  setState(() => _selectedBuildingId = val);
-                                  if (!_needsLogin) _queryClassrooms();
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              flex: 2,
                               child: DropdownButtonFormField<int>(
                                 initialValue: _selectedWeek.clamp(1, totalWeeks),
                                 isExpanded: true,
@@ -370,26 +511,26 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                   labelText: '周次',
                                   border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
+                                    horizontal: 12,
+                                    vertical: 10,
                                   ),
                                 ),
                                 items: [
                                   for (var w = 1; w <= totalWeeks; w++)
                                     DropdownMenuItem<int>(
                                       value: w,
-                                      child: Text('第$w周'),
+                                      child: Text('第 $w 周'),
                                     ),
                                 ],
                                 onChanged: (w) {
                                   if (w == null) return;
                                   setState(() => _selectedWeek = w);
+                                  if (!_needsLogin) _queryClassrooms();
                                 },
                               ),
                             ),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Expanded(
-                              flex: 2,
                               child: DropdownButtonFormField<int>(
                                 initialValue: _selectedWeekday,
                                 isExpanded: true,
@@ -398,8 +539,8 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                   labelText: '星期',
                                   border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
+                                    horizontal: 12,
+                                    vertical: 10,
                                   ),
                                 ),
                                 items: [
@@ -412,6 +553,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                 onChanged: (d) {
                                   if (d == null) return;
                                   setState(() => _selectedWeekday = d);
+                                  if (!_needsLogin) _queryClassrooms();
                                 },
                               ),
                             ),
@@ -425,8 +567,13 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                               FilterChip(
                                 label: const Text('有空闲时段'),
                                 selected: _periodFilterIndex == -1,
-                                onSelected: (_) =>
-                                    setState(() => _periodFilterIndex = -1),
+                                onSelected: (_) {
+                                  final changed = _periodFilterIndex != -1;
+                                  setState(() => _periodFilterIndex = -1);
+                                  if (changed && !_needsLogin) {
+                                    _queryClassrooms();
+                                  }
+                                },
                               ),
                               for (var i = 0;
                                   i < ClassroomStatus.bigSectionDefs.length;
@@ -437,8 +584,13 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                     ClassroomStatus.bigSectionDefs[i].label,
                                   ),
                                   selected: _periodFilterIndex == i,
-                                  onSelected: (_) =>
-                                      setState(() => _periodFilterIndex = i),
+                                  onSelected: (_) {
+                                    final changed = _periodFilterIndex != i;
+                                    setState(() => _periodFilterIndex = i);
+                                    if (changed && !_needsLogin) {
+                                      _queryClassrooms();
+                                    }
+                                  },
                                 ),
                               ],
                             ],
@@ -619,11 +771,25 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      room.name,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          room.name,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        if (room.buildingName.isNotEmpty)
+                          Text(
+                            room.buildingName,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant),
                           ),
+                      ],
                     ),
                   ),
                   if (room.capacity != null) ...[
@@ -682,7 +848,11 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                         decoration: BoxDecoration(
                           color: slot.isFree
                               ? Colors.green.withValues(alpha: 0.15)
-                              : scheme.errorContainer.withValues(alpha: 0.65),
+                              : (slot.occupiedText == '未查该时段'
+                                  ? scheme.surfaceContainerHighest
+                                      .withValues(alpha: 0.65)
+                                  : scheme.errorContainer
+                                      .withValues(alpha: 0.65)),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
@@ -692,7 +862,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                             fontWeight: FontWeight.w600,
                             color: slot.isFree
                                 ? Colors.green.shade800
-                                : scheme.onErrorContainer,
+                                : (slot.occupiedText == '未查该时段'
+                                    ? scheme.onSurfaceVariant
+                                    : scheme.onErrorContainer),
                           ),
                         ),
                       ),
@@ -724,18 +896,45 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       fontWeight: FontWeight.bold,
                     ),
               ),
+              if (room.buildingName.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  room.buildingName,
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
               const SizedBox(height: 12),
               for (final slot in room.slots)
                 Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
+                  padding: const EdgeInsets.only(bottom: 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       SizedBox(
-                        width: 68,
-                        child: Text(
-                          slot.label,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        width: 112,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              slot.label,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              ScheduleTimeFormat.timeRangeFor(
+                                slot.startSection,
+                                slot.endSection,
+                              ),
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       Expanded(
@@ -744,7 +943,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           style: TextStyle(
                             color: slot.isFree
                                 ? Colors.green.shade700
-                                : scheme.error,
+                                : (slot.occupiedText == '未查该时段'
+                                    ? scheme.onSurfaceVariant
+                                    : scheme.error),
                           ),
                         ),
                       ),
