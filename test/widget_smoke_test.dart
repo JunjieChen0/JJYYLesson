@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -677,6 +678,54 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('折合 85分'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'SettingsPage account & sync subtitles and student id stay on a single line at 360px width',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        'njust_student_id': '924106840313',
+      });
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+
+      await tester.binding.setSurfaceSize(const Size(360, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(home: SettingsPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      const singleLineLabels = [
+        '学号：924106840313',
+        '点击上传自定义头像',
+        '同步教务数据、导入导出备份',
+        '桌面课程卡片、课前与考前提醒',
+      ];
+      for (final label in singleLineLabels) {
+        final finder = find.text(label);
+        expect(finder, findsOneWidget);
+        final renderObj = tester.renderObject<RenderParagraph>(finder);
+        expect(
+          renderObj.didExceedMaxLines,
+          isFalse,
+          reason: '$label should fit on 1 line without ellipsis',
+        );
+        final boxes = renderObj.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: label.length),
+        );
+        final distinctLines = boxes.map((b) => b.top.round()).toSet();
+        expect(
+          distinctLines.length,
+          1,
+          reason: '$label wrapped into ${distinctLines.length} lines',
+        );
+      }
     },
   );
 }

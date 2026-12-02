@@ -109,13 +109,23 @@ class SettingsPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      title: Text(
-                        loginVm.lastStudentId.isNotEmpty
-                            ? '学号：${loginVm.lastStudentId}'
-                            : '已登录教务账号',
+                      title: Align(
+                        alignment: Alignment.centerLeft,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            loginVm.lastStudentId.isNotEmpty
+                                ? '学号：${loginVm.lastStudentId}'
+                                : '已登录教务账号',
+                            maxLines: 1,
+                          ),
+                        ),
                       ),
                       subtitle: Text(
-                        avatarBytes != null ? '点击头像可更换或恢复默认' : '点击头像上传自定义头像',
+                        avatarBytes != null ? '点击更换或恢复默认头像' : '点击上传自定义头像',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                       onTap: () => _onAvatarTap(
                         context,
@@ -125,6 +135,14 @@ class SettingsPage extends StatelessWidget {
                       ),
                       trailing: TextButton(
                         onPressed: () => _confirmLogout(context),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
                         child: Text(
                           '退出登录',
                           style: TextStyle(
@@ -137,7 +155,11 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.sync_rounded),
                       title: const Text('教务同步与本地备份'),
-                      subtitle: const Text('刷新课表成绩、导入导出与数据备份'),
+                      subtitle: const Text(
+                        '同步教务数据、导入导出备份',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
                         context,
@@ -150,7 +172,11 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.widgets_outlined),
                       title: const Text('桌面小组件与上课提醒'),
-                      subtitle: const Text('添加桌面课程卡片、设置课前与考前提醒'),
+                      subtitle: const Text(
+                        '桌面课程卡片、课前与考前提醒',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => Navigator.push(
                         context,
