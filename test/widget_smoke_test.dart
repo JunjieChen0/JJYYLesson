@@ -13,6 +13,7 @@ import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/services/app_update_service.dart';
 import 'package:njust_schedule/services/feedback_service.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
 import 'package:njust_schedule/views/schedule_page.dart';
@@ -142,7 +143,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('考试倒计时'), findsOneWidget);
 
-    await tester.tap(find.text('同步'));
+    await tester.tap(find.text('功能'));
+    await tester.pumpAndSettle();
+    expect(find.text('校园功能'), findsOneWidget);
+    expect(find.text('校园地图'), findsOneWidget);
+    expect(find.text('校历查询'), findsOneWidget);
+    expect(find.text('空教室查询'), findsOneWidget);
+    expect(find.text('作息与班车'), findsOneWidget);
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    expect(find.text('退出登录'), findsOneWidget);
+    expect(find.text('查看诊断日志'), findsNothing);
+    expect(find.text('课表展示细节'), findsNothing);
+    expect(find.text('行高密度'), findsNothing);
+    expect(find.text('iOS 风格悬浮导航栏'), findsNothing);
+    expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
+
+    expect(find.text('教务同步与本地备份'), findsOneWidget);
+    await tester.tap(find.text('教务同步与本地备份'));
     await tester.pumpAndSettle();
     expect(find.text('教务同步与本地备份'), findsOneWidget);
     expect(find.text('导入课表'), findsOneWidget);
@@ -152,14 +171,9 @@ void main() {
     expect(find.text('导出备份'), findsOneWidget);
     expect(find.text('恢复备份'), findsOneWidget);
     expect(find.text('诊断日志'), findsNothing);
-
-    await tester.tap(find.text('设置'));
+    await tester.tap(find.byType(BackButton).last);
     await tester.pumpAndSettle();
-    expect(find.text('退出登录'), findsOneWidget);
-    expect(find.text('查看诊断日志'), findsNothing);
-    expect(find.text('课表展示细节'), findsNothing);
-    expect(find.text('行高密度'), findsNothing);
-    expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.text('意见反馈'),
       250,
@@ -169,7 +183,14 @@ void main() {
       ),
     );
     expect(find.text('检查更新'), findsOneWidget);
+    expect(
+      find.text('当前版本 v${AppUpdateService.fallbackVersionName}'),
+      findsOneWidget,
+    );
+    expect(find.text('自动检查并拉取新版'), findsNothing);
     expect(find.text('意见反馈'), findsOneWidget);
+    expect(find.text('提建议或反馈问题'), findsOneWidget);
+    expect(find.text('直达开发者微信'), findsNothing);
 
     await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();
@@ -282,6 +303,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('发送反馈'), findsOneWidget);
+    expect(find.text(AppUpdateService.cnbRepoUrl), findsOneWidget);
     await tester.tap(find.text('功能建议'));
     await tester.pumpAndSettle();
 
@@ -460,8 +482,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('考试倒计时'), findsOneWidget);
 
-    await tester.tap(find.text('同步'));
+    await tester.tap(find.text('功能'));
     await tester.pumpAndSettle();
-    expect(find.text('教务同步与本地备份'), findsOneWidget);
+    expect(find.text('校园功能'), findsOneWidget);
+    expect(find.text('校园地图'), findsOneWidget);
+
+    await tester.tap(find.text('设置'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('教务同步与本地备份'),
+      -250,
+      scrollable: settingsScroll,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('教务同步与本地备份'));
+    await tester.pumpAndSettle();
+    expect(find.text('导入课表'), findsOneWidget);
   });
 }

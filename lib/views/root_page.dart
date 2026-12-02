@@ -6,8 +6,8 @@ import '../models/app_settings.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
-import 'backup_page.dart';
 import 'exams_page.dart';
+import 'features_page.dart';
 import 'schedule_page.dart';
 import 'scores_page.dart';
 import 'settings_page.dart';
@@ -71,9 +71,9 @@ class _RootPageState extends State<RootPage> {
       label: '考试',
     ),
     NavDestinationItem(
-      icon: Icons.sync_outlined,
-      selectedIcon: Icons.sync_rounded,
-      label: '同步',
+      icon: Icons.widgets_outlined,
+      selectedIcon: Icons.widgets_rounded,
+      label: '功能',
     ),
     NavDestinationItem(
       icon: Icons.settings_outlined,
@@ -104,7 +104,7 @@ class _RootPageState extends State<RootPage> {
                   SchedulePage(),
                   ScoresPage(),
                   ExamsPage(),
-                  BackupPage(),
+                  FeaturesPage(),
                   SettingsPage(),
                 ],
               ),

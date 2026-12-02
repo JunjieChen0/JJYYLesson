@@ -46,15 +46,19 @@ class BackupPage extends StatelessWidget {
           if (syncedAt != null) '上次同步 ${syncFmt.format(syncedAt)}',
         ];
 
-        return Scaffold(
-          backgroundColor: liquidGlass ? Colors.transparent : null,
-          appBar: AppBar(
-            flexibleSpace:
-                liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('教务同步与本地备份'),
-          ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            if (liquidGlass) const LiquidGlassBackdrop(),
+            Scaffold(
+              backgroundColor: liquidGlass ? Colors.transparent : null,
+              appBar: AppBar(
+                flexibleSpace:
+                    liquidGlass ? const LiquidGlassAppBarBackground() : null,
+                title: const Text('教务同步与本地备份'),
+              ),
+              body: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
               // Hero Sync Card
               LiquidGlassCard(
@@ -276,6 +280,8 @@ class BackupPage extends StatelessWidget {
               ),
             ],
           ),
+            ),
+          ],
         );
       },
     );

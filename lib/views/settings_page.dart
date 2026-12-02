@@ -13,6 +13,7 @@ import '../viewmodels/settings_view_model.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
+import 'backup_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -47,87 +48,104 @@ class SettingsPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              Text('账号', style: Theme.of(context).textTheme.titleSmall),
+              Text('账号与同步', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
-                  ),
-                  leading: Tooltip(
-                    message: avatarBytes != null ? '更换头像' : '上传头像',
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
+                child: Column(
+                  children: [
+                    ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 6,
+                      ),
+                      leading: Tooltip(
+                        message: avatarBytes != null ? '更换头像' : '上传头像',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => _onAvatarTap(
+                            context,
+                            settingsVm,
+                            s,
+                            hasAvatar: avatarBytes != null,
+                          ),
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              CircleAvatar(
+                                radius: 24,
+                                backgroundColor: scheme.primaryContainer,
+                                foregroundColor: scheme.onPrimaryContainer,
+                                backgroundImage: avatarBytes != null
+                                    ? MemoryImage(avatarBytes)
+                                    : null,
+                                child: avatarBytes == null
+                                    ? const Icon(Icons.person_rounded, size: 26)
+                                    : null,
+                              ),
+                              Positioned(
+                                right: -2,
+                                bottom: -2,
+                                child: Container(
+                                  width: 18,
+                                  height: 18,
+                                  decoration: BoxDecoration(
+                                    color: scheme.primary,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: scheme.surface,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    Icons.camera_alt_rounded,
+                                    size: 10,
+                                    color: scheme.onPrimary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      title: Text(
+                        loginVm.lastStudentId.isNotEmpty
+                            ? '学号：${loginVm.lastStudentId}'
+                            : '已登录教务账号',
+                      ),
+                      subtitle: Text(
+                        avatarBytes != null ? '点击头像可更换或恢复默认' : '点击头像上传自定义头像',
+                      ),
                       onTap: () => _onAvatarTap(
                         context,
                         settingsVm,
                         s,
                         hasAvatar: avatarBytes != null,
                       ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          CircleAvatar(
-                            radius: 24,
-                            backgroundColor: scheme.primaryContainer,
-                            foregroundColor: scheme.onPrimaryContainer,
-                            backgroundImage: avatarBytes != null
-                                ? MemoryImage(avatarBytes)
-                                : null,
-                            child: avatarBytes == null
-                                ? const Icon(Icons.person_rounded, size: 26)
-                                : null,
+                      trailing: TextButton(
+                        onPressed: () => _confirmLogout(context),
+                        child: Text(
+                          '退出登录',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
                           ),
-                          Positioned(
-                            right: -2,
-                            bottom: -2,
-                            child: Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: scheme.primary,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: scheme.surface,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: Icon(
-                                Icons.camera_alt_rounded,
-                                size: 10,
-                                color: scheme.onPrimary,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                  title: Text(
-                    loginVm.lastStudentId.isNotEmpty
-                        ? '学号：${loginVm.lastStudentId}'
-                        : '已登录教务账号',
-                  ),
-                  subtitle: Text(
-                    avatarBytes != null ? '点击头像可更换或恢复默认' : '点击头像上传自定义头像',
-                  ),
-                  onTap: () => _onAvatarTap(
-                    context,
-                    settingsVm,
-                    s,
-                    hasAvatar: avatarBytes != null,
-                  ),
-                  trailing: TextButton(
-                    onPressed: () => _confirmLogout(context),
-                    child: Text(
-                      '退出登录',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.sync_rounded),
+                      title: const Text('教务同步与本地备份'),
+                      subtitle: const Text('刷新课表成绩、导入导出与数据备份'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const BackupPage(),
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
               const SizedBox(height: 14),
@@ -410,7 +428,6 @@ class SettingsPage extends StatelessWidget {
                           color: scheme.primary,
                         ),
                         title: const Text('液态玻璃效果'),
-                        subtitle: const Text('iOS 风格悬浮导航栏、顶栏、课表与面板通透玻璃质感'),
                         value: s.liquidGlass,
                         onChanged: (v) => settingsVm.update(
                           s.copyWith(liquidGlass: v),
@@ -483,7 +500,7 @@ class SettingsPage extends StatelessWidget {
                       leading: const Icon(Icons.system_update_outlined),
                       title: const Text('检查更新'),
                       subtitle: const Text(
-                        '当前版本 v${AppUpdateService.fallbackVersionName} · 自动检查并拉取新版',
+                        '当前版本 v${AppUpdateService.fallbackVersionName}',
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _checkForUpdates(context),
@@ -492,7 +509,7 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       leading: const Icon(Icons.feedback_outlined),
                       title: const Text('意见反馈'),
-                      subtitle: const Text('提建议或反馈问题，直达开发者微信'),
+                      subtitle: const Text('提建议或反馈问题'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _openFeedback(context),
                     ),

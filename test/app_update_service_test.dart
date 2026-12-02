@@ -208,8 +208,8 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         return http.Response.bytes(
           utf8.encode(
             jsonEncode({
-              'tag_name': 'v1.4.0',
-              'name': 'JJYY课表 v1.4.0',
+              'tag_name': 'v9.9.0',
+              'name': 'JJYY课表 v9.9.0',
               'body': '来自 CNB dist 清单的新版本',
               'html_url': 'https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist',
               'assets': [
@@ -237,7 +237,7 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
 
       final res = await service.checkForUpdate(force: true);
       expect(res.hasUpdate, isTrue);
-      expect(res.latest?.version.displayName, '1.4.0');
+      expect(res.latest?.version.displayName, '9.9.0');
       expect(requestedUrls.length, 1);
       expect(
         requestedUrls.first,
@@ -266,16 +266,16 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
           return http.Response.bytes(
             utf8.encode(
               jsonEncode({
-                'tag_name': 'v1.4.1',
-                'name': 'v1.4.1',
+                'tag_name': 'v9.9.1',
+                'name': 'v9.9.1',
                 'body': '回退到 Release API',
                 'html_url':
-                    'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.4.1',
+                    'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v9.9.1',
                 'assets': [
                   {
                     'name': 'app-arm64-v8a-release.apk',
                     'browser_download_url':
-                        'https://github.com/JunjieChen0/JJYYLesson/releases/download/v1.4.1/app-arm64-v8a-release.apk',
+                        'https://github.com/JunjieChen0/JJYYLesson/releases/download/v9.9.1/app-arm64-v8a-release.apk',
                     'size': 20000000,
                   },
                 ],
@@ -293,7 +293,7 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
 
       final res = await service.checkForUpdate(force: true);
       expect(res.hasUpdate, isTrue);
-      expect(res.latest?.version.displayName, '1.4.1');
+      expect(res.latest?.version.displayName, '9.9.1');
       expect(requestedUrls.any((u) => u.contains('api.github.com')), isTrue);
     });
 
@@ -308,16 +308,16 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
         return http.Response.bytes(
           utf8.encode(
             jsonEncode({
-              'tag_name': 'v1.4.0',
-              'name': 'v1.4.0',
+              'tag_name': 'v9.9.0',
+              'name': 'v9.9.0',
               'body': '新增功能',
               'html_url':
-                  'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v1.4.0',
+                  'https://github.com/JunjieChen0/JJYYLesson/releases/tag/v9.9.0',
               'assets': [
                 {
                   'name': 'app-arm64-v8a-release.apk',
                   'browser_download_url':
-                      'https://github.com/JunjieChen0/JJYYLesson/releases/download/v1.4.0/app-arm64-v8a-release.apk',
+                      'https://github.com/JunjieChen0/JJYYLesson/releases/download/v9.9.0/app-arm64-v8a-release.apk',
                   'size': 20000000,
                 },
               ],
@@ -338,9 +338,9 @@ $expectedV7aHash  app-armeabi-v7a-release.apk
       status = 200;
       final newerRes = await service.checkForUpdate(force: false);
       expect(newerRes.hasUpdate, isTrue);
-      expect(newerRes.latest?.version.displayName, '1.4.0');
+      expect(newerRes.latest?.version.displayName, '9.9.0');
 
-      await service.ignoreTag('v1.4.0');
+      await service.ignoreTag('v9.9.0');
       final ignoredRes = await service.checkForUpdate(force: false);
       expect(ignoredRes.hasUpdate, isFalse);
 

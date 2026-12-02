@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
+import '../services/app_update_service.dart';
 import '../services/feedback_service.dart';
 
 class FeedbackDialog extends StatefulWidget {
@@ -46,6 +48,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
   bool _submitting = false;
   String? _errorMessage;
   bool _copiedNotice = false;
+  bool _copiedRepoNotice = false;
 
   String get _platformLabel =>
       kIsWeb ? 'Web' : defaultTargetPlatform.name;
@@ -71,7 +74,26 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
     final text = widget.service.formatPlainText(_buildDraft());
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    setState(() => _copiedNotice = true);
+    setState(() {
+      _copiedNotice = true;
+      _copiedRepoNotice = false;
+    });
+  }
+
+  Future<void> _copyRepoUrl() async {
+    await Clipboard.setData(
+      const ClipboardData(text: AppUpdateService.cnbRepoUrl),
+    );
+    if (!mounted) return;
+    setState(() {
+      _copiedRepoNotice = true;
+      _copiedNotice = false;
+    });
+  }
+
+  Future<void> _openRepoUrl() async {
+    final uri = Uri.parse(AppUpdateService.cnbRepoUrl);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   Future<void> _submit() async {
@@ -80,6 +102,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
       _submitting = true;
       _errorMessage = null;
       _copiedNotice = false;
+      _copiedRepoNotice = false;
     });
 
     final result = await widget.service.submit(
@@ -163,6 +186,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                 onChanged: (_) => setState(() {
                   _errorMessage = null;
                   _copiedNotice = false;
+                  _copiedRepoNotice = false;
                 }),
                 decoration: InputDecoration(
                   hintText: '请描述你遇到的问题或功能建议（至少 4 个字）',
@@ -194,6 +218,73 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       color: scheme.onSurfaceVariant,
                     ),
               ),
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.code_rounded,
+                      size: 18,
+                      color: scheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: _openRepoUrl,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '项目开源仓库 (CNB)',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(fontWeight: FontWeight.w600),
+                            ),
+                            Text(
+                              AppUpdateService.cnbRepoUrl,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: '复制仓库地址',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.copy_rounded, size: 17),
+                      onPressed: _copyRepoUrl,
+                    ),
+                  ],
+                ),
+              ),
+              if (_copiedRepoNotice) ...[
+                const SizedBox(height: 6),
+                Text(
+                  '已复制仓库地址到剪贴板',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
               if (_errorMessage != null) ...[
                 const SizedBox(height: 10),
                 Container(
