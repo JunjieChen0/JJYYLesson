@@ -9,6 +9,16 @@ import '../repositories/schedule_repository.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/schedule_xls_parser.dart';
 
+enum ScheduleViewMode {
+  day('当日课程'),
+  week('周课表'),
+  semester('学期课表');
+
+  const ScheduleViewMode(this.label);
+
+  final String label;
+}
+
 class ScheduleViewModel extends ChangeNotifier {
   ScheduleViewModel({
     required ScheduleRepository repository,
@@ -23,14 +33,17 @@ class ScheduleViewModel extends ChangeNotifier {
   List<CourseBlockData> _customCourses = [];
   List<CourseAdjustment> _adjustments = [];
   int _selectedWeek = 1;
-  bool _isDayView = true;
+  ScheduleViewMode _viewMode = ScheduleViewMode.day;
   int _selectedWeekday = ScheduleTimeFormat.todayBeijing().weekday.clamp(1, 7);
 
   ScheduleResult get schedule => _schedule;
   List<CourseBlockData> get customCourses => List.unmodifiable(_customCourses);
   List<CourseAdjustment> get adjustments => List.unmodifiable(_adjustments);
   int get selectedWeek => _selectedWeek;
-  bool get isDayView => _isDayView;
+  ScheduleViewMode get viewMode => _viewMode;
+  bool get isDayView => _viewMode == ScheduleViewMode.day;
+  bool get isWeekView => _viewMode == ScheduleViewMode.week;
+  bool get isSemesterView => _viewMode == ScheduleViewMode.semester;
   int get selectedWeekday => _selectedWeekday;
   CourseCategoryCatalog get catalog => _catalog;
 
@@ -74,9 +87,19 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  void toggleDayView([bool? value]) {
-    _isDayView = value ?? !_isDayView;
+  void setViewMode(ScheduleViewMode mode) {
+    if (_viewMode == mode) return;
+    _viewMode = mode;
     notifyListeners();
+  }
+
+  void toggleDayView([bool? value]) {
+    final next = value == null
+        ? (_viewMode == ScheduleViewMode.day
+            ? ScheduleViewMode.week
+            : ScheduleViewMode.day)
+        : (value ? ScheduleViewMode.day : ScheduleViewMode.week);
+    setViewMode(next);
   }
 
   void selectWeekday(int weekday) {

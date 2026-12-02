@@ -5,6 +5,7 @@ import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import '../viewmodels/schedule_view_model.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/local_background_image.dart';
@@ -62,6 +63,9 @@ class _SchedulePageState extends State<SchedulePage> {
         overrideStart: effectiveStart,
         totalWeeks: totalWeeks,
       );
+      if (scheduleVm.isSemesterView) {
+        scheduleVm.setViewMode(ScheduleViewMode.day);
+      }
     }
   }
 
@@ -109,7 +113,7 @@ class _SchedulePageState extends State<SchedulePage> {
             DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
 
         final pageCtrl = _ensureController(selectedWeek - 1);
-        if (!scheduleVm.isDayView &&
+        if (scheduleVm.isWeekView &&
             pageCtrl.hasClients &&
             pageCtrl.page?.round() != selectedWeek - 1) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -130,10 +134,12 @@ class _SchedulePageState extends State<SchedulePage> {
 
         final showJumpTodayAction =
             (scheduleVm.isDayView && !isViewingToday) ||
-                (!scheduleVm.isDayView && selectedWeek != currentWeek);
+                (scheduleVm.isWeekView && selectedWeek != currentWeek);
         final weekdayChar = _weekdayChars[scheduleVm.selectedWeekday - 1];
         final scheme = Theme.of(context).colorScheme;
         final allExams = examsVm.allExams;
+        final semesterCourseCount =
+            scheduleVm.allBaseCourses.map((c) => c.name).toSet().length;
 
         return Scaffold(
           appBar: AppBar(
@@ -143,64 +149,78 @@ class _SchedulePageState extends State<SchedulePage> {
                 overrideStart: effectiveStart,
                 totalWeeks: totalWeeks,
               ),
-              child: scheduleVm.isDayView
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Flexible(
+              child: switch (scheduleVm.viewMode) {
+                ScheduleViewMode.day => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${selectedDate.month}月${selectedDate.day}日 周$weekdayChar',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (isViewingToday) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 1.5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: scheme.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                               child: Text(
-                                '${selectedDate.month}月${selectedDate.day}日 周$weekdayChar',
-                                overflow: TextOverflow.ellipsis,
+                                '今天',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: scheme.onPrimaryContainer,
+                                ),
                               ),
                             ),
-                            if (isViewingToday) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 1.5,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: scheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                child: Text(
-                                  '今天',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                            ],
                           ],
-                        ),
-                        Text(
-                          '第 $selectedWeek 周'
-                          '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
-                          '${isViewingToday ? '' : ' · 点击回今天'}',
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text('第 $selectedWeek 周'),
-                        Text(
-                          '${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day} · 本周第$currentWeek周',
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                      Text(
+                        '第 $selectedWeek 周'
+                        '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
+                        '${isViewingToday ? '' : ' · 点击回今天'}',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ScheduleViewMode.week => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text('第 $selectedWeek 周'),
+                      Text(
+                        '${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day} · 本周第$currentWeek周',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ScheduleViewMode.semester => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('学期课表'),
+                      Text(
+                        '${scheduleVm.schedule.semester.isNotEmpty ? '${scheduleVm.schedule.semester} · ' : ''}'
+                        '$semesterCourseCount 门课程 · ${scheduleVm.allBaseCourses.length} 个时段',
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+              },
             ),
             actions: [
               if (showJumpTodayAction)
@@ -224,15 +244,25 @@ class _SchedulePageState extends State<SchedulePage> {
                   totalWeeks: totalWeeks,
                 ),
               ),
-              IconButton(
-                tooltip: scheduleVm.isDayView ? '切换周课表' : '切换当日课程',
-                visualDensity: VisualDensity.compact,
-                icon: Icon(
-                  scheduleVm.isDayView
-                      ? Icons.calendar_view_week_rounded
-                      : Icons.view_day_outlined,
-                ),
-                onPressed: () => scheduleVm.toggleDayView(),
+              PopupMenuButton<ScheduleViewMode>(
+                tooltip: '切换课表视图',
+                icon: Icon(_viewModeIcon(scheduleVm.viewMode)),
+                onSelected: (mode) => scheduleVm.setViewMode(mode),
+                itemBuilder: (_) => [
+                  for (final mode in ScheduleViewMode.values)
+                    PopupMenuItem(
+                      value: mode,
+                      child: ListTile(
+                        leading: Icon(_viewModeIcon(mode)),
+                        title: Text(mode.label),
+                        trailing: scheduleVm.viewMode == mode
+                            ? Icon(Icons.check_rounded, color: scheme.primary)
+                            : null,
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                      ),
+                    ),
+                ],
               ),
               PopupMenuButton<String>(
                 tooltip: '更多操作',
@@ -301,61 +331,82 @@ class _SchedulePageState extends State<SchedulePage> {
               ?bgLayer,
               Column(
                 children: [
-                  WeekSelector(
-                    selectedWeek: selectedWeek,
-                    currentWeek: currentWeek,
-                    totalWeeks: totalWeeks,
-                    onSelectWeek: (w) =>
-                        scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
-                  ),
+                  if (!scheduleVm.isSemesterView)
+                    WeekSelector(
+                      selectedWeek: selectedWeek,
+                      currentWeek: currentWeek,
+                      totalWeeks: totalWeeks,
+                      onSelectWeek: (w) =>
+                          scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
+                    ),
                   Expanded(
-                    child: scheduleVm.isDayView
-                        ? _buildDayView(
-                            context,
-                            selectedWeek: selectedWeek,
-                            effectiveStart: effectiveStart,
-                            selectedDate: selectedDate,
-                            isViewingToday: isViewingToday,
+                    child: switch (scheduleVm.viewMode) {
+                      ScheduleViewMode.day => _buildDayView(
+                          context,
+                          selectedWeek: selectedWeek,
+                          effectiveStart: effectiveStart,
+                          selectedDate: selectedDate,
+                          isViewingToday: isViewingToday,
+                          totalWeeks: totalWeeks,
+                          allExams: allExams,
+                        ),
+                      ScheduleViewMode.week => PageView.builder(
+                          controller: pageCtrl,
+                          itemCount: totalWeeks,
+                          onPageChanged: (idx) => scheduleVm.selectWeek(
+                            idx + 1,
                             totalWeeks: totalWeeks,
-                            allExams: allExams,
-                          )
-                        : PageView.builder(
-                            controller: pageCtrl,
-                            itemCount: totalWeeks,
-                            onPageChanged: (idx) => scheduleVm.selectWeek(
-                              idx + 1,
-                              totalWeeks: totalWeeks,
-                            ),
-                            itemBuilder: (context, idx) {
-                              final week = idx + 1;
-                              final courses = scheduleVm.coursesForWeek(
-                                week,
-                                includeInactive: settings.showNonCurrentWeek,
-                              );
-                              return ScheduleGrid(
-                                courses: courses,
-                                exams: allExams,
-                                selectedWeek: week,
-                                semesterStartDate: effectiveStart,
-                                slotHeight: settings.rowHeightMode.slotHeight,
-                                showWeekend: settings.showWeekend,
-                                showNonCurrentWeek: settings.showNonCurrentWeek,
-                                showEndTime: settings.showSectionEndTime,
-                                colorSetId: settings.colorSetId,
-                                colorOverrides: settings.courseColorOverrides,
-                                onTapExam: (exam) => ExamDetailSheet.show(
-                                  context,
-                                  exam: exam,
-                                ),
-                                onTapDayHeader: (weekday) {
-                                  scheduleVm.selectWeekday(weekday);
-                                  scheduleVm.toggleDayView(true);
-                                },
-                                onTapCourses: (group) =>
-                                    _openDetailSheet(context, group, week),
-                              );
-                            },
                           ),
+                          itemBuilder: (context, idx) {
+                            final week = idx + 1;
+                            final courses = scheduleVm.coursesForWeek(
+                              week,
+                              includeInactive: settings.showNonCurrentWeek,
+                            );
+                            return ScheduleGrid(
+                              courses: courses,
+                              exams: allExams,
+                              selectedWeek: week,
+                              semesterStartDate: effectiveStart,
+                              slotHeight: settings.rowHeightMode.slotHeight,
+                              showWeekend: settings.showWeekend,
+                              showNonCurrentWeek: settings.showNonCurrentWeek,
+                              showEndTime: settings.showSectionEndTime,
+                              colorSetId: settings.colorSetId,
+                              colorOverrides: settings.courseColorOverrides,
+                              onTapExam: (exam) => ExamDetailSheet.show(
+                                context,
+                                exam: exam,
+                              ),
+                              onTapDayHeader: (weekday) {
+                                scheduleVm.selectWeekday(weekday);
+                                scheduleVm.setViewMode(ScheduleViewMode.day);
+                              },
+                              onTapCourses: (group) =>
+                                  _openDetailSheet(context, group, week),
+                            );
+                          },
+                        ),
+                      ScheduleViewMode.semester => ScheduleGrid(
+                          courses: scheduleVm.allBaseCourses,
+                          exams: const [],
+                          selectedWeek: currentWeek,
+                          semesterStartDate: effectiveStart,
+                          isSemesterOverview: true,
+                          slotHeight: settings.rowHeightMode.slotHeight,
+                          showWeekend: settings.showWeekend,
+                          showNonCurrentWeek: true,
+                          showEndTime: settings.showSectionEndTime,
+                          colorSetId: settings.colorSetId,
+                          colorOverrides: settings.courseColorOverrides,
+                          onTapDayHeader: (weekday) {
+                            scheduleVm.selectWeekday(weekday);
+                            scheduleVm.setViewMode(ScheduleViewMode.day);
+                          },
+                          onTapCourses: (group) =>
+                              _openDetailSheet(context, group, currentWeek),
+                        ),
+                    },
                   ),
                 ],
               ),
@@ -365,6 +416,12 @@ class _SchedulePageState extends State<SchedulePage> {
       },
     );
   }
+
+  static IconData _viewModeIcon(ScheduleViewMode mode) => switch (mode) {
+        ScheduleViewMode.day => Icons.view_day_outlined,
+        ScheduleViewMode.week => Icons.calendar_view_week_rounded,
+        ScheduleViewMode.semester => Icons.grid_view_rounded,
+      };
 
   Widget _buildDayView(
     BuildContext context, {

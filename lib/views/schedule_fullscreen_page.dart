@@ -26,35 +26,42 @@ class ScheduleFullscreenPage extends StatelessWidget {
         );
         return Scaffold(
           appBar: AppBar(
-            title: Text('第 $week 周全屏课表'),
+            title: Text(
+              scheduleVm.isSemesterView ? '学期全屏课表' : '第 $week 周全屏课表',
+            ),
             actions: [
-              IconButton(
-                icon: const Icon(Icons.chevron_left),
-                onPressed: week > 1
-                    ? () => scheduleVm.selectWeek(
-                          week - 1,
-                          totalWeeks: settings.totalWeeks,
-                        )
-                    : null,
-              ),
-              IconButton(
-                icon: const Icon(Icons.chevron_right),
-                onPressed: week < settings.totalWeeks
-                    ? () => scheduleVm.selectWeek(
-                          week + 1,
-                          totalWeeks: settings.totalWeeks,
-                        )
-                    : null,
-              ),
+              if (!scheduleVm.isSemesterView) ...[
+                IconButton(
+                  icon: const Icon(Icons.chevron_left),
+                  onPressed: week > 1
+                      ? () => scheduleVm.selectWeek(
+                            week - 1,
+                            totalWeeks: settings.totalWeeks,
+                          )
+                      : null,
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: week < settings.totalWeeks
+                      ? () => scheduleVm.selectWeek(
+                            week + 1,
+                            totalWeeks: settings.totalWeeks,
+                          )
+                      : null,
+                ),
+              ],
             ],
           ),
           body: ScheduleGrid(
-            courses: courses,
-            exams: examsVm.allExams,
+            courses: scheduleVm.isSemesterView
+                ? scheduleVm.allBaseCourses
+                : courses,
+            exams: scheduleVm.isSemesterView ? const [] : examsVm.allExams,
             selectedWeek: week,
             semesterStartDate: scheduleVm.schedule.effectiveSemesterStart(
               overrideStart: settings.semesterStartDate,
             ),
+            isSemesterOverview: scheduleVm.isSemesterView,
             slotHeight: settings.rowHeightMode.slotHeight,
             showWeekend: settings.showWeekend,
             showNonCurrentWeek: settings.showNonCurrentWeek,

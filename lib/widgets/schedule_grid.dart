@@ -30,6 +30,7 @@ class ScheduleGrid extends StatelessWidget {
     this.onTapExam,
     this.onTapDayHeader,
     this.breakBandHeight = 20.0,
+    this.isSemesterOverview = false,
   });
 
   final List<CourseBlockData> courses;
@@ -46,6 +47,7 @@ class ScheduleGrid extends StatelessWidget {
   final ValueChanged<ExamEntry>? onTapExam;
   final ValueChanged<int>? onTapDayHeader;
   final double breakBandHeight;
+  final bool isSemesterOverview;
 
   static const List<String> _weekdayLabels = [
     '一',
@@ -138,7 +140,7 @@ class ScheduleGrid extends StatelessWidget {
                 width: 44,
                 child: Center(
                   child: Text(
-                    '${weekStart.month}月',
+                    isSemesterOverview ? '全学期' : '${weekStart.month}月',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -156,7 +158,8 @@ class ScheduleGrid extends StatelessWidget {
                         weekStart.month,
                         weekStart.day + d,
                       );
-                      final isToday = date.year == now.year &&
+                      final isToday = !isSemesterOverview &&
+                          date.year == now.year &&
                           date.month == now.month &&
                           date.day == now.day;
                       return InkWell(
@@ -193,15 +196,16 @@ class ScheduleGrid extends StatelessWidget {
                                         : scheme.onSurface,
                                   ),
                                 ),
-                                Text(
-                                  '${date.month}/${date.day}',
-                                  style: TextStyle(
-                                    fontSize: 9.5,
-                                    color: isToday
-                                        ? scheme.primary
-                                        : scheme.onSurfaceVariant,
+                                if (!isSemesterOverview)
+                                  Text(
+                                    '${date.month}/${date.day}',
+                                    style: TextStyle(
+                                      fontSize: 9.5,
+                                      color: isToday
+                                          ? scheme.primary
+                                          : scheme.onSurfaceVariant,
+                                    ),
                                   ),
-                                ),
                               ],
                             ),
                           ),
@@ -269,7 +273,9 @@ class ScheduleGrid extends StatelessWidget {
                                                     weekStart.day + d,
                                                   );
                                                   final isTodayCol =
-                                                      colDate.year == now.year &&
+                                                      !isSemesterOverview &&
+                                                          colDate.year ==
+                                                              now.year &&
                                                           colDate.month ==
                                                               now.month &&
                                                           colDate.day ==
@@ -360,7 +366,7 @@ class ScheduleGrid extends StatelessWidget {
   List<List<CourseBlockData>> _buildDisplayGroups(int dayCount) {
     final visible = courses.where((c) {
       if (c.weekday < 1 || c.weekday > dayCount) return false;
-      if (c.isActiveInWeek(selectedWeek)) return true;
+      if (isSemesterOverview || c.isActiveInWeek(selectedWeek)) return true;
       return showNonCurrentWeek;
     }).toList();
 
@@ -369,6 +375,11 @@ class ScheduleGrid extends StatelessWidget {
       final aActive = a.isActiveInWeek(selectedWeek) ? 0 : 1;
       final bActive = b.isActiveInWeek(selectedWeek) ? 0 : 1;
       if (aActive != bActive) return aActive.compareTo(bActive);
+      if (isSemesterOverview) {
+        final aFirst = a.weekSpec.weeks.isEmpty ? 99 : a.weekSpec.weeks.first;
+        final bFirst = b.weekSpec.weeks.isEmpty ? 99 : b.weekSpec.weeks.first;
+        if (aFirst != bFirst) return aFirst.compareTo(bFirst);
+      }
       return a.startSection.compareTo(b.startSection);
     });
 
@@ -441,7 +452,8 @@ class ScheduleGrid extends StatelessWidget {
                         weekStart.month,
                         weekStart.day + d,
                       );
-                      final isTodayCol = colDate.year == now.year &&
+                      final isTodayCol = !isSemesterOverview &&
+                          colDate.year == now.year &&
                           colDate.month == now.month &&
                           colDate.day == now.day;
                       return Container(
@@ -478,7 +490,10 @@ class ScheduleGrid extends StatelessWidget {
     required double totalGridHeight,
   }) {
     final primary = group.first;
-    final isCurrent = primary.isActiveInWeek(selectedWeek);
+    final isCurrent =
+        isSemesterOverview || primary.isActiveInWeek(selectedWeek);
+    final compactWeeks =
+        isSemesterOverview ? primary.weekSpec.formatCompact() : '';
     final top = _topForSection(primary.startSection, noonBandHeight) + 1.5;
     final height = _heightForRange(
           primary.startSection,
@@ -518,34 +533,53 @@ class ScheduleGrid extends StatelessWidget {
             padding: const EdgeInsets.all(4),
             child: Stack(
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isCurrent ? primary.name : '[非本周] ${primary.name}',
-                      maxLines: primary.span >= 3 ? 3 : 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 10.5,
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                        color: effectiveFg,
-                      ),
-                    ),
-                    if (primary.classroom.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        '@${primary.classroom}',
-                        maxLines: 2,
+                        isCurrent ? primary.name : '[非本周] ${primary.name}',
+                        maxLines: isSemesterOverview
+                            ? (primary.span >= 3 ? 2 : 1)
+                            : (primary.span >= 3 ? 3 : 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 9.5,
-                          height: 1.1,
-                          color: effectiveFg.withValues(alpha: 0.85),
+                          fontSize: 10.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: effectiveFg,
                         ),
                       ),
+                      if (primary.classroom.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '@${primary.classroom}',
+                          maxLines: isSemesterOverview ? 1 : 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 9.5,
+                            height: 1.1,
+                            color: effectiveFg.withValues(alpha: 0.85),
+                          ),
+                        ),
+                      ],
+                      if (compactWeeks.isNotEmpty) ...[
+                        const SizedBox(height: 1),
+                        Text(
+                          compactWeeks,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 8.5,
+                            height: 1.1,
+                            color: effectiveFg.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
                 if (group.length > 1)
                   Positioned(
@@ -582,6 +616,7 @@ class ScheduleGrid extends StatelessWidget {
     DateTime weekStart,
     int dayCount,
   ) {
+    if (isSemesterOverview) return const [];
     final weekStartUtc =
         DateTime.utc(weekStart.year, weekStart.month, weekStart.day);
     final results = <({ExamEntry exam, int dayIndex})>[];

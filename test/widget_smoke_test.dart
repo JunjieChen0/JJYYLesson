@@ -10,8 +10,11 @@ import 'package:njust_schedule/data/schedule_time_format.dart';
 import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
+import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/services/feedback_service.dart';
+import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
+import 'package:njust_schedule/views/schedule_page.dart';
 import 'package:njust_schedule/views/settings_page.dart';
 import 'package:njust_schedule/widgets/schedule_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -92,13 +95,23 @@ void main() {
     expect(find.text('编译原理'), findsWidgets);
     expect(find.text('计算机网络考试'), findsOneWidget);
 
-    // Switch to weekly view (also shows overlaid exam block) and back to day view.
+    // Switch to weekly view, then semester overview via view-mode menu, then back to day view.
     await tester.tap(find.text('周课表'));
     await tester.pumpAndSettle();
     expect(controller.scheduleViewModel.isDayView, isFalse);
     expect(find.text('[考试] 计算机网络考试'), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.view_day_outlined));
+    await tester.tap(find.byTooltip('切换课表视图'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('学期课表').last);
+    await tester.pumpAndSettle();
+    expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
+    expect(find.text('学期课表'), findsOneWidget);
+    expect(find.text('全学期'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('切换课表视图'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('当日课程').last);
     await tester.pumpAndSettle();
     expect(controller.scheduleViewModel.isDayView, isTrue);
 
@@ -277,5 +290,71 @@ void main() {
     expect(capturedPayload!['content'], contains('希望能支持导出课表长图保存到相册'));
     expect(capturedPayload!['content'], contains('QQ 987654'));
     expect(find.text('反馈已发送，感谢你的建议！'), findsOneWidget);
+  });
+
+  testWidgets('SchedulePage semester view displays all semester courses across weeks', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = await AppController.create(loadAssets: false);
+    addTearDown(controller.dispose);
+
+    await controller.scheduleViewModel.setSchedule(
+      ScheduleResult(
+        semester: '2026-2027-1',
+        semesterStartDate: DateTime(2026, 8, 31),
+        courses: [
+          CourseBlockData(
+            id: 'c_w1',
+            name: '软件课程设计（Ⅰ）',
+            weekday: 1,
+            startSection: 2,
+            endSection: 3,
+            weekSpec: WeekSpec.parse('1(周)'),
+            classroom: 'Ⅳ-B406',
+          ),
+          CourseBlockData(
+            id: 'c_hci_mon',
+            name: '人机交互技术',
+            weekday: 4,
+            startSection: 2,
+            endSection: 3,
+            weekSpec: WeekSpec.parse('2-5,7-10(周)'),
+            classroom: 'Ⅳ-A203',
+          ),
+          CourseBlockData(
+            id: 'c_ml_thu',
+            name: '机器学习',
+            weekday: 4,
+            startSection: 2,
+            endSection: 3,
+            weekSpec: WeekSpec.parse('11-18(周)'),
+            classroom: 'Ⅳ-A301',
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: const MaterialApp(home: SchedulePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('切换课表视图'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('学期课表').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('学期课表'), findsOneWidget);
+    expect(find.text('全学期'), findsOneWidget);
+    expect(find.textContaining('3 门课程 · 3 个时段'), findsOneWidget);
+    expect(find.text('软件课程设计（Ⅰ）'), findsOneWidget);
+    expect(find.text('1周'), findsOneWidget);
+    expect(find.text('+1'), findsOneWidget);
+    expect(find.textContaining('[非本周]'), findsNothing);
+    expect(find.text('第1周'), findsNothing);
   });
 }
