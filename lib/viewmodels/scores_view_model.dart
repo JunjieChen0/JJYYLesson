@@ -5,6 +5,45 @@ import '../models/score_entry.dart';
 import '../repositories/scores_repository.dart';
 import '../services/njust_jwc_service.dart';
 
+enum ScoreAttributeFilter {
+  all,
+  requiredCourse,
+  electiveCourse,
+  failed,
+}
+
+extension ScoreAttributeFilterX on ScoreAttributeFilter {
+  String get label => switch (this) {
+        ScoreAttributeFilter.all => '全部',
+        ScoreAttributeFilter.requiredCourse => '必修',
+        ScoreAttributeFilter.electiveCourse => '选修',
+        ScoreAttributeFilter.failed => '未通过',
+      };
+}
+
+enum ScoreSortMode {
+  defaultOrder,
+  scoreDesc,
+  scoreAsc,
+  creditDesc,
+}
+
+extension ScoreSortModeX on ScoreSortMode {
+  String get label => switch (this) {
+        ScoreSortMode.defaultOrder => '默认顺序',
+        ScoreSortMode.scoreDesc => '成绩从高到低',
+        ScoreSortMode.scoreAsc => '成绩从低到高',
+        ScoreSortMode.creditDesc => '学分从高到低',
+      };
+
+  String get shortLabel => switch (this) {
+        ScoreSortMode.defaultOrder => '默认',
+        ScoreSortMode.scoreDesc => '高分优先',
+        ScoreSortMode.scoreAsc => '低分优先',
+        ScoreSortMode.creditDesc => '学分优先',
+      };
+}
+
 class ScoresViewModel extends ChangeNotifier {
   ScoresViewModel({required ScoresRepository repository})
       : _repository = repository;
@@ -16,6 +55,11 @@ class ScoresViewModel extends ChangeNotifier {
   List<CetScoreEntry> _cetScores = [];
   String _selectedSemester = '全部';
   bool _simulationMode = false;
+  LevelScoreStandard _levelStandard = LevelScoreStandard.njustTenLevel;
+  String _searchQuery = '';
+  ScoreAttributeFilter _attributeFilter = ScoreAttributeFilter.all;
+  ScoreSortMode _sortMode = ScoreSortMode.defaultOrder;
+  final Set<String> _collapsedSemesters = {};
 
   List<ScoreEntry> get baseScores => List.unmodifiable(_scores);
   List<ScoreEntry> get simulatedEntries => List.unmodifiable(_simulated);
@@ -23,6 +67,15 @@ class ScoresViewModel extends ChangeNotifier {
   CetScoreSummary get cetSummary => CetScoreSummary.compute(_cetScores);
   String get selectedSemester => _selectedSemester;
   bool get simulationMode => _simulationMode;
+  LevelScoreStandard get levelStandard => _levelStandard;
+  String get searchQuery => _searchQuery;
+  ScoreAttributeFilter get attributeFilter => _attributeFilter;
+  ScoreSortMode get sortMode => _sortMode;
+
+  bool get hasActiveSubFilter =>
+      _searchQuery.trim().isNotEmpty ||
+      _attributeFilter != ScoreAttributeFilter.all ||
+      _sortMode != ScoreSortMode.defaultOrder;
 
   List<ScoreEntry> get effectiveScores => [
         ..._scores,
@@ -30,32 +83,171 @@ class ScoresViewModel extends ChangeNotifier {
       ];
 
   List<String> get semesters {
-    final set = <String>{'全部'};
+    final unique = <String>{};
     for (final s in effectiveScores) {
-      if (s.semester.trim().isNotEmpty) set.add(s.semester.trim());
+      final sem = s.semester.trim();
+      if (sem.isNotEmpty) unique.add(sem);
     }
-    return set.toList();
+    final sorted = unique.toList()..sort(_compareSemesterDesc);
+    return ['全部', ...sorted];
   }
 
-  List<ScoreEntry> get filteredScores {
+  static int _compareSemesterDesc(String a, String b) {
+    if (a == b) return 0;
+    if (a == '模拟学期') return -1;
+    if (b == '模拟学期') return 1;
+    return b.compareTo(a);
+  }
+
+  List<ScoreEntry> get semesterScopedScores {
     if (_selectedSemester == '全部') return effectiveScores;
     return effectiveScores
         .where((s) => s.semester.trim() == _selectedSemester)
         .toList();
   }
 
-  GpaSummary get overallSummary => GpaCalculator.compute(effectiveScores);
-  GpaSummary get filteredSummary => GpaCalculator.compute(filteredScores);
+  int get failedCountInSelectedSemester =>
+      semesterScopedScores.where((s) => s.isFailed).length;
+
+  List<ScoreEntry> get filteredScores {
+    final query = _searchQuery.trim().toLowerCase();
+    final list = semesterScopedScores.where((entry) {
+      if (!_matchesAttributeFilter(entry)) return false;
+      if (query.isEmpty) return true;
+      return entry.courseName.toLowerCase().contains(query) ||
+          entry.courseCode.toLowerCase().contains(query) ||
+          entry.semester.toLowerCase().contains(query) ||
+          entry.courseAttribute.toLowerCase().contains(query) ||
+          entry.courseNature.toLowerCase().contains(query) ||
+          entry.scoreText.toLowerCase().contains(query);
+    }).toList();
+
+    if (_sortMode != ScoreSortMode.defaultOrder) {
+      list.sort(_compareScores);
+    }
+    return list;
+  }
+
+  bool _matchesAttributeFilter(ScoreEntry entry) {
+    switch (_attributeFilter) {
+      case ScoreAttributeFilter.all:
+        return true;
+      case ScoreAttributeFilter.requiredCourse:
+        return entry.courseAttribute.contains('必修') ||
+            entry.courseNature.contains('必修');
+      case ScoreAttributeFilter.electiveCourse:
+        return entry.courseAttribute.contains('选修') ||
+            entry.courseAttribute.contains('任选') ||
+            entry.courseAttribute.contains('公选') ||
+            entry.courseNature.contains('选修') ||
+            entry.courseNature.contains('任选') ||
+            entry.courseNature.contains('公选');
+      case ScoreAttributeFilter.failed:
+        return entry.isFailed;
+    }
+  }
+
+  int _compareScores(ScoreEntry a, ScoreEntry b) {
+    switch (_sortMode) {
+      case ScoreSortMode.defaultOrder:
+        return 0;
+      case ScoreSortMode.scoreDesc:
+        final sa = _sortMetric(a);
+        final sb = _sortMetric(b);
+        final cmp = sb.compareTo(sa);
+        if (cmp != 0) return cmp;
+        return b.credit.compareTo(a.credit);
+      case ScoreSortMode.scoreAsc:
+        final sa = _sortMetric(a);
+        final sb = _sortMetric(b);
+        final cmp = sa.compareTo(sb);
+        if (cmp != 0) return cmp;
+        return b.credit.compareTo(a.credit);
+      case ScoreSortMode.creditDesc:
+        final cmp = b.credit.compareTo(a.credit);
+        if (cmp != 0) return cmp;
+        return _sortMetric(b).compareTo(_sortMetric(a));
+    }
+  }
+
+  double _sortMetric(ScoreEntry entry) {
+    final numeric = entry.numericScoreWith(_levelStandard);
+    if (numeric != null) return numeric;
+    if (entry.effectiveGpa != null) return 60.0 + entry.effectiveGpa! * 10.0;
+    if (GpaCalculator.isTwoLevelPass(entry.scoreText)) return 60.0;
+    if (entry.isDeferred) return -0.5;
+    return -1.0;
+  }
+
+  /// Filtered scores grouped by semester (sorted newest semester first).
+  List<MapEntry<String, List<ScoreEntry>>> get groupedFilteredScores {
+    final map = <String, List<ScoreEntry>>{};
+    for (final entry in filteredScores) {
+      final sem = entry.semester.trim().isEmpty ? '其他学期' : entry.semester.trim();
+      (map[sem] ??= []).add(entry);
+    }
+    final keys = map.keys.toList()..sort(_compareSemesterDesc);
+    return [for (final k in keys) MapEntry(k, map[k]!)];
+  }
+
+  bool isSemesterCollapsed(String semester) =>
+      _collapsedSemesters.contains(semester);
+
+  void toggleSemesterCollapsed(String semester) {
+    if (!_collapsedSemesters.add(semester)) {
+      _collapsedSemesters.remove(semester);
+    }
+    notifyListeners();
+  }
+
+  GpaSummary summaryFor(Iterable<ScoreEntry> entries) =>
+      GpaCalculator.compute(entries, standard: _levelStandard);
+
+  GpaSummary get overallSummary => summaryFor(effectiveScores);
+  GpaSummary get filteredSummary => summaryFor(filteredScores);
 
   Future<void> initialize() async {
     _scores = await _repository.loadScores();
     _simulated = await _repository.loadSimulatedOverrides();
     _cetScores = await _repository.loadCetScores();
+    _levelStandard = await _repository.loadLevelStandard();
     notifyListeners();
   }
 
   void selectSemester(String semester) {
     _selectedSemester = semester;
+    notifyListeners();
+  }
+
+  void setSearchQuery(String query) {
+    if (_searchQuery == query) return;
+    _searchQuery = query;
+    notifyListeners();
+  }
+
+  void setAttributeFilter(ScoreAttributeFilter filter) {
+    if (_attributeFilter == filter) return;
+    _attributeFilter = filter;
+    notifyListeners();
+  }
+
+  void setSortMode(ScoreSortMode mode) {
+    if (_sortMode == mode) return;
+    _sortMode = mode;
+    notifyListeners();
+  }
+
+  void clearSubFilters() {
+    _searchQuery = '';
+    _attributeFilter = ScoreAttributeFilter.all;
+    _sortMode = ScoreSortMode.defaultOrder;
+    notifyListeners();
+  }
+
+  Future<void> setLevelStandard(LevelScoreStandard standard) async {
+    if (_levelStandard == standard) return;
+    _levelStandard = standard;
+    await _repository.saveLevelStandard(standard);
     notifyListeners();
   }
 
@@ -67,6 +259,7 @@ class ScoresViewModel extends ChangeNotifier {
   Future<void> setScores(List<ScoreEntry> scores) async {
     _scores = List.of(scores);
     _selectedSemester = '全部';
+    _collapsedSemesters.clear();
     await _repository.saveScores(_scores);
     notifyListeners();
   }
@@ -83,6 +276,10 @@ class ScoresViewModel extends ChangeNotifier {
     _cetScores = [];
     _selectedSemester = '全部';
     _simulationMode = false;
+    _searchQuery = '';
+    _attributeFilter = ScoreAttributeFilter.all;
+    _sortMode = ScoreSortMode.defaultOrder;
+    _collapsedSemesters.clear();
     await _repository.saveScores(const []);
     await _repository.saveSimulatedOverrides(const []);
     await _repository.saveCetScores(const []);

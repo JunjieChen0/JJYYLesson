@@ -9,6 +9,17 @@ class ScoresRepository {
   static const String _keyScores = 'njust_scores_v1';
   static const String _keySimScores = 'njust_scores_sim_v1';
   static const String _keyCetScores = 'njust_cet_scores_v1';
+  static const String _keyLevelStandard = 'njust_scores_level_standard_v1';
+
+  Future<LevelScoreStandard> loadLevelStandard() async {
+    final prefs = await SharedPreferences.getInstance();
+    return LevelScoreStandardX.fromStorageKey(prefs.getString(_keyLevelStandard));
+  }
+
+  Future<void> saveLevelStandard(LevelScoreStandard standard) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_keyLevelStandard, standard.storageKey);
+  }
 
   Future<List<ScoreEntry>> loadScores() async =>
       _loadList(_keyScores, ScoreEntry.fromJson);

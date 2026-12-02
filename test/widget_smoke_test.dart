@@ -12,11 +12,13 @@ import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/services/app_update_service.dart';
 import 'package:njust_schedule/services/feedback_service.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
 import 'package:njust_schedule/views/schedule_page.dart';
+import 'package:njust_schedule/views/scores_page.dart';
 import 'package:njust_schedule/views/settings_page.dart';
 import 'package:njust_schedule/widgets/schedule_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -548,4 +550,133 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('导入课表'), findsOneWidget);
   });
+
+  testWidgets(
+    'ScoresPage groups semesters, shows NJUST grade scale sheet, switches standard, and opens detail sheet',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+
+      await controller.scoresViewModel.setScores(const [
+        ScoreEntry(
+          id: 's1',
+          semester: '2025-2026-2',
+          courseCode: 'CS201',
+          courseName: '计算机组成原理',
+          scoreText: '92',
+          credit: 4.0,
+          courseAttribute: '必修',
+          courseNature: '专业核心课',
+          examType: '正常考试',
+        ),
+        ScoreEntry(
+          id: 's2',
+          semester: '2025-2026-1',
+          courseCode: 'EE105',
+          courseName: '电子工艺实习',
+          scoreText: '良',
+          credit: 2.0,
+          courseAttribute: '必修',
+          examType: '正常考试',
+        ),
+        ScoreEntry(
+          id: 's3',
+          semester: '2025-2026-1',
+          courseCode: 'PE001',
+          courseName: '体育俱乐部',
+          scoreText: '通过',
+          credit: 1.0,
+          courseAttribute: '选修',
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(home: ScoresPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Verifies semester grouping headers and single non-duplicated score display.
+      expect(find.text('成绩与绩点模拟'), findsOneWidget);
+      expect(find.text('2025-2026-2'), findsWidgets);
+      expect(find.text('计算机组成原理'), findsOneWidget);
+      expect(find.text('通过门数'), findsOneWidget);
+      expect(find.text('3/3'), findsOneWidget);
+
+      final listScroll = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('计学分·不计均分'),
+        200,
+        scrollable: listScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2025-2026-1'), findsWidgets);
+      expect(find.text('折合 80分'), findsOneWidget);
+      expect(find.text('计学分·不计均分'), findsOneWidget);
+
+      // Search filters to matching course only.
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('scores_search_field')),
+        -250,
+        scrollable: listScroll,
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('scores_search_field')),
+        '组成',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('计算机组成原理'), findsOneWidget);
+      expect(find.text('电子工艺实习'), findsNothing);
+
+      // Clear filter via reset chip.
+      await tester.tap(find.text('重置筛选'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('电子工艺实习'),
+        200,
+        scrollable: listScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('电子工艺实习'), findsOneWidget);
+
+      // Scroll back up to open course detail bottom sheet.
+      await tester.scrollUntilVisible(
+        find.text('计算机组成原理'),
+        -200,
+        scrollable: listScroll,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('计算机组成原理'));
+      await tester.pumpAndSettle();
+      expect(find.text('课程学分绩点'), findsOneWidget);
+      expect(find.text('16.00（学分 × 绩点）'), findsOneWidget);
+      await tester.tap(find.text('查看南理工换算标准'));
+      await tester.pumpAndSettle();
+
+      // NJUST grade conversion sheet opens and switches conversion standard.
+      expect(find.text('南理工成绩等级与绩点换算'), findsOneWidget);
+      expect(find.text('优 / 优秀 (A)'), findsOneWidget);
+      await tester.tap(find.text('五级中位 (优95/良85)'));
+      await tester.pumpAndSettle();
+      expect(
+        controller.scoresViewModel.levelStandard,
+        LevelScoreStandard.fiveLevelMidpoint,
+      );
+
+      // Dismiss modal sheet and confirm updated equivalent score hint.
+      Navigator.of(tester.element(find.text('南理工成绩等级与绩点换算'))).pop();
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('折合 85分'),
+        200,
+        scrollable: listScroll,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('折合 85分'), findsOneWidget);
+    },
+  );
 }
