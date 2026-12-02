@@ -25,8 +25,8 @@ class AppUpdateService {
 
   static const String repoOwner = 'JunjieChen0';
   static const String repoName = 'JJYYLesson';
-  static const String fallbackVersionName = '1.5.1';
-  static const int fallbackVersionCode = 10151;
+  static const String fallbackVersionName = '1.5.2';
+  static const int fallbackVersionCode = 10152;
 
   static const String cnbRepoPath = 'CJJJYY/JJYYLesson';
   static const String cnbRepoUrl = 'https://cnb.cool/$cnbRepoPath';

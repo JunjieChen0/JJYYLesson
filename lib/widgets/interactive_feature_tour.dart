@@ -42,9 +42,9 @@ enum TourAdvanceMode {
   /// Tapping the spotlighted bottom-navigation item switches tabs and moves on.
   immediateTabSwitch,
 
-  /// Tapping an in-place toggle/switcher triggers an immediate visual change
-  /// inside the current page, then advances after a brief beat.
-  delayedInPlace,
+  /// Tapping an in-place toggle/switcher triggers a live visual change inside
+  /// the current page while letting the user keep experimenting until ready.
+  inPlaceInteractive,
 
   /// Tapping opens a menu, dialog, or subpage; the scrim hides while covered
   /// and advances once the user returns to [RootPage].
@@ -95,28 +95,37 @@ class InteractiveFeatureTourOverlay extends StatefulWidget {
 }
 
 class _InteractiveFeatureTourOverlayState
-    extends State<InteractiveFeatureTourOverlay> {
+    extends State<InteractiveFeatureTourOverlay>
+    with SingleTickerProviderStateMixin {
   late final List<TourStepSpec> _steps;
+  late final AnimationController _glideController;
   final GlobalKey _overlayKey = GlobalKey(debugLabel: 'tour_overlay_root');
 
+  Animation<Rect?>? _rectAnimation;
+  Rect? _currentRect;
+  bool _placeCardBelow = true;
+
   int _stepIndex = 0;
-  Rect? _targetRect;
-  bool _stepTriggered = false;
+  int _triggerCount = 0;
   bool _awaitingChildReturn = false;
-  Timer? _advanceTimer;
+  Timer? _tabAdvanceTimer;
 
   @override
   void initState() {
     super.initState();
+    _glideController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 240),
+    );
     final a = widget.anchors;
     _steps = [
       TourStepSpec(
         requiredTabIndex: 0,
         targetKey: a.scheduleViewSwitchKey,
         title: '切换日 / 周 / 学期课表',
-        instruction: '点击上方高亮按钮即可实时切换课表视图（长按还可直接选择模式；点左侧标题可一键回到今天）。',
-        actionHint: '点击高亮按钮亲自试试 →',
-        advanceMode: TourAdvanceMode.delayedInPlace,
+        instruction: '点击上方高亮按钮可轮换「日课表 / 周课表 / 学期课表」，长按可直接选择；点左侧标题可一键回到今天。',
+        actionHint: '多点几次试试视图变化 →',
+        advanceMode: TourAdvanceMode.inPlaceInteractive,
       ),
       TourStepSpec(
         requiredTabIndex: 0,
@@ -140,7 +149,7 @@ class _InteractiveFeatureTourOverlayState
         title: '开启交互式绩点模拟',
         instruction: '点击打开右上角「模拟」开关，页面将出现模拟提示栏与右下角「模拟加课」按钮，点击任意课程可试改分数。',
         actionHint: '点击开启「模拟」开关 →',
-        advanceMode: TourAdvanceMode.delayedInPlace,
+        advanceMode: TourAdvanceMode.inPlaceInteractive,
       ),
       TourStepSpec(
         requiredTabIndex: 1,
@@ -171,7 +180,7 @@ class _InteractiveFeatureTourOverlayState
         targetKey: a.featuresToolsGridKey,
         title: '体验四项校园工具',
         instruction: '点击任意工具卡片进入实际页面体验（查空教室、缩放校区地图、查教学周历或看失物招领），返回后自动进入下一步。',
-        actionHint: '点开任一工具体验（或点下方跳过）→',
+        actionHint: '点开任一工具体验（或点右侧跳过）→',
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
       TourStepSpec(
@@ -214,11 +223,14 @@ class _InteractiveFeatureTourOverlayState
 
   @override
   void dispose() {
-    _advanceTimer?.cancel();
+    _tabAdvanceTimer?.cancel();
+    _glideController.dispose();
     super.dispose();
   }
 
   TourStepSpec get _currentStep => _steps[_stepIndex];
+
+  Rect? get _displayedRect => _rectAnimation?.value ?? _currentRect;
 
   Future<void> _syncTabAndMeasure() async {
     if (!mounted) return;
@@ -256,7 +268,8 @@ class _InteractiveFeatureTourOverlayState
         targetBox == null ||
         !overlayBox.attached ||
         !targetBox.attached ||
-        !targetBox.hasSize) {
+        !targetBox.hasSize ||
+        !overlayBox.hasSize) {
       return;
     }
     final topLeft = targetBox.localToGlobal(
@@ -264,8 +277,30 @@ class _InteractiveFeatureTourOverlayState
       ancestor: overlayBox,
     );
     final rect = topLeft & targetBox.size;
-    if (rect != _targetRect) {
-      setState(() => _targetRect = rect);
+    final nextPlaceBelow = rect.center.dy < overlayBox.size.height * 0.52;
+
+    if (_currentRect == null) {
+      setState(() {
+        _currentRect = rect;
+        _placeCardBelow = nextPlaceBelow;
+        _rectAnimation = AlwaysStoppedAnimation<Rect?>(rect);
+      });
+      return;
+    }
+
+    if (rect != _currentRect) {
+      final beginRect = _displayedRect ?? _currentRect!;
+      setState(() {
+        _currentRect = rect;
+        _placeCardBelow = nextPlaceBelow;
+        _rectAnimation = RectTween(begin: beginRect, end: rect).animate(
+          CurvedAnimation(
+            parent: _glideController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
+      });
+      _glideController.forward(from: 0);
     }
   }
 
@@ -273,23 +308,20 @@ class _InteractiveFeatureTourOverlayState
     final step = _currentStep;
     switch (step.advanceMode) {
       case TourAdvanceMode.immediateTabSwitch:
-        if (_stepTriggered) return;
-        setState(() => _stepTriggered = true);
-        _advanceTimer?.cancel();
-        _advanceTimer = Timer(const Duration(milliseconds: 180), () {
+        if (_triggerCount > 0) return;
+        setState(() => _triggerCount = 1);
+        _tabAdvanceTimer?.cancel();
+        _tabAdvanceTimer = Timer(const Duration(milliseconds: 180), () {
           if (mounted) _advanceToNextStep();
         });
         break;
-      case TourAdvanceMode.delayedInPlace:
-        setState(() => _stepTriggered = true);
-        _advanceTimer?.cancel();
-        _advanceTimer = Timer(const Duration(milliseconds: 700), () {
-          if (mounted) _advanceToNextStep();
-        });
+      case TourAdvanceMode.inPlaceInteractive:
+        setState(() => _triggerCount++);
+        WidgetsBinding.instance.addPostFrameCallback((_) => _measureTarget());
         break;
       case TourAdvanceMode.waitForRoutePop:
         setState(() {
-          _stepTriggered = true;
+          _triggerCount++;
           _awaitingChildReturn = true;
         });
         break;
@@ -297,7 +329,7 @@ class _InteractiveFeatureTourOverlayState
   }
 
   void _advanceToNextStep() {
-    _advanceTimer?.cancel();
+    _tabAdvanceTimer?.cancel();
     if (!mounted) return;
     if (_stepIndex >= _steps.length - 1) {
       widget.onFinish();
@@ -305,9 +337,10 @@ class _InteractiveFeatureTourOverlayState
     }
     setState(() {
       _stepIndex++;
-      _stepTriggered = false;
+      _triggerCount = 0;
       _awaitingChildReturn = false;
-      _targetRect = null;
+      // Preserve _currentRect so the spotlight glides smoothly from the previous
+      // target to the next one instead of flashing a center fallback box.
     });
     _syncTabAndMeasure();
   }
@@ -324,261 +357,274 @@ class _InteractiveFeatureTourOverlayState
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final step = _currentStep;
     final isLast = _stepIndex == _steps.length - 1;
+    final triggered = _triggerCount > 0;
 
     return LayoutBuilder(
       key: _overlayKey,
       builder: (context, constraints) {
         final size = constraints.biggest;
         final mediaPad = MediaQuery.paddingOf(context);
-        final rawRect = _targetRect;
-        final holeRect = rawRect != null
-            ? Rect.fromLTRB(
-                math.max(0, rawRect.left - 6),
-                math.max(0, rawRect.top - 6),
-                math.min(size.width, rawRect.right + 6),
-                math.min(size.height, rawRect.bottom + 6),
-              )
-            : Rect.fromCenter(
-                center: Offset(size.width / 2, size.height * 0.3),
-                width: 72,
-                height: 44,
+
+        return AnimatedBuilder(
+          animation: _glideController,
+          builder: (context, _) {
+            final activeRect = _displayedRect;
+            if (activeRect == null) {
+              return const SizedBox.shrink(
+                key: ValueKey('tour_overlay_measuring'),
               );
+            }
 
-        final placeBelow = holeRect.center.dy < size.height * 0.52;
-        final cardMaxWidth = math.min(340.0, size.width - 28);
-        final horizontalMargin = math.max(14.0, (size.width - cardMaxWidth) / 2);
+            final holeRect = Rect.fromLTRB(
+              math.max(0, activeRect.left - 6),
+              math.max(0, activeRect.top - 6),
+              math.min(size.width, activeRect.right + 6),
+              math.min(size.height, activeRect.bottom + 6),
+            );
 
-        return Stack(
-          key: const ValueKey('interactive_feature_tour_overlay'),
-          fit: StackFit.expand,
-          children: [
-            // Visual spotlight scrim & glowing border (never consumes touches).
-            IgnorePointer(
-              child: CustomPaint(
-                size: size,
-                painter: _SpotlightPainter(
-                  holeRect: holeRect,
-                  accentColor: scheme.primary,
-                ),
-              ),
-            ),
+            final cardMaxWidth = math.min(340.0, size.width - 28);
+            final horizontalMargin = math.max(
+              14.0,
+              (size.width - cardMaxWidth) / 2,
+            );
 
-            // Block taps outside the spotlight hole so background actions stay safe.
-            if (holeRect.top > 0)
-              Positioned(
-                left: 0,
-                top: 0,
-                right: 0,
-                height: holeRect.top,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                ),
-              ),
-            if (holeRect.bottom < size.height)
-              Positioned(
-                left: 0,
-                top: holeRect.bottom,
-                right: 0,
-                bottom: 0,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                ),
-              ),
-            if (holeRect.left > 0 && holeRect.height > 0)
-              Positioned(
-                left: 0,
-                top: holeRect.top,
-                width: holeRect.left,
-                height: holeRect.height,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                ),
-              ),
-            if (holeRect.right < size.width && holeRect.height > 0)
-              Positioned(
-                left: holeRect.right,
-                top: holeRect.top,
-                right: 0,
-                height: holeRect.height,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () {},
-                ),
-              ),
+            final statusHint = triggered
+                ? '✓ 已体验效果，可继续点击试试，或点右侧下一步'
+                : step.actionHint;
 
-            // Spotlight cutout: translucent Listener passes real taps straight through!
-            Positioned(
-              left: holeRect.left,
-              top: holeRect.top,
-              width: holeRect.width,
-              height: holeRect.height,
-              child: Listener(
-                key: const ValueKey('tour_spotlight_hole'),
-                behavior: HitTestBehavior.translucent,
-                onPointerUp: _onSpotlightPointerUp,
-              ),
-            ),
+            final nextButtonLabel = isLast
+                ? '完成引导'
+                : (triggered ? '下一步' : '跳过此步');
 
-            // Coach tooltip card placed opposite the highlighted control.
-            Positioned(
-              left: horizontalMargin,
-              right: horizontalMargin,
-              top: placeBelow ? holeRect.bottom + 14 : null,
-              bottom: placeBelow ? null : (size.height - holeRect.top) + 14,
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxHeight: math.max(
-                    160,
-                    placeBelow
-                        ? size.height -
-                            holeRect.bottom -
-                            mediaPad.bottom -
-                            24
-                        : holeRect.top - mediaPad.top - 24,
+            return Stack(
+              key: const ValueKey('interactive_feature_tour_overlay'),
+              fit: StackFit.expand,
+              children: [
+                // Visual spotlight scrim & glowing border (never consumes touches).
+                IgnorePointer(
+                  child: CustomPaint(
+                    size: size,
+                    painter: _SpotlightPainter(
+                      holeRect: holeRect,
+                      accentColor: scheme.primary,
+                    ),
                   ),
                 ),
-                child: Material(
-                  elevation: 10,
-                  borderRadius: BorderRadius.circular(20),
-                  color: isDark
-                      ? const Color(0xFF172030)
-                      : scheme.surface,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.35),
+
+                // Block taps outside the spotlight hole so background actions stay safe.
+                if (holeRect.top > 0)
+                  Positioned(
+                    left: 0,
+                    top: 0,
+                    right: 0,
+                    height: holeRect.top,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {},
+                    ),
+                  ),
+                if (holeRect.bottom < size.height)
+                  Positioned(
+                    left: 0,
+                    top: holeRect.bottom,
+                    right: 0,
+                    bottom: 0,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {},
+                    ),
+                  ),
+                if (holeRect.left > 0 && holeRect.height > 0)
+                  Positioned(
+                    left: 0,
+                    top: holeRect.top,
+                    width: holeRect.left,
+                    height: holeRect.height,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {},
+                    ),
+                  ),
+                if (holeRect.right < size.width && holeRect.height > 0)
+                  Positioned(
+                    left: holeRect.right,
+                    top: holeRect.top,
+                    right: 0,
+                    height: holeRect.height,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {},
+                    ),
+                  ),
+
+                // Spotlight cutout: translucent Listener passes real taps straight through!
+                Positioned(
+                  left: holeRect.left,
+                  top: holeRect.top,
+                  width: holeRect.width,
+                  height: holeRect.height,
+                  child: Listener(
+                    key: const ValueKey('tour_spotlight_hole'),
+                    behavior: HitTestBehavior.translucent,
+                    onPointerUp: _onSpotlightPointerUp,
+                  ),
+                ),
+
+                // Coach tooltip card placed smoothly opposite the spotlight hole.
+                Positioned(
+                  left: horizontalMargin,
+                  right: horizontalMargin,
+                  top: _placeCardBelow ? holeRect.bottom + 14 : null,
+                  bottom: _placeCardBelow
+                      ? null
+                      : (size.height - holeRect.top) + 14,
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(
+                        160,
+                        _placeCardBelow
+                            ? size.height -
+                                holeRect.bottom -
+                                mediaPad.bottom -
+                                24
+                            : holeRect.top - mediaPad.top - 24,
                       ),
                     ),
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
+                    child: Material(
+                      elevation: 10,
+                      borderRadius: BorderRadius.circular(20),
+                      color: isDark
+                          ? const Color(0xFF172030)
+                          : scheme.surface,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: scheme.primary.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: scheme.primaryContainer,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '实操引导 ${_stepIndex + 1}/${_steps.length}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: scheme.onPrimaryContainer,
-                                  ),
-                                ),
-                              ),
-                              if (_stepTriggered) ...[
-                                const SizedBox(width: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFF16A34A)
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: const Text(
-                                    '✓ 已触发效果',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Color(0xFF15803D),
+                              Row(
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 3,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: scheme.primaryContainer,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Text(
+                                      '实操引导 ${_stepIndex + 1}/${_steps.length}',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.w700,
+                                        color: scheme.onPrimaryContainer,
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
-                              const Spacer(),
-                              TextButton(
-                                key: const ValueKey('tour_skip_all_btn'),
-                                onPressed: widget.onFinish,
-                                style: TextButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 4,
+                                  const Spacer(),
+                                  TextButton(
+                                    key: const ValueKey('tour_skip_all_btn'),
+                                    onPressed: widget.onFinish,
+                                    style: TextButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize:
+                                          MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                    child: const Text('跳过引导'),
                                   ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: const Text('跳过引导'),
+                                ],
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                step.title,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                step.instruction,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .bodySmall
+                                    ?.copyWith(
+                                      color: scheme.onSurfaceVariant,
+                                      height: 1.45,
+                                    ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      statusHint,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: triggered
+                                            ? const Color(0xFF15803D)
+                                            : scheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  if (triggered)
+                                    FilledButton(
+                                      key: const ValueKey('tour_next_step_btn'),
+                                      onPressed: _advanceToNextStep,
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 6,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(nextButtonLabel),
+                                    )
+                                  else
+                                    FilledButton.tonal(
+                                      key: const ValueKey('tour_next_step_btn'),
+                                      onPressed: _advanceToNextStep,
+                                      style: FilledButton.styleFrom(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap,
+                                      ),
+                                      child: Text(nextButtonLabel),
+                                    ),
+                                ],
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            step.title,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            step.instruction,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(
-                                  color: scheme.onSurfaceVariant,
-                                  height: 1.45,
-                                ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  step.actionHint,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: scheme.primary,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              FilledButton.tonal(
-                                key: const ValueKey('tour_next_step_btn'),
-                                onPressed: _advanceToNextStep,
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: Size.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: Text(
-                                  isLast
-                                      ? '完成引导'
-                                      : (_stepTriggered ? '下一步' : '跳过此步'),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
     );

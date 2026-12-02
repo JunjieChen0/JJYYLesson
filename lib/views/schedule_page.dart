@@ -392,89 +392,104 @@ class _SchedulePageState extends State<SchedulePage> {
               ?bgLayer,
               Column(
                 children: [
-                  if (!scheduleVm.isSemesterView)
-                    WeekSelector(
-                      selectedWeek: selectedWeek,
-                      currentWeek: currentWeek,
-                      totalWeeks: totalWeeks,
-                      liquidGlass: settings.liquidGlass,
-                      onSelectWeek: (w) =>
-                          scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
-                    ),
-                  Expanded(
-                    child: switch (scheduleVm.viewMode) {
-                      ScheduleViewMode.day => _buildDayView(
-                          context,
-                          selectedWeek: selectedWeek,
-                          effectiveStart: effectiveStart,
-                          selectedDate: selectedDate,
-                          isViewingToday: isViewingToday,
-                          totalWeeks: totalWeeks,
-                          allExams: allExams,
-                        ),
-                      ScheduleViewMode.week => PageView.builder(
-                          controller: pageCtrl,
-                          itemCount: totalWeeks,
-                          onPageChanged: (idx) => scheduleVm.selectWeek(
-                            idx + 1,
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: scheduleVm.isSemesterView
+                        ? const SizedBox(width: double.infinity)
+                        : WeekSelector(
+                            selectedWeek: selectedWeek,
+                            currentWeek: currentWeek,
                             totalWeeks: totalWeeks,
+                            liquidGlass: settings.liquidGlass,
+                            onSelectWeek: (w) =>
+                                scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
                           ),
-                          itemBuilder: (context, idx) {
-                            final week = idx + 1;
-                            final courses = scheduleVm.coursesForWeek(
-                              week,
-                              includeInactive: settings.showNonCurrentWeek,
-                            );
-                            return ScheduleGrid(
-                              courses: courses,
-                              exams: allExams,
-                              selectedWeek: week,
+                  ),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 180),
+                      switchInCurve: Curves.easeOut,
+                      switchOutCurve: Curves.easeIn,
+                      child: KeyedSubtree(
+                        key: ValueKey<ScheduleViewMode>(scheduleVm.viewMode),
+                        child: switch (scheduleVm.viewMode) {
+                          ScheduleViewMode.day => _buildDayView(
+                              context,
+                              selectedWeek: selectedWeek,
+                              effectiveStart: effectiveStart,
+                              selectedDate: selectedDate,
+                              isViewingToday: isViewingToday,
+                              totalWeeks: totalWeeks,
+                              allExams: allExams,
+                            ),
+                          ScheduleViewMode.week => PageView.builder(
+                              controller: pageCtrl,
+                              itemCount: totalWeeks,
+                              onPageChanged: (idx) => scheduleVm.selectWeek(
+                                idx + 1,
+                                totalWeeks: totalWeeks,
+                              ),
+                              itemBuilder: (context, idx) {
+                                final week = idx + 1;
+                                final courses = scheduleVm.coursesForWeek(
+                                  week,
+                                  includeInactive: settings.showNonCurrentWeek,
+                                );
+                                return ScheduleGrid(
+                                  courses: courses,
+                                  exams: allExams,
+                                  selectedWeek: week,
+                                  semesterStartDate: effectiveStart,
+                                  slotHeight: settings.rowHeightMode.slotHeight,
+                                  showWeekend: settings.showWeekend,
+                                  showNonCurrentWeek:
+                                      settings.showNonCurrentWeek,
+                                  showEndTime: settings.showSectionEndTime,
+                                  colorSetId: settings.colorSetId,
+                                  colorOverrides: settings.courseColorOverrides,
+                                  liquidGlass: settings.liquidGlass,
+                                  coursesWithPendingTodos:
+                                      notesVm.coursesWithPendingTodos,
+                                  onTapExam: (exam) => ExamDetailSheet.show(
+                                    context,
+                                    exam: exam,
+                                  ),
+                                  onTapDayHeader: (weekday) {
+                                    scheduleVm.selectWeekday(weekday);
+                                    scheduleVm.setViewMode(ScheduleViewMode.day);
+                                  },
+                                  onTapCourses: (group) =>
+                                      _openDetailSheet(context, group, week),
+                                );
+                              },
+                            ),
+                          ScheduleViewMode.semester => ScheduleGrid(
+                              courses: scheduleVm.allBaseCourses,
+                              exams: const [],
+                              selectedWeek: currentWeek,
                               semesterStartDate: effectiveStart,
+                              isSemesterOverview: true,
                               slotHeight: settings.rowHeightMode.slotHeight,
                               showWeekend: settings.showWeekend,
-                              showNonCurrentWeek: settings.showNonCurrentWeek,
+                              showNonCurrentWeek: true,
                               showEndTime: settings.showSectionEndTime,
                               colorSetId: settings.colorSetId,
                               colorOverrides: settings.courseColorOverrides,
                               liquidGlass: settings.liquidGlass,
                               coursesWithPendingTodos:
                                   notesVm.coursesWithPendingTodos,
-                              onTapExam: (exam) => ExamDetailSheet.show(
-                                context,
-                                exam: exam,
-                              ),
                               onTapDayHeader: (weekday) {
                                 scheduleVm.selectWeekday(weekday);
                                 scheduleVm.setViewMode(ScheduleViewMode.day);
                               },
                               onTapCourses: (group) =>
-                                  _openDetailSheet(context, group, week),
-                            );
-                          },
-                        ),
-                      ScheduleViewMode.semester => ScheduleGrid(
-                          courses: scheduleVm.allBaseCourses,
-                          exams: const [],
-                          selectedWeek: currentWeek,
-                          semesterStartDate: effectiveStart,
-                          isSemesterOverview: true,
-                          slotHeight: settings.rowHeightMode.slotHeight,
-                          showWeekend: settings.showWeekend,
-                          showNonCurrentWeek: true,
-                          showEndTime: settings.showSectionEndTime,
-                          colorSetId: settings.colorSetId,
-                          colorOverrides: settings.courseColorOverrides,
-                          liquidGlass: settings.liquidGlass,
-                          coursesWithPendingTodos:
-                              notesVm.coursesWithPendingTodos,
-                          onTapDayHeader: (weekday) {
-                            scheduleVm.selectWeekday(weekday);
-                            scheduleVm.setViewMode(ScheduleViewMode.day);
-                          },
-                          onTapCourses: (group) =>
-                              _openDetailSheet(context, group, currentWeek),
-                        ),
-                    },
+                                  _openDetailSheet(context, group, currentWeek),
+                            ),
+                        },
+                      ),
+                    ),
                   ),
                 ],
               ),

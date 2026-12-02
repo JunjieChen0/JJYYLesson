@@ -45,14 +45,23 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingService.keyOnboardingCompleted), isTrue);
 
-      // Step 1: Tap the real view-mode switcher inside the spotlight hole!
+      // Step 1: Tap the real view-mode switcher inside the spotlight hole multiple times!
       final switchBtn = find.byKey(const ValueKey('schedule_view_switch_btn'));
       await tester.tap(switchBtn);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
+      // Should stay on Step 1 instead of jumping away while the user explores.
+      await tester.pump(const Duration(milliseconds: 800));
+      expect(find.text('切换日 / 周 / 学期课表'), findsOneWidget);
 
-      // Auto-advances after 700ms beat to Step 2.
-      await tester.pump(const Duration(milliseconds: 750));
+      // Tap again to preview Semester view cleanly.
+      await tester.tap(switchBtn);
+      await tester.pumpAndSettle();
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
+      expect(find.text('下一步'), findsOneWidget);
+
+      // Advance smoothly to Step 2 when user is ready.
+      await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));
       await tester.pumpAndSettle();
       expect(find.text('调课、全屏与锁屏壁纸'), findsOneWidget);
 
@@ -70,10 +79,11 @@ void main() {
 
       // Step 4: Tap the real '模拟' Switch inside the spotlight hole!
       await tester.tap(find.byKey(const ValueKey('scores_sim_switch')));
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(controller.scoresViewModel.simulationMode, isTrue);
+      expect(find.text('下一步'), findsOneWidget);
 
-      await tester.pump(const Duration(milliseconds: 750));
+      await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));
       await tester.pumpAndSettle();
       expect(find.text('查看考试倒计时'), findsOneWidget);
 
