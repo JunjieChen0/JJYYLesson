@@ -170,19 +170,22 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.widgets_outlined),
-                      title: const Text('桌面小组件与上课提醒'),
-                      subtitle: const Text(
-                        '桌面课程卡片、课前与考前提醒',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const ReminderWidgetSettingsPage(),
+                    KeyedSubtree(
+                      key: controller.tourAnchors.settingsWidgetsTileKey,
+                      child: ListTile(
+                        leading: const Icon(Icons.widgets_outlined),
+                        title: const Text('桌面小组件与上课提醒'),
+                        subtitle: const Text(
+                          '桌面课程卡片、课前与考前提醒',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute<void>(
+                            builder: (_) => const ReminderWidgetSettingsPage(),
+                          ),
                         ),
                       ),
                     ),
@@ -538,10 +541,26 @@ class SettingsPage extends StatelessWidget {
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.auto_awesome_outlined),
-                      title: const Text('功能引导'),
+                      key: const ValueKey(
+                        'settings_start_interactive_tour_tile',
+                      ),
+                      leading: const Icon(Icons.touch_app_outlined),
+                      title: const Text('实操交互引导'),
                       subtitle: const Text(
-                        '查看全功能导览与操作技巧',
+                        '跟随高亮提示点击体验各项功能',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => controller.onboardingService
+                          .requestInteractiveTourReplay(),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.auto_awesome_outlined),
+                      title: const Text('图文功能导览'),
+                      subtitle: const Text(
+                        '浏览六大模块完整说明与操作技巧',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

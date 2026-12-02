@@ -109,62 +109,73 @@ class FeaturesPage extends StatelessWidget {
                       ),
                 ),
               ),
-              Row(
-                children: [
-                  Expanded(
-                    child: _FeatureToolCard(
-                      icon: Icons.map_outlined,
-                      title: '校园地图',
-                      subtitle: '南京 / 江阴双校区高清导览',
-                      badge: '双校区',
-                      tint: scheme.primary,
-                      liquidGlass: liquidGlass,
-                      onTap: () => _openPage(context, const CampusMapPage()),
+              KeyedSubtree(
+                key: controller.tourAnchors.featuresToolsGridKey,
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _FeatureToolCard(
+                            icon: Icons.map_outlined,
+                            title: '校园地图',
+                            subtitle: '南京 / 江阴双校区高清导览',
+                            badge: '双校区',
+                            tint: scheme.primary,
+                            liquidGlass: liquidGlass,
+                            onTap: () =>
+                                _openPage(context, const CampusMapPage()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _FeatureToolCard(
+                            icon: Icons.calendar_month_outlined,
+                            title: '校历查询',
+                            subtitle: '月历周历与教务校历同步',
+                            badge: '教务同步',
+                            tint: scheme.tertiary,
+                            liquidGlass: liquidGlass,
+                            onTap: () =>
+                                _openPage(context, const SchoolCalendarPage()),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _FeatureToolCard(
-                      icon: Icons.calendar_month_outlined,
-                      title: '校历查询',
-                      subtitle: '月历周历与教务校历同步',
-                      badge: '教务同步',
-                      tint: scheme.tertiary,
-                      liquidGlass: liquidGlass,
-                      onTap: () =>
-                          _openPage(context, const SchoolCalendarPage()),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _FeatureToolCard(
+                            icon: Icons.meeting_room_outlined,
+                            title: '空教室查询',
+                            subtitle: '按校区教学楼查实时空教室',
+                            badge: '实时查询',
+                            tint: scheme.secondary,
+                            liquidGlass: liquidGlass,
+                            onTap: () => _openPage(
+                              context,
+                              const EmptyClassroomPage(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _FeatureToolCard(
+                            icon: Icons.find_in_page_outlined,
+                            title: '失物招领',
+                            subtitle: '智慧理工招领与寻物实时查',
+                            badge: '智慧理工',
+                            tint: scheme.primary,
+                            liquidGlass: liquidGlass,
+                            onTap: () =>
+                                _openPage(context, const LostFoundPage()),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: _FeatureToolCard(
-                      icon: Icons.meeting_room_outlined,
-                      title: '空教室查询',
-                      subtitle: '按校区教学楼查实时空教室',
-                      badge: '实时查询',
-                      tint: scheme.secondary,
-                      liquidGlass: liquidGlass,
-                      onTap: () =>
-                          _openPage(context, const EmptyClassroomPage()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _FeatureToolCard(
-                      icon: Icons.find_in_page_outlined,
-                      title: '失物招领',
-                      subtitle: '智慧理工招领与寻物实时查',
-                      badge: '智慧理工',
-                      tint: scheme.primary,
-                      liquidGlass: liquidGlass,
-                      onTap: () => _openPage(context, const LostFoundPage()),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
               const SizedBox(height: 18),
               LiquidGlassCard(

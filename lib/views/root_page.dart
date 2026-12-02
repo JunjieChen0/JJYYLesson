@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -5,6 +7,7 @@ import '../app/app_scope.dart';
 import '../models/app_settings.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/floating_nav_bar.dart';
+import '../widgets/interactive_feature_tour.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import 'exams_page.dart';
@@ -20,9 +23,15 @@ class RootPage extends StatefulWidget {
   State<RootPage> createState() => _RootPageState();
 }
 
-class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
+class _RootPageState extends State<RootPage>
+    with WidgetsBindingObserver, RouteAware {
   int _selectedIndex = 0;
   bool _checkedUpdate = false;
+  bool _tourActive = false;
+  bool _coveredByChildRoute = false;
+  int _childRouteReturnTick = 0;
+  Timer? _childReturnTimer;
+  AppController? _controller;
 
   @override
   void initState() {
@@ -32,6 +41,9 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _childReturnTimer?.cancel();
+    _controller?.onboardingService.removeListener(_onOnboardingChanged);
+    _controller?.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -46,17 +58,68 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_checkedUpdate) return;
-    _checkedUpdate = true;
     final controller = AppScope.of(context);
-    if (!controller.enableAutoUpdateCheck ||
-        kIsWeb ||
-        defaultTargetPlatform != TargetPlatform.android) {
-      return;
+    if (_controller != controller) {
+      _controller?.onboardingService.removeListener(_onOnboardingChanged);
+      _controller = controller;
+      controller.onboardingService.addListener(_onOnboardingChanged);
     }
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _autoCheckUpdate(controller);
-      _checkPendingLaunchRoute();
+
+    final route = ModalRoute.of(context);
+    if (route != null) {
+      controller.routeObserver.unsubscribe(this);
+      controller.routeObserver.subscribe(this, route);
+    }
+
+    if (!_checkedUpdate) {
+      _checkedUpdate = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _consumeTourIfPending();
+        if (controller.enableAutoUpdateCheck &&
+            !kIsWeb &&
+            defaultTargetPlatform == TargetPlatform.android) {
+          _autoCheckUpdate(controller);
+          _checkPendingLaunchRoute();
+        }
+      });
+    }
+  }
+
+  @override
+  void didPushNext() {
+    _childReturnTimer?.cancel();
+    if (mounted && !_coveredByChildRoute) {
+      setState(() => _coveredByChildRoute = true);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    _childReturnTimer?.cancel();
+    _childReturnTimer = Timer(const Duration(milliseconds: 160), () {
+      if (!mounted) return;
+      setState(() {
+        _coveredByChildRoute = false;
+        _childRouteReturnTick++;
+      });
+    });
+  }
+
+  void _onOnboardingChanged() {
+    _consumeTourIfPending();
+  }
+
+  Future<void> _consumeTourIfPending() async {
+    if (!mounted) return;
+    final controller = _controller ?? AppScope.of(context);
+    if (!controller.onboardingService.pendingInteractiveTour) return;
+    final started =
+        await controller.onboardingService.consumeInteractiveTourRequest();
+    if (!mounted || !started) return;
+    setState(() {
+      _selectedIndex = 0;
+      _coveredByChildRoute = false;
+      _tourActive = true;
     });
   }
 
@@ -82,10 +145,11 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
 
   Future<void> _autoCheckUpdate(AppController controller) async {
     try {
+      if (_tourActive) return;
       final shouldCheck = await controller.updateService.shouldAutoCheckNow();
-      if (!shouldCheck || !mounted) return;
+      if (!shouldCheck || !mounted || _tourActive) return;
       final result = await controller.updateService.checkForUpdate(force: false);
-      if (!mounted || !result.hasUpdate) return;
+      if (!mounted || !result.hasUpdate || _tourActive) return;
       await UpdateDialog.show(
         context,
         result: result,
@@ -126,6 +190,7 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
+    final anchors = controller.tourAnchors;
     return ListenableBuilder(
       listenable: controller.settingsViewModel,
       builder: (context, _) {
@@ -152,11 +217,30 @@ class _RootPageState extends State<RootPage> with WidgetsBindingObserver {
               bottomNavigationBar: FloatingNavBar(
                 selectedIndex: _selectedIndex,
                 destinations: _destinations,
+                itemKeys: [
+                  null,
+                  anchors.navScoresTabKey,
+                  anchors.navExamsTabKey,
+                  anchors.navFeaturesTabKey,
+                  anchors.navSettingsTabKey,
+                ],
                 floating: floating,
                 liquidGlass: liquidGlass,
                 onSelect: (idx) => setState(() => _selectedIndex = idx),
               ),
             ),
+            if (_tourActive)
+              InteractiveFeatureTourOverlay(
+                anchors: anchors,
+                currentTabIndex: _selectedIndex,
+                isCoveredByChildRoute: _coveredByChildRoute,
+                childRouteReturnTick: _childRouteReturnTick,
+                onSelectTab: (idx) => setState(() => _selectedIndex = idx),
+                onFinish: () {
+                  if (!mounted) return;
+                  setState(() => _tourActive = false);
+                },
+              ),
           ],
         );
       },

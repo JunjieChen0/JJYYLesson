@@ -21,6 +21,7 @@ class FloatingNavBar extends StatelessWidget {
     required this.selectedIndex,
     required this.destinations,
     required this.onSelect,
+    this.itemKeys,
     this.floating = true,
     this.liquidGlass = false,
   });
@@ -28,6 +29,7 @@ class FloatingNavBar extends StatelessWidget {
   final int selectedIndex;
   final List<NavDestinationItem> destinations;
   final ValueChanged<int> onSelect;
+  final List<Key?>? itemKeys;
   final bool floating;
   final bool liquidGlass;
 
@@ -58,44 +60,49 @@ class FloatingNavBar extends StatelessWidget {
           children: List.generate(destinations.length, (i) {
             final item = destinations[i];
             final selected = i == selectedIndex;
+            final itemKey =
+                (itemKeys != null && i < itemKeys!.length) ? itemKeys![i] : null;
             return Expanded(
-              child: InkWell(
-                borderRadius: BorderRadius.circular(22),
-                onTap: () => onSelect(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: BoxDecoration(
-                    color: selected
-                        ? scheme.secondaryContainer
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        selected ? item.selectedIcon : item.icon,
-                        size: 20,
-                        color: selected
-                            ? scheme.onSecondaryContainer
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight:
-                              selected ? FontWeight.w600 : FontWeight.w400,
+              child: KeyedSubtree(
+                key: itemKey,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(22),
+                  onTap: () => onSelect(i),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? scheme.secondaryContainer
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          selected ? item.selectedIcon : item.icon,
+                          size: 20,
                           color: selected
                               ? scheme.onSecondaryContainer
                               : scheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight:
+                                selected ? FontWeight.w600 : FontWeight.w400,
+                            color: selected
+                                ? scheme.onSecondaryContainer
+                                : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -168,52 +175,59 @@ class FloatingNavBar extends StatelessWidget {
                         children: List.generate(destinations.length, (i) {
                           final item = destinations[i];
                           final selected = i == safeIndex;
+                          final itemKey =
+                              (itemKeys != null && i < itemKeys!.length)
+                                  ? itemKeys![i]
+                                  : null;
                           return Expanded(
-                            child: InkWell(
-                              borderRadius: BorderRadius.circular(28),
-                              splashColor: Colors.transparent,
-                              highlightColor: Colors.transparent,
-                              onTap: () {
-                                if (!selected) {
-                                  HapticFeedback.selectionClick();
-                                }
-                                onSelect(i);
-                              },
-                              child: Center(
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    AnimatedScale(
-                                      scale: selected ? 1.07 : 1.0,
-                                      duration:
-                                          const Duration(milliseconds: 220),
-                                      curve: Curves.easeOutCubic,
-                                      child: Icon(
-                                        selected
-                                            ? item.selectedIcon
-                                            : item.icon,
-                                        size: 21,
-                                        color: selected
-                                            ? activeColor
-                                            : inactiveColor,
+                            child: KeyedSubtree(
+                              key: itemKey,
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(28),
+                                splashColor: Colors.transparent,
+                                highlightColor: Colors.transparent,
+                                onTap: () {
+                                  if (!selected) {
+                                    HapticFeedback.selectionClick();
+                                  }
+                                  onSelect(i);
+                                },
+                                child: Center(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      AnimatedScale(
+                                        scale: selected ? 1.07 : 1.0,
+                                        duration:
+                                            const Duration(milliseconds: 220),
+                                        curve: Curves.easeOutCubic,
+                                        child: Icon(
+                                          selected
+                                              ? item.selectedIcon
+                                              : item.icon,
+                                          size: 21,
+                                          color: selected
+                                              ? activeColor
+                                              : inactiveColor,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      item.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: selected
-                                            ? FontWeight.w700
-                                            : FontWeight.w500,
-                                        color: selected
-                                            ? activeColor
-                                            : inactiveColor,
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        item.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: selected
+                                              ? FontWeight.w700
+                                              : FontWeight.w500,
+                                          color: selected
+                                              ? activeColor
+                                              : inactiveColor,
+                                        ),
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

@@ -189,7 +189,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
     super.didChangeDependencies();
     if (!_markedPresented && !widget.isReplay) {
       _markedPresented = true;
-      unawaited(AppScope.of(context).onboardingService.markPresented());
+      unawaited(AppScope.of(context).onboardingService.markTourCompleted());
     }
   }
 

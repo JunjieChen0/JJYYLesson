@@ -32,15 +32,18 @@ class ExamsPage extends StatelessWidget {
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
             title: const Text('考试倒计时'),
           ),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () async {
-              final created = await ExamEditorDialog.show(context);
-              if (created != null) {
-                await vm.addCustomExam(created);
-              }
-            },
-            icon: const Icon(Icons.add),
-            label: const Text('新增考试'),
+          floatingActionButton: KeyedSubtree(
+            key: controller.tourAnchors.examsAddFabKey,
+            child: FloatingActionButton.extended(
+              onPressed: () async {
+                final created = await ExamEditorDialog.show(context);
+                if (created != null) {
+                  await vm.addCustomExam(created);
+                }
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('新增考试'),
+            ),
           ),
           body: exams.isEmpty
               ? const Center(child: Text('暂无考试安排'))

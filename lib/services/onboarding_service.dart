@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Determines whether the first-install full-feature onboarding should run.
+/// Determines whether the first-install interactive spotlight tour should run.
 ///
 /// Uses a triple-guard strategy so existing users upgrading from prior versions
-/// never see the first-install guide again:
+/// never see the first-install tour automatically:
 /// 1. Explicit completion flag in [SharedPreferences].
-/// 2. Legacy footprint keys written by `v1.0.x`–`v1.4.8` in [SharedPreferences].
+/// 2. Legacy footprint keys written by `v1.0.x`–`v1.4.9` in [SharedPreferences].
 /// 3. Android `PackageInfo.lastUpdateTime - firstInstallTime > 5000ms`.
 class OnboardingService extends ChangeNotifier {
   static const String keyOnboardingCompleted = 'jjyy_onboarding_completed_v1';
@@ -36,29 +36,33 @@ class OnboardingService extends ChangeNotifier {
     'empty_classroom_last_campus',
   ];
 
-  bool _shouldShowOnboarding = false;
+  bool _pendingInteractiveTour = false;
+  bool _pendingIsReplay = false;
 
-  bool get shouldShowOnboarding => _shouldShowOnboarding;
+  bool get pendingInteractiveTour => _pendingInteractiveTour;
 
   Future<void> initialize({
     required bool enableGate,
     bool checkPlatformInstallTime = true,
   }) async {
     if (!enableGate) {
-      _shouldShowOnboarding = false;
+      _pendingInteractiveTour = false;
+      _pendingIsReplay = false;
       return;
     }
 
     final prefs = await SharedPreferences.getInstance();
     if (prefs.getBool(keyOnboardingCompleted) == true) {
-      _shouldShowOnboarding = false;
+      _pendingInteractiveTour = false;
+      _pendingIsReplay = false;
       return;
     }
 
     final hasExistingData = existingUserFootprintKeys.any(prefs.containsKey);
     if (hasExistingData) {
       await prefs.setBool(keyOnboardingCompleted, true);
-      _shouldShowOnboarding = false;
+      _pendingInteractiveTour = false;
+      _pendingIsReplay = false;
       return;
     }
 
@@ -76,7 +80,8 @@ class OnboardingService extends ChangeNotifier {
               lastUpdate != null &&
               (lastUpdate - firstInstall) > 5000) {
             await prefs.setBool(keyOnboardingCompleted, true);
-            _shouldShowOnboarding = false;
+            _pendingInteractiveTour = false;
+            _pendingIsReplay = false;
             return;
           }
         }
@@ -85,23 +90,36 @@ class OnboardingService extends ChangeNotifier {
       } catch (_) {}
     }
 
-    _shouldShowOnboarding = true;
+    _pendingInteractiveTour = true;
+    _pendingIsReplay = false;
   }
 
-  /// Marks onboarding as seen as soon as it is displayed so force-closing
-  /// the app on first launch won't re-trigger it on future launches or updates.
-  Future<void> markPresented() async {
+  /// Marks the interactive tour as completed/seen so force-closing or updating
+  /// will not trigger it automatically again.
+  Future<void> markTourCompleted() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(keyOnboardingCompleted, true);
     } catch (_) {}
   }
 
-  Future<void> dismissOnboarding() async {
-    await markPresented();
-    if (_shouldShowOnboarding) {
-      _shouldShowOnboarding = false;
-      notifyListeners();
+  /// Consumes any queued interactive tour request when `RootPage` becomes visible.
+  Future<bool> consumeInteractiveTourRequest() async {
+    if (!_pendingInteractiveTour) return false;
+    final wasReplay = _pendingIsReplay;
+    _pendingInteractiveTour = false;
+    _pendingIsReplay = false;
+    if (!wasReplay) {
+      await markTourCompleted();
     }
+    notifyListeners();
+    return true;
+  }
+
+  /// Queues a manual replay of the live interactive spotlight tour on `RootPage`.
+  void requestInteractiveTourReplay() {
+    _pendingInteractiveTour = true;
+    _pendingIsReplay = true;
+    notifyListeners();
   }
 }

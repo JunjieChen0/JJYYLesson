@@ -21,6 +21,7 @@ import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../viewmodels/scores_view_model.dart';
 import '../viewmodels/settings_view_model.dart';
+import '../widgets/interactive_feature_tour.dart';
 
 /// Dependency container holding initialized repositories, services, and ViewModels.
 class AppController {
@@ -59,6 +60,9 @@ class AppController {
   final ExamsViewModel examsViewModel;
   final CourseNotesViewModel courseNotesViewModel;
   final LoginViewModel loginViewModel;
+  final TourAnchors tourAnchors = TourAnchors();
+  final RouteObserver<ModalRoute<dynamic>> routeObserver =
+      RouteObserver<ModalRoute<dynamic>>();
 
   Timer? _nativeSyncDebounce;
   bool _disposed = false;

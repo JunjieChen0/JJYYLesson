@@ -252,59 +252,65 @@ class _SchedulePageState extends State<SchedulePage> {
                   totalWeeks: totalWeeks,
                 ),
               ),
-              Builder(
-                builder: (btnContext) => Tooltip(
-                  message: '点击切换课表视图，长按选择',
-                  child: Material(
-                    type: MaterialType.transparency,
-                    child: InkWell(
-                      key: const ValueKey('schedule_view_switch_btn'),
-                      customBorder: const CircleBorder(),
-                      onTap: () {
-                        HapticFeedback.selectionClick();
-                        scheduleVm.cycleViewMode();
-                      },
-                      onLongPress: () {
-                        HapticFeedback.mediumImpact();
-                        _showViewModeMenu(btnContext, scheduleVm);
-                      },
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Center(
-                          child: settings.liquidGlass
-                              ? Container(
-                                  width: 32,
-                                  height: 32,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: scheme.primaryContainer
-                                        .withValues(alpha: 0.45),
-                                    border: Border.all(
-                                      color: Colors.white.withValues(
-                                        alpha: Theme.of(context).brightness ==
-                                                Brightness.dark
-                                            ? 0.28
-                                            : 0.78,
+              KeyedSubtree(
+                key: controller.tourAnchors.scheduleViewSwitchKey,
+                child: Builder(
+                  builder: (btnContext) => Tooltip(
+                    message: '点击切换课表视图，长按选择',
+                    child: Material(
+                      type: MaterialType.transparency,
+                      child: InkWell(
+                        key: const ValueKey('schedule_view_switch_btn'),
+                        customBorder: const CircleBorder(),
+                        onTap: () {
+                          HapticFeedback.selectionClick();
+                          scheduleVm.cycleViewMode();
+                        },
+                        onLongPress: () {
+                          HapticFeedback.mediumImpact();
+                          _showViewModeMenu(btnContext, scheduleVm);
+                        },
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: settings.liquidGlass
+                                ? Container(
+                                    width: 32,
+                                    height: 32,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: scheme.primaryContainer
+                                          .withValues(alpha: 0.45),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha:
+                                              Theme.of(context).brightness ==
+                                                      Brightness.dark
+                                                  ? 0.28
+                                                  : 0.78,
+                                        ),
+                                        width: 0.9,
                                       ),
-                                      width: 0.9,
                                     ),
-                                  ),
-                                  child: Icon(
-                                    _viewModeIcon(scheduleVm.viewMode),
-                                    size: 19,
-                                    color: scheme.primary,
-                                  ),
-                                )
-                              : Icon(_viewModeIcon(scheduleVm.viewMode)),
+                                    child: Icon(
+                                      _viewModeIcon(scheduleVm.viewMode),
+                                      size: 19,
+                                      color: scheme.primary,
+                                    ),
+                                  )
+                                : Icon(_viewModeIcon(scheduleVm.viewMode)),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-              PopupMenuButton<String>(
-                tooltip: '更多操作',
+              KeyedSubtree(
+                key: controller.tourAnchors.scheduleMoreMenuKey,
+                child: PopupMenuButton<String>(
+                  tooltip: '更多操作',
                 onSelected: (value) {
                   switch (value) {
                     case 'custom':
@@ -377,6 +383,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     ),
                   ),
                 ],
+                ),
               ),
             ],
           ),

@@ -4,13 +4,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/services/onboarding_service.dart';
+import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
 import 'package:njust_schedule/views/feature_onboarding_page.dart';
 import 'package:njust_schedule/views/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets(
-    'First install displays 6-page FeatureOnboardingPage, completes to LoginPage, and does not show on relaunch',
+    'First install lets user log in, launches interactive spotlight tour with pass-through clicks, and skips on relaunch',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -20,52 +21,84 @@ void main() {
         loadAssets: false,
         enableOnboardingGate: true,
       );
-      expect(controller.onboardingService.shouldShowOnboarding, isTrue);
+      expect(controller.onboardingService.pendingInteractiveTour, isTrue);
 
       await tester.pumpWidget(NjustScheduleApp(controller: controller));
       await tester.pumpAndSettle();
 
-      expect(find.byType(FeatureOnboardingPage), findsOneWidget);
-      expect(find.text('教务同步与校外直连'), findsOneWidget);
+      // Unauthenticated startup goes straight to LoginPage rather than static slides.
+      expect(find.text('欢迎使用 JJYY课表'), findsOneWidget);
+      expect(find.byKey(const ValueKey('interactive_feature_tour_overlay')), findsNothing);
 
-      // Walk through pages 1 -> 6 via the primary Next button.
-      final expectedTitles = [
-        '多维课表、调课与作业 DDL',
-        '成绩分析与交互式绩点模拟',
-        '桌面小组件与准点本地提醒',
-        '南理工专属校园工具箱',
-        '液态玻璃外观与国内极速更新',
-      ];
-      for (final title in expectedTitles) {
-        await tester.tap(find.byKey(const ValueKey('onboarding_next_btn')));
-        await tester.pumpAndSettle();
-        expect(find.text(title), findsOneWidget);
-      }
-
-      expect(find.text('开始使用'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('onboarding_next_btn')));
+      // Logging in transitions to RootPage and immediately launches the live tour.
+      controller.loginViewModel.setAuthenticatedForTest(true);
       await tester.pumpAndSettle();
 
-      expect(controller.onboardingService.shouldShowOnboarding, isFalse);
-      expect(find.text('欢迎使用 JJYY课表'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsOneWidget,
+      );
+      expect(find.text('切换日 / 周 / 学期课表'), findsOneWidget);
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.day);
 
+      // Persist completion immediately on display so force-close won't re-trigger.
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingService.keyOnboardingCompleted), isTrue);
 
+      // Step 1: Tap the real view-mode switcher inside the spotlight hole!
+      final switchBtn = find.byKey(const ValueKey('schedule_view_switch_btn'));
+      await tester.tap(switchBtn);
+      await tester.pump();
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
+
+      // Auto-advances after 700ms beat to Step 2.
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pumpAndSettle();
+      expect(find.text('调课、全屏与锁屏壁纸'), findsOneWidget);
+
+      // Step 2: Skip step to Step 3 (Scores tab).
+      await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('进入成绩与绩点模拟'), findsOneWidget);
+
+      // Step 3: Tap the real '成绩' bottom-nav destination through the spotlight hole!
+      await tester.tap(find.text('成绩'));
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pumpAndSettle();
+      expect(find.text('开启交互式绩点模拟'), findsOneWidget);
+      expect(controller.scoresViewModel.simulationMode, isFalse);
+
+      // Step 4: Tap the real '模拟' Switch inside the spotlight hole!
+      await tester.tap(find.byKey(const ValueKey('scores_sim_switch')));
+      await tester.pump();
+      expect(controller.scoresViewModel.simulationMode, isTrue);
+
+      await tester.pump(const Duration(milliseconds: 750));
+      await tester.pumpAndSettle();
+      expect(find.text('查看考试倒计时'), findsOneWidget);
+
+      // Skip remaining tour cleanly via '跳过引导'.
+      await tester.tap(find.byKey(const ValueKey('tour_skip_all_btn')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsNothing,
+      );
+
       controller.dispose();
 
-      // Relaunching after completion skips onboarding.
+      // Relaunching after completion skips interactive tour.
       final relaunched = await AppController.create(
         loadAssets: false,
         enableOnboardingGate: true,
       );
       addTearDown(relaunched.dispose);
-      expect(relaunched.onboardingService.shouldShowOnboarding, isFalse);
+      expect(relaunched.onboardingService.pendingInteractiveTour, isFalse);
     },
   );
 
   testWidgets(
-    'First install persists completion flag immediately on display and supports Skip button',
+    'Skip tour button dismisses overlay at Step 1 and persists completion',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final controller = await AppController.create(
@@ -73,22 +106,29 @@ void main() {
         enableOnboardingGate: true,
       );
       addTearDown(controller.dispose);
+      controller.loginViewModel.setAuthenticatedForTest(true);
 
       await tester.pumpWidget(NjustScheduleApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // Even before tapping Skip/Finish, force-close won't re-trigger onboarding.
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('tour_skip_all_btn')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsNothing,
+      );
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingService.keyOnboardingCompleted), isTrue);
-
-      await tester.tap(find.byKey(const ValueKey('onboarding_skip_btn')));
-      await tester.pumpAndSettle();
-      expect(find.text('欢迎使用 JJYY课表'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Upgrading existing user detected via SharedPreferences footprint skips onboarding and boots into RootPage',
+    'Upgrading existing user detected via SharedPreferences footprint suppresses interactive tour',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         'njust_student_id': '924106840313',
@@ -101,20 +141,23 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      expect(controller.onboardingService.shouldShowOnboarding, isFalse);
+      expect(controller.onboardingService.pendingInteractiveTour, isFalse);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingService.keyOnboardingCompleted), isTrue);
 
       await tester.pumpWidget(NjustScheduleApp(controller: controller));
       await tester.pumpAndSettle();
 
-      expect(find.byType(FeatureOnboardingPage), findsNothing);
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsNothing,
+      );
       expect(find.text('课表'), findsOneWidget);
     },
   );
 
   test(
-    'Update over prior install detected via Android PackageInfo timestamps suppresses onboarding',
+    'Update over prior install detected via Android PackageInfo timestamps suppresses interactive tour',
     () async {
       SharedPreferences.setMockInitialValues({});
       const updaterChannel = MethodChannel('com.junjie.jjyylesson/updater');
@@ -122,8 +165,8 @@ void main() {
           .setMockMethodCallHandler(updaterChannel, (call) async {
         if (call.method == 'getAppInfo') {
           return {
-            'versionName': '1.4.9',
-            'versionCode': 10149,
+            'versionName': '1.5.1',
+            'versionCode': 10151,
             'abis': ['arm64-v8a'],
             'firstInstallTime': 1700000000000,
             'lastUpdateTime': 1700005000000,
@@ -139,7 +182,7 @@ void main() {
       final service = OnboardingService();
       await service.initialize(enableGate: true);
 
-      expect(service.shouldShowOnboarding, isFalse);
+      expect(service.pendingInteractiveTour, isFalse);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(OnboardingService.keyOnboardingCompleted), isTrue);
       service.dispose();
@@ -147,10 +190,11 @@ void main() {
   );
 
   testWidgets(
-    'Manual replay from SettingsPage opens FeatureOnboardingPage without overflow at 360px and closes cleanly',
+    'SettingsPage retains both interactive tour trigger and static FeatureOnboardingPage replay at 360px',
     (tester) async {
       SharedPreferences.setMockInitialValues({
         OnboardingService.keyOnboardingCompleted: true,
+        'jjyy_is_logged_in': true,
       });
       await tester.binding.setSurfaceSize(const Size(360, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -160,31 +204,44 @@ void main() {
         enableOnboardingGate: true,
       );
       addTearDown(controller.dispose);
+      expect(controller.onboardingService.pendingInteractiveTour, isFalse);
 
-      await tester.pumpWidget(
-        AppScope(
-          controller: controller,
-          child: const MaterialApp(home: SettingsPage()),
-        ),
-      );
+      await tester.pumpWidget(NjustScheduleApp(controller: controller));
       await tester.pumpAndSettle();
 
+      // Open Settings tab and scroll to '图文功能导览'.
+      await tester.tap(find.text('设置'));
+      await tester.pumpAndSettle();
+
+      final settingsScroll = find.descendant(
+        of: find.byType(SettingsPage),
+        matching: find.byType(Scrollable),
+      );
       await tester.scrollUntilVisible(
-        find.text('功能引导'),
+        find.text('图文功能导览'),
         220,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: settingsScroll,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('功能引导'));
+      await tester.tap(find.text('图文功能导览'));
       await tester.pumpAndSettle();
-
       expect(find.byType(FeatureOnboardingPage), findsOneWidget);
-      expect(find.text('关闭'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('onboarding_skip_btn')));
       await tester.pumpAndSettle();
       expect(find.byType(FeatureOnboardingPage), findsNothing);
-      expect(find.text('设置与外观'), findsOneWidget);
+
+      // Now trigger '实操交互引导' -> jumps back to Schedule tab with spotlight overlay.
+      await tester.tap(
+        find.byKey(const ValueKey('settings_start_interactive_tour_tile')),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('interactive_feature_tour_overlay')),
+        findsOneWidget,
+      );
+      expect(find.text('切换日 / 周 / 学期课表'), findsOneWidget);
     },
   );
 }

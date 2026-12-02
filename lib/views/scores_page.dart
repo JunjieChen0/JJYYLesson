@@ -71,18 +71,26 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
                 Padding(
                   padding: const EdgeInsets.only(right: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('模拟', style: TextStyle(fontSize: 13)),
-                      Transform.scale(
-                        scale: 0.85,
-                        child: Switch(
-                          value: vm.simulationMode,
-                          onChanged: (v) => vm.toggleSimulationMode(v),
+                  child: KeyedSubtree(
+                    key: controller.tourAnchors.scoresSimSwitchKey,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        GestureDetector(
+                          onTap: () =>
+                              vm.toggleSimulationMode(!vm.simulationMode),
+                          child: const Text('模拟', style: TextStyle(fontSize: 13)),
                         ),
-                      ),
-                    ],
+                        Transform.scale(
+                          scale: 0.85,
+                          child: Switch(
+                            key: const ValueKey('scores_sim_switch'),
+                            value: vm.simulationMode,
+                            onChanged: (v) => vm.toggleSimulationMode(v),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
