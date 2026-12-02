@@ -74,10 +74,16 @@ class NjustJwcService {
       source: 'bkjw',
     );
 
+    final effectiveSemester = semester?.trim().isNotEmpty == true
+        ? semester!.trim()
+        : parsed.result.semester;
+    final formFields = _extractScheduleFormFields(
+      doc,
+      semester: effectiveSemester,
+    );
     final printResult = await _tryFetchSchedulePrintExport(
-      semester: semester?.trim().isNotEmpty == true
-          ? semester!.trim()
-          : parsed.result.semester,
+      semester: effectiveSemester,
+      formFields: formFields,
       catalog: catalog,
     );
 
@@ -95,12 +101,57 @@ class NjustJwcService {
     return merged;
   }
 
+  static Map<String, String> _extractScheduleFormFields(
+    dom.Document doc, {
+    required String semester,
+  }) {
+    final anchor = doc.querySelector('select[name="xnxq01id"], #xnxq01id');
+    dom.Element? form = anchor?.parent;
+    while (form != null && form.localName != 'form') {
+      form = form.parent;
+    }
+    form ??= doc.querySelector('form[action*="xskb"], form');
+
+    final fields = <String, String>{};
+    if (form != null) {
+      for (final input in form.querySelectorAll('input[name]')) {
+        final name = (input.attributes['name'] ?? '').trim();
+        if (name.isEmpty) continue;
+        final type = (input.attributes['type'] ?? 'text').toLowerCase();
+        if (type == 'submit' || type == 'button' || type == 'reset') continue;
+        if ((type == 'checkbox' || type == 'radio') &&
+            !input.attributes.containsKey('checked')) {
+          continue;
+        }
+        fields[name] = input.attributes['value'] ?? '';
+      }
+      for (final select in form.querySelectorAll('select[name]')) {
+        final name = (select.attributes['name'] ?? '').trim();
+        if (name.isEmpty) continue;
+        final selected = select.querySelector('option[selected]') ??
+            select.querySelector('option');
+        final val = (selected?.attributes['value'] ?? selected?.text ?? '').trim();
+        fields[name] = val;
+      }
+    }
+    if (semester.isNotEmpty) {
+      fields['xnxq01id'] = semester;
+    }
+    fields['zc'] = '';
+    return fields;
+  }
+
   Future<ScheduleResult?> _tryFetchSchedulePrintExport({
     required String semester,
+    Map<String, String> formFields = const {},
     CourseCategoryCatalog? catalog,
   }) async {
     final referer = session.resolveTargetUri(scheduleUri).toString();
-    final headers = {'Referer': referer};
+    final baseHeaders = {
+      'Referer': referer,
+      'Accept':
+          'application/vnd.ms-excel, application/octet-stream, text/html, */*',
+    };
 
     Future<ScheduleResult?> attempt(String method) async {
       final uri = method == 'GET' && semester.isNotEmpty
@@ -109,18 +160,22 @@ class NjustJwcService {
             )
           : schedulePrintUri;
       final target = session.resolveTargetUri(uri);
+      final postBody = Map<String, String>.from(formFields);
+      if (semester.isNotEmpty) {
+        postBody['xnxq01id'] = semester;
+      }
+      postBody['zc'] = '';
+
       final resp = await session.sendWithRedirects(
         method,
         target,
-        formBody: method == 'POST'
-            ? {'xnxq01id': semester, 'zc': '', 'sfFD': '1'}
-            : null,
+        formBody: method == 'POST' ? postBody : null,
         headers: method == 'POST'
             ? {
                 'Content-Type': 'application/x-www-form-urlencoded',
-                ...headers,
+                ...baseHeaders,
               }
-            : headers,
+            : baseHeaders,
       );
       if (resp.statusCode != 200 || resp.bodyBytes.isEmpty) {
         return null;
@@ -140,18 +195,18 @@ class NjustJwcService {
     }
 
     try {
-      final getParsed = await attempt('GET');
-      if (getParsed != null && getParsed.courses.isNotEmpty) {
-        return getParsed;
+      final postParsed = await attempt('POST');
+      if (postParsed != null && postParsed.courses.isNotEmpty) {
+        return postParsed;
       }
     } on IdsLoginException {
       rethrow;
     } catch (_) {}
 
     try {
-      final postParsed = await attempt('POST');
-      if (postParsed != null && postParsed.courses.isNotEmpty) {
-        return postParsed;
+      final getParsed = await attempt('GET');
+      if (getParsed != null && getParsed.courses.isNotEmpty) {
+        return getParsed;
       }
     } on IdsLoginException {
       rethrow;
@@ -476,7 +531,8 @@ class NjustJwcService {
     final codeByName = <String, String>{};
     final creditByName = <String, double>{};
     var dataListSlots = const <String, List<_DataListSlot>>{};
-    final dataTable = doc.querySelector('#dataList');
+    final dataTable =
+        doc.querySelector('#dataList') ?? _findScheduleDataListTable(doc);
     if (dataTable != null) {
       final headers = _extractHeaders(dataTable);
       final idxCode = _findColumn(headers, ['课程号', '课程编号', '课程代码']);
@@ -1198,59 +1254,101 @@ class NjustJwcService {
     return ScheduleTimeFormat.bigSectionRange(row);
   }
 
-  /// Extracts explicit small-section bounds (e.g. `[01-02节]`, `[01-02-03节]`, `(1-2节)`) from text.
+  /// Parses explicit small-section ranges from strings such as `01-02`, `0102`, `010203`, `1-2小节`.
+  static List<(int, int)> parseSectionRanges(String raw) {
+    final normalized = raw.replaceAll('\u00A0', ' ').trim();
+    if (normalized.isEmpty) return const [];
+
+    final ranges = <(int, int)>[];
+    final segments = normalized.split(
+      RegExp(r'[;；、](?=\s*第?\s*\d{1,2}\s*[-~])|(?<=\d)\s*,\s*(?=第?\s*\d{1,2}\s*[-~])'),
+    );
+
+    for (final rawSeg in segments) {
+      var seg = rawSeg
+          .replaceFirst(RegExp(r'^第\s*'), '')
+          .replaceFirst(RegExp(r'\s*小?节$'), '')
+          .trim();
+      if (seg.isEmpty) continue;
+
+      final compactDigits = RegExp(r'^(\d{4,6})$').firstMatch(seg);
+      if (compactDigits != null) {
+        final code = compactDigits.group(1)!;
+        if (code.length.isEven) {
+          final nums = <int>[];
+          for (var i = 0; i < code.length; i += 2) {
+            nums.add(int.parse(code.substring(i, i + 2)));
+          }
+          final validBounds = nums.every(
+            (n) => n >= 1 && n <= ScheduleTimeFormat.totalSections,
+          );
+          var strictlyAscending = true;
+          for (var i = 0; i + 1 < nums.length; i++) {
+            if (nums[i + 1] <= nums[i] ||
+                (nums.length >= 3 && nums[i + 1] != nums[i] + 1)) {
+              strictlyAscending = false;
+              break;
+            }
+          }
+          if (validBounds && strictlyAscending) {
+            ranges.add((nums.first, nums.last));
+          }
+        }
+        continue;
+      }
+
+      if (seg.contains('周')) continue;
+      if (!RegExp(r'^\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*$').hasMatch(seg)) {
+        continue;
+      }
+      final nums = RegExp(r'\d{1,2}')
+          .allMatches(seg)
+          .map((m) => int.parse(m.group(0)!))
+          .toList();
+      if (nums.isNotEmpty &&
+          nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
+        nums.sort();
+        ranges.add((nums.first, nums.last));
+      }
+    }
+    return ranges;
+  }
+
+  /// Extracts explicit small-section bounds (e.g. `[01-02节]`, `[0102]`, `(1-2小节)`) from text.
   static (int, int)? extractExplicitSectionRange(String text) {
     final normalized = text.replaceAll('\u00A0', ' ').trim();
     if (normalized.isEmpty) return null;
 
-    (int, int)? parseNumbersInSlice(String slice) {
-      final nums = RegExp(r'\d{1,2}')
-          .allMatches(slice)
-          .map((m) => int.parse(m.group(0)!))
-          .where((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)
-          .toList();
-      if (nums.isEmpty) return null;
-      nums.sort();
-      return (nums.first, nums.last);
+    // 1. Bracketed sections ending with 节/小节: [01-02节], [0102节], [01-02-03小节].
+    for (final m in RegExp(r'\[([^\]]*小?节)\]').allMatches(normalized)) {
+      final parsed = parseSectionRanges(m.group(1)!);
+      if (parsed.isNotEmpty) return parsed.first;
     }
 
-    // 1. Standard bracketed sections: [01-02节], [01-02-03节], [02节].
-    for (final m in RegExp(r'\[([^\]]*节)\]').allMatches(normalized)) {
-      final res = parseNumbersInSlice(m.group(1)!);
-      if (res != null) return res;
-    }
-
-    // 2. Bracketed section list without "节" suffix: [01-02], [01-02-03].
-    for (final m
-        in RegExp(r'\[(\s*\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+\s*)\](?!\s*周)')
-            .allMatches(normalized)) {
-      final rawNums = RegExp(r'\d{1,2}')
-          .allMatches(m.group(1)!)
-          .map((x) => int.parse(x.group(0)!))
-          .toList();
-      if (rawNums.isNotEmpty &&
-          rawNums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
-        rawNums.sort();
-        return (rawNums.first, rawNums.last);
-      }
-    }
-
-    // 3. Parenthesized sections: (01-02节), （1-2节）.
+    // 2. Bracketed section list or compact digits without "节": [01-02], [0102], [010203].
     for (final m in RegExp(
-      r'[（(]\s*第?\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节\s*[)）]',
+      r'\[(\s*(?:\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+|\d{4,6})\s*)\](?!\s*周)',
     ).allMatches(normalized)) {
-      final res = parseNumbersInSlice(m.group(1)!);
-      if (res != null) return res;
+      final parsed = parseSectionRanges(m.group(1)!);
+      if (parsed.isNotEmpty) return parsed.first;
     }
 
-    // 4. Plain text sections: 第1-2节 or 01-02节.
+    // 3. Parenthesized sections: (01-02节), （1-2小节）, (0102节).
+    for (final m in RegExp(
+      r'[（(]\s*第?\s*([^)）]+?)\s*小?节\s*[)）]',
+    ).allMatches(normalized)) {
+      final parsed = parseSectionRanges(m.group(1)!);
+      if (parsed.isNotEmpty) return parsed.first;
+    }
+
+    // 4. Plain text sections: 第1-2节, 1-2小节, 01-02节.
     final plainMatch = RegExp(
-      r'(?:第\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节)|(?:(?<![\d.])(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)\s*节)',
+      r'(?:第\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*小?节)|(?:(?<![\d.])(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})+)\s*小?节)',
     ).firstMatch(normalized);
     if (plainMatch != null) {
       final slice = plainMatch.group(1) ?? plainMatch.group(2) ?? '';
-      final res = parseNumbersInSlice(slice);
-      if (res != null) return res;
+      final parsed = parseSectionRanges(slice);
+      if (parsed.isNotEmpty) return parsed.first;
     }
 
     return null;
@@ -1275,6 +1373,19 @@ class NjustJwcService {
       .replaceAll('）', ')')
       .replaceAll(RegExp(r'\s+'), '')
       .trim();
+
+  static dom.Element? _findScheduleDataListTable(dom.Document doc) {
+    for (final table in doc.querySelectorAll('table')) {
+      if ((table.attributes['id'] ?? '').toLowerCase() == 'kbtable') continue;
+      final headers = _extractHeaders(table);
+      final hasName = _findColumn(headers, ['课程名称', '课程']) != null;
+      final hasMeta =
+          _findColumn(headers, ['上课时间', '开课时间', '学分', '课程号', '课程编号']) !=
+              null;
+      if (hasName && hasMeta) return table;
+    }
+    return null;
+  }
 
   static Map<String, List<_DataListSlot>> _parseDataListSectionMap(
     dom.Element dataTable,
@@ -1319,53 +1430,54 @@ class NjustJwcService {
         final text = rawText.replaceAll('\u00A0', ' ').trim();
         if (text.isEmpty) continue;
 
-        // Pattern 1: 星期一(1-2), 周三(08-09节), 星期五[1-2]
+        // Pattern 1: 星期一(1-2), 星期一(0102), 周三(08-09节), 星期五[1-2小节]
         for (final m in RegExp(
           r'(?:星期|周)([一二三四五六日天])\s*[（(\[]([^)）\]]+)[)）\]]',
         ).allMatches(text)) {
           final weekday = cnDayMap[m.group(1)!];
-          final inner = m.group(2)!.trim();
-          if (weekday == null || inner.contains('周')) continue;
-          if (!RegExp(r'^第?\s*\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*\s*节?$')
-              .hasMatch(inner)) {
-            continue;
-          }
-          final nums = RegExp(r'\d{1,2}')
-              .allMatches(inner)
-              .map((n) => int.parse(n.group(0)!))
-              .toList();
-          if (nums.isNotEmpty &&
-              nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
-            nums.sort();
+          if (weekday == null) continue;
+          for (final range in parseSectionRanges(m.group(2)!)) {
             rowSlots.add(
               _DataListSlot(
                 weekday: weekday,
-                startSection: nums.first,
-                endSection: nums.last,
+                startSection: range.$1,
+                endSection: range.$2,
                 teacher: teacher,
               ),
             );
           }
         }
 
-        // Pattern 2: 星期一 第1-2节, 周二1-2节
+        // Pattern 2: 星期一 第1-2节, 周二1-2小节
         for (final m in RegExp(
-          r'(?:星期|周)([一二三四五六日天])\s*第?\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*节',
+          r'(?:星期|周)([一二三四五六日天])\s*第?\s*(\d{1,2}(?:\s*[-~,、]\s*\d{1,2})*)\s*小?节',
         ).allMatches(text)) {
           final weekday = cnDayMap[m.group(1)!];
           if (weekday == null) continue;
-          final nums = RegExp(r'\d{1,2}')
-              .allMatches(m.group(2)!)
-              .map((n) => int.parse(n.group(0)!))
-              .toList();
-          if (nums.isNotEmpty &&
-              nums.every((n) => n >= 1 && n <= ScheduleTimeFormat.totalSections)) {
-            nums.sort();
+          for (final range in parseSectionRanges(m.group(2)!)) {
             rowSlots.add(
               _DataListSlot(
                 weekday: weekday,
-                startSection: nums.first,
-                endSection: nums.last,
+                startSection: range.$1,
+                endSection: range.$2,
+                teacher: teacher,
+              ),
+            );
+          }
+        }
+
+        // Pattern 3: QiangZhi kcsj 5/7-digit codes (e.g. 10102, 1010203, 3080910).
+        for (final m in RegExp(
+          r'(?<!\d)([1-7])((?:0[1-9]|1[0-3]){2,3})(?!\d)',
+        ).allMatches(text)) {
+          final weekday = int.tryParse(m.group(1)!);
+          if (weekday == null) continue;
+          for (final range in parseSectionRanges(m.group(2)!)) {
+            rowSlots.add(
+              _DataListSlot(
+                weekday: weekday,
+                startSection: range.$1,
+                endSection: range.$2,
                 teacher: teacher,
               ),
             );
@@ -1473,11 +1585,13 @@ class NjustJwcService {
           line == weekText ||
           line == sectionFontText ||
           line == classroom ||
-          line == groupName) {
+          line == groupName ||
+          ScheduleXlsParser.isPureHoursLine(line)) {
         continue;
       }
       if (weekText.isEmpty &&
-          (line.contains('周') || extractExplicitSectionRange(line) != null)) {
+          (ScheduleXlsParser.looksLikeWeekLine(line) ||
+              extractExplicitSectionRange(line) != null)) {
         weekText = line;
         continue;
       }
@@ -1494,7 +1608,7 @@ class NjustJwcService {
       }
     }
 
-    // Parse explicit section range across weekText, section font tag, and sibling lines.
+    // Parse explicit section range or per-session class hours across candidates.
     var startSection = defaultStart;
     var endSection = defaultEnd;
     var hasExplicitSections = false;
@@ -1514,9 +1628,24 @@ class NjustJwcService {
         break;
       }
     }
+    if (!hasExplicitSections) {
+      for (final candidate in sectionCandidates) {
+        final hours = ScheduleXlsParser.extractLessonHours(candidate);
+        if (hours != null) {
+          startSection = defaultStart;
+          endSection =
+              (defaultStart + hours - 1).clamp(defaultStart, defaultEnd);
+          hasExplicitSections = true;
+          break;
+        }
+      }
+    }
 
+    final cleanWeekInput = weekText.isNotEmpty
+        ? ScheduleXlsParser.stripLessonHours(weekText)
+        : '1-16(周)';
     final weekSpec = WeekSpec.parse(
-      weekText.isNotEmpty ? weekText : '1-16(周)',
+      cleanWeekInput.isNotEmpty ? cleanWeekInput : '1-16(周)',
     );
     final code = codeByName[courseName] ?? '';
     final credits = creditByName[courseName];

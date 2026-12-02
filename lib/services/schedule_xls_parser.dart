@@ -138,11 +138,18 @@ class ScheduleXlsParser {
     }
 
     final courses = <CourseBlockData>[];
+    final minWeekdayCol = colToWeekday.keys.reduce((a, b) => a < b ? a : b);
     var bigSectionRow = 0;
     for (var r = headerRowIdx + 1; r < rows.length; r++) {
       final row = rows[r];
       if (row.every((c) => c.trim().isEmpty)) continue;
-      final rowLabel = row.isNotEmpty ? row.first.trim() : '';
+      final labelCols = minWeekdayCol > 0
+          ? row
+              .take(minWeekdayCol)
+              .map((c) => c.trim())
+              .where((c) => c.isNotEmpty)
+          : (row.isNotEmpty ? [row.first.trim()] : const <String>[]);
+      final rowLabel = labelCols.join(' ');
       if (rowLabel.contains('备注') ||
           rowLabel.contains('实践') ||
           rowLabel.contains('打印时间') ||
@@ -182,6 +189,46 @@ class ScheduleXlsParser {
     );
   }
 
+  static final RegExp _singleLessonHoursPattern = RegExp(
+    r'(?<![总共计讲课实验上机理论实践\d])(\d{1,2})\s*学时',
+  );
+  static final RegExp _pureHoursLinePattern = RegExp(
+    r'^[（(\[]?\s*(?:[总共计讲课实验上机理论实践]{1,4}\s*[:：]?\s*)?\d{1,3}\s*学时\s*[)）\]]?$',
+  );
+  static final RegExp _weekLinePattern = RegExp(
+    r'(?:\d{1,2}\s*[-~,、]\s*\d{1,2}|\b\d{1,2})\s*\(?(?:单|双|全)?周\)?|第\s*\d{1,2}\s*周|\[\d{1,2}',
+  );
+
+  /// Extracts per-session class hours (e.g. `2学时`, `3学时`) while ignoring total hours.
+  static int? extractLessonHours(String text) {
+    final normalized = text.replaceAll('\u00A0', ' ').trim();
+    if (normalized.isEmpty) return null;
+    for (final m in _singleLessonHoursPattern.allMatches(normalized)) {
+      final hours = int.tryParse(m.group(1)!);
+      if (hours != null && hours >= 1 && hours <= 6) {
+        return hours;
+      }
+    }
+    return null;
+  }
+
+  /// Removes single-session `N学时` tags so [WeekSpec.parse] does not misread them as week numbers.
+  static String stripLessonHours(String text) => text
+      .replaceAll(
+        RegExp(
+          r'[（(\[]?\s*(?<![总共计讲课实验上机理论实践\d])\d{1,2}\s*学时\s*[)）\]]?',
+        ),
+        ' ',
+      )
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
+
+  static bool looksLikeWeekLine(String line) =>
+      _weekLinePattern.hasMatch(line.replaceAll('\u00A0', ' ').trim());
+
+  static bool isPureHoursLine(String line) =>
+      _pureHoursLinePattern.hasMatch(line.replaceAll('\u00A0', ' ').trim());
+
   /// Parses an individual timetable cell string (which may contain 1 or more courses).
   static List<CourseBlockData> parseGridTextCell(
     String rawCell, {
@@ -220,11 +267,20 @@ class ScheduleXlsParser {
       if (explicit != null) {
         startSection = explicit.$1;
         endSection = explicit.$2;
+      } else {
+        final hours = extractLessonHours(segments[i]);
+        if (hours != null) {
+          startSection = defaultStart;
+          endSection = (defaultStart + hours - 1).clamp(defaultStart, defaultEnd);
+        }
       }
 
       for (final line in lines.skip(1)) {
+        if (isPureHoursLine(line)) {
+          continue;
+        }
         if (weekText.isEmpty &&
-            (line.contains('周') || RegExp(r'\[\d{1,2}').hasMatch(line))) {
+            (looksLikeWeekLine(line) || RegExp(r'\[\d{1,2}').hasMatch(line))) {
           weekText = line;
           continue;
         }
@@ -241,6 +297,8 @@ class ScheduleXlsParser {
         }
       }
 
+      final cleanWeekInput =
+          weekText.isNotEmpty ? stripLessonHours(weekText) : '1-16(周)';
       results.add(
         CourseBlockData(
           id: '${seqPrefix}_${i}_${courseName.hashCode}',
@@ -250,7 +308,9 @@ class ScheduleXlsParser {
           weekday: weekday,
           startSection: startSection,
           endSection: endSection,
-          weekSpec: WeekSpec.parse(weekText.isNotEmpty ? weekText : '1-16(周)'),
+          weekSpec: WeekSpec.parse(
+            cleanWeekInput.isNotEmpty ? cleanWeekInput : '1-16(周)',
+          ),
           category: null,
         ),
       );
@@ -272,23 +332,27 @@ class ScheduleXlsParser {
           .map((l) => l.trim())
           .where((l) => l.isNotEmpty)
           .toList();
-      final weekLineCount = lines.where((l) => l.contains('(周)') || l.contains('周[')).length;
+      final weekLineCount = lines.where(looksLikeWeekLine).length;
       if (weekLineCount <= 1) {
         expanded.add(chunk);
         continue;
       }
 
-      // Split concatenated multi-course entries in a single Excel cell (Course, Teacher, Week[Sec], Room).
+      // Split concatenated multi-course entries in a single Excel cell (Course, Teacher, Week[Sec]/Hours, Room).
       final current = <String>[];
       var sawWeekInCurrent = false;
       for (var i = 0; i < lines.length; i++) {
         final line = lines[i];
         current.add(line);
-        if (line.contains('(周)') || line.contains('周[')) {
+        if (looksLikeWeekLine(line)) {
           sawWeekInCurrent = true;
-          // If the next line looks like a room and the one after does not look like a week, attach room then split.
-          if (i + 1 < lines.length && _looksLikeClassroom(lines[i + 1])) {
+          var trailingCount = 0;
+          while (trailingCount < 3 &&
+              i + 1 < lines.length &&
+              (isPureHoursLine(lines[i + 1]) ||
+                  _looksLikeClassroom(lines[i + 1]))) {
             i++;
+            trailingCount++;
             current.add(lines[i]);
           }
           if (i + 1 < lines.length) {

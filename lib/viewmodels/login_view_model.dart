@@ -234,6 +234,7 @@ class LoginViewModel extends ChangeNotifier {
     var cetScoresCount = _scoresVm.cetScores.length;
     var fetchedSchedule = false;
     var fetchedScores = false;
+    var scheduleSourceTag = '';
     final errors = <String>[];
     final warnings = <String>[];
 
@@ -255,6 +256,9 @@ class LoginViewModel extends ChangeNotifier {
         );
         fetchedSchedule = true;
         scheduleCoursesCount = schedule.courses.length;
+        if (schedule.source.contains('print')) {
+          scheduleSourceTag = '·打印导出';
+        }
       } on IdsLoginException {
         rethrow;
       } catch (e) {
@@ -328,7 +332,7 @@ class LoginViewModel extends ChangeNotifier {
     final suffix = details.isEmpty ? '' : '；${details.join('；')}';
     final cetPart = cetScoresCount > 0 ? '，四六级/考级 $cetScoresCount 条' : '';
     _statusMessage =
-        '$successPrefix（课表 $scheduleCoursesCount 门，成绩 $scoresCount 条$cetPart）$suffix';
+        '$successPrefix（课表 $scheduleCoursesCount 门$scheduleSourceTag，成绩 $scoresCount 条$cetPart）$suffix';
     return true;
   }
 }
