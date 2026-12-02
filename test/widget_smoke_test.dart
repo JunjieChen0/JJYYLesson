@@ -1,5 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/data/schedule_time_format.dart';
@@ -7,6 +11,8 @@ import 'package:njust_schedule/models/cet_score_entry.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/services/feedback_service.dart';
+import 'package:njust_schedule/views/settings_page.dart';
 import 'package:njust_schedule/widgets/schedule_grid.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -131,7 +137,7 @@ void main() {
     expect(find.text('查看诊断日志'), findsNothing);
     expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('检查更新'),
+      find.text('意见反馈'),
       250,
       scrollable: find.descendant(
         of: find.byType(ListView).last,
@@ -139,6 +145,7 @@ void main() {
       ),
     );
     expect(find.text('检查更新'), findsOneWidget);
+    expect(find.text('意见反馈'), findsOneWidget);
 
     await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();
@@ -209,5 +216,66 @@ void main() {
     expect(find.text('+1'), findsNothing);
     expect(find.text('12:15'), findsWidgets);
     expect(find.text('14:00'), findsWidgets);
+  });
+
+  testWidgets('SettingsPage opens feedback sheet and submits to WxPusher service', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    Map<String, dynamic>? capturedPayload;
+    final mockFeedback = FeedbackService(
+      appToken: 'AT_WIDGET_TEST',
+      uid: 'UID_WIDGET_TEST',
+      client: MockClient((req) async {
+        capturedPayload =
+            jsonDecode(utf8.decode(req.bodyBytes)) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({'code': 1000, 'msg': '处理成功', 'success': true}),
+          200,
+          headers: const {'content-type': 'application/json; charset=utf-8'},
+        );
+      }),
+    );
+
+    final controller = await AppController.create(
+      loadAssets: false,
+      feedbackService: mockFeedback,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: const MaterialApp(home: SettingsPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('意见反馈'), 250);
+    await tester.ensureVisible(find.text('意见反馈'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('意见反馈'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('发送反馈'), findsOneWidget);
+    await tester.tap(find.text('功能建议'));
+    await tester.pumpAndSettle();
+
+    final fields = find.byType(TextField);
+    await tester.enterText(fields.at(0), '希望能支持导出课表长图保存到相册');
+    await tester.enterText(fields.at(1), 'QQ 987654');
+    await tester.pump();
+
+    await tester.ensureVisible(find.text('发送反馈'));
+    await tester.tap(find.text('发送反馈'));
+    await tester.pumpAndSettle();
+
+    expect(capturedPayload, isNotNull);
+    expect(capturedPayload!['appToken'], 'AT_WIDGET_TEST');
+    expect(capturedPayload!['uids'], ['UID_WIDGET_TEST']);
+    expect(capturedPayload!['content'], contains('功能建议'));
+    expect(capturedPayload!['content'], contains('希望能支持导出课表长图保存到相册'));
+    expect(capturedPayload!['content'], contains('QQ 987654'));
+    expect(find.text('反馈已发送，感谢你的建议！'), findsOneWidget);
   });
 }

@@ -10,6 +10,7 @@ import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
 import '../viewmodels/settings_view_model.dart';
+import '../widgets/feedback_dialog.dart';
 import '../widgets/update_dialog.dart';
 
 class SettingsPage extends StatelessWidget {
@@ -340,14 +341,26 @@ class SettingsPage extends StatelessWidget {
               Text('应用与更新', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               Card(
-                child: ListTile(
-                  leading: const Icon(Icons.system_update_outlined),
-                  title: const Text('检查更新'),
-                  subtitle: const Text(
-                    '当前版本 v${AppUpdateService.fallbackVersionName} · 自动检查并拉取新版',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => _checkForUpdates(context),
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.system_update_outlined),
+                      title: const Text('检查更新'),
+                      subtitle: const Text(
+                        '当前版本 v${AppUpdateService.fallbackVersionName} · 自动检查并拉取新版',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _checkForUpdates(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: const Icon(Icons.feedback_outlined),
+                      title: const Text('意见反馈'),
+                      subtitle: const Text('提建议或反馈问题，直达开发者微信'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => _openFeedback(context),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -528,5 +541,28 @@ class SettingsPage extends StatelessWidget {
         content: Text('当前已是最新版本 (v${result.currentVersion.displayName})'),
       ),
     );
+  }
+
+  Future<void> _openFeedback(BuildContext context) async {
+    final controller = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final schedule = controller.scheduleViewModel.schedule;
+    final semesterHint = schedule.semester.isNotEmpty
+        ? '${schedule.semester} · ${schedule.courses.length}个时段'
+        : '';
+
+    final sent = await FeedbackDialog.show(
+      context,
+      service: controller.feedbackService,
+      appVersion:
+          'v${AppUpdateService.fallbackVersionName}+${AppUpdateService.fallbackVersionCode}',
+      semesterHint: semesterHint,
+    );
+
+    if (sent == true && context.mounted) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('反馈已发送，感谢你的建议！')),
+      );
+    }
   }
 }

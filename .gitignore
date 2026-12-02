@@ -55,4 +55,7 @@ android/key.properties
 android/app/*.jks
 android/app/*.keystore
 
+# Feedback push credentials (never commit)
+feedback_secrets.json
+
 

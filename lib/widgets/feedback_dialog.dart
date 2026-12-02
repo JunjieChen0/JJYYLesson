@@ -1,0 +1,283 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../services/feedback_service.dart';
+
+class FeedbackDialog extends StatefulWidget {
+  const FeedbackDialog({
+    super.key,
+    required this.service,
+    required this.appVersion,
+    this.semesterHint = '',
+  });
+
+  final FeedbackService service;
+  final String appVersion;
+  final String semesterHint;
+
+  static Future<bool?> show(
+    BuildContext context, {
+    required FeedbackService service,
+    required String appVersion,
+    String semesterHint = '',
+  }) {
+    return showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => FeedbackDialog(
+        service: service,
+        appVersion: appVersion,
+        semesterHint: semesterHint,
+      ),
+    );
+  }
+
+  @override
+  State<FeedbackDialog> createState() => _FeedbackDialogState();
+}
+
+class _FeedbackDialogState extends State<FeedbackDialog> {
+  final _contentCtrl = TextEditingController();
+  final _contactCtrl = TextEditingController();
+
+  FeedbackCategory _category = FeedbackCategory.bug;
+  bool _submitting = false;
+  String? _errorMessage;
+  bool _copiedNotice = false;
+
+  String get _platformLabel =>
+      kIsWeb ? 'Web' : defaultTargetPlatform.name;
+
+  @override
+  void dispose() {
+    _contentCtrl.dispose();
+    _contactCtrl.dispose();
+    super.dispose();
+  }
+
+  FeedbackSubmission _buildDraft() => FeedbackSubmission(
+        category: _category,
+        content: _contentCtrl.text.trim(),
+        contact: _contactCtrl.text.trim(),
+        appVersion: widget.appVersion,
+        platformLabel: _platformLabel,
+        semesterHint: widget.semesterHint,
+        submittedAt: DateTime.now(),
+      );
+
+  Future<void> _copyDraft() async {
+    final text = widget.service.formatPlainText(_buildDraft());
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    setState(() => _copiedNotice = true);
+  }
+
+  Future<void> _submit() async {
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _submitting = true;
+      _errorMessage = null;
+      _copiedNotice = false;
+    });
+
+    final result = await widget.service.submit(
+      category: _category,
+      content: _contentCtrl.text,
+      contact: _contactCtrl.text,
+      appVersion: widget.appVersion,
+      platformLabel: _platformLabel,
+      semesterHint: widget.semesterHint,
+    );
+
+    if (!mounted) return;
+    if (result.success) {
+      Navigator.pop(context, true);
+      return;
+    }
+    setState(() {
+      _submitting = false;
+      _errorMessage = result.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+    final canSubmit = !_submitting &&
+        _contentCtrl.text.trim().length >= FeedbackService.minContentLength;
+
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(20, 4, 20, 20 + bottomInset),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(Icons.feedback_outlined, color: scheme.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      '意见反馈',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '意见将直接推送给开发者，感谢帮助改进 JJYY课表',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final cat in FeedbackCategory.values)
+                    ChoiceChip(
+                      label: Text(cat.label),
+                      selected: _category == cat,
+                      onSelected: _submitting
+                          ? null
+                          : (_) => setState(() => _category = cat),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _contentCtrl,
+                enabled: !_submitting,
+                minLines: 4,
+                maxLines: 6,
+                maxLength: FeedbackService.maxContentLength,
+                onChanged: (_) => setState(() {
+                  _errorMessage = null;
+                  _copiedNotice = false;
+                }),
+                decoration: InputDecoration(
+                  hintText: '请描述你遇到的问题或功能建议（至少 4 个字）',
+                  alignLabelWithHint: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextField(
+                controller: _contactCtrl,
+                enabled: !_submitting,
+                maxLength: 80,
+                decoration: InputDecoration(
+                  labelText: '联系方式（选填）',
+                  hintText: 'QQ / 微信 / 邮箱，方便开发者回复你',
+                  counterText: '',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '自动附带版本号（${widget.appVersion}）与设备平台，不会上传账号密码或个人隐私',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      fontSize: 11.5,
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+              if (_errorMessage != null) ...[
+                const SizedBox(height: 10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.errorContainer,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline,
+                        size: 18,
+                        color: scheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: scheme.onErrorContainer,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _copyDraft,
+                        child: Text(
+                          '复制',
+                          style: TextStyle(color: scheme.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (_copiedNotice) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '已复制反馈内容到剪贴板',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _submitting || _contentCtrl.text.trim().isEmpty
+                        ? null
+                        : _copyDraft,
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('复制内容'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: canSubmit ? _submit : null,
+                      icon: _submitting
+                          ? SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: scheme.onPrimary,
+                              ),
+                            )
+                          : const Icon(Icons.send_rounded, size: 18),
+                      label: Text(_submitting ? '正在发送...' : '发送反馈'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

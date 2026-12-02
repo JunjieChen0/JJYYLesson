@@ -8,6 +8,7 @@ import '../repositories/settings_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
+import '../services/feedback_service.dart';
 import '../services/njust_session.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../viewmodels/login_view_model.dart';
@@ -21,6 +22,7 @@ class AppController {
     required this.diagnosticLog,
     required this.session,
     required this.updateService,
+    required this.feedbackService,
     required this.enableAutoUpdateCheck,
     required this.settingsViewModel,
     required this.scheduleViewModel,
@@ -32,6 +34,7 @@ class AppController {
   final DiagnosticLog diagnosticLog;
   final NjustSession session;
   final AppUpdateService updateService;
+  final FeedbackService feedbackService;
   final bool enableAutoUpdateCheck;
   final SettingsViewModel settingsViewModel;
   final ScheduleViewModel scheduleViewModel;
@@ -42,10 +45,12 @@ class AppController {
   static Future<AppController> create({
     bool loadAssets = true,
     bool? enableAutoUpdateCheck,
+    FeedbackService? feedbackService,
   }) async {
     final log = DiagnosticLog();
     final session = NjustSession(log: log);
     final updateService = AppUpdateService();
+    final fbService = feedbackService ?? FeedbackService();
     final settingsRepo = SettingsRepository();
     final scheduleRepo = ScheduleRepository();
     final scoresRepo = ScoresRepository();
@@ -87,6 +92,7 @@ class AppController {
       diagnosticLog: log,
       session: session,
       updateService: updateService,
+      feedbackService: fbService,
       enableAutoUpdateCheck: enableAutoUpdateCheck ?? loadAssets,
       settingsViewModel: settingsVm,
       scheduleViewModel: scheduleVm,
@@ -99,6 +105,7 @@ class AppController {
   void dispose() {
     session.dispose();
     updateService.dispose();
+    feedbackService.dispose();
     settingsViewModel.dispose();
     scheduleViewModel.dispose();
     scoresViewModel.dispose();
