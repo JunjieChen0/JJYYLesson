@@ -30,6 +30,7 @@ class SettingsPage extends StatelessWidget {
       builder: (context, _) {
         final s = settingsVm.settings;
         final scheme = Theme.of(context).colorScheme;
+        final isDark = Theme.of(context).brightness == Brightness.dark;
         final avatarBytes = s.decodeAvatarBytes();
         final activeColorSet = CourseColorSets.byId(s.colorSetId);
         final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
@@ -245,29 +246,39 @@ class SettingsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        '课程配色方案 · ${activeColorSet.description}',
+                        '课程配色方案',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
                       ),
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
+                      PopupMenuButton<String>(
+                        key: const ValueKey('color_set_dropdown'),
+                        tooltip: '切换课程配色方案',
+                        position: PopupMenuPosition.under,
+                        offset: const Offset(0, 6),
+                        constraints: const BoxConstraints(
+                          minWidth: 260,
+                          maxHeight: 380,
+                        ),
+                        initialValue: s.colorSetId,
+                        onSelected: (id) {
+                          settingsVm.update(s.copyWith(colorSetId: id));
+                        },
+                        itemBuilder: (_) => [
                           for (final set in CourseColorSets.all)
-                            ChoiceChip(
-                              showCheckmark: false,
-                              label: Row(
-                                mainAxisSize: MainAxisSize.min,
+                            PopupMenuItem<String>(
+                              value: set.id,
+                              child: Row(
                                 children: [
                                   for (var k = 0; k < 3; k++)
                                     Container(
-                                      width: 9,
-                                      height: 9,
-                                      margin: const EdgeInsets.only(right: 2),
+                                      width: 10,
+                                      height: 10,
+                                      margin: const EdgeInsets.only(right: 2.5),
                                       decoration: BoxDecoration(
-                                        color: set.colors[k % set.colors.length],
+                                        color:
+                                            set.colors[k % set.colors.length],
                                         shape: BoxShape.circle,
                                         border: Border.all(
                                           color: scheme.outline
@@ -276,18 +287,120 @@ class SettingsPage extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                  const SizedBox(width: 4),
-                                  Text(set.name),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          set.name,
+                                          style: TextStyle(
+                                            fontWeight: set.id == s.colorSetId
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                          ),
+                                        ),
+                                        Text(
+                                          set.description,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: scheme.onSurfaceVariant,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (set.id == s.colorSetId)
+                                    Icon(
+                                      Icons.check_rounded,
+                                      size: 18,
+                                      color: scheme.primary,
+                                    ),
                                 ],
                               ),
-                              selected: s.colorSetId == set.id,
-                              onSelected: (_) {
-                                settingsVm.update(
-                                  s.copyWith(colorSetId: set.id),
-                                );
-                              },
                             ),
                         ],
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            color: s.liquidGlass
+                                ? (isDark
+                                    ? Colors.white.withValues(alpha: 0.07)
+                                    : Colors.white.withValues(alpha: 0.48))
+                                : scheme.surfaceContainerHighest
+                                    .withValues(alpha: 0.55),
+                            border: Border.all(
+                              color: s.liquidGlass
+                                  ? Colors.white.withValues(
+                                      alpha: isDark ? 0.14 : 0.60,
+                                    )
+                                  : scheme.outlineVariant
+                                      .withValues(alpha: 0.5),
+                              width: 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              for (var k = 0; k < 3; k++)
+                                Container(
+                                  width: 11,
+                                  height: 11,
+                                  margin: const EdgeInsets.only(right: 3),
+                                  decoration: BoxDecoration(
+                                    color: activeColorSet
+                                        .colors[k % activeColorSet.colors.length],
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: scheme.outline
+                                          .withValues(alpha: 0.35),
+                                      width: 0.6,
+                                    ),
+                                  ),
+                                ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      activeColorSet.name,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      activeColorSet.description,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: scheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                       const Divider(height: 22),
                       SwitchListTile(

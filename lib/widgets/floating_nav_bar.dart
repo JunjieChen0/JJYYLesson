@@ -132,12 +132,13 @@ class FloatingNavBar extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
         child: LiquidGlassSurface(
-          borderRadius: 34,
-          blurSigma: 30,
+          borderRadius: 32,
+          blurSigma: 28,
           accentColor: scheme.primary,
+          elevationScale: 1.0,
           tintColor: isDark
-              ? const Color(0xFF141B28).withValues(alpha: 0.34)
-              : Colors.white.withValues(alpha: 0.26),
+              ? const Color(0xFF151C28).withValues(alpha: 0.36)
+              : Colors.white.withValues(alpha: 0.40),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: Material(
             type: MaterialType.transparency,
@@ -170,7 +171,7 @@ class FloatingNavBar extends StatelessWidget {
                           final selected = i == safeIndex;
                           return Expanded(
                             child: InkWell(
-                              borderRadius: BorderRadius.circular(28),
+                              borderRadius: BorderRadius.circular(26),
                               splashColor: Colors.transparent,
                               highlightColor: Colors.transparent,
                               onTap: () {
@@ -184,7 +185,7 @@ class FloatingNavBar extends StatelessWidget {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     AnimatedScale(
-                                      scale: selected ? 1.07 : 1.0,
+                                      scale: selected ? 1.06 : 1.0,
                                       duration:
                                           const Duration(milliseconds: 220),
                                       curve: Curves.easeOutCubic,
@@ -245,17 +246,17 @@ class _LiquidGlassActiveLens extends StatelessWidget {
   Widget build(BuildContext context) {
     final gradientColors = isDark
         ? [
-            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.17),
             Color.alphaBlend(
-              accentColor.withValues(alpha: 0.26),
-              Colors.white.withValues(alpha: 0.08),
+              accentColor.withValues(alpha: 0.16),
+              Colors.white.withValues(alpha: 0.06),
             ),
           ]
         : [
-            Colors.white.withValues(alpha: 0.84),
+            Colors.white.withValues(alpha: 0.72),
             Color.alphaBlend(
-              accentColor.withValues(alpha: 0.16),
-              Colors.white.withValues(alpha: 0.52),
+              accentColor.withValues(alpha: 0.10),
+              Colors.white.withValues(alpha: 0.44),
             ),
           ];
 
@@ -263,42 +264,78 @@ class _LiquidGlassActiveLens extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(26),
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: const Alignment(-0.4, -1.0),
+            end: const Alignment(0.4, 1.0),
             colors: gradientColors,
-          ),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: isDark ? 0.36 : 0.94),
-            width: 1.0,
           ),
           boxShadow: [
             BoxShadow(
-              color: accentColor.withValues(alpha: isDark ? 0.24 : 0.15),
-              blurRadius: 12,
+              color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.055),
+              blurRadius: 10,
               offset: const Offset(0, 2),
+            ),
+            BoxShadow(
+              color: accentColor.withValues(alpha: isDark ? 0.14 : 0.08),
+              blurRadius: 12,
             ),
           ],
         ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(14, 1.5, 14, 0),
-            height: 2,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(2),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white.withValues(alpha: 0),
-                  Colors.white.withValues(alpha: isDark ? 0.36 : 0.90),
-                  Colors.white.withValues(alpha: 0),
-                ],
-              ),
-            ),
+        child: CustomPaint(
+          foregroundPainter: _ActiveLensRimPainter(
+            isDark: isDark,
+            accentColor: accentColor,
           ),
+          child: const SizedBox.expand(),
         ),
       ),
     );
   }
+}
+
+class _ActiveLensRimPainter extends CustomPainter {
+  const _ActiveLensRimPainter({
+    required this.isDark,
+    required this.accentColor,
+  });
+
+  final bool isDark;
+  final Color accentColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    final rrect = RRect.fromRectAndRadius(
+      rect.deflate(0.45),
+      const Radius.circular(25.55),
+    );
+    final rimPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.9
+      ..shader = LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        stops: const [0.0, 0.38, 0.68, 1.0],
+        colors: isDark
+            ? [
+                Colors.white.withValues(alpha: 0.30),
+                accentColor.withValues(alpha: 0.10),
+                Colors.white.withValues(alpha: 0.06),
+                Colors.white.withValues(alpha: 0.15),
+              ]
+            : [
+                Colors.white.withValues(alpha: 0.82),
+                accentColor.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.14),
+                Colors.white.withValues(alpha: 0.42),
+              ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, rimPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ActiveLensRimPainter oldDelegate) =>
+      oldDelegate.isDark != isDark || oldDelegate.accentColor != accentColor;
 }

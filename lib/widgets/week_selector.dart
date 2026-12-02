@@ -98,6 +98,8 @@ class _WeekSelectorState extends State<WeekSelector> {
               borderRadius: 18,
               blurSigma: 14,
               enableShadow: isSelected,
+              elevationScale: isSelected ? 0.45 : 0.0,
+              rimOpacity: isSelected ? 0.85 : 0.65,
               accentColor: isSelected ? scheme.primary : null,
               tintColor: isSelected
                   ? scheme.primaryContainer.withValues(

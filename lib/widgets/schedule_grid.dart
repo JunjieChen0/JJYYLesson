@@ -672,7 +672,8 @@ class ScheduleGrid extends StatelessWidget {
               tintColor: effectiveBg,
               accentColor: bg,
               enableShadow: isCurrent,
-              rimOpacity: isCurrent ? 0.95 : 0.50,
+              elevationScale: 0.25,
+              rimOpacity: isCurrent ? 0.78 : 0.42,
               child: cardContent,
             )
           : cardContent,
@@ -776,6 +777,8 @@ class ScheduleGrid extends StatelessWidget {
           ? LiquidGlassSurface(
               borderRadius: 11,
               blurSigma: 12,
+              elevationScale: 0.25,
+              rimOpacity: 0.78,
               tintColor: scheme.errorContainer.withValues(
                 alpha: isDark ? 0.58 : 0.64,
               ),

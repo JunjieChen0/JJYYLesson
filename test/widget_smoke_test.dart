@@ -418,15 +418,24 @@ void main() {
     expect(controller.settingsViewModel.settings.liquidGlass, isTrue);
 
     await tester.scrollUntilVisible(
-      find.text('樱花粉雾'),
+      find.byKey(const ValueKey('color_set_dropdown')),
       -200,
       scrollable: settingsScroll,
     );
     await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('color_set_dropdown')), findsOneWidget);
+    expect(find.text('樱花粉雾'), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('color_set_dropdown')));
+    await tester.pumpAndSettle();
+    expect(find.text('樱花粉雾'), findsOneWidget);
+    expect(find.text('日落琥珀'), findsOneWidget);
+
     await tester.tap(find.text('樱花粉雾'));
     await tester.pumpAndSettle();
     expect(controller.settingsViewModel.settings.colorSetId, 'sakura_mist');
-    expect(find.text('日落琥珀'), findsOneWidget);
+    expect(find.text('樱花粉雾'), findsOneWidget);
+    expect(find.text('日落琥珀'), findsNothing);
 
     await tester.tap(find.text('课表'));
     await tester.pumpAndSettle();
