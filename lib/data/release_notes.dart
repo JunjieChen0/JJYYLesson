@@ -25,6 +25,15 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.6.9',
+      versionCode: 10169,
+      title: '修复液态玻璃滑动闪暗',
+      highlights: [
+        '修复开启液态玻璃后，列表滑到顶部或底部时玻璃卡片突然变暗再恢复的问题',
+        '液态玻璃模式下滚动改为 iOS 式回弹，取代安卓拉伸效果，手感与视觉更统一',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.6.8',
       versionCode: 10168,
       title: '液态玻璃视觉与交互升级',
