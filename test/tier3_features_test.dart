@@ -6,12 +6,16 @@ import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/course_category_catalog.dart';
 import 'package:njust_schedule/models/course_note.dart';
+import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/repositories/course_notes_repository.dart';
+import 'package:njust_schedule/repositories/exams_repository.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
+import 'package:njust_schedule/repositories/scores_repository.dart';
+import 'package:njust_schedule/services/background_sync_service.dart';
 import 'package:njust_schedule/services/demo_mode_service.dart';
 import 'package:njust_schedule/services/semester_report_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
@@ -109,6 +113,195 @@ void main() {
       expect(persistedCustom.length, 1);
       expect(persistedCustom.first.name, '个人科研讨论');
       expect(persistedNotes['操作系统']?.noteText, '周四带实验报告');
+    });
+
+    test('edits made while in demo mode never overwrite real data on disk', () async {
+      final scheduleRepo = ScheduleRepository();
+      final notesRepo = CourseNotesRepository();
+      final examsRepo = ExamsRepository();
+      final scoresRepo = ScoresRepository();
+      final realCustom = CourseBlockData(
+        id: 'custom_1',
+        name: '个人科研讨论',
+        weekday: 5,
+        startSection: 8,
+        endSection: 9,
+        weekSpec: WeekSpec.parse('1-16周'),
+        isCustom: true,
+      );
+      await scheduleRepo.saveCustomCourses([realCustom]);
+      await notesRepo.saveNotes({
+        '操作系统': const CourseNoteData(
+          courseKey: '操作系统',
+          noteText: '周四带实验报告',
+        ),
+      });
+      await examsRepo.saveCustomExams([
+        ExamEntry(
+          id: 'real_exam',
+          courseName: '真实自定义考试',
+          startDateTime: DateTime(2026, 6, 20, 9),
+          endDateTime: DateTime(2026, 6, 20, 11),
+          isCustom: true,
+        ),
+      ]);
+
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.loginViewModel.enterDemoMode();
+      expect(controller.loginViewModel.isDemoMode, isTrue);
+
+      await controller.scheduleViewModel.addCustomCourse(
+        realCustom.copyWith(id: 'demo_added', name: '演示新增课程'),
+      );
+      await controller.courseNotesViewModel.addTodo('高等数学', '演示待办');
+      await controller.examsViewModel.addCustomExam(
+        ExamEntry(
+          id: 'demo_exam',
+          courseName: '演示考试',
+          startDateTime: DateTime(2026, 6, 21, 9),
+          endDateTime: DateTime(2026, 6, 21, 11),
+        ),
+      );
+      await controller.scoresViewModel.addSimulatedScore(
+        const ScoreEntry(
+          id: 'demo_sim',
+          semester: '2025-2026-2',
+          courseName: '演示模拟课程',
+          scoreText: '95',
+          credit: 2.0,
+        ),
+      );
+
+      // In-memory state reflects the edits during the demo...
+      expect(
+        controller.scheduleViewModel.customCourses.map((c) => c.name),
+        contains('演示新增课程'),
+      );
+
+      // ...but nothing reaches disk.
+      final diskCustom = await scheduleRepo.loadCustomCourses();
+      expect(diskCustom.map((c) => c.name).toList(), ['个人科研讨论']);
+      final diskNotes = await notesRepo.loadNotes();
+      expect(diskNotes.keys.toList(), ['操作系统']);
+      expect(diskNotes['操作系统']?.noteText, '周四带实验报告');
+      final diskExams = await examsRepo.loadCustomExams();
+      expect(diskExams.map((e) => e.id).toList(), ['real_exam']);
+      expect(await scoresRepo.loadSimulatedOverrides(), isEmpty);
+
+      // After leaving the demo, real data is back and persistence resumes.
+      await controller.loginViewModel.logout(clearCachedData: false);
+      expect(
+        controller.scheduleViewModel.customCourses.map((c) => c.name).toList(),
+        ['个人科研讨论'],
+      );
+      await controller.scheduleViewModel.deleteCustomCourse('custom_1');
+      expect(await scheduleRepo.loadCustomCourses(), isEmpty);
+    });
+
+    test('demo data is never pushed to native widgets or reminders', () async {
+      var snapshotPushes = 0;
+      const sysChannel = MethodChannel('com.junjie.jjyylesson/system_integration');
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(sysChannel, (call) async {
+        if (call.method == 'syncSnapshot') snapshotPushes++;
+        return null;
+      });
+
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+
+      await controller.loginViewModel.enterDemoMode();
+      snapshotPushes = 0;
+      await controller.courseNotesViewModel.addTodo('高等数学', '演示待办');
+      await controller.syncNativeWidgetsAndReminders();
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(snapshotPushes, 0);
+
+      await controller.loginViewModel.logout(clearCachedData: false);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(snapshotPushes, greaterThan(0));
+    });
+  });
+
+  group('Foreground reload after headless background sync', () {
+    CourseBlockData course(String id, String name) => CourseBlockData(
+          id: id,
+          name: name,
+          weekday: 1,
+          startSection: 1,
+          endSection: 2,
+          weekSpec: WeekSpec.parse('1-16周'),
+        );
+
+    test('resume without a new background sync keeps state and selected week', () async {
+      final scheduleRepo = ScheduleRepository();
+      await scheduleRepo.saveSchedule(
+        ScheduleResult(semester: '2025-2026-2', courses: [course('a', '原课程')]),
+      );
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+
+      controller.scheduleViewModel.selectWeek(12);
+      // Disk changes without a background-sync version bump (e.g. foreground write).
+      await scheduleRepo.saveSchedule(
+        ScheduleResult(semester: '2025-2026-2', courses: [course('b', '磁盘新课程')]),
+      );
+
+      await controller.reloadFromDiskAfterBackgroundSync();
+
+      expect(controller.scheduleViewModel.selectedWeek, 12);
+      expect(
+        controller.scheduleViewModel.schedule.courses.map((c) => c.name),
+        ['原课程'],
+      );
+    });
+
+    test('resume after a background sync reloads data but keeps selected week', () async {
+      final scheduleRepo = ScheduleRepository();
+      await scheduleRepo.saveSchedule(
+        ScheduleResult(semester: '2025-2026-2', courses: [course('a', '原课程')]),
+      );
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+
+      controller.scheduleViewModel.selectWeek(12);
+      controller.scheduleViewModel.selectWeekday(3);
+      await scheduleRepo.saveSchedule(
+        ScheduleResult(semester: '2025-2026-2', courses: [course('b', '后台同步课程')]),
+      );
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(
+        BackgroundSyncService.dataVersionKey,
+        DateTime.now().millisecondsSinceEpoch,
+      );
+
+      await controller.reloadFromDiskAfterBackgroundSync();
+
+      expect(
+        controller.scheduleViewModel.schedule.courses.map((c) => c.name),
+        ['后台同步课程'],
+      );
+      expect(controller.scheduleViewModel.selectedWeek, 12);
+      expect(controller.scheduleViewModel.selectedWeekday, 3);
     });
   });
 

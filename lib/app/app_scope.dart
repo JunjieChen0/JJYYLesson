@@ -10,6 +10,7 @@ import '../repositories/schedule_repository.dart';
 import '../repositories/scores_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../services/app_update_service.dart';
+import '../services/background_sync_service.dart';
 import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/feedback_service.dart';
@@ -68,6 +69,9 @@ class AppController {
   Timer? _nativeSyncDebounce;
   bool _disposed = false;
 
+  /// Last [BackgroundSyncService.dataVersionKey] value already loaded into memory.
+  int _appliedBgVersion = 0;
+
   void _scheduleNativeSync() {
     if (_disposed) return;
     _nativeSyncDebounce?.cancel();
@@ -78,7 +82,9 @@ class AppController {
     });
   }
 
-  Future<void> syncNativeWidgetsAndReminders() {
+  Future<void> syncNativeWidgetsAndReminders() async {
+    // Demo data must never reach home-screen widgets or schedule real alarms.
+    if (loginViewModel.isDemoMode) return;
     return systemIntegrationService.syncToNative(
       schedule: scheduleViewModel.schedule,
       baseCourses: scheduleViewModel.allBaseCourses,
@@ -90,19 +96,28 @@ class AppController {
   }
 
   /// Reloads persisted state from SharedPreferences after a headless background sync.
+  /// Only acts when a background sync has written newer data than what is in
+  /// memory; otherwise (returning from a picker, another app, etc.) it is a no-op.
   Future<void> reloadFromDiskAfterBackgroundSync() async {
-    if (_disposed || loginViewModel.isDemoMode) return;
+    // Skip during demo or an in-flight foreground sync; a later resume retries.
+    if (_disposed || loginViewModel.isDemoMode || loginViewModel.isBusy) return;
+    final SharedPreferences prefs;
     try {
-      final prefs = await SharedPreferences.getInstance();
+      prefs = await SharedPreferences.getInstance();
       await prefs.reload();
-    } catch (_) {}
-    if (_disposed) return;
+    } catch (_) {
+      return;
+    }
+    final version = prefs.getInt(BackgroundSyncService.dataVersionKey) ?? 0;
+    if (_disposed || version == _appliedBgVersion) return;
+    _appliedBgVersion = version;
     await settingsViewModel.initialize();
     final settings = settingsViewModel.settings;
     await Future.wait([
       scheduleViewModel.initialize(
         overrideStart: settings.semesterStartDate,
         totalWeeks: settings.totalWeeks,
+        preserveSelection: true,
       ),
       scoresViewModel.initialize(),
       examsViewModel.initialize(),
@@ -189,6 +204,9 @@ class AppController {
       courseNotesViewModel: notesVm,
       loginViewModel: loginVm,
     );
+    final prefs = await SharedPreferences.getInstance();
+    controller._appliedBgVersion =
+        prefs.getInt(BackgroundSyncService.dataVersionKey) ?? 0;
     unawaited(controller.syncNativeWidgetsAndReminders());
     return controller;
   }

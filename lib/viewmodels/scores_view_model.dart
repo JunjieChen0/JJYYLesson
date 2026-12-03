@@ -59,6 +59,14 @@ class ScoresViewModel extends ChangeNotifier {
   String _searchQuery = '';
   ScoreAttributeFilter _attributeFilter = ScoreAttributeFilter.all;
   ScoreSortMode _sortMode = ScoreSortMode.defaultOrder;
+
+  /// True while demo data is shown: edits stay in memory and never reach disk.
+  bool _inMemoryOnly = false;
+
+  Future<void> _persist(Future<void> Function() write) async {
+    if (_inMemoryOnly) return;
+    await write();
+  }
   final Set<String> _collapsedSemesters = {};
 
   List<ScoreEntry> get baseScores => List.unmodifiable(_scores);
@@ -207,6 +215,7 @@ class ScoresViewModel extends ChangeNotifier {
   GpaSummary get filteredSummary => summaryFor(filteredScores);
 
   Future<void> initialize() async {
+    _inMemoryOnly = false;
     _scores = await _repository.loadScores();
     _simulated = await _repository.loadSimulatedOverrides();
     _cetScores = await _repository.loadCetScores();
@@ -247,7 +256,7 @@ class ScoresViewModel extends ChangeNotifier {
   Future<void> setLevelStandard(LevelScoreStandard standard) async {
     if (_levelStandard == standard) return;
     _levelStandard = standard;
-    await _repository.saveLevelStandard(standard);
+    await _persist(() => _repository.saveLevelStandard(standard));
     notifyListeners();
   }
 
@@ -260,13 +269,13 @@ class ScoresViewModel extends ChangeNotifier {
     _scores = List.of(scores);
     _selectedSemester = '全部';
     _collapsedSemesters.clear();
-    await _repository.saveScores(_scores);
+    await _persist(() => _repository.saveScores(_scores));
     notifyListeners();
   }
 
   Future<void> setCetScores(List<CetScoreEntry> entries) async {
     _cetScores = List.of(entries);
-    await _repository.saveCetScores(_cetScores);
+    await _persist(() => _repository.saveCetScores(_cetScores));
     notifyListeners();
   }
 
@@ -275,6 +284,7 @@ class ScoresViewModel extends ChangeNotifier {
     required List<ScoreEntry> scores,
     required List<CetScoreEntry> cetScores,
   }) {
+    _inMemoryOnly = true;
     _scores = List.of(scores);
     _simulated = [];
     _cetScores = List.of(cetScores);
@@ -295,9 +305,9 @@ class ScoresViewModel extends ChangeNotifier {
     _attributeFilter = ScoreAttributeFilter.all;
     _sortMode = ScoreSortMode.defaultOrder;
     _collapsedSemesters.clear();
-    await _repository.saveScores(const []);
-    await _repository.saveSimulatedOverrides(const []);
-    await _repository.saveCetScores(const []);
+    await _persist(() => _repository.saveScores(const []));
+    await _persist(() => _repository.saveSimulatedOverrides(const []));
+    await _persist(() => _repository.saveCetScores(const []));
     notifyListeners();
   }
 
@@ -328,8 +338,8 @@ class ScoresViewModel extends ChangeNotifier {
       for (final s in _simulated)
         if (s.id == id) s.copyWith(included: !s.included) else s,
     ];
-    await _repository.saveScores(_scores);
-    await _repository.saveSimulatedOverrides(_simulated);
+    await _persist(() => _repository.saveScores(_scores));
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     notifyListeners();
   }
 
@@ -348,29 +358,29 @@ class ScoresViewModel extends ChangeNotifier {
         else
           s,
     ];
-    await _repository.saveScores(_scores);
-    await _repository.saveSimulatedOverrides(_simulated);
+    await _persist(() => _repository.saveScores(_scores));
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     notifyListeners();
   }
 
   Future<void> addSimulatedScore(ScoreEntry entry) async {
     _simulationMode = true;
     _simulated = [..._simulated, entry.copyWith(isSimulated: true)];
-    await _repository.saveSimulatedOverrides(_simulated);
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     notifyListeners();
   }
 
   Future<void> deleteSimulatedScore(String id) async {
     _simulated = _simulated.where((s) => s.id != id).toList();
-    await _repository.saveSimulatedOverrides(_simulated);
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     notifyListeners();
   }
 
   Future<void> resetSimulations() async {
     _scores = [for (final s in _scores) s.copyWith(included: true)];
     _simulated = [];
-    await _repository.saveScores(_scores);
-    await _repository.saveSimulatedOverrides(_simulated);
+    await _persist(() => _repository.saveScores(_scores));
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     notifyListeners();
   }
 }

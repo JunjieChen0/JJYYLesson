@@ -36,6 +36,14 @@ class ScheduleViewModel extends ChangeNotifier {
   ScheduleViewMode _viewMode = ScheduleViewMode.day;
   int _selectedWeekday = ScheduleTimeFormat.todayBeijing().weekday.clamp(1, 7);
 
+  /// True while demo data is shown: edits stay in memory and never reach disk.
+  bool _inMemoryOnly = false;
+
+  Future<void> _persist(Future<void> Function() write) async {
+    if (_inMemoryOnly) return;
+    await write();
+  }
+
   ScheduleResult get schedule => _schedule;
   List<CourseBlockData> get customCourses => List.unmodifiable(_customCourses);
   List<CourseAdjustment> get adjustments => List.unmodifiable(_adjustments);
@@ -61,12 +69,21 @@ class ScheduleViewModel extends ChangeNotifier {
     DateTime? overrideStart,
     int totalWeeks = 20,
     DateTime? now,
+    bool preserveSelection = false,
   }) async {
+    _inMemoryOnly = false;
     final saved = await _repository.loadSchedule();
     _customCourses = await _repository.loadCustomCourses();
     _adjustments = await _repository.loadAdjustments();
 
     _schedule = saved ?? const ScheduleResult(semester: '', courses: []);
+
+    if (preserveSelection) {
+      // Keep the week/day the user is looking at (e.g. after a background reload).
+      _selectedWeek = _selectedWeek.clamp(1, totalWeeks);
+      notifyListeners();
+      return;
+    }
 
     final today = now ?? ScheduleTimeFormat.nowBeijing();
     _selectedWeek = _schedule
@@ -179,7 +196,7 @@ class ScheduleViewModel extends ChangeNotifier {
         )
         .clamp(1, totalWeeks);
     _selectedWeekday = today.weekday.clamp(1, 7);
-    await _repository.saveSchedule(result);
+    await _persist(() => _repository.saveSchedule(result));
     notifyListeners();
   }
 
@@ -188,9 +205,9 @@ class ScheduleViewModel extends ChangeNotifier {
     _customCourses = [];
     _adjustments = [];
     _selectedWeek = 1;
-    await _repository.saveSchedule(_schedule);
-    await _repository.saveCustomCourses(const []);
-    await _repository.saveAdjustments(const []);
+    await _persist(() => _repository.saveSchedule(_schedule));
+    await _persist(() => _repository.saveCustomCourses(const []));
+    await _persist(() => _repository.saveAdjustments(const []));
     notifyListeners();
   }
 
@@ -228,7 +245,7 @@ class ScheduleViewModel extends ChangeNotifier {
           )
         : course.copyWith(isCustom: true);
     _customCourses = [..._customCourses, withCat];
-    await _repository.saveCustomCourses(_customCourses);
+    await _persist(() => _repository.saveCustomCourses(_customCourses));
     notifyListeners();
   }
 
@@ -237,25 +254,25 @@ class ScheduleViewModel extends ChangeNotifier {
       for (final c in _customCourses)
         if (c.id == course.id) course.copyWith(isCustom: true) else c,
     ];
-    await _repository.saveCustomCourses(_customCourses);
+    await _persist(() => _repository.saveCustomCourses(_customCourses));
     notifyListeners();
   }
 
   Future<void> deleteCustomCourse(String id) async {
     _customCourses = _customCourses.where((c) => c.id != id).toList();
-    await _repository.saveCustomCourses(_customCourses);
+    await _persist(() => _repository.saveCustomCourses(_customCourses));
     notifyListeners();
   }
 
   Future<void> addAdjustment(CourseAdjustment adj) async {
     _adjustments = [..._adjustments, adj];
-    await _repository.saveAdjustments(_adjustments);
+    await _persist(() => _repository.saveAdjustments(_adjustments));
     notifyListeners();
   }
 
   Future<void> removeAdjustment(String id) async {
     _adjustments = _adjustments.where((a) => a.id != id).toList();
-    await _repository.saveAdjustments(_adjustments);
+    await _persist(() => _repository.saveAdjustments(_adjustments));
     notifyListeners();
   }
 
@@ -266,17 +283,18 @@ class ScheduleViewModel extends ChangeNotifier {
   }) async {
     if (schedule != null) {
       _schedule = schedule;
-      await _repository.saveSchedule(schedule);
+      await _persist(() => _repository.saveSchedule(schedule));
     }
     _customCourses = List.of(customCourses);
     _adjustments = List.of(adjustments);
-    await _repository.saveCustomCourses(_customCourses);
-    await _repository.saveAdjustments(_adjustments);
+    await _persist(() => _repository.saveCustomCourses(_customCourses));
+    await _persist(() => _repository.saveAdjustments(_adjustments));
     notifyListeners();
   }
 
   /// Populates temporary sample courses in memory without touching disk storage.
   void setDemoScheduleInMemory(ScheduleResult schedule) {
+    _inMemoryOnly = true;
     _schedule = schedule;
     _customCourses = [];
     _adjustments = [];

@@ -127,6 +127,10 @@ class _FetchedAcademicBundle {
 class BackgroundSyncService {
   static const String _keyReminderSettings = 'jjyy_reminder_settings_v1';
 
+  /// Bumped (epoch millis) whenever a headless sync persists fresh data, so the
+  /// foreground app only reloads from disk when something actually changed.
+  static const String dataVersionKey = 'bg_sync_data_version';
+
   static Future<ReminderSettings> _loadReminderSettings() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_keyReminderSettings);
@@ -197,6 +201,9 @@ class BackgroundSyncService {
       prevSchedule: prevSchedule,
       bundle: bundle,
     );
+    if (outcome.success) {
+      await prefs.setInt(dataVersionKey, DateTime.now().millisecondsSinceEpoch);
+    }
     await bridge.finish(success: outcome.success, summary: outcome.summary);
     return outcome;
   }

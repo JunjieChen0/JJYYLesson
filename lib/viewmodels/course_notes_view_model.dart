@@ -10,6 +10,14 @@ class CourseNotesViewModel extends ChangeNotifier {
   final CourseNotesRepository _repository;
   Map<String, CourseNoteData> _notes = {};
 
+  /// True while demo data is shown: edits stay in memory and never reach disk.
+  bool _inMemoryOnly = false;
+
+  Future<void> _persist(Future<void> Function() write) async {
+    if (_inMemoryOnly) return;
+    await write();
+  }
+
   List<CourseNoteData> get allNotes => List.unmodifiable(_notes.values);
 
   Set<String> get coursesWithPendingTodos => {
@@ -25,6 +33,7 @@ class CourseNotesViewModel extends ChangeNotifier {
   int pendingCountFor(String courseName) => noteFor(courseName).pendingTodoCount;
 
   Future<void> initialize() async {
+    _inMemoryOnly = false;
     _notes = await _repository.loadNotes();
     notifyListeners();
   }
@@ -95,13 +104,13 @@ class CourseNotesViewModel extends ChangeNotifier {
       }
     }
     _notes = next;
-    await _repository.saveNotes(_notes);
+    await _persist(() => _repository.saveNotes(_notes));
     notifyListeners();
   }
 
   Future<void> clearAll() async {
     _notes = {};
-    await _repository.saveNotes(_notes);
+    await _persist(() => _repository.saveNotes(_notes));
     notifyListeners();
   }
 
@@ -113,13 +122,14 @@ class CourseNotesViewModel extends ChangeNotifier {
       next[key] = updated;
     }
     _notes = next;
-    await _repository.saveNotes(_notes);
+    await _persist(() => _repository.saveNotes(_notes));
     notifyListeners();
   }
 
   /// Populates temporary demo notes/todos in memory without modifying disk storage.
   void setDemoNotesInMemory(Map<String, CourseNoteData> notes) {
-    _notes = Map<String, CourseNoteData>.from(notes);
+    _inMemoryOnly = true;
+    _notes =Map<String, CourseNoteData>.from(notes);
     notifyListeners();
   }
 }

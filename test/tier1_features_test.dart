@@ -254,6 +254,8 @@ void main() {
       expect(bridge.finished, isTrue);
       expect(bridge.notifications.length, 1);
       expect(bridge.notifications.first.route, '/login');
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(BackgroundSyncService.dataVersionKey), isNull);
     });
 
     test('pushes notifications when new scores and exams appear', () async {
@@ -295,6 +297,8 @@ void main() {
       expect(outcome.newExamsCount, 1);
       expect(bridge.notifications.any((n) => n.category == 'score' && n.route == '/scores'), isTrue);
       expect(bridge.notifications.any((n) => n.category == 'exam' && n.route == '/exams'), isTrue);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(BackgroundSyncService.dataVersionKey), greaterThan(0));
     });
 
     test('preserves or updates semesterStartDate and includes saved libraryLoans in widget snapshot', () async {
