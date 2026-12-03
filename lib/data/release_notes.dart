@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.6.8',
+      versionCode: 10168,
+      title: '液态玻璃视觉与交互升级',
+      highlights: [
+        '液态玻璃材质升级：新增背景模糊与色彩提亮（Vibrancy）复合滤镜、内边缘折射光带、中性深色底色及双层阴影，透色更清透自然',
+        '悬浮导航栏选中镜片支持水滴拉伸滑动动效，导航项点击新增轻压回弹手感',
+        '课表网格卡片改用 BackdropGroup 共享背景采样，开启液态玻璃后滑动更流畅',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.6.7',
       versionCode: 10167,
       title: '校园地图重绘与考试时间修正',
