@@ -10,6 +10,7 @@ import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
 import '../viewmodels/settings_view_model.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
@@ -46,6 +47,9 @@ class SettingsPage extends StatelessWidget {
                 ? const LiquidGlassAppBarBackground()
                 : null,
             title: const Text('设置与外观'),
+            actions: const [
+              AppAboutActionButton(key: ValueKey('about_action_settings')),
+            ],
           ),
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -591,6 +595,19 @@ class SettingsPage extends StatelessWidget {
                       subtitle: const Text('提建议或反馈问题'),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _openFeedback(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('settings_about_app_tile'),
+                      leading: const Icon(Icons.info_outline_rounded),
+                      title: const Text('关于应用'),
+                      subtitle: const Text(
+                        '开发者与开源仓库信息',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => AppAboutDialog.show(context),
                     ),
                   ],
                 ),

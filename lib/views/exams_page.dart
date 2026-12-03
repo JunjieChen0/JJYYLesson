@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/exam_editor_dialog.dart';
 import '../widgets/liquid_glass.dart';
 
@@ -31,6 +32,9 @@ class ExamsPage extends StatelessWidget {
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
             title: const Text('考试倒计时'),
+            actions: const [
+              AppAboutActionButton(key: ValueKey('about_action_exams')),
+            ],
           ),
           floatingActionButton: KeyedSubtree(
             key: controller.tourAnchors.examsAddFabKey,

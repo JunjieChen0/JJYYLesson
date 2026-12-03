@@ -4,6 +4,7 @@ import '../app/app_scope.dart';
 import '../models/cet_score_entry.dart';
 import '../models/score_entry.dart';
 import '../viewmodels/scores_view_model.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/score_edit_dialog.dart';
 
@@ -54,23 +55,40 @@ class _ScoresPageState extends State<ScoresPage> {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('成绩与绩点模拟'),
+            titleSpacing: 14,
+            title: const FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text('成绩与绩点模拟'),
+            ),
             actions: [
               if (_tabIndex == 0) ...[
                 IconButton(
                   key: const ValueKey('scores_scale_info_btn'),
                   tooltip: '南理工成绩换算规则',
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 36,
+                  ),
                   icon: const Icon(Icons.rule_rounded),
                   onPressed: () => _showGradeScaleSheet(context, vm),
                 ),
                 if (vm.simulationMode)
                   IconButton(
                     tooltip: '重置模拟',
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    constraints: const BoxConstraints(
+                      minWidth: 34,
+                      minHeight: 36,
+                    ),
                     icon: const Icon(Icons.restart_alt_rounded),
                     onPressed: () => vm.resetSimulations(),
                   ),
                 Padding(
-                  padding: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.only(right: 2),
                   child: KeyedSubtree(
                     key: controller.tourAnchors.scoresSimSwitchKey,
                     child: Row(
@@ -94,6 +112,10 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
                 ),
               ],
+              const AppAboutActionButton(
+                key: ValueKey('about_action_scores'),
+                compact: true,
+              ),
             ],
           ),
           floatingActionButton: _tabIndex == 0 && vm.simulationMode

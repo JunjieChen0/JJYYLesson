@@ -7,6 +7,7 @@ import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
 import '../viewmodels/schedule_view_model.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
@@ -151,7 +152,7 @@ class _SchedulePageState extends State<SchedulePage> {
             flexibleSpace: settings.liquidGlass
                 ? const LiquidGlassAppBarBackground()
                 : null,
-            titleSpacing: 16,
+            titleSpacing: 14,
             title: GestureDetector(
               onTap: () => scheduleVm.jumpToToday(
                 overrideStart: effectiveStart,
@@ -235,6 +236,11 @@ class _SchedulePageState extends State<SchedulePage> {
                 IconButton(
                   tooltip: '回到今天',
                   visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  constraints: const BoxConstraints(
+                    minWidth: 36,
+                    minHeight: 36,
+                  ),
                   icon: const Icon(Icons.today_rounded),
                   onPressed: () => scheduleVm.jumpToToday(
                     overrideStart: effectiveStart,
@@ -244,6 +250,11 @@ class _SchedulePageState extends State<SchedulePage> {
               IconButton(
                 tooltip: '按日期查看',
                 visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(
+                  minWidth: 36,
+                  minHeight: 36,
+                ),
                 icon: const Icon(Icons.calendar_month_outlined),
                 onPressed: () => _pickDate(
                   context,
@@ -271,8 +282,8 @@ class _SchedulePageState extends State<SchedulePage> {
                           _showViewModeMenu(btnContext, scheduleVm);
                         },
                         child: SizedBox(
-                          width: 40,
-                          height: 40,
+                          width: 36,
+                          height: 36,
                           child: Center(
                             child: settings.liquidGlass
                                 ? Container(
@@ -311,6 +322,11 @@ class _SchedulePageState extends State<SchedulePage> {
                 key: controller.tourAnchors.scheduleMoreMenuKey,
                 child: PopupMenuButton<String>(
                   tooltip: '更多操作',
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 36,
+                  ),
                 onSelected: (value) {
                   switch (value) {
                     case 'custom':
@@ -384,6 +400,10 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 ],
                 ),
+              ),
+              const AppAboutActionButton(
+                key: ValueKey('about_action_schedule'),
+                compact: true,
               ),
             ],
           ),

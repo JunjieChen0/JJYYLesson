@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../models/account_type.dart';
+import '../widgets/app_about_dialog.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.isGate = false});
@@ -51,6 +52,9 @@ class _LoginPageState extends State<LoginPage> {
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isGate,
         title: Text(widget.isGate ? 'JJYY课表 · 账号登录' : '教务账号同步'),
+        actions: const [
+          AppAboutActionButton(key: ValueKey('about_action_login')),
+        ],
       ),
       body: ListenableBuilder(
         listenable: Listenable.merge([loginVm, settingsVm]),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../services/app_update_service.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import 'campus_map_page.dart';
@@ -101,6 +102,7 @@ class FeaturesPage extends StatelessWidget {
                   const FeatureOnboardingPage(isReplay: true),
                 ),
               ),
+              const AppAboutActionButton(key: ValueKey('about_action_features')),
             ],
           ),
           body: ListView(
