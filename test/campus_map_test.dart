@@ -36,12 +36,35 @@ void main() {
       expect(nj.boundaries, isNotEmpty);
       expect(nj.roads, isNotEmpty);
       expect(nj.buildings.length, greaterThan(100));
-      expect(nj.pois.length, greaterThan(30));
+      expect(nj.pois.length, greaterThan(120));
 
       expect(jy.boundaries, isNotEmpty);
       expect(jy.roads, isNotEmpty);
-      expect(jy.buildings.length, greaterThan(20));
-      expect(jy.pois.length, greaterThan(25));
+      expect(jy.buildings.length, greaterThan(50));
+      expect(jy.pois.length, greaterThan(70));
+
+      // Both maps share the official images' pixel space; every landmark and
+      // building link must be valid within it.
+      for (final campus in [nj, jy]) {
+        final ids = campus.pois.map((p) => p.id).toSet();
+        expect(ids.length, campus.pois.length, reason: '${campus.id} poi ids unique');
+        for (final poi in campus.pois) {
+          expect(poi.position.dx, inInclusiveRange(0, campus.width), reason: poi.id);
+          expect(poi.position.dy, inInclusiveRange(0, campus.height), reason: poi.id);
+        }
+        for (final b in campus.buildings) {
+          if (b.poiId != null) {
+            expect(campus.poiById(b.poiId), isNotNull, reason: b.id);
+          }
+        }
+      }
+      expect(nj.areas.any((a) => a.kind == 'road'), isTrue);
+      for (final name in ['明苑美食广场', '星苑美食广场', '二十九舍', '6号门', '计算机科学与工程学院']) {
+        expect(nj.searchPois(name), isNotEmpty, reason: name);
+      }
+      for (final name in ['学生宿舍10A', '芙蓉苑食堂', '诚意楼', '教师公寓03', '东北门']) {
+        expect(jy.searchPois(name), isNotEmpty, reason: name);
+      }
 
       final sgMatches = nj.searchPois('四工');
       expect(sgMatches.any((p) => p.name.contains('第四教学楼')), isTrue);

@@ -144,14 +144,7 @@ class WidgetScheduleEvaluator {
     );
 
     final upcomingExams = exams.where((e) => !e.isFinishedAt(now)).toList()
-      ..sort((a, b) {
-        final da = a.startDateTime;
-        final db = b.startDateTime;
-        if (da == null && db == null) return 0;
-        if (da == null) return 1;
-        if (db == null) return -1;
-        return da.compareTo(db);
-      });
+      ..sort(_compareByStart);
 
     return WidgetDayEvaluation(
       currentWeek: mapped.week,
@@ -429,6 +422,16 @@ class WidgetScheduleEvaluator {
     ];
   }
 
+  /// Earliest start first; exams without a scheduled time go last.
+  static int _compareByStart(ExamEntry a, ExamEntry b) {
+    final da = a.startDateTime;
+    final db = b.startDateTime;
+    if (da == null && db == null) return 0;
+    if (da == null) return 1;
+    if (db == null) return -1;
+    return da.compareTo(db);
+  }
+
   static Map<String, dynamic> buildSnapshotPayload({
     required ScheduleResult schedule,
     required List<CourseBlockData> baseCourses,
@@ -455,9 +458,11 @@ class WidgetScheduleEvaluator {
       coursesWithPendingTodos: coursesWithPendingTodos,
     );
 
+    // Sorted so the widget's "nearest exam" is really the next one to start.
+    final upcomingExams = exams.where((e) => !e.isFinishedAt(clock)).toList()
+      ..sort(_compareByStart);
     final examsJson = [
-      for (final e in exams)
-        if (!e.isFinishedAt(clock))
+      for (final e in upcomingExams)
           <String, dynamic>{
             'id': e.id,
             'courseName': e.courseName,

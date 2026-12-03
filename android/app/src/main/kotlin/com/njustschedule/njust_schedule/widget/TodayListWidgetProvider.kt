@@ -9,6 +9,7 @@ import android.view.View
 import android.widget.RemoteViews
 import com.njustschedule.njust_schedule.R
 import java.util.Calendar
+import java.util.Locale
 
 class TodayListWidgetProvider : AppWidgetProvider() {
     override fun onEnabled(context: Context) {
@@ -204,10 +205,12 @@ class TodayListWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            val nearestExam = payload.exams.firstOrNull {
-                val endMs = it.endEpochMs ?: it.startEpochMs
-                endMs == null || endMs > nowMs
-            }
+            val nearestExam = payload.exams
+                .filter {
+                    val endMs = it.endEpochMs ?: it.startEpochMs
+                    endMs == null || endMs > nowMs
+                }
+                .minByOrNull { it.startEpochMs ?: Long.MAX_VALUE }
             if (displayList.size > ROW_CONTAINER_IDS.size) {
                 views.setViewVisibility(R.id.tv_today_footer, View.VISIBLE)
                 views.setTextViewText(
@@ -216,17 +219,9 @@ class TodayListWidgetProvider : AppWidgetProvider() {
                 )
             } else if (nearestExam != null) {
                 views.setViewVisibility(R.id.tv_today_footer, View.VISIBLE)
-                val dayHint = nearestExam.startEpochMs?.let { startMs ->
-                    val diffDays = ((startMs - nowMs) / 86_400_000L).toInt().coerceAtLeast(0)
-                    when (diffDays) {
-                        0 -> "今天"
-                        1 -> "明天"
-                        else -> "${diffDays}天后"
-                    }
-                } ?: nearestExam.timeText
                 views.setTextViewText(
                     R.id.tv_today_footer,
-                    "近期考试：${nearestExam.courseName} ($dayHint)",
+                    "近期考试：${nearestExam.courseName} · ${examWhenText(nearestExam, todayMidnight, nowMs)}",
                 )
                 views.setOnClickPendingIntent(
                     R.id.tv_today_footer,
@@ -237,6 +232,41 @@ class TodayListWidgetProvider : AppWidgetProvider() {
             }
 
             return views
+        }
+
+        /**
+         * Exam timing aligned to the exam's own Beijing date and clock time, e.g.
+         * "明天 09:00" or "6月15日 14:00". Day labels compare calendar dates, not
+         * 24-hour spans, so an exam at 09:00 tomorrow reads "明天" even at 20:00 today.
+         */
+        private fun examWhenText(exam: SnapshotExam, todayMidnight: Calendar, nowMs: Long): String {
+            val startMs = exam.startEpochMs ?: return exam.timeText.ifBlank { "时间待定" }
+            val endMs = exam.endEpochMs
+            if (startMs <= nowMs && (endMs == null || endMs > nowMs)) return "考试进行中"
+
+            val startCal = (todayMidnight.clone() as Calendar).apply { timeInMillis = startMs }
+            val clock = String.format(
+                Locale.CHINA,
+                "%02d:%02d",
+                startCal.get(Calendar.HOUR_OF_DAY),
+                startCal.get(Calendar.MINUTE),
+            )
+            val startMidnight = (startCal.clone() as Calendar).apply {
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val dayDiff = Math.round(
+                (startMidnight.timeInMillis - todayMidnight.timeInMillis) / 86_400_000.0,
+            ).toInt()
+            val day = when (dayDiff) {
+                0 -> "今天"
+                1 -> "明天"
+                2 -> "后天"
+                else -> "${startCal.get(Calendar.MONTH) + 1}月${startCal.get(Calendar.DAY_OF_MONTH)}日"
+            }
+            return "$day $clock"
         }
 
         fun blendAccentForTheme(seedArgb: Int, isDark: Boolean): Int {

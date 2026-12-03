@@ -10,6 +10,8 @@ class CampusCompiledMap {
   CampusCompiledMap._({
     required this.map,
     required this.boundaryPath,
+    required this.roadFillPath,
+    required this.residentialFillPath,
     required this.waterFillPath,
     required this.canalPaths,
     required this.greenFillPath,
@@ -24,6 +26,12 @@ class CampusCompiledMap {
 
   final CampusVectorMap map;
   final Path boundaryPath;
+
+  /// Road surfaces traced from the official map; even-odd so enclosed blocks stay holes.
+  final Path roadFillPath;
+
+  /// Faculty residential blocks (gray on the official map).
+  final Path residentialFillPath;
   final Path waterFillPath;
   final List<Path> canalPaths;
   final Path greenFillPath;
@@ -41,13 +49,19 @@ class CampusCompiledMap {
       _addPolygon(boundaryPath, ring);
     }
 
+    final roadFillPath = Path()..fillType = PathFillType.evenOdd;
+    final residentialFillPath = Path();
     final waterFillPath = Path();
     final canalPaths = <Path>[];
     final greenFillPath = Path();
     final sportsFillPath = Path();
 
     for (final area in map.areas) {
-      if (area.kind == 'canal') {
+      if (area.kind == 'road') {
+        _addPolygon(roadFillPath, area.points);
+      } else if (area.kind == 'residential') {
+        _addPolygon(residentialFillPath, area.points);
+      } else if (area.kind == 'canal') {
         final p = Path();
         _addPolyline(p, area.points);
         canalPaths.add(p);
@@ -91,6 +105,8 @@ class CampusCompiledMap {
     return CampusCompiledMap._(
       map: map,
       boundaryPath: boundaryPath,
+      roadFillPath: roadFillPath,
+      residentialFillPath: residentialFillPath,
       waterFillPath: waterFillPath,
       canalPaths: canalPaths,
       greenFillPath: greenFillPath,
@@ -195,6 +211,27 @@ class CampusVectorMapPainter extends CustomPainter {
         ..color = accentColor.withValues(alpha: isDark ? 0.35 : 0.25)
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.0 * hairlineFactor,
+    );
+
+    // 2b. Road surfaces (filled shapes on the official map).
+    canvas.drawPath(
+      compiled.roadFillPath,
+      Paint()
+        ..color = isDark ? const Color(0xFF223045) : const Color(0xFFFFFFFF),
+    );
+    canvas.drawPath(
+      compiled.roadFillPath,
+      Paint()
+        ..color = isDark ? const Color(0xFF0B111B) : const Color(0xFFCBD5E1)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8 * hairlineFactor,
+    );
+
+    // 2c. Residential blocks.
+    canvas.drawPath(
+      compiled.residentialFillPath,
+      Paint()
+        ..color = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
     );
 
     // 3. Green spaces & parks.

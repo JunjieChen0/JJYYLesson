@@ -50,7 +50,7 @@ class CampusAreaFeature {
     required this.points,
   });
 
-  final String kind; // water | canal | green | sports
+  final String kind; // water | canal | green | sports | road | residential
   final String name;
   final List<Offset> points;
 
