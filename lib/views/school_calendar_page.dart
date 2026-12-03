@@ -14,6 +14,7 @@ import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/calendar_day_cell.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/perpetual_calendar_sheet.dart';
 import 'login_page.dart';
 
 class SchoolCalendarPage extends StatefulWidget {
@@ -442,12 +443,10 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
   }
 
   static const double _monthSwipeVelocity = 250;
-  static const int _minPickerYear = 1901;
-  static const int _maxPickerYear = 2099;
 
   void _shiftMonth(int delta) {
     final next = DateTime(_visibleMonth.year, _visibleMonth.month + delta, 1);
-    if (next.year < _minPickerYear || next.year > _maxPickerYear) return;
+    if (next.year < kPerpetualMinYear || next.year > kPerpetualMaxYear) return;
     setState(() => _visibleMonth = next);
   }
 
@@ -459,55 +458,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
   }
 
   Future<void> _pickYearMonth() async {
-    var year = _visibleMonth.year.clamp(_minPickerYear, _maxPickerYear);
-    var month = _visibleMonth.month;
-    final picked = await showDialog<DateTime>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: const Text('跳转到年月'),
-          content: Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: year,
-                  menuMaxHeight: 320,
-                  decoration: const InputDecoration(labelText: '年'),
-                  items: [
-                    for (var y = _minPickerYear; y <= _maxPickerYear; y++)
-                      DropdownMenuItem(value: y, child: Text('$y')),
-                  ],
-                  onChanged: (v) => setDialogState(() => year = v ?? year),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DropdownButtonFormField<int>(
-                  initialValue: month,
-                  menuMaxHeight: 320,
-                  decoration: const InputDecoration(labelText: '月'),
-                  items: [
-                    for (var m = 1; m <= 12; m++)
-                      DropdownMenuItem(value: m, child: Text('$m')),
-                  ],
-                  onChanged: (v) => setDialogState(() => month = v ?? month),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, DateTime(year, month, 1)),
-              child: const Text('跳转'),
-            ),
-          ],
-        ),
-      ),
-    );
+    final picked = await showYearMonthPickerDialog(context, _visibleMonth);
     if (picked == null || !mounted) return;
     setState(() => _visibleMonth = picked);
   }
@@ -580,23 +531,11 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
               '';
 
     final selectedInfo = ChineseCalendarService.dayInfo(_selectedDate);
-    final selectedTags = <({String text, Color color})>[
-      if (selectedInfo.dayStatus == HolidayDayStatus.rest)
-        (
-          text: '${selectedInfo.holidayName} 放假',
-          color: CalendarDayCell.restColor,
-        ),
-      if (selectedInfo.dayStatus == HolidayDayStatus.work)
-        (
-          text: '${selectedInfo.holidayName} 调休上班',
-          color: CalendarDayCell.workColor,
-        ),
-      if (selectedInfo.solarTerm.isNotEmpty)
-        (text: '节气 · ${selectedInfo.solarTerm}', color: scheme.primary),
-      for (final f in selectedInfo.festivals) (text: f, color: scheme.tertiary),
-      if (dayExams.isNotEmpty)
-        (text: '${dayExams.length} 场考试', color: scheme.error),
-    ];
+    final selectedTags = calendarDayTags(
+      selectedInfo,
+      scheme,
+      examCount: dayExams.length,
+    );
 
     return [
       LiquidGlassCard(
@@ -826,25 +765,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 spacing: 6,
                 runSpacing: 4,
                 children: [
-                  for (final tag in selectedTags)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tag.color.withValues(alpha: 0.14),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        tag.text,
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w600,
-                          color: tag.color,
-                        ),
-                      ),
-                    ),
+                  for (final tag in selectedTags) CalendarTagChip(tag: tag),
                 ],
               ),
             ],

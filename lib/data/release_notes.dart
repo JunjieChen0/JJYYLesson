@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.1',
+      versionCode: 10171,
+      title: '课表页接入万年历日期选择',
+      highlights: [
+        '课表页「按日期查看」升级为底部万年历面板，支持农历、节气、节日、休/班角标、考试红框与有课圆点',
+        '支持左右滑月、1901–2099 年月快速跳转与一键回到今天；选中本学期外日期仍可查看农历与假期并防止误跳错周',
+        '与校历页共用年月选择弹窗及详情标签组件，交互与视觉完全一致',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.0',
       versionCode: 10170,
       title: '手势滑页与万年历校历',

@@ -12,6 +12,7 @@ import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
+import '../widgets/perpetual_calendar_sheet.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/sync_diff_sheet.dart';
@@ -57,12 +58,30 @@ class _SchedulePageState extends State<SchedulePage> {
     required DateTime effectiveStart,
     required int totalWeeks,
   }) async {
-    final scheduleVm = AppScope.of(context).scheduleViewModel;
-    final picked = await showDatePicker(
-      context: context,
+    final controller = AppScope.of(context);
+    final scheduleVm = controller.scheduleViewModel;
+    final weekClassDays = <int, Set<int>>{};
+    final picked = await PerpetualCalendarSheet.show(
+      context,
       initialDate: selectedDate,
-      firstDate: effectiveStart.subtract(const Duration(days: 30)),
-      lastDate: effectiveStart.add(Duration(days: totalWeeks * 7 + 30)),
+      semesterStart: effectiveStart,
+      totalWeeks: totalWeeks,
+      exams: controller.examsViewModel.allExams,
+      hasClassOn: (date) {
+        final mapped = scheduleVm.schedule.weekAndDayForDate(
+          date,
+          overrideStart: effectiveStart,
+          maxWeeks: totalWeeks,
+        );
+        final days = weekClassDays.putIfAbsent(
+          mapped.week,
+          () => scheduleVm
+              .coursesForWeek(mapped.week)
+              .map((c) => c.weekday)
+              .toSet(),
+        );
+        return days.contains(mapped.weekday);
+      },
     );
     if (picked != null && context.mounted) {
       scheduleVm.selectDate(
