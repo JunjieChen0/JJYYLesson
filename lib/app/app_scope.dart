@@ -17,6 +17,7 @@ import '../services/feedback_service.dart';
 import '../services/njust_session.dart';
 import '../services/onboarding_service.dart';
 import '../services/system_integration_service.dart';
+import '../services/whats_new_service.dart';
 import '../viewmodels/course_notes_view_model.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../viewmodels/login_view_model.dart';
@@ -34,6 +35,7 @@ class AppController {
     required this.feedbackService,
     required this.systemIntegrationService,
     required this.onboardingService,
+    required this.whatsNewService,
     required this.enableAutoUpdateCheck,
     required this.settingsViewModel,
     required this.scheduleViewModel,
@@ -55,6 +57,7 @@ class AppController {
   final FeedbackService feedbackService;
   final SystemIntegrationService systemIntegrationService;
   final OnboardingService onboardingService;
+  final WhatsNewService whatsNewService;
   final bool enableAutoUpdateCheck;
   final SettingsViewModel settingsViewModel;
   final ScheduleViewModel scheduleViewModel;
@@ -131,6 +134,8 @@ class AppController {
     bool loadAssets = true,
     bool? enableAutoUpdateCheck,
     bool? enableOnboardingGate,
+    bool? enableWhatsNewPrompt,
+    WhatsNewService? whatsNewService,
     FeedbackService? feedbackService,
   }) async {
     final onboardingService = OnboardingService();
@@ -138,6 +143,15 @@ class AppController {
       enableGate: enableOnboardingGate ?? loadAssets,
       checkPlatformInstallTime: loadAssets,
     );
+
+    final whatsNew = whatsNewService ?? WhatsNewService();
+    if (whatsNewService == null) {
+      await whatsNew.initialize(
+        enablePrompt: enableWhatsNewPrompt ?? loadAssets,
+        checkPlatformInstallTime: loadAssets,
+        isFreshInstallHint: onboardingService.pendingInteractiveTour,
+      );
+    }
 
     final log = DiagnosticLog();
     final session = NjustSession(log: log);
@@ -196,6 +210,7 @@ class AppController {
       feedbackService: fbService,
       systemIntegrationService: sysIntegration,
       onboardingService: onboardingService,
+      whatsNewService: whatsNew,
       enableAutoUpdateCheck: enableAutoUpdateCheck ?? loadAssets,
       settingsViewModel: settingsVm,
       scheduleViewModel: scheduleVm,
@@ -224,6 +239,7 @@ class AppController {
     feedbackService.dispose();
     systemIntegrationService.dispose();
     onboardingService.dispose();
+    whatsNewService.dispose();
     settingsViewModel.dispose();
     scheduleViewModel.dispose();
     scoresViewModel.dispose();

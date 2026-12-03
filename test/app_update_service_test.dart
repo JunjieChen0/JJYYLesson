@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:njust_schedule/data/release_notes.dart';
 import 'package:njust_schedule/models/update_info.dart';
 import 'package:njust_schedule/services/app_update_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +49,12 @@ void main() {
     expect(match, isNotNull, reason: 'pubspec.yaml must declare name+code');
     expect(AppUpdateService.fallbackVersionName, match!.group(1));
     expect(AppUpdateService.fallbackVersionCode, int.parse(match.group(2)!));
+  });
+
+  test('ReleaseNotes.current matches current app version and has highlights', () {
+    expect(ReleaseNotes.current.versionName, AppUpdateService.fallbackVersionName);
+    expect(ReleaseNotes.current.versionCode, AppUpdateService.fallbackVersionCode);
+    expect(ReleaseNotes.current.highlights, isNotEmpty);
   });
 
   group('AppVersion & GitHub Release parsing', () {

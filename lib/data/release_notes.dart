@@ -1,0 +1,63 @@
+/// Structured release notes shown once on first launch after an app update.
+class ReleaseNoteEntry {
+  const ReleaseNoteEntry({
+    required this.versionName,
+    required this.versionCode,
+    required this.title,
+    required this.highlights,
+  });
+
+  final String versionName;
+  final int versionCode;
+  final String title;
+  final List<String> highlights;
+}
+
+/// Curated in-app release notes registry paired with [AppUpdateService.fallbackVersionCode].
+class ReleaseNotes {
+  const ReleaseNotes._();
+
+  /// Starting version code from which post-update "What's New" prompts appear.
+  /// Versions below this silently seed the baseline on `1.6.6+10166` so users
+  /// only begin seeing the prompt from the next update onward (`>= 10167`).
+  static const int firstWhatsNewPromptVersionCode = 10167;
+
+  /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
+  static const List<ReleaseNoteEntry> entries = [
+    ReleaseNoteEntry(
+      versionName: '1.6.6',
+      versionCode: 10166,
+      title: '演示模式隔离、按需唤醒同步与后台并发加固',
+      highlights: [
+        '演示模式完全内存隔离，退出演示或直登真实账号自动恢复真实数据与写入能力',
+        '回到前台按需同步后台最新改动，并保留当前查看周次与星期',
+        '后台定时同步对齐设置页提醒开关，新增进程级互斥锁与快速退场保护',
+      ],
+    ),
+    ReleaseNoteEntry(
+      versionName: '1.6.3',
+      versionCode: 10163,
+      title: '冷启动闪退热修复',
+      highlights: [
+        '补充 RoomDatabase / WorkDatabase_Impl 保留规则，修复 R8 全量优化导致的冷启动闪退',
+      ],
+    ),
+    ReleaseNoteEntry(
+      versionName: '1.6.2',
+      versionCode: 10162,
+      title: '全量安全、隐私与同步可靠性加固',
+      highlights: [
+        '修复跨 Isolate 状态同步、WebDAV HTTPS 与同源校验、图书馆借阅与周历开学日期保留',
+      ],
+    ),
+  ];
+
+  static ReleaseNoteEntry get current => entries.first;
+
+  static ReleaseNoteEntry forVersionCode(int code) {
+    for (final entry in entries) {
+      if (entry.versionCode == code) return entry;
+    }
+    return entries.first;
+  }
+}

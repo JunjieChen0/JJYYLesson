@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
+import '../data/release_notes.dart';
 import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
@@ -14,6 +15,7 @@ import '../widgets/app_about_dialog.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
 import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
@@ -597,6 +599,22 @@ class SettingsPage extends StatelessWidget {
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _checkForUpdates(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('settings_whats_new_tile'),
+                      leading: const Icon(Icons.new_releases_outlined),
+                      title: const Text('更新日志'),
+                      subtitle: const Text(
+                        '查看 v${AppUpdateService.fallbackVersionName} 更新内容',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => WhatsNewDialog.show(
+                        context,
+                        entry: ReleaseNotes.current,
+                      ),
                     ),
                     const Divider(height: 1),
                     ListTile(

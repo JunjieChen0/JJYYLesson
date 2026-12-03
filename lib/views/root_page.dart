@@ -10,6 +10,7 @@ import '../widgets/floating_nav_bar.dart';
 import '../widgets/interactive_feature_tour.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
+import '../widgets/whats_new_dialog.dart';
 import 'exams_page.dart';
 import 'features_page.dart';
 import 'library_page.dart';
@@ -77,14 +78,26 @@ class _RootPageState extends State<RootPage>
     if (!_checkedUpdate) {
       _checkedUpdate = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _consumeTourIfPending();
-        if (controller.enableAutoUpdateCheck &&
-            !kIsWeb &&
-            defaultTargetPlatform == TargetPlatform.android) {
-          _autoCheckUpdate(controller);
-          _checkPendingLaunchRoute();
-        }
+        unawaited(_runStartupPrompts(controller));
       });
+    }
+  }
+
+  Future<void> _runStartupPrompts(AppController controller) async {
+    await _consumeTourIfPending();
+    if (!mounted || _tourActive) return;
+    if (!controller.loginViewModel.isDemoMode) {
+      final note = await controller.whatsNewService.consumePendingNote();
+      if (mounted && note != null) {
+        await WhatsNewDialog.show(context, entry: note);
+      }
+    }
+    if (!mounted || _tourActive) return;
+    if (controller.enableAutoUpdateCheck &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      await _checkPendingLaunchRoute();
+      await _autoCheckUpdate(controller);
     }
   }
 
