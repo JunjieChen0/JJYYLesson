@@ -12,6 +12,8 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import 'exams_page.dart';
 import 'features_page.dart';
+import 'library_page.dart';
+import 'login_page.dart';
 import 'schedule_page.dart';
 import 'scores_page.dart';
 import 'settings_page.dart';
@@ -129,7 +131,12 @@ class _RootPageState extends State<RootPage>
     final route = await controller.systemIntegrationService.consumeLaunchRoute();
     if (!mounted || route == null) return;
     switch (route) {
+      case 'scores':
+      case '/scores':
+        setState(() => _selectedIndex = 1);
+        break;
       case 'exams':
+      case '/exams':
         setState(() => _selectedIndex = 2);
         break;
       case 'schedule_week':
@@ -137,8 +144,24 @@ class _RootPageState extends State<RootPage>
         setState(() => _selectedIndex = 0);
         break;
       case 'schedule_day':
+      case '/schedule':
         controller.scheduleViewModel.setViewMode(ScheduleViewMode.day);
         setState(() => _selectedIndex = 0);
+        break;
+      case 'library':
+      case '/library':
+        setState(() => _selectedIndex = 3);
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const LibraryPage()),
+        );
+        break;
+      case 'login':
+      case '/login':
+        Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+        );
         break;
     }
   }

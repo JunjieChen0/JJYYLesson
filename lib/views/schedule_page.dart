@@ -14,10 +14,12 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
+import '../widgets/sync_diff_sheet.dart';
 import '../widgets/week_selector.dart';
 import 'custom_courses_page.dart';
 import 'login_page.dart';
 import 'schedule_fullscreen_page.dart';
+import 'semester_report_page.dart';
 
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key});
@@ -28,6 +30,7 @@ class SchedulePage extends StatefulWidget {
 
 class _SchedulePageState extends State<SchedulePage> {
   PageController? _pageController;
+  String? _presentedDiffId;
 
   static const List<String> _weekdayChars = ['一', '二', '三', '四', '五', '六', '日'];
 
@@ -80,10 +83,31 @@ class _SchedulePageState extends State<SchedulePage> {
     final settingsVm = controller.settingsViewModel;
     final examsVm = controller.examsViewModel;
     final notesVm = controller.courseNotesViewModel;
+    final loginVm = controller.loginViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm, notesVm]),
+      listenable: Listenable.merge([
+        scheduleVm,
+        settingsVm,
+        examsVm,
+        notesVm,
+        loginVm,
+      ]),
       builder: (context, _) {
+        final pendingDiff = loginVm.unacknowledgedDiff;
+        if (pendingDiff != null && pendingDiff.id != _presentedDiffId) {
+          _presentedDiffId = pendingDiff.id;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            SyncDiffSheet.show(
+              context,
+              history: loginVm.diffHistory,
+              initialSnapshot: pendingDiff,
+              onClearHistory: loginVm.clearDiffHistory,
+            );
+            loginVm.acknowledgeDiffAlerts();
+          });
+        }
         final settings = settingsVm.settings;
         final totalWeeks = settings.totalWeeks;
         final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
@@ -359,10 +383,25 @@ class _SchedulePageState extends State<SchedulePage> {
                         selectedWeek: selectedWeek,
                       );
                       break;
+                    case 'diff_history':
+                      SyncDiffSheet.show(
+                        context,
+                        history: loginVm.diffHistory,
+                        onClearHistory: loginVm.clearDiffHistory,
+                      );
+                      break;
+                    case 'semester_report':
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const SemesterReportPage(),
+                        ),
+                      );
+                      break;
                   }
                 },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
+                itemBuilder: (_) => [
+                  const PopupMenuItem(
                     value: 'custom',
                     child: ListTile(
                       leading: Icon(Icons.edit_calendar_outlined),
@@ -371,7 +410,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       dense: true,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'fullscreen',
                     child: ListTile(
                       leading: Icon(Icons.fullscreen_rounded),
@@ -380,7 +419,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       dense: true,
                     ),
                   ),
-                  PopupMenuItem(
+                  const PopupMenuItem(
                     value: 'poster',
                     child: ListTile(
                       leading: Icon(Icons.image_outlined),
@@ -389,7 +428,31 @@ class _SchedulePageState extends State<SchedulePage> {
                       dense: true,
                     ),
                   ),
+                  const PopupMenuItem(
+                    value: 'semester_report',
+                    child: ListTile(
+                      leading: Icon(Icons.auto_graph_rounded),
+                      title: Text('本学期总结海报'),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
                   PopupMenuItem(
+                    value: 'diff_history',
+                    child: ListTile(
+                      leading: const Icon(Icons.notifications_active_outlined),
+                      title: const Text('课表与教务变动记录'),
+                      trailing: loginVm.diffHistory.isNotEmpty
+                          ? Text(
+                              '${loginVm.diffHistory.length}',
+                              style: Theme.of(context).textTheme.labelSmall,
+                            )
+                          : null,
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
+                  const PopupMenuItem(
                     value: 'sync',
                     child: ListTile(
                       leading: Icon(Icons.school_outlined),

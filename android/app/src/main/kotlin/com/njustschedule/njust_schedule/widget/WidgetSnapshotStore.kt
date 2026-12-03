@@ -63,6 +63,7 @@ data class SnapshotPayload(
     val themeMode: String,
     val seedColorArgb: Int,
     val followTheme: Boolean,
+    val liveCourseNotificationEnabled: Boolean = false,
     val courses: List<SnapshotCourse>,
     val exams: List<SnapshotExam>,
     val reminders: List<SnapshotReminder>,
@@ -183,6 +184,8 @@ object WidgetSnapshotStore {
                 themeMode = obj.optString("themeMode", "system"),
                 seedColorArgb = obj.optInt("seedColorArgb", 0xFF2563EB.toInt()),
                 followTheme = obj.optBoolean("followTheme", true),
+                liveCourseNotificationEnabled =
+                    obj.optBoolean("liveCourseNotificationEnabled", false),
                 courses = courses,
                 exams = exams,
                 reminders = reminders,
@@ -298,6 +301,12 @@ object WidgetSnapshotStore {
         var nextMs = tomorrowMidnight.timeInMillis
         if (payload != null) {
             for (occ in coursesForDate(payload, todayMidnight)) {
+                if (payload.liveCourseNotificationEnabled &&
+                    occ.startEpochMs <= nowMs &&
+                    nowMs < occ.endEpochMs
+                ) {
+                    nextMs = min(nextMs, nowMs + 5 * 60_000L)
+                }
                 if (occ.startEpochMs > nowMs + 1000L) {
                     nextMs = min(nextMs, occ.startEpochMs + 1000L)
                 }

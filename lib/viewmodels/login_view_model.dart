@@ -1,10 +1,18 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/account_type.dart';
+import '../models/exam_entry.dart';
+import '../models/score_entry.dart';
+import '../models/sync_diff_models.dart';
 import '../repositories/settings_repository.dart';
+import '../repositories/sync_diff_repository.dart';
+import '../services/demo_mode_service.dart';
 import '../services/diagnostic_log.dart';
+import '../services/library_opac_service.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
+import '../services/schedule_diff_service.dart';
+import '../services/system_integration_service.dart';
 import 'course_notes_view_model.dart';
 import 'exams_view_model.dart';
 import 'schedule_view_model.dart';
@@ -20,13 +28,17 @@ class LoginViewModel extends ChangeNotifier {
     required ExamsViewModel examsViewModel,
     required SettingsViewModel settingsViewModel,
     CourseNotesViewModel? courseNotesViewModel,
+    SyncDiffRepository? syncDiffRepository,
+    SystemIntegrationService? systemIntegrationService,
   })  : _session = session,
         _settingsRepository = settingsRepository,
         _scheduleVm = scheduleViewModel,
         _scoresVm = scoresViewModel,
         _examsVm = examsViewModel,
         _settingsVm = settingsViewModel,
-        _courseNotesVm = courseNotesViewModel;
+        _courseNotesVm = courseNotesViewModel,
+        _syncDiffRepo = syncDiffRepository ?? SyncDiffRepository(),
+        _systemIntegration = systemIntegrationService;
 
   final NjustSession _session;
   final SettingsRepository _settingsRepository;
@@ -35,19 +47,25 @@ class LoginViewModel extends ChangeNotifier {
   final ExamsViewModel _examsVm;
   final SettingsViewModel _settingsVm;
   final CourseNotesViewModel? _courseNotesVm;
+  final SyncDiffRepository _syncDiffRepo;
+  final SystemIntegrationService? _systemIntegration;
 
   AccountType _accountType = AccountType.undergraduate;
   String _lastStudentId = '';
   bool _isAuthenticated = false;
+  bool _isDemoMode = false;
   bool _isBusy = false;
   bool _needsCaptcha = false;
   Uint8List? _captchaBytes;
   String _statusMessage = '';
   String? _errorMessage;
+  List<SyncDiffSnapshot> _diffHistory = const [];
+  SyncDiffSnapshot? _latestSyncDiff;
 
   AccountType get accountType => _accountType;
   String get lastStudentId => _lastStudentId;
   bool get isAuthenticated => _isAuthenticated;
+  bool get isDemoMode => _isDemoMode;
   bool get isBusy => _isBusy;
   bool get needsCaptcha => _needsCaptcha;
   Uint8List? get captchaBytes => _captchaBytes;
@@ -55,16 +73,50 @@ class LoginViewModel extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   bool get hasSessionCookies => !_session.cookieJar.isEmpty;
   DiagnosticLog get log => _session.log;
+  List<SyncDiffSnapshot> get diffHistory => List.unmodifiable(_diffHistory);
+  SyncDiffSnapshot? get latestSyncDiff => _latestSyncDiff;
+  SyncDiffSnapshot? get unacknowledgedDiff {
+    final latest = _latestSyncDiff;
+    if (latest != null && !latest.acknowledged && latest.hasAnyChange) {
+      return latest;
+    }
+    for (final item in _diffHistory) {
+      if (!item.acknowledged && item.hasAnyChange) return item;
+    }
+    return null;
+  }
 
   Future<void> initialize() async {
     _lastStudentId = await _settingsRepository.loadLastStudentId();
     _isAuthenticated = await _settingsRepository.loadIsLoggedIn();
+    _isDemoMode = _lastStudentId == 'DEMO2025001';
     final cookiesJson = await _settingsRepository.loadSessionCookies();
     if (cookiesJson.isNotEmpty) {
       _session.cookieJar.loadFromJsonString(cookiesJson);
     }
     _session.useWebVpn = _settingsVm.settings.useWebVpn;
     _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+    _diffHistory = await _syncDiffRepo.loadHistory();
+    notifyListeners();
+  }
+
+  Future<void> reloadDiffHistory() async {
+    _diffHistory = await _syncDiffRepo.loadHistory();
+    notifyListeners();
+  }
+
+  Future<void> acknowledgeDiffAlerts() async {
+    _diffHistory = await _syncDiffRepo.markAllAcknowledged();
+    if (_latestSyncDiff != null) {
+      _latestSyncDiff = _latestSyncDiff!.copyWith(acknowledged: true);
+    }
+    notifyListeners();
+  }
+
+  Future<void> clearDiffHistory() async {
+    await _syncDiffRepo.clearAll();
+    _diffHistory = const [];
+    _latestSyncDiff = null;
     notifyListeners();
   }
 
@@ -99,6 +151,42 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> enterDemoMode() async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      final now = DateTime.now();
+      final schedule = DemoModeService.buildDemoSchedule(now: now);
+      await Future.wait([
+        _scheduleVm.replaceAll(
+          schedule: schedule,
+          customCourses: const [],
+          adjustments: const [],
+        ),
+        _scoresVm.setScores(DemoModeService.buildDemoScores()),
+        _scoresVm.setCetScores(DemoModeService.buildDemoCetScores()),
+        _examsVm.replaceAll(
+          synced: DemoModeService.buildDemoExams(now: now),
+          custom: const [],
+        ),
+        ?_courseNotesVm?.replaceAll(DemoModeService.buildDemoNotes().values),
+        DemoModeService.seedDemoLibraries(now: now),
+        _settingsRepository.saveLastStudentId('DEMO2025001'),
+        _settingsRepository.saveIsLoggedIn(true),
+      ]);
+      _lastStudentId = 'DEMO2025001';
+      _isDemoMode = true;
+      _isAuthenticated = true;
+      _needsCaptcha = false;
+      _captchaBytes = null;
+      _statusMessage = '已进入免登录演示模式（南理工计算机示例数据）';
+    } finally {
+      _isBusy = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> clearSession() async {
     _session.cookieJar.clear();
     _session.resetPendingLogin();
@@ -109,11 +197,28 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   Future<void> logout({bool clearCachedData = false}) async {
+    final wasDemo = _isDemoMode || _lastStudentId == 'DEMO2025001';
     _session.cookieJar.clear();
     _session.resetPendingLogin();
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
+    if (wasDemo) {
+      _lastStudentId = '';
+      await _settingsRepository.saveLastStudentId('');
+      await LibraryOpacService.saveLoans(const []);
+    }
+    final sys = _systemIntegration;
+    if (sys != null) {
+      await sys.deleteVaultSecret('ids_student_id');
+      await sys.deleteVaultSecret('ids_password');
+      if (sys.reminderSettings.backgroundSyncEnabled) {
+        await sys.updateReminderSettings(
+          sys.reminderSettings.copyWith(backgroundSyncEnabled: false),
+        );
+      }
+    }
     _isAuthenticated = false;
+    _isDemoMode = false;
     _needsCaptcha = false;
     _captchaBytes = null;
     _statusMessage = '';
@@ -123,6 +228,9 @@ class LoginViewModel extends ChangeNotifier {
       await _scoresVm.clearAll();
       await _examsVm.clearAll();
       await _courseNotesVm?.clearAll();
+      await _syncDiffRepo.clearAll();
+      _diffHistory = const [];
+      _latestSyncDiff = null;
     }
     notifyListeners();
   }
@@ -172,6 +280,7 @@ class LoginViewModel extends ChangeNotifier {
       }
 
       _isAuthenticated = true;
+      _isDemoMode = false;
       await _settingsRepository.saveIsLoggedIn(true);
       _needsCaptcha = false;
       _captchaBytes = null;
@@ -243,6 +352,15 @@ class LoginViewModel extends ChangeNotifier {
     final errors = <String>[];
     final warnings = <String>[];
 
+    final prevSchedule = _scheduleVm.schedule;
+    final prevScores = List<ScoreEntry>.of(_scoresVm.baseScores);
+    final prevExams = List<ExamEntry>.of(_examsVm.allExams);
+    final wasBaselineReady = _isAuthenticated;
+
+    var detectedScheduleDiffs = const <ScheduleChangeItem>[];
+    var detectedNewScores = const <ScoreEntry>[];
+    var detectedNewExams = const <ExamEntry>[];
+
     if (syncSchedule) {
       _statusMessage = '正在拉取个人课表...';
       notifyListeners();
@@ -254,6 +372,10 @@ class LoginViewModel extends ChangeNotifier {
         if (jxzlStart != null) {
           schedule = schedule.copyWith(semesterStartDate: jxzlStart);
         }
+        detectedScheduleDiffs = ScheduleDiffService.diffSchedules(
+          previous: prevSchedule,
+          next: schedule,
+        );
         await _scheduleVm.setSchedule(
           schedule,
           overrideStart: _settingsVm.settings.semesterStartDate,
@@ -277,6 +399,11 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final scores = await jwc.fetchScores();
+        detectedNewScores = ScheduleDiffService.diffNewScores(
+          previous: prevScores,
+          next: scores,
+          treatEmptyAsBaseline: wasBaselineReady,
+        );
         if (scores.isNotEmpty) {
           await _scoresVm.setScores(scores);
         }
@@ -311,6 +438,11 @@ class LoginViewModel extends ChangeNotifier {
         final exams = await jwc.fetchExams(
           semester: examSemester.isNotEmpty ? examSemester : null,
         );
+        detectedNewExams = ScheduleDiffService.diffNewExams(
+          previous: prevExams,
+          next: exams,
+          treatEmptyAsBaseline: wasBaselineReady,
+        );
         await _examsVm.setSyncedExams(exams);
       } on IdsLoginException {
         rethrow;
@@ -318,6 +450,22 @@ class LoginViewModel extends ChangeNotifier {
         _session.log.warn('SYNC', '考试安排抓取警告: $e');
         warnings.add('考试安排暂未同步: $e');
       }
+    }
+
+    if (detectedScheduleDiffs.isNotEmpty ||
+        detectedNewScores.isNotEmpty ||
+        detectedNewExams.isNotEmpty) {
+      final snapshot = SyncDiffSnapshot(
+        id: 'diff_${DateTime.now().millisecondsSinceEpoch}',
+        detectedAt: DateTime.now(),
+        semester: _scheduleVm.schedule.semester,
+        source: 'foreground',
+        scheduleChanges: detectedScheduleDiffs,
+        newScores: detectedNewScores,
+        newExams: detectedNewExams,
+      );
+      _latestSyncDiff = snapshot;
+      _diffHistory = await _syncDiffRepo.appendSnapshot(snapshot);
     }
 
     await _settingsRepository.saveSessionCookies(

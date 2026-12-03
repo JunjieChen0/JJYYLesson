@@ -1,0 +1,422 @@
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+
+import '../app/app_scope.dart';
+import '../services/webdav_backup_service.dart';
+import 'liquid_glass.dart';
+
+/// Card inside BackupPage allowing one-tap Jianguoyun / standard WebDAV upload & restore.
+class WebDavBackupCard extends StatefulWidget {
+  const WebDavBackupCard({
+    super.key,
+    required this.liquidGlass,
+    required this.onBuildBackupBytes,
+    required this.onRestoreBackupBytes,
+  });
+
+  final bool liquidGlass;
+  final Uint8List Function() onBuildBackupBytes;
+  final Future<void> Function(Uint8List bytes) onRestoreBackupBytes;
+
+  @override
+  State<WebDavBackupCard> createState() => _WebDavBackupCardState();
+}
+
+class _WebDavBackupCardState extends State<WebDavBackupCard> {
+  final _urlCtrl = TextEditingController();
+  final _userCtrl = TextEditingController();
+  final _passCtrl = TextEditingController();
+  final _dirCtrl = TextEditingController();
+  final _service = WebDavBackupService();
+
+  WebDavConfig _config = const WebDavConfig();
+  List<WebDavRemoteFile> _remoteFiles = const [];
+  bool _loaded = false;
+  bool _busy = false;
+  bool _obscurePass = true;
+  bool _expanded = false;
+  String? _statusMessage;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loaded) {
+      _loaded = true;
+      _loadSaved();
+    }
+  }
+
+  @override
+  void dispose() {
+    _urlCtrl.dispose();
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    _dirCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadSaved() async {
+    final sys = AppScope.of(context).systemIntegrationService;
+    final cfg = await WebDavBackupService.loadConfig();
+    final pwd = await sys.readVaultSecret('webdav_password') ?? '';
+    if (!mounted) return;
+    setState(() {
+      _config = cfg;
+      _urlCtrl.text = cfg.serverUrl;
+      _userCtrl.text = cfg.username;
+      _dirCtrl.text = cfg.remoteDir;
+      _passCtrl.text = pwd;
+      _expanded = cfg.isConfigured;
+    });
+  }
+
+  WebDavConfig _readFormConfig() => _config.copyWith(
+        serverUrl: _urlCtrl.text.trim(),
+        username: _userCtrl.text.trim(),
+        remoteDir:
+            _dirCtrl.text.trim().isEmpty ? 'JJYYLesson' : _dirCtrl.text.trim(),
+      );
+
+  Future<void> _persistCredentials(WebDavConfig cfg) async {
+    final sys = AppScope.of(context).systemIntegrationService;
+    await WebDavBackupService.saveConfig(cfg);
+    if (_passCtrl.text.isNotEmpty) {
+      await sys.saveVaultSecret('webdav_password', _passCtrl.text);
+    } else {
+      await sys.deleteVaultSecret('webdav_password');
+    }
+    if (mounted) setState(() => _config = cfg);
+  }
+
+  bool _validateInputs() {
+    if (_urlCtrl.text.trim().isEmpty ||
+        _userCtrl.text.trim().isEmpty ||
+        _passCtrl.text.isEmpty) {
+      setState(() => _statusMessage = '请先填写 WebDAV 地址、账号和第三方应用密码');
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _testAndList() async {
+    if (!_validateInputs()) return;
+    setState(() {
+      _busy = true;
+      _statusMessage = '正在连接 WebDAV 服务器...';
+    });
+    try {
+      final cfg = _readFormConfig();
+      await _persistCredentials(cfg);
+      await _service.testConnection(cfg, _passCtrl.text);
+      final files = await _service.listBackups(cfg, _passCtrl.text);
+      if (mounted) {
+        setState(() {
+          _remoteFiles = files;
+          _statusMessage = '连接成功，云端共有 ${files.length} 个 .jjyybackup 备份';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _uploadNow() async {
+    if (!_validateInputs()) return;
+    setState(() {
+      _busy = true;
+      _statusMessage = '正在打包并上传备份到 WebDAV...';
+    });
+    try {
+      final cfg = _readFormConfig().copyWith(
+        lastSyncIso: DateTime.now().toIso8601String(),
+      );
+      await _persistCredentials(cfg);
+      final bytes = widget.onBuildBackupBytes();
+      final name =
+          'jjyy_${DateTime.now().toIso8601String().replaceAll(':', '-').split('.').first}.jjyybackup';
+      await _service.uploadBackup(
+        config: cfg,
+        password: _passCtrl.text,
+        fileName: name,
+        bytes: bytes,
+      );
+      final files = await _service.listBackups(cfg, _passCtrl.text);
+      if (mounted) {
+        setState(() {
+          _remoteFiles = files;
+          _statusMessage = '云端备份成功：$name';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _restoreFile(WebDavRemoteFile file) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('确认从云端恢复备份'),
+        content: Text('将使用云端文件 ${file.name} 覆盖本地课表、成绩、考试、设置与笔记，是否继续？'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('确认恢复'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true || !mounted) return;
+
+    setState(() {
+      _busy = true;
+      _statusMessage = '正在下载并恢复 ${file.name}...';
+    });
+    try {
+      final cfg = _readFormConfig();
+      final bytes = await _service.downloadBackup(
+        config: cfg,
+        password: _passCtrl.text,
+        hrefOrName: file.href,
+      );
+      await widget.onRestoreBackupBytes(bytes);
+      if (mounted) {
+        setState(() => _statusMessage = '已从云端恢复 ${file.name}');
+      }
+    } catch (e) {
+      if (mounted) setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _deleteFile(WebDavRemoteFile file) async {
+    setState(() => _busy = true);
+    try {
+      final cfg = _readFormConfig();
+      await _service.deleteBackup(
+        config: cfg,
+        password: _passCtrl.text,
+        hrefOrName: file.href,
+      );
+      final files = await _service.listBackups(cfg, _passCtrl.text);
+      if (mounted) {
+        setState(() {
+          _remoteFiles = files;
+          _statusMessage = '已删除云端备份 ${file.name}';
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _statusMessage = e.toString());
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return LiquidGlassCard(
+      enabled: widget.liquidGlass,
+      child: Column(
+        children: [
+          ListTile(
+            leading: Icon(Icons.cloud_sync_outlined, color: scheme.primary),
+            title: const Text('WebDAV 云端备份（坚果云 / Nextcloud）'),
+            subtitle: Text(
+              _config.isConfigured
+                  ? '已配置 ${_config.username} · 目录 ${_config.normalizedRemoteDir}'
+                  : '换手机不丢课表、笔记与调课记录',
+            ),
+            trailing: Icon(
+              _expanded ? Icons.expand_less : Icons.expand_more,
+            ),
+            onTap: () => setState(() => _expanded = !_expanded),
+          ),
+          if (_expanded)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Divider(height: 1),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ActionChip(
+                        avatar: const Icon(Icons.bolt_rounded, size: 16),
+                        label: const Text('填入坚果云预设'),
+                        onPressed: () {
+                          _urlCtrl.text = WebDavConfig.jianguoyunUrl;
+                          if (_dirCtrl.text.trim().isEmpty) {
+                            _dirCtrl.text = 'JJYYLesson';
+                          }
+                        },
+                      ),
+                      Text(
+                        '坚果云需在安全选项生成第三方应用密码',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _urlCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'WebDAV 服务器地址',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        flex: 3,
+                        child: TextField(
+                          controller: _userCtrl,
+                          decoration: const InputDecoration(
+                            labelText: '账号 / 邮箱',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        flex: 2,
+                        child: TextField(
+                          controller: _dirCtrl,
+                          decoration: const InputDecoration(
+                            labelText: '远端目录',
+                            border: OutlineInputBorder(),
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _passCtrl,
+                    obscureText: _obscurePass,
+                    decoration: InputDecoration(
+                      labelText: '应用密码（Android Keystore 加密存储）',
+                      border: const OutlineInputBorder(),
+                      isDense: true,
+                      suffixIcon: IconButton(
+                        icon: Icon(
+                          _obscurePass
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () =>
+                            setState(() => _obscurePass = !_obscurePass),
+                      ),
+                    ),
+                  ),
+                  if (_statusMessage != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _statusMessage!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.primary,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: _busy ? null : _testAndList,
+                          icon: const Icon(Icons.cloud_queue_rounded, size: 17),
+                          label: const Text('测试与刷新列表'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _busy ? null : _uploadNow,
+                          icon: _busy
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child:
+                                      CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.cloud_upload_outlined, size: 17),
+                          label: const Text('上传云备份'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_remoteFiles.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      '云端备份记录（点击可恢复）',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final f in _remoteFiles)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.insert_drive_file_outlined),
+                        title: Text(
+                          f.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${(f.sizeBytes / 1024).toStringAsFixed(1)} KB${f.lastModified.isNotEmpty ? ' · ${f.lastModified}' : ''}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: '从此备份恢复',
+                              icon: Icon(
+                                Icons.cloud_download_outlined,
+                                color: scheme.primary,
+                              ),
+                              onPressed: _busy ? null : () => _restoreFile(f),
+                            ),
+                            IconButton(
+                              tooltip: '删除远端文件',
+                              icon: Icon(
+                                Icons.delete_outline,
+                                color: scheme.error,
+                              ),
+                              onPressed: _busy ? null : () => _deleteFile(f),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

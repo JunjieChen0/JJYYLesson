@@ -120,15 +120,19 @@ class SettingsPage extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            loginVm.lastStudentId.isNotEmpty
-                                ? '学号：${loginVm.lastStudentId}'
-                                : '已登录教务账号',
+                            loginVm.isDemoMode
+                                ? '演示体验模式（示例数据）'
+                                : (loginVm.lastStudentId.isNotEmpty
+                                    ? '学号：${loginVm.lastStudentId}'
+                                    : '已登录教务账号'),
                             maxLines: 1,
                           ),
                         ),
                       ),
                       subtitle: Text(
-                        avatarBytes != null ? '点击更换或恢复默认头像' : '点击上传自定义头像',
+                        loginVm.isDemoMode
+                            ? '当前数据仅供体验预览，退出后将自动清空示例缓存'
+                            : (avatarBytes != null ? '点击更换或恢复默认头像' : '点击上传自定义头像'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -139,7 +143,13 @@ class SettingsPage extends StatelessWidget {
                         hasAvatar: avatarBytes != null,
                       ),
                       trailing: TextButton(
-                        onPressed: () => _confirmLogout(context),
+                        onPressed: () {
+                          if (loginVm.isDemoMode) {
+                            loginVm.logout(clearCachedData: true);
+                          } else {
+                            _confirmLogout(context);
+                          }
+                        },
                         style: TextButton.styleFrom(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 8,
@@ -149,7 +159,7 @@ class SettingsPage extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          '退出登录',
+                          loginVm.isDemoMode ? '退出演示' : '退出登录',
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),

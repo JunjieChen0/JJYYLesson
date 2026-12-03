@@ -146,6 +146,7 @@ class AppController {
       examsViewModel: examsVm,
       settingsViewModel: settingsVm,
       courseNotesViewModel: notesVm,
+      systemIntegrationService: sysIntegration,
     );
     await loginVm.initialize();
 

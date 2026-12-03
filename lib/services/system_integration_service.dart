@@ -8,8 +8,10 @@ import '../models/app_settings.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import '../models/library_models.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
+import 'library_opac_service.dart';
 import 'widget_schedule_evaluator.dart';
 
 enum HomeWidgetKind {
@@ -99,9 +101,13 @@ class SystemIntegrationService extends ChangeNotifier {
 
   Future<void> updateReminderSettings(ReminderSettings next) async {
     _reminderSettings = next;
+    notifyListeners();
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_keyReminderSettings, jsonEncode(next.toJson()));
-    notifyListeners();
+    await configureBackgroundSync(
+      enabled: next.backgroundSyncEnabled,
+      intervalHours: next.backgroundSyncIntervalHours,
+    );
   }
 
   Future<void> toggleCourseMuted(String courseName) async {
@@ -126,15 +132,22 @@ class SystemIntegrationService extends ChangeNotifier {
   }) async {
     if (!_isAndroidNative) return;
     try {
-      final payload = WidgetScheduleEvaluator.buildSnapshotPayload(
-        schedule: schedule,
-        baseCourses: baseCourses,
-        adjustments: adjustments,
-        exams: exams,
-        settings: settings,
-        reminderSettings: _reminderSettings,
-        coursesWithPendingTodos: coursesWithPendingTodos,
+      final List<LibraryLoanRecord> loans =
+          await LibraryOpacService.loadSavedLoans();
+      final payload = Map<String, dynamic>.from(
+        WidgetScheduleEvaluator.buildSnapshotPayload(
+          schedule: schedule,
+          baseCourses: baseCourses,
+          adjustments: adjustments,
+          exams: exams,
+          settings: settings,
+          reminderSettings: _reminderSettings,
+          coursesWithPendingTodos: coursesWithPendingTodos,
+          libraryLoans: loans,
+        ),
       );
+      payload['liveCourseNotificationEnabled'] =
+          _reminderSettings.liveCourseNotificationEnabled;
       await _channel.invokeMethod<void>(
         'syncSnapshot',
         <String, dynamic>{'payloadJson': jsonEncode(payload)},
@@ -276,6 +289,150 @@ class SystemIntegrationService extends ChangeNotifier {
       return null;
     } catch (_) {
       return null;
+    }
+  }
+
+  Future<bool> saveVaultSecret(String key, String value) async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>(
+        'vaultSave',
+        <String, dynamic>{'key': key, 'value': value},
+      );
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String?> readVaultSecret(String key) async {
+    if (!_isAndroidNative) return null;
+    try {
+      return await _channel.invokeMethod<String>(
+        'vaultRead',
+        <String, dynamic>{'key': key},
+      );
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> deleteVaultSecret(String key) async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>(
+        'vaultDelete',
+        <String, dynamic>{'key': key},
+      );
+    } on MissingPluginException {
+      // Ignored on non-Android.
+    } catch (_) {}
+  }
+
+  Future<bool> hasVaultSecret(String key) async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>(
+        'vaultHas',
+        <String, dynamic>{'key': key},
+      );
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<void> configureBackgroundSync({
+    required bool enabled,
+    required int intervalHours,
+  }) async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>(
+        'configureBackgroundSync',
+        <String, dynamic>{
+          'enabled': enabled,
+          'intervalHours': intervalHours,
+        },
+      );
+    } on MissingPluginException {
+      // Ignored on non-Android.
+    } catch (_) {}
+  }
+
+  Future<bool> triggerBackgroundSyncNow() async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>('triggerBackgroundSyncNow');
+      return res ?? true;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<Map<String, dynamic>> getBackgroundSyncStatus() async {
+    if (!_isAndroidNative) {
+      return const {
+        'enabled': false,
+        'intervalHours': 6,
+        'lastTime': '',
+        'lastStatus': 'idle',
+        'lastSummary': '',
+        'hasCredentials': false,
+      };
+    }
+    try {
+      final res = await _channel.invokeMapMethod<String, dynamic>(
+        'getBackgroundSyncStatus',
+      );
+      return res ?? const {};
+    } on MissingPluginException {
+      return const {};
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> openBatteryOptimizationSettings() async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>('openBatteryOptimizationSettings');
+    } on MissingPluginException {
+      // Ignored on non-Android.
+    } catch (_) {}
+  }
+
+  Future<String?> scanQrCode() async {
+    if (!_isAndroidNative) return null;
+    try {
+      final raw = await _channel.invokeMethod<String>('scanQrCode');
+      if (raw == null || raw.trim().isEmpty) return null;
+      return raw.trim();
+    } on MissingPluginException {
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<bool> previewLiveCourseNotification() async {
+    if (!_isAndroidNative) return false;
+    try {
+      final res =
+          await _channel.invokeMethod<bool>('previewLiveCourseNotification');
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
+    } catch (_) {
+      return false;
     }
   }
 }

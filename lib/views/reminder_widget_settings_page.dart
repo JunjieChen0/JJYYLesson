@@ -16,6 +16,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
     with WidgetsBindingObserver {
   ReminderPermissionStatus _permStatus = ReminderPermissionStatus.unknown;
   HomeWidgetStatus _widgetStatus = HomeWidgetStatus.empty;
+  Map<String, dynamic> _bgSyncStatus = const {};
   bool _loadingPerm = false;
   bool _pinInFlight = false;
   bool _lostFocusDuringPin = false;
@@ -82,11 +83,13 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
     final results = await Future.wait<Object>([
       sys.getPermissionStatus(),
       sys.getWidgetStatus(),
+      sys.getBackgroundSyncStatus(),
     ]);
     if (!mounted) return;
     setState(() {
       _permStatus = results[0] as ReminderPermissionStatus;
       _widgetStatus = results[1] as HomeWidgetStatus;
+      _bgSyncStatus = results[2] as Map<String, dynamic>;
       _loadingPerm = false;
     });
   }
@@ -552,7 +555,9 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                               await _ensureNotificationPermission();
                             }
                             await sys.updateReminderSettings(
-                              rSettings.copyWith(courseReminderEnabled: v),
+                              sys.reminderSettings.copyWith(
+                                courseReminderEnabled: v,
+                              ),
                             );
                           },
                         ),
@@ -580,7 +585,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                           rSettings.courseLeadMinutes == min,
                                       onSelected: (_) =>
                                           sys.updateReminderSettings(
-                                        rSettings.copyWith(
+                                        sys.reminderSettings.copyWith(
                                           courseLeadMinutes: min,
                                         ),
                                       ),
@@ -707,12 +712,264 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                       ],
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  Text(
+                    '后台自动同步与新成绩/考试通知',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  _buildBackgroundSyncSection(
+                    context,
+                    sys: sys,
+                    rSettings: rSettings,
+                    liquidGlass: liquidGlass,
+                  ),
                 ],
               ),
             ),
           ],
         );
       },
+    );
+  }
+
+  Widget _buildBackgroundSyncSection(
+    BuildContext context, {
+    required SystemIntegrationService sys,
+    required dynamic rSettings,
+    required bool liquidGlass,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    final hasCreds = _bgSyncStatus['hasCredentials'] == true;
+    final lastTime = (_bgSyncStatus['lastTime'] ?? '').toString();
+    final lastSummary = (_bgSyncStatus['lastSummary'] ?? '').toString();
+
+    return LiquidGlassCard(
+      enabled: liquidGlass,
+      child: Column(
+        children: [
+          SwitchListTile(
+            secondary: Icon(Icons.sync_rounded, color: scheme.primary),
+            title: const Text('定时后台拉取成绩与考试'),
+            subtitle: const Text(
+              '利用 WorkManager 后台静默同步；若触发验证码会立即暂停并推送通知，绝不死循环重试',
+            ),
+            value: rSettings.backgroundSyncEnabled == true,
+            onChanged: (v) async {
+              await sys.updateReminderSettings(
+                rSettings.copyWith(backgroundSyncEnabled: v),
+              );
+              await _refreshStatus();
+            },
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '后台同步周期（联网时执行）',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    for (final h in const [2, 6, 12, 24])
+                      ChoiceChip(
+                        label: Text('每$h小时'),
+                        selected: rSettings.backgroundSyncIntervalHours == h,
+                        onSelected: rSettings.backgroundSyncEnabled == true
+                            ? (_) => sys.updateReminderSettings(
+                                  rSettings.copyWith(
+                                    backgroundSyncIntervalHours: h,
+                                  ),
+                                )
+                            : null,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: const Text('新出成绩推送通知'),
+            subtitle: const Text('教务录入新课程成绩后立即推送高优先级提醒'),
+            value: rSettings.notifyNewScores == true,
+            onChanged: (v) => sys.updateReminderSettings(
+              rSettings.copyWith(notifyNewScores: v),
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: const Text('新排考试推送通知'),
+            subtitle: const Text('教务系统新增考场与座位安排后立即提醒'),
+            value: rSettings.notifyNewExams == true,
+            onChanged: (v) => sys.updateReminderSettings(
+              rSettings.copyWith(notifyNewExams: v),
+            ),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            title: const Text('课表变动推送通知'),
+            subtitle: const Text('调停课、换教室或周次变动时通知并写入变动记录'),
+            value: rSettings.notifyScheduleDiff == true,
+            onChanged: (v) => sys.updateReminderSettings(
+              rSettings.copyWith(notifyScheduleDiff: v),
+            ),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(
+              hasCreds ? Icons.verified_user_outlined : Icons.lock_open_outlined,
+              color: hasCreds ? const Color(0xFF16A34A) : scheme.onSurfaceVariant,
+            ),
+            title: Text(hasCreds ? 'Keystore 硬件加密凭据已保存' : '未保存后台重登密码（仅复用 Cookie）'),
+            subtitle: Text(
+              lastTime.isNotEmpty
+                  ? '最近后台同步：$lastTime · $lastSummary'
+                  : '在“教务同步”页面登录时勾选即可安全托管',
+            ),
+            trailing: hasCreds
+                ? TextButton(
+                    onPressed: () async {
+                      await sys.deleteVaultSecret('ids_student_id');
+                      await sys.deleteVaultSecret('ids_password');
+                      await _refreshStatus();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('已清除 Keystore 中的后台凭据')),
+                        );
+                      }
+                    },
+                    child: const Text('清除凭据'),
+                  )
+                : null,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(Icons.play_circle_outline_rounded, color: scheme.primary),
+            title: const Text('立即触发一次后台同步任务'),
+            subtitle: const Text('提交 WorkManager 一次性联网任务检验后台同步'),
+            onTap: () async {
+              final ok = await sys.triggerBackgroundSyncNow();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok ? '已触发后台同步任务，稍后下拉刷新状态即可查看结果' : '仅 Android 真机支持 WorkManager 调度',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(Icons.battery_saver_outlined, color: scheme.tertiary),
+            title: const Text('忽略电池优化与国产 ROM 保活指南'),
+            subtitle: const Text('小米/OPPO/vivo/华为后台限制关闭说明与快捷入口'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _showRomKeepAliveSheet(context, sys),
+          ),
+          const Divider(height: 1),
+          SwitchListTile(
+            secondary: Icon(Icons.bolt_rounded, color: scheme.primary),
+            title: const Text('Android 16 实况课程进度通知'),
+            subtitle: const Text(
+              '上课期间在状态栏与通知栏常驻显示当前课程进度与剩余时间（Android 7-15 自动兼容进度条样式）',
+            ),
+            value: rSettings.liveCourseNotificationEnabled == true,
+            onChanged: (v) async {
+              await sys.updateReminderSettings(
+                rSettings.copyWith(liveCourseNotificationEnabled: v),
+              );
+              if (context.mounted) {
+                await AppScope.of(context).syncNativeWidgetsAndReminders();
+              }
+            },
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: Icon(Icons.timelapse_rounded, color: scheme.secondary),
+            title: const Text('发送实况课程进度预览'),
+            subtitle: const Text('立即展示一条实时课程进度条通知检验效果'),
+            onTap: () async {
+              final ok = await sys.previewLiveCourseNotification();
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ok ? '已发送实况课程进度通知预览' : '仅 Android 真机支持实况进度通知',
+                    ),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRomKeepAliveSheet(
+    BuildContext context,
+    SystemIntegrationService sys,
+  ) {
+    return showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '系统后台运行优化指南',
+                style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                '• 系统通用：将「JJYY课表」设为“不限制/无限制”电池策略。\n'
+                '• 小米澎湃/MIUI：应用信息 → 省电策略 → 无限制；开启自启动。\n'
+                '• 华为鸿蒙/OPPO/vivo：电池/耗电管理 → 允许完全后台行为与关联启动。',
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        sys.openAppPermissionSettings();
+                      },
+                      child: const Text('打开应用权限页'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        sys.openBatteryOptimizationSettings();
+                      },
+                      child: const Text('打开电池优化设置'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

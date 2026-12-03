@@ -6,6 +6,7 @@ import '../models/app_settings.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import '../models/library_models.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 
@@ -239,6 +240,7 @@ class WidgetScheduleEvaluator {
     required DateTime semesterStart,
     required int totalWeeks,
     required ReminderSettings reminderSettings,
+    List<LibraryLoanRecord> libraryLoans = const [],
     required DateTime now,
     int horizonDays = 14,
   }) {
@@ -329,6 +331,34 @@ class WidgetScheduleEvaluator {
       }
     }
 
+    for (final loan in libraryLoans) {
+      for (final offsetDays in const [3, 1]) {
+        final triggerLocal = DateTime(
+          loan.dueDate.year,
+          loan.dueDate.month,
+          loan.dueDate.day - offsetDays,
+          9,
+          0,
+        );
+        if (triggerLocal.isAfter(now) &&
+            triggerLocal.isBefore(today.add(Duration(days: horizonDays + 5)))) {
+          queue.add(
+            ScheduledReminderItem(
+              id: 'lib_due_${offsetDays}d_${loan.id}',
+              kind: 'library',
+              triggerAtEpochMs: ScheduleTimeFormat.beijingToUtc(triggerLocal)
+                  .millisecondsSinceEpoch,
+              title: offsetDays == 1
+                  ? '图书明天到期：${loan.title}'
+                  : '图书即将到期（剩3天）：${loan.title}',
+              body: '记得及时在南理工图书馆续借或归还',
+              launchRoute: 'library',
+            ),
+          );
+        }
+      }
+    }
+
     queue.sort((a, b) => a.triggerAtEpochMs.compareTo(b.triggerAtEpochMs));
     if (queue.length > maxQueuedReminders) {
       return queue.sublist(0, maxQueuedReminders);
@@ -407,6 +437,7 @@ class WidgetScheduleEvaluator {
     required AppSettings settings,
     required ReminderSettings reminderSettings,
     required Set<String> coursesWithPendingTodos,
+    List<LibraryLoanRecord> libraryLoans = const [],
     DateTime? now,
   }) {
     final clock = now ?? ScheduleTimeFormat.nowBeijing();
@@ -446,6 +477,7 @@ class WidgetScheduleEvaluator {
       semesterStart: effectiveStart,
       totalWeeks: totalWeeks,
       reminderSettings: reminderSettings,
+      libraryLoans: libraryLoans,
       now: clock,
     );
 

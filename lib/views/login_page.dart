@@ -23,6 +23,7 @@ class _LoginPageState extends State<LoginPage> {
   bool _syncSchedule = true;
   bool _syncScores = true;
   bool _syncExams = true;
+  bool _savePasswordForBgSync = false;
   bool _obscurePassword = true;
   bool _initializedFields = false;
 
@@ -204,6 +205,20 @@ class _LoginPageState extends State<LoginPage> {
                   settingsVm.update(settings.copyWith(useWebVpn: v));
                 },
               ),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: _savePasswordForBgSync,
+                onChanged: (v) =>
+                    setState(() => _savePasswordForBgSync = v ?? false),
+                title: const Text('启用后台自动同步（Keystore 硬件加密）'),
+                subtitle: const Text(
+                  '仅保存在本机硬件安全区，触发验证码时立即暂停并通知手动确认',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
               const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
@@ -238,6 +253,26 @@ class _LoginPageState extends State<LoginPage> {
                           syncScores: _syncScores,
                           syncExams: _syncExams,
                         );
+                        if (ok) {
+                          final sys = controller.systemIntegrationService;
+                          if (_savePasswordForBgSync &&
+                              _studentIdCtrl.text.trim().isNotEmpty &&
+                              _passwordCtrl.text.isNotEmpty) {
+                            await sys.saveVaultSecret(
+                              'ids_student_id',
+                              _studentIdCtrl.text.trim(),
+                            );
+                            await sys.saveVaultSecret(
+                              'ids_password',
+                              _passwordCtrl.text,
+                            );
+                            await sys.updateReminderSettings(
+                              sys.reminderSettings.copyWith(
+                                backgroundSyncEnabled: true,
+                              ),
+                            );
+                          }
+                        }
                         if (ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(loginVm.statusMessage)),
@@ -262,6 +297,26 @@ class _LoginPageState extends State<LoginPage> {
                       : (widget.isGate ? '登录并进入课表' : '重新登录并同步'),
                 ),
               ),
+              if (widget.isGate) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('enter_demo_mode_btn'),
+                  onPressed: loginVm.isBusy
+                      ? null
+                      : () async {
+                          await loginVm.enterDemoMode();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('已进入演示模式，可在“设置 → 退出演示模式”随时切换真实登录'),
+                              ),
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.explore_outlined),
+                  label: const Text('免登录体验演示模式（全功能示例数据）'),
+                ),
+              ],
               if (!widget.isGate && loginVm.hasSessionCookies) ...[
                 const SizedBox(height: 8),
                 OutlinedButton(

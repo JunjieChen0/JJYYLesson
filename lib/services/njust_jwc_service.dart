@@ -9,7 +9,9 @@ import '../models/cet_score_entry.dart';
 import '../models/classroom_availability.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
+import '../models/curriculum_progress.dart';
 import '../models/exam_entry.dart';
+import '../models/public_course_query.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/teaching_calendar.dart';
@@ -55,6 +57,21 @@ class NjustJwcService {
   );
   static final Uri freeClassroomJsjyUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/kbxx/jsjy_query2',
+  );
+  static final Uri curriculumPlanUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/pyfa/pyfa_query',
+  );
+  static final Uri teacherQueryUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_teacher',
+  );
+  static final Uri teacherTimetableIfrUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_teacher_ifr',
+  );
+  static final Uri courseQueryUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_kc',
+  );
+  static final Uri courseTimetableIfrUri = Uri.parse(
+    'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_kc_ifr',
   );
 
   Future<ScheduleResult> fetchSchedule({
@@ -2469,6 +2486,347 @@ class NjustJwcService {
       ),
       hasExplicitSections: hasExplicitSections,
     );
+  }
+
+  /// Fetches the student's execution plan (`pyfa_query`) from JWC and extracts credit targets.
+  Future<CurriculumTargetConfig?> fetchCurriculumPlanTargets() async {
+    final html = await session.getHtml(
+      curriculumPlanUri,
+      headers: {'Referer': session.resolveTargetUri(xsMainUri).toString()},
+    );
+    _assertValidJwcPage(html, pageLabel: '培养方案');
+    return parseCurriculumPlanHtml(html);
+  }
+
+  /// Parses QiangZhi execution plan (`pyfa_query`) HTML credit summary tables.
+  static CurriculumTargetConfig? parseCurriculumPlanHtml(String html) {
+    final doc = html_parser.parse(html);
+    var totalTarget = 0.0;
+    var requiredTarget = 0.0;
+    var electiveTarget = 0.0;
+    final categoryTargets = Map<String, double>.from(
+      CurriculumTargetConfig.defaultCategoryTargets,
+    );
+    var foundAny = false;
+
+    for (final row in doc.querySelectorAll('table tr')) {
+      final cells = row
+          .querySelectorAll('th, td')
+          .map((e) => e.text.replaceAll(RegExp(r'\s+'), ' ').trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (cells.length < 2) continue;
+
+      final label = cells.first;
+      final nums = <double>[];
+      for (final cell in cells.skip(1)) {
+        final m = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(cell);
+        if (m != null) {
+          final v = double.tryParse(m.group(1)!);
+          if (v != null && v > 0 && v <= 300) {
+            nums.add(v);
+          }
+        }
+      }
+      if (nums.isEmpty) continue;
+      final value = nums.first;
+
+      if (RegExp(r'总计|合计|毕业最低|最低总学分').hasMatch(label)) {
+        if (value >= 80) {
+          totalTarget = value;
+          foundAny = true;
+        }
+      } else if (label.contains('必修')) {
+        requiredTarget += value;
+        foundAny = true;
+      } else if (label.contains('选修') && !label.contains('通识')) {
+        electiveTarget += value;
+        foundAny = true;
+      }
+
+      if (label.contains('通识') || label.contains('素质')) {
+        categoryTargets['通识素质'] = value;
+        foundAny = true;
+      } else if (label.contains('体育')) {
+        categoryTargets['体育'] = value;
+        foundAny = true;
+      } else if (label.contains('思政') || label.contains('思想政治')) {
+        categoryTargets['思政'] = value;
+        foundAny = true;
+      } else if (label.contains('外语') || label.contains('英语')) {
+        categoryTargets['外语'] = value;
+        foundAny = true;
+      } else if (label.contains('实验') || label.contains('实践')) {
+        categoryTargets['实验实践'] = value;
+        foundAny = true;
+      } else if (label.contains('数学') ||
+          label.contains('数理') ||
+          label.contains('自然科学')) {
+        categoryTargets['数理基础'] = value;
+        foundAny = true;
+      } else if (label.contains('专业')) {
+        categoryTargets['专业课'] = value;
+        foundAny = true;
+      }
+    }
+
+    if (!foundAny) return null;
+    final catSum = categoryTargets.values.fold<double>(0, (a, b) => a + b);
+    final resolvedTotal = totalTarget > 0
+        ? totalTarget
+        : (requiredTarget + electiveTarget > 0
+            ? requiredTarget + electiveTarget
+            : (catSum > 0 ? catSum : 165.0));
+    return CurriculumTargetConfig(
+      totalRequiredCredits: resolvedTotal,
+      requiredCourseCredits:
+          requiredTarget > 0 ? requiredTarget : (resolvedTotal * 0.7),
+      electiveCourseCredits:
+          electiveTarget > 0 ? electiveTarget : (resolvedTotal * 0.3),
+      categoryTargets: categoryTargets,
+      syncedFromJwc: true,
+      updatedAtIso: DateTime.now().toIso8601String(),
+    );
+  }
+
+  /// Queries QiangZhi public teacher (`kbxx_teacher`) or public course (`kbxx_kc`) timetable.
+  Future<PublicScheduleQueryResult> queryPublicSchedules({
+    required PublicScheduleQueryMode mode,
+    required String keyword,
+    String? semester,
+  }) async {
+    final trimmed = keyword.trim();
+    if (trimmed.isEmpty) {
+      return PublicScheduleQueryResult(
+        mode: mode,
+        keyword: trimmed,
+        semester: semester ?? '',
+        courses: const [],
+      );
+    }
+
+    final formUri =
+        mode == PublicScheduleQueryMode.teacher ? teacherQueryUri : courseQueryUri;
+    final ifrUri = mode == PublicScheduleQueryMode.teacher
+        ? teacherTimetableIfrUri
+        : courseTimetableIfrUri;
+    final xsHeaders = {'Referer': session.resolveTargetUri(xsMainUri).toString()};
+
+    var resolvedSemester = (semester ?? '').trim();
+    if (resolvedSemester.isEmpty) {
+      final formHtml = await session.getHtml(formUri, headers: xsHeaders);
+      _assertValidJwcPage(formHtml, pageLabel: mode.label);
+      final formDoc = html_parser.parse(formHtml);
+      resolvedSemester = _extractSelectedSemester(formDoc);
+      if (resolvedSemester.isEmpty) {
+        final opt = formDoc.querySelector('select[name="xnxqh"] option[selected]') ??
+            formDoc.querySelector('select[name="xnxqh"] option');
+        resolvedSemester = (opt?.attributes['value'] ?? '').trim();
+      }
+    }
+
+    final form = mode == PublicScheduleQueryMode.teacher
+        ? <String, String>{
+            'xnxqh': resolvedSemester,
+            'skyx': '',
+            'jsmc': trimmed,
+            'zc1': '',
+            'zc2': '',
+            'skxq': '',
+            'skjc': '',
+          }
+        : <String, String>{
+            'xnxqh': resolvedSemester,
+            'skyx': '',
+            'kcmc': trimmed,
+            'kcxz': '',
+            'kcsx': '',
+            'zc1': '',
+            'zc2': '',
+          };
+
+    final html = await session.postFormHtml(
+      ifrUri,
+      form,
+      headers: {'Referer': session.resolveTargetUri(formUri).toString()},
+    );
+    _assertValidJwcPage(html, pageLabel: mode.label);
+    final courses = parsePublicScheduleMatrixHtml(
+      html,
+      mode: mode,
+      fallbackKeyword: trimmed,
+    );
+    return PublicScheduleQueryResult(
+      mode: mode,
+      keyword: trimmed,
+      semester: resolvedSemester,
+      courses: courses,
+    );
+  }
+
+  /// Parses QiangZhi `kbxx_teacher_ifr` / `kbxx_kc_ifr` timetable matrices.
+  static List<CourseBlockData> parsePublicScheduleMatrixHtml(
+    String html, {
+    required PublicScheduleQueryMode mode,
+    required String fallbackKeyword,
+  }) {
+    final doc = html_parser.parse(html);
+    dom.Element? table = doc.querySelector('#kbtable');
+    if (table == null) {
+      for (final candidate in doc.querySelectorAll('table')) {
+        if (candidate.querySelectorAll('tr').length >= 2 &&
+            (candidate.text.contains('星期') ||
+                candidate.text.contains('第一大节') ||
+                candidate.text.contains('教师') ||
+                candidate.text.contains('课程'))) {
+          table = candidate;
+          break;
+        }
+      }
+    }
+    if (table == null) return const [];
+
+    final rows = table.querySelectorAll('tr');
+    if (rows.length < 2) return const [];
+
+    final headerRows = <dom.Element>[];
+    final dataRows = <dom.Element>[];
+    for (final row in rows) {
+      final cells = row.querySelectorAll('th, td');
+      if (cells.isEmpty) continue;
+      final isHeader = row.querySelector('th') != null ||
+          (dataRows.isEmpty &&
+              (row.text.contains('星期') ||
+                  row.text.contains('第一大节') ||
+                  row.text.contains('教师') ||
+                  row.text.contains('课程')));
+      if (isHeader && dataRows.isEmpty) {
+        headerRows.add(row);
+      } else {
+        dataRows.add(row);
+      }
+    }
+    if (headerRows.isEmpty || dataRows.isEmpty) return const [];
+
+    final topExpanded = _expandRowHeaders(headerRows.first);
+    final bottomExpanded = headerRows.length > 1
+        ? _expandSecondHeaderRow(headerRows.first, headerRows.last)
+        : const <String>[];
+    final colMap = <int, ({int weekday, int slotIndex})>{};
+    final totalCols = bottomExpanded.length > topExpanded.length
+        ? bottomExpanded.length
+        : topExpanded.length;
+
+    for (var c = 1; c < totalCols; c++) {
+      final topLabel = c < topExpanded.length ? topExpanded[c] : '';
+      final bottomLabel = c < bottomExpanded.length ? bottomExpanded[c] : '';
+      final day = _parseWeekdayLabel(topLabel) ??
+          _parseWeekdayLabel('$topLabel $bottomLabel') ??
+          (((c - 1) ~/ 5) + 1).clamp(1, 7);
+      final slotIdx = _mapPeriodToBigSlotIndex(
+        bottomLabel.isNotEmpty ? bottomLabel : topLabel,
+        fallbackPos: (c - 1) % 5,
+      );
+      colMap[c] = (weekday: day, slotIndex: slotIdx);
+    }
+
+    final results = <CourseBlockData>[];
+    var seq = 0;
+
+    for (final row in dataRows) {
+      final domCells = row.querySelectorAll('th, td');
+      final cells = <String>[];
+      for (final cell in domCells) {
+        final htmlWithNewlines = cell.innerHtml
+            .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+            .replaceAll(RegExp(r'</(p|div|li)>', caseSensitive: false), '\n')
+            .replaceAll(RegExp(r'<[^>]+>'), ' ')
+            .replaceAll('&nbsp;', ' ')
+            .replaceAll('\u00A0', ' ');
+        final span = int.tryParse(cell.attributes['colspan'] ?? '1') ?? 1;
+        for (var i = 0; i < span.clamp(1, 16); i++) {
+          cells.add(htmlWithNewlines);
+        }
+      }
+      if (cells.length < 2) continue;
+      final rowSubject = _cleanCellText(cells.first);
+      if (rowSubject.isEmpty ||
+          rowSubject.contains('注：') ||
+          rowSubject.contains('合计')) {
+        continue;
+      }
+
+      for (var c = 1; c < cells.length; c++) {
+        final rawText = cells[c].trim();
+        if (rawText.isEmpty || rawText == '-' || rawText == '无') continue;
+        final mapped = colMap[c];
+        if (mapped == null) continue;
+        final def = ClassroomStatus.bigSectionDefs[
+            mapped.slotIndex.clamp(0, ClassroomStatus.bigSectionDefs.length - 1)];
+
+        final lines = rawText
+            .split(RegExp(r'\n+'))
+            .map((e) => _cleanCellText(e))
+            .where((e) => e.isNotEmpty)
+            .toList();
+        if (lines.isEmpty) continue;
+
+        final joinedText = lines.join('\n');
+        final weekMatch = RegExp(
+          r'([0-9,\-~到至单双]+(?:\([单双]?周?\)|周[（(]?[单双]?[)）]?))',
+        ).firstMatch(joinedText);
+        final weekSpec = weekMatch != null
+            ? WeekSpec.parse(weekMatch.group(1)!)
+            : WeekSpec.fromWeeks(List.generate(16, (i) => i + 1));
+
+        var courseName = mode == PublicScheduleQueryMode.course
+            ? rowSubject
+            : lines.first;
+        if (mode == PublicScheduleQueryMode.teacher &&
+            weekMatch != null &&
+            lines.length == 1 &&
+            weekMatch.start > 0) {
+          courseName = joinedText.substring(0, weekMatch.start).trim();
+        }
+        var teacher = mode == PublicScheduleQueryMode.teacher
+            ? rowSubject
+            : (lines.length > 1 && !lines[1].contains('周') ? lines[1] : '');
+        var classroom = '';
+        for (final line in lines.reversed) {
+          if (line != courseName &&
+              line != teacher &&
+              !RegExp(r'^\d+[-,\d]*[\(（]?[单双]?周').hasMatch(line)) {
+            classroom = line;
+            break;
+          }
+        }
+        if (classroom.isEmpty && weekMatch != null) {
+          final tail = joinedText.substring(weekMatch.end).trim();
+          if (tail.isNotEmpty) classroom = tail;
+        }
+        courseName = courseName
+            .replaceAll(RegExp(r'\[[^\]]*\]'), '')
+            .trim();
+        if (courseName.isEmpty) courseName = fallbackKeyword;
+
+        seq++;
+        results.add(
+          CourseBlockData(
+            id: 'pub_${seq}_${courseName.hashCode}',
+            name: courseName,
+            teacher: teacher,
+            classroom: classroom,
+            weekday: mapped.weekday,
+            startSection: def.start,
+            endSection: def.end,
+            weekSpec: weekSpec,
+            isCustom: true,
+            note: '全校课表查询添加',
+          ),
+        );
+      }
+    }
+    return results;
   }
 }
 

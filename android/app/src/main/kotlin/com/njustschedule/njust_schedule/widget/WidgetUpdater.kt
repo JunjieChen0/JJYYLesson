@@ -61,8 +61,12 @@ object WidgetUpdater {
             WeekOverviewWidgetProvider.updateWidgets(context, manager, weekIds)
         }
 
+        val payload = WidgetSnapshotStore.loadPayload(context)
+        LiveCourseNotificationManager.updateFromSnapshot(context, payload)
+
         val hasAnyWidget = todayIds.isNotEmpty() || nextIds.isNotEmpty() || weekIds.isNotEmpty()
-        if (hasAnyWidget) {
+        val liveEnabled = payload?.liveCourseNotificationEnabled == true
+        if (hasAnyWidget || liveEnabled) {
             scheduleNextWidgetTick(context)
         } else {
             cancelWidgetTick(context)

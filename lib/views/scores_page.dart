@@ -2,11 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../models/cet_score_entry.dart';
+import '../models/curriculum_progress.dart';
 import '../models/score_entry.dart';
+import '../services/curriculum_progress_service.dart';
+import '../services/njust_jwc_service.dart';
+import '../services/njust_session.dart';
 import '../viewmodels/scores_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/credit_progress_view.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/score_edit_dialog.dart';
+import '../views/semester_report_page.dart';
 
 class ScoresPage extends StatefulWidget {
   const ScoresPage({super.key});
@@ -18,6 +24,18 @@ class ScoresPage extends StatefulWidget {
 class _ScoresPageState extends State<ScoresPage> {
   int _tabIndex = 0;
   final TextEditingController _searchController = TextEditingController();
+  CurriculumTargetConfig _targetConfig = const CurriculumTargetConfig();
+  bool _syncingPlan = false;
+
+  @override
+  void initState() {
+    super.initState();
+    CurriculumProgressService.loadTargets().then((cfg) {
+      if (mounted) {
+        setState(() => _targetConfig = cfg);
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -25,15 +43,203 @@ class _ScoresPageState extends State<ScoresPage> {
     super.dispose();
   }
 
+  Future<void> _importCurriculumPlan(BuildContext context) async {
+    final controller = AppScope.of(context);
+    setState(() => _syncingPlan = true);
+    try {
+      final jwc = NjustJwcService(controller.session);
+      final parsed = await jwc.fetchCurriculumPlanTargets();
+      if (parsed != null) {
+        await CurriculumProgressService.saveTargets(parsed);
+        if (mounted) {
+          setState(() => _targetConfig = parsed);
+        }
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                '已导入教务培养方案学分要求（毕业总目标 ${parsed.totalRequiredCredits.toStringAsFixed(0)} 学分）',
+              ),
+            ),
+          );
+        }
+      } else if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('教务页面暂未解析到学分汇总表，已保留当前目标设置')),
+        );
+      }
+    } on IdsLoginException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('会话未授权或需登录：${e.message}')),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('拉取培养方案失败：$e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _syncingPlan = false);
+    }
+  }
+
+  Future<void> _editCurriculumTargets(BuildContext context) async {
+    final totalCtrl = TextEditingController(
+      text: _targetConfig.totalRequiredCredits.toStringAsFixed(0),
+    );
+    final reqCtrl = TextEditingController(
+      text: _targetConfig.requiredCourseCredits.toStringAsFixed(0),
+    );
+    final elecCtrl = TextEditingController(
+      text: _targetConfig.electiveCourseCredits.toStringAsFixed(0),
+    );
+    final catCtrls = <String, TextEditingController>{
+      for (final cat in CurriculumProgressService.orderedCategories)
+        cat: TextEditingController(
+          text: (_targetConfig.categoryTargets[cat] ?? 0).toStringAsFixed(1),
+        ),
+    };
+
+    final updated = await showDialog<CurriculumTargetConfig>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('自定义培养方案学分目标'),
+        content: SizedBox(
+          width: 340,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: totalCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(
+                    labelText: '毕业总要求学分',
+                    border: OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: reqCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: '必修要求',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextField(
+                        controller: elecCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(
+                          labelText: '选修要求',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const Divider(height: 20),
+                for (final cat in CurriculumProgressService.orderedCategories) ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: TextField(
+                      controller: catCtrls[cat],
+                      keyboardType:
+                          const TextInputType.numberWithOptions(decimal: true),
+                      decoration: InputDecoration(
+                        labelText: '$cat 最低学分',
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              const resetCfg = CurriculumTargetConfig();
+              Navigator.pop(ctx, resetCfg);
+            },
+            child: const Text('恢复默认'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final nextCats = <String, double>{};
+              for (final e in catCtrls.entries) {
+                nextCats[e.key] =
+                    (double.tryParse(e.value.text.trim()) ?? 0.0).clamp(0, 300);
+              }
+              Navigator.pop(
+                ctx,
+                CurriculumTargetConfig(
+                  totalRequiredCredits:
+                      (double.tryParse(totalCtrl.text.trim()) ??
+                              _targetConfig.totalRequiredCredits)
+                          .clamp(1, 400),
+                  requiredCourseCredits:
+                      (double.tryParse(reqCtrl.text.trim()) ??
+                              _targetConfig.requiredCourseCredits)
+                          .clamp(0, 300),
+                  electiveCourseCredits:
+                      (double.tryParse(elecCtrl.text.trim()) ??
+                              _targetConfig.electiveCourseCredits)
+                          .clamp(0, 200),
+                  categoryTargets: nextCats,
+                  syncedFromJwc: false,
+                  updatedAtIso: DateTime.now().toIso8601String(),
+                ),
+              );
+            },
+            child: const Text('保存'),
+          ),
+        ],
+      ),
+    );
+
+    totalCtrl.dispose();
+    reqCtrl.dispose();
+    elecCtrl.dispose();
+    for (final c in catCtrls.values) {
+      c.dispose();
+    }
+
+    if (updated != null) {
+      await CurriculumProgressService.saveTargets(updated);
+      if (mounted) {
+        setState(() => _targetConfig = updated);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
     final vm = controller.scoresViewModel;
     final settingsVm = controller.settingsViewModel;
+    final scheduleVm = controller.scheduleViewModel;
     final scheme = Theme.of(context).colorScheme;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([vm, settingsVm]),
+      listenable: Listenable.merge([vm, settingsVm, scheduleVm]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -63,6 +269,22 @@ class _ScoresPageState extends State<ScoresPage> {
             ),
             actions: [
               if (_tabIndex == 0) ...[
+                IconButton(
+                  tooltip: '生成学期总结海报',
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 5),
+                  constraints: const BoxConstraints(
+                    minWidth: 34,
+                    minHeight: 36,
+                  ),
+                  icon: const Icon(Icons.auto_graph_rounded),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const SemesterReportPage(),
+                    ),
+                  ),
+                ),
                 IconButton(
                   key: const ValueKey('scores_scale_info_btn'),
                   tooltip: '南理工成绩换算规则',
@@ -138,17 +360,35 @@ class _ScoresPageState extends State<ScoresPage> {
             children: [
               SegmentedButton<int>(
                 showSelectedIcon: false,
+                style: ButtonStyle(
+                  padding: WidgetStateProperty.all(
+                    const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                ),
                 segments: [
                   const ButtonSegment<int>(
                     value: 0,
-                    label: Text('课程成绩'),
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('课程成绩'),
+                    ),
                   ),
                   ButtonSegment<int>(
                     value: 1,
-                    label: Text(
-                      cetScores.isNotEmpty
-                          ? '四六级 / 考级 (${cetScores.length})'
-                          : '四六级 / 考级',
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        cetScores.isNotEmpty
+                            ? '四六级 / 考级 (${cetScores.length})'
+                            : '四六级 / 考级',
+                      ),
+                    ),
+                  ),
+                  const ButtonSegment<int>(
+                    value: 2,
+                    label: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text('学分进度'),
                     ),
                   ),
                 ],
@@ -244,7 +484,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       showSemesterTag: vm.selectedSemester == '全部',
                     ),
                 ],
-              ] else ...[
+              ] else if (_tabIndex == 1) ...[
                 _buildCetHeroCard(
                   context,
                   cetSummary: cetSummary,
@@ -284,6 +524,20 @@ class _ScoresPageState extends State<ScoresPage> {
                 else
                   for (final entry in cetScores)
                     _buildCetCard(context, entry, liquidGlass: liquidGlass),
+              ] else ...[
+                CreditProgressView(
+                  summary: CurriculumProgressService.compute(
+                    scores: vm.baseScores,
+                    currentCourses: scheduleVm.schedule.courses,
+                    catalog: scheduleVm.catalog,
+                    targets: _targetConfig,
+                  ),
+                  liquidGlass: liquidGlass,
+                  isDark: isDark,
+                  syncingPlan: _syncingPlan,
+                  onImportFromJwc: () => _importCurriculumPlan(context),
+                  onEditTargets: () => _editCurriculumTargets(context),
+                ),
               ],
             ],
           ),

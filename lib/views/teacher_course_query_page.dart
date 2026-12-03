@@ -1,0 +1,323 @@
+import 'package:flutter/material.dart';
+
+import '../app/app_scope.dart';
+import '../data/schedule_time_format.dart';
+import '../models/course_block_data.dart';
+import '../models/public_course_query.dart';
+import '../services/njust_jwc_service.dart';
+import '../services/njust_session.dart';
+import '../widgets/liquid_glass.dart';
+
+/// Queries QiangZhi public teacher (`kbxx_teacher`) or course (`kbxx_kc`) schedules.
+class TeacherCourseQueryPage extends StatefulWidget {
+  const TeacherCourseQueryPage({super.key});
+
+  @override
+  State<TeacherCourseQueryPage> createState() => _TeacherCourseQueryPageState();
+}
+
+class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
+  final TextEditingController _keywordCtrl = TextEditingController();
+  PublicScheduleQueryMode _mode = PublicScheduleQueryMode.teacher;
+  bool _gridView = false;
+  bool _loading = false;
+  String? _error;
+  PublicScheduleQueryResult? _result;
+
+  static const List<String> _dayLabels = [
+    '一',
+    '二',
+    '三',
+    '四',
+    '五',
+    '六',
+    '日',
+  ];
+
+  @override
+  void dispose() {
+    _keywordCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    final kw = _keywordCtrl.text.trim();
+    if (kw.isEmpty) {
+      setState(() => _error = '请输入关键词后再查询');
+      return;
+    }
+    final controller = AppScope.of(context);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final jwc = NjustJwcService(controller.session);
+      final sem = controller.scheduleViewModel.schedule.semester;
+      final res = await jwc.queryPublicSchedules(
+        mode: _mode,
+        keyword: kw,
+        semester: sem.isNotEmpty ? sem : null,
+      );
+      if (!mounted) return;
+      setState(() {
+        _result = res;
+        if (res.courses.isEmpty) {
+          _error = '未查询到相关排课，请检查关键词或确认当前已登录教务系统';
+        }
+      });
+    } on IdsLoginException catch (e) {
+      if (mounted) {
+        setState(() => _error = '教务会话未登录或已过期：${e.message}');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _error = '查询失败：$e');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _addCourseToSchedule(CourseBlockData course) async {
+    final controller = AppScope.of(context);
+    final customCourse = course.copyWith(
+      id: 'pub_custom_${DateTime.now().microsecondsSinceEpoch}',
+      isCustom: true,
+      note: '来自全校${_mode == PublicScheduleQueryMode.teacher ? '教师' : '课程'}查询旁听',
+    );
+    await controller.scheduleViewModel.addCustomCourse(customCourse);
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('已将「${course.name}」加入本地旁听课表')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = AppScope.of(context);
+    final liquidGlass = controller.settingsViewModel.settings.liquidGlass;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final courses = _result?.courses ?? const <CourseBlockData>[];
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (liquidGlass) const LiquidGlassBackdrop(),
+        Scaffold(
+          backgroundColor: liquidGlass ? Colors.transparent : null,
+          appBar: AppBar(
+            flexibleSpace:
+                liquidGlass ? const LiquidGlassAppBarBackground() : null,
+            title: const Text('教师 / 全校课表查询'),
+            actions: [
+              if (courses.isNotEmpty)
+                IconButton(
+                  tooltip: _gridView ? '切换列表视图' : '切换周课表视图',
+                  icon: Icon(
+                    _gridView
+                        ? Icons.view_list_rounded
+                        : Icons.grid_view_rounded,
+                  ),
+                  onPressed: () => setState(() => _gridView = !_gridView),
+                ),
+            ],
+          ),
+          body: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 36),
+            children: [
+              SegmentedButton<PublicScheduleQueryMode>(
+                showSelectedIcon: false,
+                segments: [
+                  for (final m in PublicScheduleQueryMode.values)
+                    ButtonSegment(
+                      value: m,
+                      label: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(m.label),
+                      ),
+                    ),
+                ],
+                selected: {_mode},
+                onSelectionChanged: (s) => setState(() {
+                  _mode = s.first;
+                  _error = null;
+                }),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _keywordCtrl,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (_) => _search(),
+                      decoration: InputDecoration(
+                        labelText: _mode.hint,
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: _loading ? null : _search,
+                    child: _loading
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('查询'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '选课前快速了解任课教师排课规律与全校开课时间，支持一键加入自定义旁听课表。',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Card(
+                  color: scheme.errorContainer.withValues(alpha: 0.65),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(color: scheme.onErrorContainer),
+                    ),
+                  ),
+                ),
+              ],
+              if (courses.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Text(
+                      '共查到 ${courses.length} 条排课（${_result!.semester}）',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_gridView)
+                  _buildWeeklyGrid(context, courses, scheme)
+                else
+                  for (final c in courses)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        title: Text(
+                          c.name,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          '周${_dayLabels[(c.weekday - 1).clamp(0, 6)]} '
+                          '第${c.startSection}-${c.endSection}节'
+                          '${c.weekSpec.rawText.isNotEmpty ? ' · ${c.weekSpec.rawText}' : ''}'
+                          '${c.classroom.isNotEmpty ? ' · ${c.classroom}' : ''}'
+                          '${c.teacher.isNotEmpty ? ' · ${c.teacher}' : ''}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: '加入本地旁听课表',
+                          icon: Icon(
+                            Icons.add_circle_outline_rounded,
+                            color: scheme.primary,
+                          ),
+                          onPressed: () => _addCourseToSchedule(c),
+                        ),
+                      ),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildWeeklyGrid(
+    BuildContext context,
+    List<CourseBlockData> courses,
+    ColorScheme scheme,
+  ) {
+    return LiquidGlassCard(
+      enabled: false,
+      child: Padding(
+        padding: const EdgeInsets.all(10),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: DataTable(
+            columnSpacing: 12,
+            headingRowHeight: 34,
+            dataRowMinHeight: 54,
+            dataRowMaxHeight: 92,
+            columns: [
+              const DataColumn(label: Text('节次')),
+              for (var d = 1; d <= 7; d++)
+                DataColumn(label: Text('周${_dayLabels[d - 1]}')),
+            ],
+            rows: [
+              for (final period in ScheduleTimeFormat.bigSections)
+                DataRow(
+                  cells: [
+                    DataCell(
+                      Text(
+                        '${period.startSection}-${period.endSection}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    for (var d = 1; d <= 7; d++)
+                      DataCell(
+                        SizedBox(
+                          width: 96,
+                          child: () {
+                            final matched = courses
+                                .where(
+                                  (c) =>
+                                      c.weekday == d &&
+                                      c.startSection <= period.endSection &&
+                                      c.endSection >= period.startSection,
+                                )
+                                .toList();
+                            if (matched.isEmpty) {
+                              return Text(
+                                '-',
+                                style: TextStyle(color: scheme.outlineVariant),
+                              );
+                            }
+                            final first = matched.first;
+                            return InkWell(
+                              onTap: () => _addCourseToSchedule(first),
+                              child: Text(
+                                '${first.name}\n${first.classroom}',
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: scheme.primary,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            );
+                          }(),
+                        ),
+                      ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

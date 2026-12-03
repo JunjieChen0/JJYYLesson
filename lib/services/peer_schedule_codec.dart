@@ -147,6 +147,7 @@ class PeerScheduleCodec {
   const PeerScheduleCodec._();
 
   static const String tokenPrefix = 'JJYY-PEER-v1:';
+  static const String tokenPrefixV2 = 'JJYY-PEER-v2:';
   static const String prefsStorageKey = 'jjyy_peer_schedules_v1';
 
   /// Builds a local [PeerScheduleProfile] snapshot from the user's current schedule.
@@ -204,6 +205,59 @@ class PeerScheduleCodec {
     return '$tokenPrefix$b64';
   }
 
+  /// Generates an ultra-compact `JJYY-PEER-v2:` QR-friendly token using week bitmasks + zlib.
+  static String encodeCompactV2({
+    required String nickname,
+    required String semester,
+    required List<CourseBlockData> baseCourses,
+    List<CourseAdjustment> adjustments = const [],
+    int totalWeeks = 20,
+    bool privacyOnly = true,
+  }) {
+    final cleanNickname = nickname.trim().isEmpty ? '同学' : nickname.trim();
+    final slots = _compileMergedSlots(
+      baseCourses: baseCourses,
+      adjustments: adjustments,
+      totalWeeks: totalWeeks,
+      privacyOnly: privacyOnly,
+    );
+
+    final compactList = <List<dynamic>>[];
+    for (final slot in slots) {
+      final parsedWeeks = WeekSpec.parse(slot.weekExpr).weeks;
+      var mask = 0;
+      for (final w in parsedWeeks) {
+        if (w >= 1 && w <= 30) {
+          mask |= 1 << (w - 1);
+        }
+      }
+      if (privacyOnly) {
+        compactList.add([slot.weekday, slot.startSection, slot.endSection, mask]);
+      } else {
+        compactList.add([
+          slot.weekday,
+          slot.startSection,
+          slot.endSection,
+          mask,
+          slot.courseName,
+          slot.classroom,
+        ]);
+      }
+    }
+
+    final payload = <String, dynamic>{
+      'v': 2,
+      'n': cleanNickname,
+      's': semester.trim(),
+      'p': privacyOnly ? 1 : 0,
+      'a': compactList,
+    };
+    final jsonBytes = utf8.encode(jsonEncode(payload));
+    final compressed = ZLibEncoder().encode(jsonBytes);
+    final b64 = base64Url.encode(compressed).replaceAll('=', '');
+    return '$tokenPrefixV2$b64';
+  }
+
   static String formatShareMessage({
     required String nickname,
     required String token,
@@ -214,12 +268,18 @@ class PeerScheduleCodec {
     return '【JJYY课表】$cleanName 的$kindLabel对比口令，复制整段打开「功能 → 好友空闲对比」即可导入：\n$token';
   }
 
-  /// Extracts and decodes a `JJYY-PEER-v1:` token from raw clipboard/chat text.
+  /// Extracts and decodes either `JJYY-PEER-v2:` (QR compact) or `JJYY-PEER-v1:` token.
   static PeerScheduleProfile decode(String rawInput) {
+    final v2Match =
+        RegExp(r'JJYY-PEER-v2:([A-Za-z0-9_\-=]+)').firstMatch(rawInput);
+    if (v2Match != null) {
+      return _decodeV2(v2Match.group(1)!);
+    }
+
     final match =
         RegExp(r'JJYY-PEER-v1:([A-Za-z0-9_\-=]+)').firstMatch(rawInput);
     if (match == null) {
-      throw const FormatException('未识别到有效的 JJYY-PEER-v1 课表口令');
+      throw const FormatException('未识别到有效的 JJYY-PEER-v1 / v2 课表口令');
     }
     var b64 = match.group(1)!;
     final rem = b64.length % 4;
@@ -278,6 +338,84 @@ class PeerScheduleCodec {
                   'r': '',
                 }
               : slotMap,
+        ),
+      );
+    }
+
+    final now = DateTime.now();
+    return PeerScheduleProfile(
+      id: 'peer_${now.microsecondsSinceEpoch}',
+      nickname: nickname.isEmpty ? '好友' : nickname,
+      semester: semester,
+      privacyOnly: privacyOnly,
+      slots: slots,
+      enabled: true,
+      importedAt: now,
+    );
+  }
+
+  static PeerScheduleProfile _decodeV2(String rawB64) {
+    var b64 = rawB64;
+    final rem = b64.length % 4;
+    if (rem > 0) {
+      b64 = b64.padRight(b64.length + (4 - rem), '=');
+    }
+    final List<int> rawBytes;
+    try {
+      rawBytes = base64Url.decode(b64);
+    } catch (_) {
+      throw const FormatException('v2 二维码编码损坏，请重新扫码');
+    }
+    final List<int> decodedBytes;
+    try {
+      decodedBytes = ZLibDecoder().decodeBytes(rawBytes);
+    } catch (_) {
+      throw const FormatException('v2 口令解压失败');
+    }
+    final dynamic parsed;
+    try {
+      parsed = jsonDecode(utf8.decode(decodedBytes));
+    } catch (_) {
+      throw const FormatException('v2 口令格式异常');
+    }
+    if (parsed is! Map) {
+      throw const FormatException('v2 口令结构无效');
+    }
+    final map = Map<String, dynamic>.from(parsed);
+    final nickname = (map['n'] ?? '').toString().trim();
+    final semester = (map['s'] ?? '').toString().trim();
+    final privacyOnly = map['p'] == 1 || map['p'] == true;
+    final rawSlots = map['a'];
+    if (rawSlots is! List) {
+      throw const FormatException('v2 口令缺少时段数组');
+    }
+
+    final slots = <PeerBusySlot>[];
+    for (final item in rawSlots) {
+      if (item is! List || item.length < 4) continue;
+      final wd = ((item[0] as num?)?.toInt() ?? 1).clamp(1, 7);
+      final st = ((item[1] as num?)?.toInt() ?? 1)
+          .clamp(1, ScheduleTimeFormat.maxSection);
+      final en = ((item[2] as num?)?.toInt() ?? st)
+          .clamp(st, ScheduleTimeFormat.maxSection);
+      final mask = (item[3] as num?)?.toInt() ?? 0;
+      final weeks = <int>[
+        for (var w = 1; w <= 30; w++)
+          if ((mask & (1 << (w - 1))) != 0) w,
+      ];
+      final weekExpr = WeekSpec.fromWeeks(weeks).formatCompact();
+      final name =
+          (!privacyOnly && item.length > 4) ? item[4].toString().trim() : '';
+      final room =
+          (!privacyOnly && item.length > 5) ? item[5].toString().trim() : '';
+      slots.add(
+        PeerBusySlot(
+          weekday: wd,
+          startSection: st,
+          endSection: en,
+          weekExpr: weekExpr,
+          courseName: name,
+          classroom: room,
         ),
       );
     }

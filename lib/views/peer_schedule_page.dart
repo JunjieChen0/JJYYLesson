@@ -9,8 +9,10 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
+import '../services/gallery_saver_service.dart';
 import '../services/peer_schedule_codec.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/peer_qr_sheet.dart';
 import 'empty_classroom_page.dart';
 
 class PeerSchedulePage extends StatefulWidget {
@@ -154,6 +156,10 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
       builder: (_) => const _PeerImportDialog(),
     );
     if (profile == null) return;
+    await _addImportedProfile(profile);
+  }
+
+  Future<void> _addImportedProfile(PeerScheduleProfile profile) async {
     final updated = [
       ..._peers.where((p) => p.nickname != profile.nickname),
       profile,
@@ -165,6 +171,22 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
         content: Text('已导入 ${profile.nickname}（${profile.slots.length} 个时段）'),
       ),
     );
+  }
+
+  Future<void> _scanQrAndImport() async {
+    final sys = AppScope.of(context).systemIntegrationService;
+    final raw = await sys.scanQrCode();
+    if (raw == null || !mounted) return;
+    try {
+      final profile = PeerScheduleCodec.decode(raw);
+      await _addImportedProfile(profile);
+    } on FormatException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('二维码解析失败：${e.message}')),
+        );
+      }
+    }
   }
 
   int? _bigSectionIndexForSection(int section) {
@@ -414,13 +436,19 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                 actions: [
                   IconButton(
                     key: const ValueKey('peer_share_my_btn'),
-                    tooltip: '生成我的课表口令',
+                    tooltip: '生成课表二维码与口令',
                     icon: const Icon(Icons.qr_code_2_rounded),
                     onPressed: _openShareMyScheduleSheet,
                   ),
                   IconButton(
+                    key: const ValueKey('peer_scan_qr_btn'),
+                    tooltip: '扫码导入好友二维码',
+                    icon: const Icon(Icons.qr_code_scanner_rounded),
+                    onPressed: _scanQrAndImport,
+                  ),
+                  IconButton(
                     key: const ValueKey('peer_import_btn'),
-                    tooltip: '导入好友口令',
+                    tooltip: '粘贴口令导入',
                     icon: const Icon(Icons.person_add_alt_1_rounded),
                     onPressed: _openImportPeerDialog,
                   ),
@@ -833,7 +861,9 @@ class _PeerShareSheet extends StatefulWidget {
 
 class _PeerShareSheetState extends State<_PeerShareSheet> {
   late final TextEditingController _nameCtrl;
-  bool _privacyOnly = false;
+  final GlobalKey _qrBoundaryKey = GlobalKey();
+  bool _privacyOnly = true;
+  bool _savingQr = false;
 
   @override
   void initState() {
@@ -847,9 +877,29 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
     super.dispose();
   }
 
+  Future<void> _saveQrToGallery() async {
+    setState(() => _savingQr = true);
+    try {
+      final png = await captureBoundaryPngBytes(_qrBoundaryKey);
+      if (png == null || png.isEmpty) return;
+      final res = await GallerySaverService.saveImage(
+        bytes: Uint8List.fromList(png),
+        fileName: 'JJYY_PeerQR_${DateTime.now().millisecondsSinceEpoch}.png',
+        mimeType: 'image/png',
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.message)),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingQr = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final token = PeerScheduleCodec.encodeFromSchedule(
+    final token = PeerScheduleCodec.encodeCompactV2(
       nickname: _nameCtrl.text,
       semester: widget.semester,
       baseCourses: widget.baseCourses,
@@ -864,7 +914,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
     );
     final scheme = Theme.of(context).colorScheme;
 
-    return Padding(
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         20,
         4,
@@ -876,17 +926,46 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '生成我的课表对比口令',
+            '生成我的课表二维码与口令',
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
           ),
           const SizedBox(height: 4),
           Text(
-            '通过 GZip 压缩为纯文本口令，可发给微信/QQ 好友，对方粘贴即可查共同空闲（不依赖服务器）。',
+            '采用 JJYY-PEER-v2 紧凑压缩编码，面对面扫码或微信发图即可导入共同空闲对比。',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
+          ),
+          const SizedBox(height: 12),
+          Center(
+            child: RepaintBoundary(
+              key: _qrBoundaryKey,
+              child: Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: Colors.black12),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    QrMatrixWidget(data: token, size: 196),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${_nameCtrl.text.trim().isEmpty ? "同学" : _nameCtrl.text.trim()} · JJYY课表对比码',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black87,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -900,35 +979,30 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
             ),
             onChanged: (_) => setState(() {}),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('仅分享忙闲时段（隐私模式）'),
-            subtitle: const Text('隐藏课程名称与上课教室，只暴露有课节次'),
+            title: const Text('仅分享忙闲时段（极简二维码）'),
+            subtitle: const Text('隐藏课程名称与教室，二维码更简洁易扫'),
             value: _privacyOnly,
             onChanged: (v) => setState(() => _privacyOnly = v),
           ),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(
-              token,
-              maxLines: 3,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontFamily: 'monospace',
-                color: scheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
           Row(
             children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _savingQr ? null : _saveQrToGallery,
+                  icon: _savingQr
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.download_outlined, size: 18),
+                  label: const Text('保存二维码'),
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: FilledButton.icon(
                   key: const ValueKey('peer_copy_token_btn'),
@@ -938,7 +1012,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
                     Navigator.pop(context, true);
                   },
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: Text('复制分享口令 (${token.length}字)'),
+                  label: Text('复制口令 (${token.length}字)'),
                 ),
               ),
             ],
@@ -976,7 +1050,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '支持直接粘贴整段带 JJYY-PEER-v1: 的微信/QQ 消息，将自动提取口令并加入共同空闲对比。',
+              '支持直接粘贴整段带 JJYY-PEER-v2: 或 v1: 的分享口令，或使用右上角扫码图标识别好友二维码。',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
@@ -986,7 +1060,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
               minLines: 3,
               maxLines: 5,
               decoration: InputDecoration(
-                hintText: '在此粘贴 JJYY-PEER-v1:... 口令或分享消息',
+                hintText: '在此粘贴 JJYY-PEER-v2:... 或 v1 口令',
                 errorText: _errorText,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),

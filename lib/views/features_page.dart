@@ -9,9 +9,11 @@ import 'campus_map_page.dart';
 import 'campus_portal_page.dart';
 import 'empty_classroom_page.dart';
 import 'feature_onboarding_page.dart';
+import 'library_page.dart';
 import 'lost_found_page.dart';
 import 'peer_schedule_page.dart';
 import 'school_calendar_page.dart';
+import 'teacher_course_query_page.dart';
 
 class FeaturesPage extends StatelessWidget {
   const FeaturesPage({super.key});
@@ -71,10 +73,28 @@ class FeaturesPage extends StatelessWidget {
             key: const ValueKey('feature_card_peer_schedule'),
             icon: Icons.groups_outlined,
             title: '好友空闲对比',
-            subtitle: '口令导入多人课表查共同空闲',
+            subtitle: '二维码扫码或口令查共同空闲',
             badge: '约课自习',
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const PeerSchedulePage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_teacher_course'),
+            icon: Icons.person_search_outlined,
+            title: '教师/开课查询',
+            subtitle: '查全校任课教师与课程安排',
+            badge: '选课助手',
+            tint: scheme.primary,
+            onTap: () => _openPage(context, const TeacherCourseQueryPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_library'),
+            icon: Icons.local_library_outlined,
+            title: '图书馆与借阅',
+            subtitle: '汇文 OPAC 查书与到期提醒',
+            badge: '到期通知',
+            tint: scheme.tertiary,
+            onTap: () => _openPage(context, const LibraryPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_campus_portal'),

@@ -1,5 +1,6 @@
 package com.njustschedule.njust_schedule
 
+import android.app.Activity
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationManager
@@ -19,6 +20,10 @@ import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.njustschedule.njust_schedule.qr.QrScannerActivity
+import com.njustschedule.njust_schedule.security.CredentialVault
+import com.njustschedule.njust_schedule.sync.BackgroundSyncWorker
+import com.njustschedule.njust_schedule.widget.LiveCourseNotificationManager
 import com.njustschedule.njust_schedule.widget.NextCourseWidgetProvider
 import com.njustschedule.njust_schedule.widget.ScheduleReminderReceiver
 import com.njustschedule.njust_schedule.widget.TodayListWidgetProvider
@@ -36,10 +41,12 @@ class MainActivity : FlutterActivity() {
         private const val UPDATER_CHANNEL = "com.junjie.jjyylesson/updater"
         private const val SYSTEM_INTEGRATION_CHANNEL = "com.junjie.jjyylesson/system_integration"
         private const val REQ_NOTIFICATION_PERMISSION = 3010
+        private const val REQ_QR_SCAN = 3011
     }
 
     private var pendingLaunchRoute: String? = null
     private var pendingNotifResult: MethodChannel.Result? = null
+    private var pendingQrResult: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +78,23 @@ class MainActivity : FlutterActivity() {
                 grantResults[0] == PackageManager.PERMISSION_GRANTED
             pendingNotifResult?.success(granted)
             pendingNotifResult = null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_QR_SCAN) {
+            val res = pendingQrResult
+            pendingQrResult = null
+            if (res != null) {
+                val qrText = if (resultCode == Activity.RESULT_OK) {
+                    data?.getStringExtra(QrScannerActivity.EXTRA_QR_TEXT)
+                } else {
+                    null
+                }
+                res.success(qrText)
+            }
         }
     }
 
@@ -278,6 +302,67 @@ class MainActivity : FlutterActivity() {
                         result.success(route)
                     }
 
+                    "vaultSave" -> {
+                        val key = call.argument<String>("key") ?: ""
+                        val value = call.argument<String>("value") ?: ""
+                        result.success(CredentialVault.saveSecret(applicationContext, key, value))
+                    }
+
+                    "vaultRead" -> {
+                        val key = call.argument<String>("key") ?: ""
+                        result.success(CredentialVault.readSecret(applicationContext, key))
+                    }
+
+                    "vaultDelete" -> {
+                        val key = call.argument<String>("key") ?: ""
+                        CredentialVault.deleteSecret(applicationContext, key)
+                        result.success(true)
+                    }
+
+                    "vaultHas" -> {
+                        val key = call.argument<String>("key") ?: ""
+                        result.success(CredentialVault.hasSecret(applicationContext, key))
+                    }
+
+                    "configureBackgroundSync" -> {
+                        val enabled = call.argument<Boolean>("enabled") ?: false
+                        val intervalHours = call.argument<Int>("intervalHours") ?: 6
+                        BackgroundSyncWorker.configurePeriodic(
+                            applicationContext,
+                            enabled,
+                            intervalHours,
+                        )
+                        result.success(true)
+                    }
+
+                    "triggerBackgroundSyncNow" -> {
+                        BackgroundSyncWorker.runOnceNow(applicationContext)
+                        result.success(true)
+                    }
+
+                    "getBackgroundSyncStatus" -> {
+                        result.success(BackgroundSyncWorker.getStatusMap(applicationContext))
+                    }
+
+                    "openBatteryOptimizationSettings" -> {
+                        openBatteryOptimizationSettingsPage()
+                        result.success(true)
+                    }
+
+                    "scanQrCode" -> {
+                        pendingQrResult?.success(null)
+                        pendingQrResult = result
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(
+                            Intent(this, QrScannerActivity::class.java),
+                            REQ_QR_SCAN,
+                        )
+                    }
+
+                    "previewLiveCourseNotification" -> {
+                        result.success(LiveCourseNotificationManager.sendPreview(applicationContext))
+                    }
+
                     else -> result.notImplemented()
                 }
             }
@@ -433,6 +518,24 @@ class MainActivity : FlutterActivity() {
         try {
             startActivity(intent)
         } catch (_: Exception) {
+        }
+    }
+
+    private fun openBatteryOptimizationSettingsPage() {
+        val candidates = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:$packageName"),
+            ),
+        )
+        for (intent in candidates) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            try {
+                startActivity(intent)
+                return
+            } catch (_: Throwable) {
+            }
         }
     }
 

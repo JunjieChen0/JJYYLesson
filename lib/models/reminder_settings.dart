@@ -1,4 +1,5 @@
-/// Preferences controlling local Android reminders and home-screen widgets.
+/// User preferences for home-screen widgets, local course/exam reminders,
+/// periodic background sync, and Android 16 live ongoing course notifications.
 class ReminderSettings {
   const ReminderSettings({
     this.courseReminderEnabled = false,
@@ -8,6 +9,12 @@ class ReminderSettings {
     this.examDayBeforeEvening = true,
     this.examLeadMinutes = 60,
     this.widgetFollowTheme = true,
+    this.backgroundSyncEnabled = false,
+    this.backgroundSyncIntervalHours = 6,
+    this.notifyNewScores = true,
+    this.notifyNewExams = true,
+    this.notifyScheduleDiff = true,
+    this.liveCourseNotificationEnabled = false,
   });
 
   final bool courseReminderEnabled;
@@ -17,6 +24,12 @@ class ReminderSettings {
   final bool examDayBeforeEvening;
   final int examLeadMinutes;
   final bool widgetFollowTheme;
+  final bool backgroundSyncEnabled;
+  final int backgroundSyncIntervalHours;
+  final bool notifyNewScores;
+  final bool notifyNewExams;
+  final bool notifyScheduleDiff;
+  final bool liveCourseNotificationEnabled;
 
   ReminderSettings copyWith({
     bool? courseReminderEnabled,
@@ -26,6 +39,12 @@ class ReminderSettings {
     bool? examDayBeforeEvening,
     int? examLeadMinutes,
     bool? widgetFollowTheme,
+    bool? backgroundSyncEnabled,
+    int? backgroundSyncIntervalHours,
+    bool? notifyNewScores,
+    bool? notifyNewExams,
+    bool? notifyScheduleDiff,
+    bool? liveCourseNotificationEnabled,
   }) {
     return ReminderSettings(
       courseReminderEnabled:
@@ -36,6 +55,15 @@ class ReminderSettings {
       examDayBeforeEvening: examDayBeforeEvening ?? this.examDayBeforeEvening,
       examLeadMinutes: examLeadMinutes ?? this.examLeadMinutes,
       widgetFollowTheme: widgetFollowTheme ?? this.widgetFollowTheme,
+      backgroundSyncEnabled:
+          backgroundSyncEnabled ?? this.backgroundSyncEnabled,
+      backgroundSyncIntervalHours:
+          backgroundSyncIntervalHours ?? this.backgroundSyncIntervalHours,
+      notifyNewScores: notifyNewScores ?? this.notifyNewScores,
+      notifyNewExams: notifyNewExams ?? this.notifyNewExams,
+      notifyScheduleDiff: notifyScheduleDiff ?? this.notifyScheduleDiff,
+      liveCourseNotificationEnabled:
+          liveCourseNotificationEnabled ?? this.liveCourseNotificationEnabled,
     );
   }
 
@@ -47,24 +75,35 @@ class ReminderSettings {
         'examDayBeforeEvening': examDayBeforeEvening,
         'examLeadMinutes': examLeadMinutes,
         'widgetFollowTheme': widgetFollowTheme,
+        'backgroundSyncEnabled': backgroundSyncEnabled,
+        'backgroundSyncIntervalHours': backgroundSyncIntervalHours,
+        'notifyNewScores': notifyNewScores,
+        'notifyNewExams': notifyNewExams,
+        'notifyScheduleDiff': notifyScheduleDiff,
+        'liveCourseNotificationEnabled': liveCourseNotificationEnabled,
       };
 
   factory ReminderSettings.fromJson(Map<String, dynamic> json) {
-    final muted = (json['mutedCourseNames'] as List<dynamic>?)
-            ?.map((e) => e.toString().trim())
-            .where((e) => e.isNotEmpty)
-            .toSet() ??
-        const <String>{};
+    final rawMuted = json['mutedCourseNames'] as List<dynamic>? ?? const [];
     return ReminderSettings(
-      courseReminderEnabled: (json['courseReminderEnabled'] as bool?) ?? false,
+      courseReminderEnabled: json['courseReminderEnabled'] as bool? ?? false,
       courseLeadMinutes:
-          ((json['courseLeadMinutes'] as num?) ?? 15).toInt().clamp(5, 60),
-      mutedCourseNames: muted,
-      examReminderEnabled: (json['examReminderEnabled'] as bool?) ?? false,
-      examDayBeforeEvening: (json['examDayBeforeEvening'] as bool?) ?? true,
+          (json['courseLeadMinutes'] as num?)?.toInt().clamp(5, 60) ?? 15,
+      mutedCourseNames: rawMuted.map((e) => e.toString()).toSet(),
+      examReminderEnabled: json['examReminderEnabled'] as bool? ?? false,
+      examDayBeforeEvening: json['examDayBeforeEvening'] as bool? ?? true,
       examLeadMinutes:
-          ((json['examLeadMinutes'] as num?) ?? 60).toInt().clamp(15, 180),
-      widgetFollowTheme: (json['widgetFollowTheme'] as bool?) ?? true,
+          (json['examLeadMinutes'] as num?)?.toInt().clamp(15, 180) ?? 60,
+      widgetFollowTheme: json['widgetFollowTheme'] as bool? ?? true,
+      backgroundSyncEnabled: json['backgroundSyncEnabled'] as bool? ?? false,
+      backgroundSyncIntervalHours:
+          (json['backgroundSyncIntervalHours'] as num?)?.toInt().clamp(1, 24) ??
+              6,
+      notifyNewScores: json['notifyNewScores'] as bool? ?? true,
+      notifyNewExams: json['notifyNewExams'] as bool? ?? true,
+      notifyScheduleDiff: json['notifyScheduleDiff'] as bool? ?? true,
+      liveCourseNotificationEnabled:
+          json['liveCourseNotificationEnabled'] as bool? ?? false,
     );
   }
 }

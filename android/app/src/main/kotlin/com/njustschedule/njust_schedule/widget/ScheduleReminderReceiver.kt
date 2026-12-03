@@ -53,6 +53,10 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
         private const val EXTRA_ROUTE = "reminder_route"
         private const val CHANNEL_COURSE = "jjyy_course_reminder"
         private const val CHANNEL_EXAM = "jjyy_exam_reminder"
+        private const val CHANNEL_SCORE_ALERT = "jjyy_score_alert"
+        private const val CHANNEL_DIFF_ALERT = "jjyy_schedule_diff"
+        private const val CHANNEL_SYNC_STATUS = "jjyy_bg_sync_status"
+        private const val CHANNEL_LIBRARY_ALERT = "jjyy_library_due"
 
         fun scheduleNextReminder(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
@@ -134,6 +138,24 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             )
         }
 
+        fun postBackgroundAlert(
+            context: Context,
+            category: String,
+            title: String,
+            body: String,
+            route: String,
+        ): Boolean {
+            val id = 9100 + ((category + title + body).hashCode() and 0x0FFF)
+            return showNotification(
+                context = context,
+                kind = category,
+                title = title,
+                body = body,
+                route = route,
+                notificationId = id,
+            )
+        }
+
         private fun showNotification(
             context: Context,
             kind: String,
@@ -146,7 +168,14 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                 ?: return false
             ensureChannels(nm)
 
-            val channelId = if (kind == "exam") CHANNEL_EXAM else CHANNEL_COURSE
+            val channelId = when (kind) {
+                "exam" -> CHANNEL_EXAM
+                "score" -> CHANNEL_SCORE_ALERT
+                "diff" -> CHANNEL_DIFF_ALERT
+                "sync_status" -> CHANNEL_SYNC_STATUS
+                "library" -> CHANNEL_LIBRARY_ALERT
+                else -> CHANNEL_COURSE
+            }
             val contentIntent = WidgetUpdater.buildLaunchAppIntent(
                 context = context,
                 route = route,
@@ -187,6 +216,50 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                         NotificationManager.IMPORTANCE_HIGH,
                     ).apply {
                         description = "在考试前一天与开考前推送考场和座位提醒"
+                    },
+                )
+            }
+            if (nm.getNotificationChannel(CHANNEL_SCORE_ALERT) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_SCORE_ALERT,
+                        "新出成绩提醒",
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ).apply {
+                        description = "后台检测到教务新公布成绩时立即通知"
+                    },
+                )
+            }
+            if (nm.getNotificationChannel(CHANNEL_DIFF_ALERT) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_DIFF_ALERT,
+                        "课表变动提醒",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply {
+                        description = "后台检测到课程增删、换教室或调周次时推送提醒"
+                    },
+                )
+            }
+            if (nm.getNotificationChannel(CHANNEL_SYNC_STATUS) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_SYNC_STATUS,
+                        "后台同步状态提醒",
+                        NotificationManager.IMPORTANCE_HIGH,
+                    ).apply {
+                        description = "遇到验证码或登录过期需要手动确认时提醒"
+                    },
+                )
+            }
+            if (nm.getNotificationChannel(CHANNEL_LIBRARY_ALERT) == null) {
+                nm.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_LIBRARY_ALERT,
+                        "图书馆借阅到期提醒",
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    ).apply {
+                        description = "在图书即将到期前提醒续借或归还"
                     },
                 )
             }

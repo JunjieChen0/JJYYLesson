@@ -9,6 +9,7 @@ import '../app/app_scope.dart';
 import '../services/backup_service.dart';
 import '../services/calendar_export_service.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/webdav_backup_card.dart';
 import 'login_page.dart';
 
 class BackupPage extends StatelessWidget {
@@ -278,6 +279,13 @@ class BackupPage extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+              WebDavBackupCard(
+                liquidGlass: liquidGlass,
+                onBuildBackupBytes: () => _buildBackupBytes(controller),
+                onRestoreBackupBytes: (bytes) =>
+                    _restoreFromBytes(context, controller, bytes),
+              ),
             ],
           ),
             ),
@@ -314,23 +322,57 @@ class BackupPage extends StatelessWidget {
     }
   }
 
+  Uint8List _buildBackupBytes(AppController controller) {
+    final payload = BackupPayload(
+      schemaVersion: BackupService.currentSchemaVersion,
+      exportedAt: DateTime.now(),
+      schedule: controller.scheduleViewModel.schedule,
+      customCourses: controller.scheduleViewModel.customCourses,
+      adjustments: controller.scheduleViewModel.adjustments,
+      scores: controller.scoresViewModel.baseScores,
+      cetScores: controller.scoresViewModel.cetScores,
+      exams: controller.examsViewModel.allExams,
+      settings: controller.settingsViewModel.settings,
+      courseNotes: controller.courseNotesViewModel.allNotes,
+      reminderSettings: controller.systemIntegrationService.reminderSettings,
+    );
+    return BackupService.encodeBackupBytes(payload);
+  }
+
+  Future<void> _restoreFromBytes(
+    BuildContext context,
+    AppController controller,
+    Uint8List bytes,
+  ) async {
+    final payload = BackupService.decodeBackupBytes(bytes);
+    await controller.scheduleViewModel.replaceAll(
+      schedule: payload.schedule,
+      customCourses: payload.customCourses,
+      adjustments: payload.adjustments,
+    );
+    await controller.scoresViewModel.setScores(payload.scores);
+    await controller.scoresViewModel.setCetScores(payload.cetScores);
+    await controller.examsViewModel.replaceAll(
+      synced: payload.exams.where((e) => !e.isCustom).toList(),
+      custom: payload.exams.where((e) => e.isCustom).toList(),
+    );
+    await controller.settingsViewModel.update(payload.settings);
+    await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
+    if (payload.reminderSettings != null) {
+      await controller.systemIntegrationService
+          .updateReminderSettings(payload.reminderSettings!);
+    }
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('已从备份恢复所有数据')),
+      );
+    }
+  }
+
   Future<void> _exportBackup(BuildContext context) async {
     final controller = AppScope.of(context);
     try {
-      final payload = BackupPayload(
-        schemaVersion: BackupService.currentSchemaVersion,
-        exportedAt: DateTime.now(),
-        schedule: controller.scheduleViewModel.schedule,
-        customCourses: controller.scheduleViewModel.customCourses,
-        adjustments: controller.scheduleViewModel.adjustments,
-        scores: controller.scoresViewModel.baseScores,
-        cetScores: controller.scoresViewModel.cetScores,
-        exams: controller.examsViewModel.allExams,
-        settings: controller.settingsViewModel.settings,
-        courseNotes: controller.courseNotesViewModel.allNotes,
-        reminderSettings: controller.systemIntegrationService.reminderSettings,
-      );
-      final bytes = BackupService.encodeBackupBytes(payload);
+      final bytes = _buildBackupBytes(controller);
       final savedUri = await FilePicker.saveFile(
         fileName:
             'jjyy_schedule_backup_${DateTime.now().millisecondsSinceEpoch}.jjyybackup',
@@ -358,29 +400,8 @@ class BackupPage extends StatelessWidget {
       final file = await FilePicker.pickFile();
       if (file == null) return;
       final bytes = await file.readAsBytes();
-      final payload = BackupService.decodeBackupBytes(bytes);
-      await controller.scheduleViewModel.replaceAll(
-        schedule: payload.schedule,
-        customCourses: payload.customCourses,
-        adjustments: payload.adjustments,
-      );
-      await controller.scoresViewModel.setScores(payload.scores);
-      await controller.scoresViewModel.setCetScores(payload.cetScores);
-      await controller.examsViewModel.replaceAll(
-        synced: payload.exams.where((e) => !e.isCustom).toList(),
-        custom: payload.exams.where((e) => e.isCustom).toList(),
-      );
-      await controller.settingsViewModel.update(payload.settings);
-      await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
-      if (payload.reminderSettings != null) {
-        await controller.systemIntegrationService
-            .updateReminderSettings(payload.reminderSettings!);
-      }
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('已从备份恢复所有数据')),
-        );
-      }
+      if (!context.mounted) return;
+      await _restoreFromBytes(context, controller, bytes);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
