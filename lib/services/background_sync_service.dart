@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/app_settings.dart';
 import '../models/course_category_catalog.dart';
 import '../models/exam_entry.dart';
 import '../models/reminder_settings.dart';
@@ -16,6 +17,7 @@ import '../repositories/scores_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
 import 'course_category_service.dart';
+import 'library_opac_service.dart';
 import 'njust_jwc_service.dart';
 import 'njust_session.dart';
 import 'schedule_diff_service.dart';
@@ -109,10 +111,21 @@ class BackgroundSyncOutcome {
   final int scheduleDiffCount;
 }
 
+class _FetchedAcademicBundle {
+  const _FetchedAcademicBundle({
+    required this.schedule,
+    required this.scores,
+    required this.exams,
+  });
+
+  final ScheduleResult schedule;
+  final List<ScoreEntry> scores;
+  final List<ExamEntry> exams;
+}
+
 /// Executes headless periodic academic sync, diffing grades/exams/schedule and alerting the user.
 class BackgroundSyncService {
   static const String _keyReminderSettings = 'jjyy_reminder_settings_v1';
-  static const String _keyNativeSnapshot = 'snapshot_json';
 
   static Future<ReminderSettings> _loadReminderSettings() async {
     final prefs = await SharedPreferences.getInstance();
@@ -132,15 +145,13 @@ class BackgroundSyncService {
     NjustSession? sessionOverride,
     NjustJwcService? jwcOverride,
   }) async {
-    final settingsRepo = SettingsRepository();
-    final scheduleRepo = ScheduleRepository();
-    final scoresRepo = ScoresRepository();
-    final examsRepo = ExamsRepository();
-    final diffRepo = SyncDiffRepository();
-    final notesRepo = CourseNotesRepository();
+    final prefs = await SharedPreferences.getInstance();
+    try {
+      await prefs.reload();
+    } catch (_) {}
 
-    final isLoggedIn = await settingsRepo.loadIsLoggedIn();
-    if (!isLoggedIn) {
+    final settingsRepo = SettingsRepository();
+    if (!await settingsRepo.loadIsLoggedIn()) {
       const outcome = BackgroundSyncOutcome(
         success: true,
         summary: '尚未登录教务系统，跳过本次后台同步',
@@ -151,28 +162,74 @@ class BackgroundSyncService {
 
     final appSettings = await settingsRepo.loadSettings();
     final reminderSettings = await _loadReminderSettings();
+    final session = await _prepareSession(
+      settingsRepo: settingsRepo,
+      appSettings: appSettings,
+      sessionOverride: sessionOverride,
+    );
+    final jwc = jwcOverride ?? NjustJwcService(session);
+    final scheduleRepo = ScheduleRepository();
+    final prevSchedule = await scheduleRepo.loadSchedule() ??
+        const ScheduleResult(semester: '', courses: []);
 
+    final fetched = await _fetchWithRelogin(
+      bridge: bridge,
+      session: session,
+      settingsRepo: settingsRepo,
+      jwc: jwc,
+      prevSchedule: prevSchedule,
+    );
+    if (fetched.outcome != null) {
+      await bridge.finish(
+        success: fetched.outcome!.success,
+        summary: fetched.outcome!.summary,
+      );
+      return fetched.outcome!;
+    }
+
+    await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
+    final bundle = fetched.bundle!;
+    final outcome = await _persistDiffAndNotify(
+      bridge: bridge,
+      appSettings: appSettings,
+      reminderSettings: reminderSettings,
+      scheduleRepo: scheduleRepo,
+      prevSchedule: prevSchedule,
+      bundle: bundle,
+    );
+    await bridge.finish(success: outcome.success, summary: outcome.summary);
+    return outcome;
+  }
+
+  static Future<NjustSession> _prepareSession({
+    required SettingsRepository settingsRepo,
+    required AppSettings appSettings,
+    NjustSession? sessionOverride,
+  }) async {
     final session = sessionOverride ?? NjustSession();
     session.useWebVpn = appSettings.useWebVpn;
     session.proxyBaseUrl = appSettings.proxyBaseUrl;
-
     final cookiesJson = await settingsRepo.loadSessionCookies();
     if (cookiesJson.isNotEmpty) {
       session.cookieJar.loadFromJsonString(cookiesJson);
     }
-    final jwc = jwcOverride ?? NjustJwcService(session);
+    return session;
+  }
 
+  static Future<({BackgroundSyncOutcome? outcome, _FetchedAcademicBundle? bundle})>
+      _fetchWithRelogin({
+    required BackgroundSyncBridge bridge,
+    required NjustSession session,
+    required SettingsRepository settingsRepo,
+    required NjustJwcService jwc,
+    required ScheduleResult prevSchedule,
+  }) async {
     CourseCategoryCatalog catalog = CourseCategoryCatalog.empty;
     try {
       catalog = await CourseCategoryService.loadCatalog();
     } catch (_) {}
 
-    final prevSchedule = await scheduleRepo.loadSchedule() ??
-        const ScheduleResult(semester: '', courses: []);
-    final prevScores = await scoresRepo.loadScores();
-    final prevExams = await examsRepo.loadSyncedExams();
-
-    Future<T> runWithRelogin<T>(Future<T> Function() action) async {
+    Future<T> attempt<T>(Future<T> Function() action) async {
       try {
         return await action();
       } on IdsLoginException catch (e) {
@@ -188,20 +245,40 @@ class BackgroundSyncService {
       }
     }
 
-    late final ScheduleResult nextSchedule;
-    late final List<ScoreEntry> nextScores;
-    late final List<ExamEntry> nextExams;
-
     try {
-      nextSchedule = await runWithRelogin(
-        () => jwc.fetchSchedule(catalog: catalog),
-      );
-      nextScores = await runWithRelogin(() => jwc.fetchScores());
+      var nextSchedule = await attempt(() => jwc.fetchSchedule(catalog: catalog));
+      if (nextSchedule.courses.isNotEmpty) {
+        DateTime? jxzlStart;
+        try {
+          jxzlStart = await attempt(
+            () => jwc.fetchSemesterStartDateFromJxzl(
+              semester: nextSchedule.semester,
+            ),
+          );
+        } catch (_) {}
+        if (jxzlStart != null) {
+          nextSchedule = nextSchedule.copyWith(semesterStartDate: jxzlStart);
+        } else if (nextSchedule.semester == prevSchedule.semester &&
+            prevSchedule.semesterStartDate != null) {
+          nextSchedule = nextSchedule.copyWith(
+            semesterStartDate: prevSchedule.semesterStartDate,
+          );
+        }
+      }
+      final nextScores = await attempt(() => jwc.fetchScores());
       final semester = nextSchedule.semester.isNotEmpty
           ? nextSchedule.semester
           : prevSchedule.semester;
-      nextExams = await runWithRelogin(
+      final nextExams = await attempt(
         () => jwc.fetchExams(semester: semester.isNotEmpty ? semester : null),
+      );
+      return (
+        outcome: null,
+        bundle: _FetchedAcademicBundle(
+          schedule: nextSchedule,
+          scores: nextScores,
+          exams: nextExams,
+        ),
       );
     } on IdsLoginException catch (e) {
       if (e.needsCaptcha) {
@@ -211,13 +288,14 @@ class BackgroundSyncService {
           body: '统一身份认证触发验证码检查，已自动暂停后台重试，请点击进入应用手动登录一次。',
           route: '/login',
         );
-        const outcome = BackgroundSyncOutcome(
-          success: false,
-          summary: '触发图形验证码，已暂停并通知用户手动校验',
-          needsCaptcha: true,
+        return (
+          outcome: const BackgroundSyncOutcome(
+            success: false,
+            summary: '触发图形验证码，已暂停并通知用户手动校验',
+            needsCaptcha: true,
+          ),
+          bundle: null,
         );
-        await bridge.finish(success: false, summary: outcome.summary);
-        return outcome;
       }
       await bridge.notify(
         category: 'sync_status',
@@ -225,75 +303,125 @@ class BackgroundSyncService {
         body: '后台刷新失败：${e.message}，请打开应用重新登录。',
         route: '/login',
       );
-      final outcome = BackgroundSyncOutcome(
-        success: false,
-        summary: '会话失效：${e.message}',
+      return (
+        outcome: BackgroundSyncOutcome(
+          success: false,
+          summary: '会话失效：${e.message}',
+        ),
+        bundle: null,
       );
-      await bridge.finish(success: false, summary: outcome.summary);
-      return outcome;
     } catch (e) {
-      final outcome = BackgroundSyncOutcome(
-        success: false,
-        summary: '网络或解析异常：$e',
+      return (
+        outcome: BackgroundSyncOutcome(
+          success: false,
+          summary: '网络或解析异常：$e',
+        ),
+        bundle: null,
       );
-      await bridge.finish(success: false, summary: outcome.summary);
-      return outcome;
     }
+  }
 
-    await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
+  static Future<BackgroundSyncOutcome> _persistDiffAndNotify({
+    required BackgroundSyncBridge bridge,
+    required AppSettings appSettings,
+    required ReminderSettings reminderSettings,
+    required ScheduleRepository scheduleRepo,
+    required ScheduleResult prevSchedule,
+    required _FetchedAcademicBundle bundle,
+  }) async {
+    final scoresRepo = ScoresRepository();
+    final examsRepo = ExamsRepository();
+    final diffRepo = SyncDiffRepository();
+    final prevScores = await scoresRepo.loadScores();
+    final prevExams = await examsRepo.loadSyncedExams();
 
-    final scheduleDiffs = ScheduleDiffService.diffSchedules(
-      previous: prevSchedule,
-      next: nextSchedule,
-    );
+    final scheduleDiffs = bundle.schedule.courses.isNotEmpty
+        ? ScheduleDiffService.diffSchedules(
+            previous: prevSchedule,
+            next: bundle.schedule,
+          )
+        : const <ScheduleChangeItem>[];
     final newScores = ScheduleDiffService.diffNewScores(
       previous: prevScores,
-      next: nextScores,
+      next: bundle.scores,
       treatEmptyAsBaseline: true,
     );
     final newExams = ScheduleDiffService.diffNewExams(
       previous: prevExams,
-      next: nextExams,
+      next: bundle.exams,
       treatEmptyAsBaseline: true,
     );
 
-    if (nextSchedule.courses.isNotEmpty) {
-      await scheduleRepo.saveSchedule(nextSchedule);
+    if (bundle.schedule.courses.isNotEmpty) {
+      await scheduleRepo.saveSchedule(bundle.schedule);
     }
-    if (nextScores.isNotEmpty) {
-      await scoresRepo.saveScores(nextScores);
+    if (bundle.scores.isNotEmpty) {
+      await scoresRepo.saveScores(bundle.scores);
     }
-    if (nextExams.isNotEmpty) {
-      await examsRepo.saveSyncedExams(nextExams);
+    if (bundle.exams.isNotEmpty) {
+      await examsRepo.saveSyncedExams(bundle.exams);
     }
 
     if (scheduleDiffs.isNotEmpty || newScores.isNotEmpty || newExams.isNotEmpty) {
-      final snapshot = SyncDiffSnapshot(
-        id: 'bg_${DateTime.now().millisecondsSinceEpoch}',
-        detectedAt: DateTime.now(),
-        semester: nextSchedule.semester,
-        source: 'background',
-        scheduleChanges: scheduleDiffs,
-        newScores: newScores,
-        newExams: newExams,
+      await diffRepo.appendSnapshot(
+        SyncDiffSnapshot(
+          id: 'bg_${DateTime.now().millisecondsSinceEpoch}',
+          detectedAt: DateTime.now(),
+          semester: bundle.schedule.semester,
+          source: 'background',
+          scheduleChanges: scheduleDiffs,
+          newScores: newScores,
+          newExams: newExams,
+        ),
       );
-      await diffRepo.appendSnapshot(snapshot);
     }
 
+    await _dispatchAlerts(
+      bridge: bridge,
+      reminderSettings: reminderSettings,
+      scheduleDiffs: scheduleDiffs,
+      newScores: newScores,
+      newExams: newExams,
+    );
+    await _refreshNativeSnapshot(
+      bridge: bridge,
+      scheduleRepo: scheduleRepo,
+      examsRepo: examsRepo,
+      effectiveSchedule: bundle.schedule.courses.isNotEmpty
+          ? bundle.schedule
+          : prevSchedule,
+      syncedExams: bundle.exams,
+      appSettings: appSettings,
+      reminderSettings: reminderSettings,
+    );
+
+    return BackgroundSyncOutcome(
+      success: true,
+      summary:
+          '完成同步：成绩 ${bundle.scores.length} 条(新${newScores.length})，考试 ${bundle.exams.length} 场(新${newExams.length})，课表变动 ${scheduleDiffs.length} 项',
+      newScoresCount: newScores.length,
+      newExamsCount: newExams.length,
+      scheduleDiffCount: scheduleDiffs.length,
+    );
+  }
+
+  static Future<void> _dispatchAlerts({
+    required BackgroundSyncBridge bridge,
+    required ReminderSettings reminderSettings,
+    required List<ScheduleChangeItem> scheduleDiffs,
+    required List<ScoreEntry> newScores,
+    required List<ExamEntry> newExams,
+  }) async {
     if (reminderSettings.notifyNewScores && newScores.isNotEmpty) {
-      final names = newScores
-          .take(2)
-          .map((e) => '${e.courseName}(${e.scoreText})')
-          .join('、');
+      final names = newScores.take(2).map((e) => e.courseName).join('、');
       final extra = newScores.length > 2 ? ' 等 ${newScores.length} 门' : '';
       await bridge.notify(
         category: 'score',
         title: '教务发布新成绩 (${newScores.length}门)',
-        body: '$names$extra 已出分，点击查看详情与 GPA 变化',
+        body: '$names$extra 已出分，点击进入应用查看详情',
         route: '/scores',
       );
     }
-
     if (reminderSettings.notifyNewExams && newExams.isNotEmpty) {
       final names = newExams.take(2).map((e) => e.courseName).join('、');
       final extra = newExams.length > 2 ? ' 等 ${newExams.length} 场' : '';
@@ -304,7 +432,6 @@ class BackgroundSyncService {
         route: '/exams',
       );
     }
-
     if (reminderSettings.notifyScheduleDiff && scheduleDiffs.isNotEmpty) {
       final first = scheduleDiffs.first;
       await bridge.notify(
@@ -314,12 +441,23 @@ class BackgroundSyncService {
         route: '/schedule',
       );
     }
+  }
 
-    // Update native widget snapshot JSON cleanly.
+  static Future<void> _refreshNativeSnapshot({
+    required BackgroundSyncBridge bridge,
+    required ScheduleRepository scheduleRepo,
+    required ExamsRepository examsRepo,
+    required ScheduleResult effectiveSchedule,
+    required List<ExamEntry> syncedExams,
+    required AppSettings appSettings,
+    required ReminderSettings reminderSettings,
+  }) async {
+    final notesRepo = CourseNotesRepository();
     final customCourses = await scheduleRepo.loadCustomCourses();
     final adjustments = await scheduleRepo.loadAdjustments();
     final customExams = await examsRepo.loadCustomExams();
     final notes = await notesRepo.loadNotes();
+    final libraryLoans = await LibraryOpacService.loadSavedLoans();
     final coursesWithPendingTodos = notes.values
         .where((n) => n.hasPendingTodos)
         .map((n) => n.courseKey.trim())
@@ -327,37 +465,18 @@ class BackgroundSyncService {
         .toSet();
     final payload = Map<String, dynamic>.from(
       WidgetScheduleEvaluator.buildSnapshotPayload(
-        schedule: nextSchedule.courses.isNotEmpty ? nextSchedule : prevSchedule,
-        baseCourses: [
-          ...(nextSchedule.courses.isNotEmpty
-              ? nextSchedule.courses
-              : prevSchedule.courses),
-          ...customCourses,
-        ],
+        schedule: effectiveSchedule,
+        baseCourses: [...effectiveSchedule.courses, ...customCourses],
         adjustments: adjustments,
-        exams: [...nextExams, ...customExams],
+        exams: [...syncedExams, ...customExams],
         settings: appSettings,
         reminderSettings: reminderSettings,
         coursesWithPendingTodos: coursesWithPendingTodos,
+        libraryLoans: libraryLoans,
       ),
     );
     payload['liveCourseNotificationEnabled'] =
         reminderSettings.liveCourseNotificationEnabled;
-    final payloadJson = jsonEncode(payload);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyNativeSnapshot, payloadJson);
-    await bridge.refreshWidgets(payloadJson);
-
-    final summary =
-        '完成同步：成绩 ${nextScores.length} 条(新${newScores.length})，考试 ${nextExams.length} 场(新${newExams.length})，课表变动 ${scheduleDiffs.length} 项';
-    final outcome = BackgroundSyncOutcome(
-      success: true,
-      summary: summary,
-      newScoresCount: newScores.length,
-      newExamsCount: newExams.length,
-      scheduleDiffCount: scheduleDiffs.length,
-    );
-    await bridge.finish(success: true, summary: summary);
-    return outcome;
+    await bridge.refreshWidgets(jsonEncode(payload));
   }
 }

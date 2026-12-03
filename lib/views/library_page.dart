@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
 import '../models/library_models.dart';
+import '../services/demo_mode_service.dart';
 import '../services/library_opac_service.dart';
 import '../widgets/liquid_glass.dart';
 
@@ -25,10 +26,15 @@ class _LibraryPageState extends State<LibraryPage> {
   List<LibraryBookItem> _searchResults = const [];
   List<LibraryLoanRecord> _loans = const [];
 
+  bool _loansLoaded = false;
+
   @override
-  void initState() {
-    super.initState();
-    _loadSavedLoans();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loansLoaded) {
+      _loansLoaded = true;
+      _loadSavedLoans();
+    }
   }
 
   @override
@@ -38,7 +44,10 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _loadSavedLoans() async {
-    final list = await LibraryOpacService.loadSavedLoans();
+    final isDemo = AppScope.of(context).loginViewModel.isDemoMode;
+    final list = isDemo
+        ? DemoModeService.buildDemoLoans()
+        : await LibraryOpacService.loadSavedLoans();
     if (mounted) {
       setState(() => _loans = list);
     }
@@ -84,8 +93,10 @@ class _LibraryPageState extends State<LibraryPage> {
           await LibraryOpacService(controller.session).fetchReaderLoans();
       final manualOnly = _loans.where((e) => e.isManual).toList();
       final merged = [...fetched, ...manualOnly];
-      await LibraryOpacService.saveLoans(merged);
-      await controller.syncNativeWidgetsAndReminders();
+      if (!controller.loginViewModel.isDemoMode) {
+        await LibraryOpacService.saveLoans(merged);
+        await controller.syncNativeWidgetsAndReminders();
+      }
       if (!mounted) return;
       setState(() {
         _loans = merged..sort((a, b) => a.dueDate.compareTo(b.dueDate));
@@ -101,100 +112,32 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   Future<void> _addManualLoan() async {
-    final titleCtrl = TextEditingController();
-    final locationCtrl = TextEditingController();
-    var pickedDue = DateTime.now().add(const Duration(days: 30));
-
     final added = await showDialog<LibraryLoanRecord>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('手动登记借阅到期提醒'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: '书名',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: locationCtrl,
-                decoration: const InputDecoration(
-                  labelText: '馆藏位置 / 备注（可选）',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 10),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('应还日期'),
-                subtitle: Text(DateFormat('yyyy-MM-dd').format(pickedDue)),
-                trailing: const Icon(Icons.calendar_today_outlined),
-                onTap: () async {
-                  final d = await showDatePicker(
-                    context: ctx,
-                    initialDate: pickedDue,
-                    firstDate: DateTime.now().subtract(const Duration(days: 7)),
-                    lastDate: DateTime.now().add(const Duration(days: 365)),
-                  );
-                  if (d != null) {
-                    setDialogState(() => pickedDue = d);
-                  }
-                },
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final title = titleCtrl.text.trim();
-                if (title.isEmpty) return;
-                Navigator.pop(
-                  ctx,
-                  LibraryLoanRecord(
-                    id: 'manual_${DateTime.now().microsecondsSinceEpoch}',
-                    title: title,
-                    dueDate: pickedDue,
-                    location: locationCtrl.text.trim(),
-                    isManual: true,
-                  ),
-                );
-              },
-              child: const Text('添加提醒'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _AddManualLoanDialog(),
     );
-
-    titleCtrl.dispose();
-    locationCtrl.dispose();
     if (added == null || !mounted) return;
-    final next = [..._loans, added];
-    await LibraryOpacService.saveLoans(next);
-    if (!mounted) return;
-    await AppScope.of(context).syncNativeWidgetsAndReminders();
-    setState(() {
-      _loans = next..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-    });
+    final controller = AppScope.of(context);
+    final next = [..._loans, added]..sort((a, b) => a.dueDate.compareTo(b.dueDate));
+    if (!controller.loginViewModel.isDemoMode) {
+      await LibraryOpacService.saveLoans(next);
+      await controller.syncNativeWidgetsAndReminders();
+    }
+    if (mounted) {
+      setState(() => _loans = next);
+    }
   }
 
   Future<void> _deleteLoan(LibraryLoanRecord loan) async {
+    final controller = AppScope.of(context);
     final next = _loans.where((e) => e.id != loan.id).toList();
-    await LibraryOpacService.saveLoans(next);
-    if (!mounted) return;
-    await AppScope.of(context).syncNativeWidgetsAndReminders();
-    setState(() => _loans = next);
+    if (!controller.loginViewModel.isDemoMode) {
+      await LibraryOpacService.saveLoans(next);
+      await controller.syncNativeWidgetsAndReminders();
+    }
+    if (mounted) {
+      setState(() => _loans = next);
+    }
   }
 
   Future<void> _openUrl(Uri uri) async {
@@ -444,6 +387,104 @@ class _LibraryPageState extends State<LibraryPage> {
               ],
             ],
           ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AddManualLoanDialog extends StatefulWidget {
+  const _AddManualLoanDialog();
+
+  @override
+  State<_AddManualLoanDialog> createState() => _AddManualLoanDialogState();
+}
+
+class _AddManualLoanDialogState extends State<_AddManualLoanDialog> {
+  final TextEditingController _titleCtrl = TextEditingController();
+  final TextEditingController _locationCtrl = TextEditingController();
+  late DateTime _dueDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _dueDate = DateTime(now.year, now.month, now.day).add(
+      const Duration(days: 30),
+    );
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _locationCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('手动记录借阅'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _titleCtrl,
+            decoration: const InputDecoration(
+              labelText: '书名',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _locationCtrl,
+            decoration: const InputDecoration(
+              labelText: '馆藏地 / 备注（可选）',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('应还日期'),
+            subtitle: Text(DateFormat('yyyy-MM-dd').format(_dueDate)),
+            trailing: const Icon(Icons.calendar_today_outlined),
+            onTap: () async {
+              final now = DateTime.now();
+              final picked = await showDatePicker(
+                context: context,
+                initialDate: _dueDate,
+                firstDate: now.subtract(const Duration(days: 30)),
+                lastDate: now.add(const Duration(days: 365)),
+              );
+              if (picked != null && mounted) {
+                setState(() => _dueDate = picked);
+              }
+            },
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final title = _titleCtrl.text.trim();
+            if (title.isEmpty) return;
+            Navigator.pop(
+              context,
+              LibraryLoanRecord(
+                id: 'manual:${DateTime.now().microsecondsSinceEpoch}',
+                title: title,
+                dueDate: _dueDate,
+                location: _locationCtrl.text.trim(),
+                isManual: true,
+              ),
+            );
+          },
+          child: const Text('保存'),
         ),
       ],
     );

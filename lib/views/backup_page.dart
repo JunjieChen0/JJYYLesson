@@ -356,7 +356,10 @@ class BackupPage extends StatelessWidget {
       synced: payload.exams.where((e) => !e.isCustom).toList(),
       custom: payload.exams.where((e) => e.isCustom).toList(),
     );
-    await controller.settingsViewModel.update(payload.settings);
+    final safeSettings = payload.settings.copyWith(
+      proxyBaseUrl: controller.settingsViewModel.settings.proxyBaseUrl,
+    );
+    await controller.settingsViewModel.update(safeSettings);
     await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
     if (payload.reminderSettings != null) {
       await controller.systemIntegrationService

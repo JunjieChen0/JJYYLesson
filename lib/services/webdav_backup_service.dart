@@ -122,23 +122,46 @@ class WebDavBackupService {
     };
   }
 
+  void _validateHttpsBase(Uri base) {
+    if (base.scheme.toLowerCase() != 'https' || base.host.trim().isEmpty) {
+      throw const WebDavException(
+        '安全限制：WebDAV 仅支持 https:// 加密地址，拒绝以明文传输账号与应用密码',
+      );
+    }
+  }
+
   Uri _directoryUri(WebDavConfig config) {
     final base = Uri.parse(config.normalizedBaseUrl);
+    _validateHttpsBase(base);
     final dir = config.normalizedRemoteDir;
     if (dir.isEmpty) return base;
+    if (dir.contains('..')) {
+      throw const WebDavException('远端目录路径非法');
+    }
     return base.resolve('$dir/');
   }
 
   Uri _fileUri(WebDavConfig config, String fileNameOrHref) {
+    final base = Uri.parse(config.normalizedBaseUrl);
+    _validateHttpsBase(base);
     final clean = fileNameOrHref.trim();
+    final Uri target;
     if (clean.startsWith('http://') || clean.startsWith('https://')) {
-      return Uri.parse(clean);
+      target = Uri.parse(clean);
+    } else if (clean.startsWith('/')) {
+      target = base.replace(path: clean);
+    } else {
+      target = _directoryUri(config).resolve(Uri.encodeComponent(clean));
     }
-    if (clean.startsWith('/')) {
-      final base = Uri.parse(config.normalizedBaseUrl);
-      return base.replace(path: clean);
+    if (target.scheme.toLowerCase() != 'https' ||
+        target.host.toLowerCase() != base.host.toLowerCase() ||
+        target.port != base.port ||
+        target.path.contains('..')) {
+      throw const WebDavException(
+        '安全拦截：拒绝向非同源或不安全的 WebDAV 主机发送认证凭据',
+      );
     }
-    return _directoryUri(config).resolve(Uri.encodeComponent(clean));
+    return target;
   }
 
   Future<http.StreamedResponse> _send(
@@ -147,6 +170,7 @@ class WebDavBackupService {
     required Map<String, String> headers,
     List<int>? bodyBytes,
   }) async {
+    _validateHttpsBase(uri);
     final req = http.Request(method, uri);
     req.headers.addAll(headers);
     if (bodyBytes != null) {
@@ -166,6 +190,7 @@ class WebDavBackupService {
 
   Future<void> testConnection(WebDavConfig config, String password) async {
     final baseUri = Uri.parse(config.normalizedBaseUrl);
+    _validateHttpsBase(baseUri);
     final resp = await _send(
       'PROPFIND',
       baseUri,
@@ -191,6 +216,7 @@ class WebDavBackupService {
     if (dir.isEmpty) return;
 
     var current = Uri.parse(config.normalizedBaseUrl);
+    _validateHttpsBase(current);
     for (final segment in dir.split('/').where((s) => s.isNotEmpty)) {
       current = current.resolve('${Uri.encodeComponent(segment)}/');
       final check = await _send(

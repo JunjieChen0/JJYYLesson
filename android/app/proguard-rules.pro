@@ -1,4 +1,1 @@
 -keep class com.njustschedule.njust_schedule.** { *; }
--keep class androidx.work.** { *; }
--keep class com.google.zxing.** { *; }
--keep class androidx.camera.** { *; }

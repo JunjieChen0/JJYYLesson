@@ -73,15 +73,13 @@ object CredentialVault {
             cipher.init(Cipher.DECRYPT_MODE, getOrCreateKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
         } catch (_: Throwable) {
+            deleteSecret(context, key)
             null
         }
     }
 
     fun hasSecret(context: Context, key: String): Boolean {
-        if (key.isBlank()) return false
-        return !context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(key, null)
-            .isNullOrBlank()
+        return !readSecret(context, key).isNullOrEmpty()
     }
 
     fun deleteSecret(context: Context, key: String) {

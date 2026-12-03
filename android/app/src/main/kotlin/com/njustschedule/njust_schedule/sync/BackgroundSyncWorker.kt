@@ -112,7 +112,7 @@ class BackgroundSyncWorker(
         }
 
         val completed = try {
-            latch.await(55, TimeUnit.SECONDS)
+            latch.await(120, TimeUnit.SECONDS)
         } catch (_: InterruptedException) {
             false
         }
@@ -134,7 +134,11 @@ class BackgroundSyncWorker(
         } catch (_: InterruptedException) {
         }
 
-        return if (completed && successFlag.get()) Result.success() else Result.success()
+        return when {
+            !completed -> Result.retry()
+            successFlag.get() -> Result.success()
+            else -> Result.failure()
+        }
     }
 
     companion object {
@@ -186,7 +190,7 @@ class BackgroundSyncWorker(
                 .build()
             WorkManager.getInstance(context).enqueueUniqueWork(
                 UNIQUE_ONE_TIME_WORK,
-                ExistingWorkPolicy.REPLACE,
+                ExistingWorkPolicy.KEEP,
                 request,
             )
         }

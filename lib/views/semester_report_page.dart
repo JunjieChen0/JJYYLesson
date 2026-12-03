@@ -288,7 +288,7 @@ class _PosterCanvas extends StatelessWidget {
                     ),
                     if (report.gpaSummary.gpaCredits > 0)
                       Text(
-                        'GPA ${report.gpaSummary.gpa4Scale.toStringAsFixed(2)}',
+                        '${report.isSemesterGpa ? '本学期' : '累计'} GPA ${report.gpaSummary.gpa4Scale.toStringAsFixed(2)}',
                         style: const TextStyle(
                           color: Colors.amberAccent,
                           fontSize: 12,
@@ -341,7 +341,7 @@ class _PosterCanvas extends StatelessWidget {
                 ),
               ),
               const Text(
-                'JJYYLesson v1.6.1',
+                'JJYYLesson v1.6.2',
                 style: TextStyle(
                   color: Colors.white60,
                   fontSize: 11,

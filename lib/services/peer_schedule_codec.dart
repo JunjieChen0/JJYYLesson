@@ -148,6 +148,10 @@ class PeerScheduleCodec {
 
   static const String tokenPrefix = 'JJYY-PEER-v1:';
   static const String tokenPrefixV2 = 'JJYY-PEER-v2:';
+  static const int maxTokenInputLength = 32768;
+  static const int maxCompressedBytes = 8192;
+  static const int maxDecompressedBytes = 65536;
+  static const int maxDecodedSlots = 250;
   static const String prefsStorageKey = 'jjyy_peer_schedules_v1';
 
   /// Builds a local [PeerScheduleProfile] snapshot from the user's current schedule.
@@ -270,6 +274,9 @@ class PeerScheduleCodec {
 
   /// Extracts and decodes either `JJYY-PEER-v2:` (QR compact) or `JJYY-PEER-v1:` token.
   static PeerScheduleProfile decode(String rawInput) {
+    if (rawInput.length > maxTokenInputLength) {
+      throw const FormatException('口令文本过长，已拒绝解析');
+    }
     final v2Match =
         RegExp(r'JJYY-PEER-v2:([A-Za-z0-9_\-=]+)').firstMatch(rawInput);
     if (v2Match != null) {
@@ -293,12 +300,18 @@ class PeerScheduleCodec {
     } catch (_) {
       throw const FormatException('口令编码损坏，请重新完整复制');
     }
+    if (rawBytes.length > maxCompressedBytes) {
+      throw const FormatException('口令数据体积异常，已拒绝解压');
+    }
 
     final List<int> decodedBytes;
     try {
       decodedBytes = GZipDecoder().decodeBytes(rawBytes);
     } catch (_) {
       throw const FormatException('口令解压失败，请确认粘贴完整');
+    }
+    if (decodedBytes.length > maxDecompressedBytes) {
+      throw const FormatException('口令解压后体积超限，已拒绝解析');
     }
 
     final dynamic parsed;
@@ -326,7 +339,7 @@ class PeerScheduleCodec {
     }
 
     final slots = <PeerBusySlot>[];
-    for (final item in rawSlots) {
+    for (final item in rawSlots.take(maxDecodedSlots)) {
       if (item is! Map) continue;
       final slotMap = Map<String, dynamic>.from(item);
       slots.add(
@@ -366,11 +379,17 @@ class PeerScheduleCodec {
     } catch (_) {
       throw const FormatException('v2 二维码编码损坏，请重新扫码');
     }
+    if (rawBytes.length > maxCompressedBytes) {
+      throw const FormatException('v2 二维码体积异常，已拒绝解压');
+    }
     final List<int> decodedBytes;
     try {
       decodedBytes = ZLibDecoder().decodeBytes(rawBytes);
     } catch (_) {
       throw const FormatException('v2 口令解压失败');
+    }
+    if (decodedBytes.length > maxDecompressedBytes) {
+      throw const FormatException('v2 口令解压后体积超限，已拒绝解析');
     }
     final dynamic parsed;
     try {
@@ -391,7 +410,7 @@ class PeerScheduleCodec {
     }
 
     final slots = <PeerBusySlot>[];
-    for (final item in rawSlots) {
+    for (final item in rawSlots.take(maxDecodedSlots)) {
       if (item is! List || item.length < 4) continue;
       final wd = ((item[0] as num?)?.toInt() ?? 1).clamp(1, 7);
       final st = ((item[1] as num?)?.toInt() ?? 1)

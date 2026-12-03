@@ -5,10 +5,13 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/course_category_catalog.dart';
+import 'package:njust_schedule/models/course_note.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/repositories/course_notes_repository.dart';
+import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/services/demo_mode_service.dart';
 import 'package:njust_schedule/services/semester_report_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
@@ -66,6 +69,47 @@ void main() {
       expect(controller.loginViewModel.lastStudentId, isEmpty);
       expect(controller.scheduleViewModel.schedule.courses, isEmpty);
     });
+
+    test('demo mode stays in-memory and preserves existing custom courses and notes on disk', () async {
+      final scheduleRepo = ScheduleRepository();
+      final notesRepo = CourseNotesRepository();
+      await scheduleRepo.saveCustomCourses([
+        CourseBlockData(
+          id: 'custom_1',
+          name: '个人科研讨论',
+          weekday: 5,
+          startSection: 8,
+          endSection: 9,
+          weekSpec: WeekSpec.parse('1-16周'),
+          isCustom: true,
+        ),
+      ]);
+      await notesRepo.saveNotes({
+        '操作系统': const CourseNoteData(
+          courseKey: '操作系统',
+          noteText: '周四带实验报告',
+        ),
+      });
+
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.loginViewModel.enterDemoMode();
+      expect(controller.loginViewModel.isDemoMode, isTrue);
+
+      await controller.loginViewModel.logout(clearCachedData: false);
+      expect(controller.loginViewModel.isDemoMode, isFalse);
+
+      final persistedCustom = await scheduleRepo.loadCustomCourses();
+      final persistedNotes = await notesRepo.loadNotes();
+      expect(persistedCustom.length, 1);
+      expect(persistedCustom.first.name, '个人科研讨论');
+      expect(persistedNotes['操作系统']?.noteText, '周四带实验报告');
+    });
   });
 
   group('SemesterReportService & 9:16 poster UI', () {
@@ -94,6 +138,44 @@ void main() {
       expect(report.latestEndSection, 12);
       expect(report.topBuildings, isNotEmpty);
       expect(report.gpaSummary.gpa4Scale, closeTo(4.0, 0.25));
+      expect(report.isSemesterGpa, isFalse);
+    });
+
+    test('formats Sunday busiest weekday as 周日 and marks matching semester GPA', () {
+      final schedule = ScheduleResult(
+        semester: '2025-2026-2',
+        courses: [
+          CourseBlockData(
+            id: 'sun-1',
+            name: '深度学习讨论',
+            weekday: 7,
+            startSection: 3,
+            endSection: 4,
+            weekSpec: WeekSpec.parse('1-8周'),
+          ),
+        ],
+      );
+      final report = SemesterReportService.generate(
+        schedule: schedule,
+        baseCourses: schedule.courses,
+        adjustments: const [],
+        totalWeeks: 16,
+        scores: const [
+          ScoreEntry(
+            id: 's1',
+            semester: '2025-2026-2',
+            courseName: '深度学习讨论',
+            scoreText: '95',
+            credit: 2.0,
+            gpa: 4.5,
+          ),
+        ],
+        catalog: CourseCategoryCatalog.empty,
+      );
+
+      expect(report.busiestWeekday, 7);
+      expect(report.busiestWeekdayLabel, '周日');
+      expect(report.isSemesterGpa, isTrue);
     });
 
     testWidgets('SemesterReportPage renders 9:16 poster cleanly on 360x800 without overflow', (tester) async {

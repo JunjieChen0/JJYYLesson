@@ -86,142 +86,10 @@ class _ScoresPageState extends State<ScoresPage> {
   }
 
   Future<void> _editCurriculumTargets(BuildContext context) async {
-    final totalCtrl = TextEditingController(
-      text: _targetConfig.totalRequiredCredits.toStringAsFixed(0),
-    );
-    final reqCtrl = TextEditingController(
-      text: _targetConfig.requiredCourseCredits.toStringAsFixed(0),
-    );
-    final elecCtrl = TextEditingController(
-      text: _targetConfig.electiveCourseCredits.toStringAsFixed(0),
-    );
-    final catCtrls = <String, TextEditingController>{
-      for (final cat in CurriculumProgressService.orderedCategories)
-        cat: TextEditingController(
-          text: (_targetConfig.categoryTargets[cat] ?? 0).toStringAsFixed(1),
-        ),
-    };
-
     final updated = await showDialog<CurriculumTargetConfig>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('自定义培养方案学分目标'),
-        content: SizedBox(
-          width: 340,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: totalCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                    labelText: '毕业总要求学分',
-                    border: OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: reqCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: '必修要求',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: elecCtrl,
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: '选修要求',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const Divider(height: 20),
-                for (final cat in CurriculumProgressService.orderedCategories) ...[
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: TextField(
-                      controller: catCtrls[cat],
-                      keyboardType:
-                          const TextInputType.numberWithOptions(decimal: true),
-                      decoration: InputDecoration(
-                        labelText: '$cat 最低学分',
-                        border: const OutlineInputBorder(),
-                        isDense: true,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () async {
-              const resetCfg = CurriculumTargetConfig();
-              Navigator.pop(ctx, resetCfg);
-            },
-            child: const Text('恢复默认'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () {
-              final nextCats = <String, double>{};
-              for (final e in catCtrls.entries) {
-                nextCats[e.key] =
-                    (double.tryParse(e.value.text.trim()) ?? 0.0).clamp(0, 300);
-              }
-              Navigator.pop(
-                ctx,
-                CurriculumTargetConfig(
-                  totalRequiredCredits:
-                      (double.tryParse(totalCtrl.text.trim()) ??
-                              _targetConfig.totalRequiredCredits)
-                          .clamp(1, 400),
-                  requiredCourseCredits:
-                      (double.tryParse(reqCtrl.text.trim()) ??
-                              _targetConfig.requiredCourseCredits)
-                          .clamp(0, 300),
-                  electiveCourseCredits:
-                      (double.tryParse(elecCtrl.text.trim()) ??
-                              _targetConfig.electiveCourseCredits)
-                          .clamp(0, 200),
-                  categoryTargets: nextCats,
-                  syncedFromJwc: false,
-                  updatedAtIso: DateTime.now().toIso8601String(),
-                ),
-              );
-            },
-            child: const Text('保存'),
-          ),
-        ],
-      ),
+      builder: (_) => _CurriculumTargetEditDialog(initial: _targetConfig),
     );
-
-    totalCtrl.dispose();
-    reqCtrl.dispose();
-    elecCtrl.dispose();
-    for (final c in catCtrls.values) {
-      c.dispose();
-    }
-
     if (updated != null) {
       await CurriculumProgressService.saveTargets(updated);
       if (mounted) {
@@ -1975,5 +1843,167 @@ class _ScoresPageState extends State<ScoresPage> {
       return credit.toStringAsFixed(0);
     }
     return credit.toStringAsFixed(1);
+  }
+}
+
+class _CurriculumTargetEditDialog extends StatefulWidget {
+  const _CurriculumTargetEditDialog({required this.initial});
+
+  final CurriculumTargetConfig initial;
+
+  @override
+  State<_CurriculumTargetEditDialog> createState() =>
+      _CurriculumTargetEditDialogState();
+}
+
+class _CurriculumTargetEditDialogState
+    extends State<_CurriculumTargetEditDialog> {
+  late final TextEditingController _totalCtrl;
+  late final TextEditingController _reqCtrl;
+  late final TextEditingController _elecCtrl;
+  late final Map<String, TextEditingController> _catCtrls;
+
+  @override
+  void initState() {
+    super.initState();
+    final cfg = widget.initial;
+    _totalCtrl = TextEditingController(
+      text: cfg.totalRequiredCredits.toStringAsFixed(1),
+    );
+    _reqCtrl = TextEditingController(
+      text: cfg.requiredCourseCredits.toStringAsFixed(1),
+    );
+    _elecCtrl = TextEditingController(
+      text: cfg.electiveCourseCredits.toStringAsFixed(1),
+    );
+    _catCtrls = {
+      for (final cat in CurriculumProgressService.orderedCategories)
+        cat: TextEditingController(
+          text: (cfg.categoryTargets[cat] ?? 0).toStringAsFixed(1),
+        ),
+    };
+  }
+
+  @override
+  void dispose() {
+    _totalCtrl.dispose();
+    _reqCtrl.dispose();
+    _elecCtrl.dispose();
+    for (final ctrl in _catCtrls.values) {
+      ctrl.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('设置毕业要求学分'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _totalCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(
+                labelText: '总学分要求',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _reqCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: '必修要求',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _elecCtrl,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(
+                      labelText: '选修要求',
+                      border: OutlineInputBorder(),
+                      isDense: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '7 大课程类别目标学分',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: 8),
+            ..._catCtrls.entries.map(
+              (entry) => Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: TextField(
+                  controller: entry.value,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: entry.key,
+                    border: const OutlineInputBorder(),
+                    isDense: true,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () {
+            final cfg = widget.initial;
+            final nextCats = <String, double>{
+              for (final entry in _catCtrls.entries)
+                entry.key:
+                    double.tryParse(entry.value.text.trim()) ??
+                        (cfg.categoryTargets[entry.key] ?? 0),
+            };
+            Navigator.pop(
+              context,
+              CurriculumTargetConfig(
+                totalRequiredCredits:
+                    double.tryParse(_totalCtrl.text.trim()) ??
+                        cfg.totalRequiredCredits,
+                requiredCourseCredits:
+                    double.tryParse(_reqCtrl.text.trim()) ??
+                        cfg.requiredCourseCredits,
+                electiveCourseCredits:
+                    double.tryParse(_elecCtrl.text.trim()) ??
+                        cfg.electiveCourseCredits,
+                categoryTargets: nextCats,
+                syncedFromJwc: cfg.syncedFromJwc,
+                updatedAtIso: DateTime.now().toIso8601String(),
+              ),
+            );
+          },
+          child: const Text('保存'),
+        ),
+      ],
+    );
   }
 }

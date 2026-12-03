@@ -270,6 +270,21 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Populates temporary demo grades in memory without overwriting real transcripts.
+  void setDemoScoresInMemory({
+    required List<ScoreEntry> scores,
+    required List<CetScoreEntry> cetScores,
+  }) {
+    _scores = List.of(scores);
+    _simulated = [];
+    _cetScores = List.of(cetScores);
+    _selectedSemester = '全部';
+    _simulationMode = false;
+    _searchQuery = '';
+    _collapsedSemesters.clear();
+    notifyListeners();
+  }
+
   Future<void> clearAll() async {
     _scores = [];
     _simulated = [];

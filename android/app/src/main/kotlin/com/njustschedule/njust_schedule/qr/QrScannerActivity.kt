@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
@@ -36,36 +37,35 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Lightweight native CameraX + ZXing QR scanner supporting both live camera
- * preview and gallery QR image selection without external Flutter plugins.
+ * preview and background-decoded gallery QR image selection.
  */
 class QrScannerActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var statusLabel: TextView
-    private val cameraExecutor = Executors.newSingleThreadExecutor()
+    private val decodeExecutor = Executors.newSingleThreadExecutor()
     private val delivered = AtomicBoolean(false)
 
-    private val reader = MultiFormatReader().apply {
-        setHints(
-            mapOf(
-                DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
-                DecodeHintType.TRY_HARDER to true,
-            ),
-        )
-    }
+    private val qrHints = mapOf(
+        DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE),
+        DecodeHintType.TRY_HARDER to true,
+    )
 
     private val permissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) {
                 startCamera()
             } else {
-                statusLabel.text = "未授予相机权限，可使用下方“从相册选图”扫码"
+                statusLabel.text = "未授予相机权限，可使用下方“从相册选择二维码图片”"
             }
         }
 
     private val galleryLauncher =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
-                decodeFromGalleryUri(uri)
+                statusLabel.text = "正在解析所选图片中的二维码..."
+                decodeExecutor.execute {
+                    decodeFromGalleryUri(uri)
+                }
             }
         }
 
@@ -164,10 +164,13 @@ class QrScannerActivity : ComponentActivity() {
                     val preview = Preview.Builder().build().apply {
                         setSurfaceProvider(previewView.surfaceProvider)
                     }
+                    val cameraReader = MultiFormatReader().apply {
+                        setHints(qrHints)
+                    }
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .build()
-                    analysis.setAnalyzer(cameraExecutor) { image ->
+                    analysis.setAnalyzer(decodeExecutor) { image ->
                         if (delivered.get()) {
                             image.close()
                             return@setAnalyzer
@@ -188,7 +191,7 @@ class QrScannerActivity : ComponentActivity() {
                                 false,
                             )
                             val bitmap = BinaryBitmap(HybridBinarizer(source))
-                            val res = reader.decodeWithState(bitmap)
+                            val res = cameraReader.decodeWithState(bitmap)
                             val text = res?.text?.trim().orEmpty()
                             if (text.isNotEmpty()) {
                                 deliverResult(text)
@@ -196,7 +199,7 @@ class QrScannerActivity : ComponentActivity() {
                         } catch (_: Throwable) {
                             // Frame had no readable QR.
                         } finally {
-                            reader.reset()
+                            cameraReader.reset()
                             image.close()
                         }
                     }
@@ -209,39 +212,82 @@ class QrScannerActivity : ComponentActivity() {
                         analysis,
                     )
                 } catch (_: Throwable) {
-                    statusLabel.text = "无法打开相机，请使用下方“从相册选择二维码图片”"
+                    runOnUiThread {
+                        statusLabel.text = "无法打开相机，请使用下方“从相册选择二维码图片”"
+                    }
                 }
             },
             ContextCompat.getMainExecutor(this),
         )
     }
 
+    private fun computeSampleSize(width: Int, height: Int, maxDim: Int = 1600): Int {
+        var sample = 1
+        var w = width
+        var h = height
+        while (w > maxDim || h > maxDim) {
+            w /= 2
+            h /= 2
+            sample *= 2
+        }
+        return sample.coerceAtLeast(1)
+    }
+
     private fun decodeFromGalleryUri(uri: Uri) {
+        var bitmap: Bitmap? = null
+        val galleryReader = MultiFormatReader().apply { setHints(qrHints) }
         try {
-            val bitmap = contentResolver.openInputStream(uri)?.use { stream ->
-                BitmapFactory.decodeStream(stream)
+            val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, boundsOpts)
             }
-            if (bitmap == null) {
-                statusLabel.text = "未能读取所选图片"
+            if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
+                updateStatusOnUi("未能读取所选图片")
                 return
             }
-            val w = bitmap.width
-            val h = bitmap.height
+
+            val sampleOpts = BitmapFactory.Options().apply {
+                inSampleSize = computeSampleSize(boundsOpts.outWidth, boundsOpts.outHeight)
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
+            bitmap = contentResolver.openInputStream(uri)?.use { stream ->
+                BitmapFactory.decodeStream(stream, null, sampleOpts)
+            }
+            val loaded = bitmap
+            if (loaded == null) {
+                updateStatusOnUi("未能读取所选图片")
+                return
+            }
+
+            val w = loaded.width
+            val h = loaded.height
             val pixels = IntArray(w * h)
-            bitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+            loaded.getPixels(pixels, 0, w, 0, 0, w, h)
             val source = RGBLuminanceSource(w, h, pixels)
             val binary = BinaryBitmap(HybridBinarizer(source))
-            val res = reader.decode(binary)
+            val res = galleryReader.decodeWithState(binary)
             val text = res?.text?.trim().orEmpty()
             if (text.isNotEmpty()) {
                 deliverResult(text)
             } else {
-                statusLabel.text = "图片中未识别到有效二维码"
+                updateStatusOnUi("图片中未识别到有效二维码")
             }
         } catch (_: Throwable) {
-            statusLabel.text = "未能从图片识别到二维码，请确保二维码清晰完整"
+            updateStatusOnUi("未能从图片识别到二维码，请确保二维码清晰完整")
         } finally {
-            reader.reset()
+            galleryReader.reset()
+            try {
+                bitmap?.recycle()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    private fun updateStatusOnUi(msg: String) {
+        runOnUiThread {
+            if (!isFinishing && !isDestroyed) {
+                statusLabel.text = msg
+            }
         }
     }
 
@@ -254,7 +300,7 @@ class QrScannerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        cameraExecutor.shutdown()
+        decodeExecutor.shutdownNow()
         super.onDestroy()
     }
 

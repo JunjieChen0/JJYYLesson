@@ -743,6 +743,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
     final hasCreds = _bgSyncStatus['hasCredentials'] == true;
     final lastTime = (_bgSyncStatus['lastTime'] ?? '').toString();
     final lastSummary = (_bgSyncStatus['lastSummary'] ?? '').toString();
+    final isDemo = AppScope.of(context).loginViewModel.isDemoMode;
 
     return LiquidGlassCard(
       enabled: liquidGlass,
@@ -751,16 +752,20 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           SwitchListTile(
             secondary: Icon(Icons.sync_rounded, color: scheme.primary),
             title: const Text('定时后台拉取成绩与考试'),
-            subtitle: const Text(
-              '利用 WorkManager 后台静默同步；若触发验证码会立即暂停并推送通知，绝不死循环重试',
+            subtitle: Text(
+              isDemo
+                  ? '演示模式下无法启用教务后台同步，请退出并使用真实学号登录'
+                  : '利用 WorkManager 后台静默同步；若触发验证码会立即暂停并推送通知，绝不死循环重试',
             ),
-            value: rSettings.backgroundSyncEnabled == true,
-            onChanged: (v) async {
-              await sys.updateReminderSettings(
-                rSettings.copyWith(backgroundSyncEnabled: v),
-              );
-              await _refreshStatus();
-            },
+            value: !isDemo && rSettings.backgroundSyncEnabled == true,
+            onChanged: isDemo
+                ? null
+                : (v) async {
+                    await sys.updateReminderSettings(
+                      sys.reminderSettings.copyWith(backgroundSyncEnabled: v),
+                    );
+                    await _refreshStatus();
+                  },
           ),
           const Divider(height: 1),
           Padding(

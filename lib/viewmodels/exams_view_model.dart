@@ -88,4 +88,11 @@ class ExamsViewModel extends ChangeNotifier {
     await _repository.saveCustomExams(_customExams);
     notifyListeners();
   }
+
+  /// Populates temporary demo exams in memory without modifying disk storage.
+  void setDemoExamsInMemory(List<ExamEntry> exams) {
+    _syncedExams = List.of(exams);
+    _customExams = [];
+    notifyListeners();
+  }
 }

@@ -271,6 +271,9 @@ class _LoginPageState extends State<LoginPage> {
                                 backgroundSyncEnabled: true,
                               ),
                             );
+                          } else if (!_savePasswordForBgSync) {
+                            await sys.deleteVaultSecret('ids_student_id');
+                            await sys.deleteVaultSecret('ids_password');
                           }
                         }
                         if (ok && context.mounted) {

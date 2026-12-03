@@ -160,6 +160,27 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
   }
 
   Future<void> _addImportedProfile(PeerScheduleProfile profile) async {
+    final duplicate = _peers.any((p) => p.nickname == profile.nickname);
+    if (duplicate) {
+      final confirm = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('发现同名好友课表'),
+          content: Text('列表中已存在好友「${profile.nickname}」，是否覆盖更新其课表？'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('覆盖更新'),
+            ),
+          ],
+        ),
+      );
+      if (confirm != true || !mounted) return;
+    }
     final updated = [
       ..._peers.where((p) => p.nickname != profile.nickname),
       profile,

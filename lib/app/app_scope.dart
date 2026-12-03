@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/course_category_catalog.dart';
 import '../repositories/course_notes_repository.dart';
@@ -86,6 +87,29 @@ class AppController {
       settings: settingsViewModel.settings,
       coursesWithPendingTodos: courseNotesViewModel.coursesWithPendingTodos,
     );
+  }
+
+  /// Reloads persisted state from SharedPreferences after a headless background sync.
+  Future<void> reloadFromDiskAfterBackgroundSync() async {
+    if (_disposed || loginViewModel.isDemoMode) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+    } catch (_) {}
+    if (_disposed) return;
+    await settingsViewModel.initialize();
+    final settings = settingsViewModel.settings;
+    await Future.wait([
+      scheduleViewModel.initialize(
+        overrideStart: settings.semesterStartDate,
+        totalWeeks: settings.totalWeeks,
+      ),
+      scoresViewModel.initialize(),
+      examsViewModel.initialize(),
+      courseNotesViewModel.initialize(),
+      loginViewModel.reloadDiffHistory(),
+      systemIntegrationService.initialize(),
+    ]);
   }
 
   static Future<AppController> create({

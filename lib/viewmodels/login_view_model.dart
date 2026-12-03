@@ -8,7 +8,6 @@ import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
 import '../services/demo_mode_service.dart';
 import '../services/diagnostic_log.dart';
-import '../services/library_opac_service.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/schedule_diff_service.dart';
@@ -89,7 +88,7 @@ class LoginViewModel extends ChangeNotifier {
   Future<void> initialize() async {
     _lastStudentId = await _settingsRepository.loadLastStudentId();
     _isAuthenticated = await _settingsRepository.loadIsLoggedIn();
-    _isDemoMode = _lastStudentId == 'DEMO2025001';
+    _isDemoMode = false;
     final cookiesJson = await _settingsRepository.loadSessionCookies();
     if (cookiesJson.isNotEmpty) {
       _session.cookieJar.loadFromJsonString(cookiesJson);
@@ -157,30 +156,21 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final now = DateTime.now();
-      final schedule = DemoModeService.buildDemoSchedule(now: now);
-      await Future.wait([
-        _scheduleVm.replaceAll(
-          schedule: schedule,
-          customCourses: const [],
-          adjustments: const [],
-        ),
-        _scoresVm.setScores(DemoModeService.buildDemoScores()),
-        _scoresVm.setCetScores(DemoModeService.buildDemoCetScores()),
-        _examsVm.replaceAll(
-          synced: DemoModeService.buildDemoExams(now: now),
-          custom: const [],
-        ),
-        ?_courseNotesVm?.replaceAll(DemoModeService.buildDemoNotes().values),
-        DemoModeService.seedDemoLibraries(now: now),
-        _settingsRepository.saveLastStudentId('DEMO2025001'),
-        _settingsRepository.saveIsLoggedIn(true),
-      ]);
+      _scheduleVm.setDemoScheduleInMemory(
+        DemoModeService.buildDemoSchedule(now: now),
+      );
+      _scoresVm.setDemoScoresInMemory(
+        scores: DemoModeService.buildDemoScores(),
+        cetScores: DemoModeService.buildDemoCetScores(),
+      );
+      _examsVm.setDemoExamsInMemory(DemoModeService.buildDemoExams(now: now));
+      _courseNotesVm?.setDemoNotesInMemory(DemoModeService.buildDemoNotes());
       _lastStudentId = 'DEMO2025001';
       _isDemoMode = true;
       _isAuthenticated = true;
       _needsCaptcha = false;
       _captchaBytes = null;
-      _statusMessage = '已进入免登录演示模式（南理工计算机示例数据）';
+      _statusMessage = '已进入免登录演示模式（仅内存展示，不会覆盖本地数据）';
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -197,15 +187,34 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   Future<void> logout({bool clearCachedData = false}) async {
-    final wasDemo = _isDemoMode || _lastStudentId == 'DEMO2025001';
+    final wasDemo = _isDemoMode;
     _session.cookieJar.clear();
     _session.resetPendingLogin();
+    _isDemoMode = false;
+    _needsCaptcha = false;
+    _captchaBytes = null;
+    _statusMessage = '';
+    _errorMessage = null;
+
+    if (wasDemo && !clearCachedData) {
+      await initialize();
+      await Future.wait([
+        _scheduleVm.initialize(
+          overrideStart: _settingsVm.settings.semesterStartDate,
+          totalWeeks: _settingsVm.settings.totalWeeks,
+        ),
+        _scoresVm.initialize(),
+        _examsVm.initialize(),
+        ?_courseNotesVm?.initialize(),
+      ]);
+      notifyListeners();
+      return;
+    }
+
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
     if (wasDemo) {
       _lastStudentId = '';
-      await _settingsRepository.saveLastStudentId('');
-      await LibraryOpacService.saveLoans(const []);
     }
     final sys = _systemIntegration;
     if (sys != null) {
@@ -218,11 +227,6 @@ class LoginViewModel extends ChangeNotifier {
       }
     }
     _isAuthenticated = false;
-    _isDemoMode = false;
-    _needsCaptcha = false;
-    _captchaBytes = null;
-    _statusMessage = '';
-    _errorMessage = null;
     if (clearCachedData) {
       await _scheduleVm.clearAll();
       await _scoresVm.clearAll();
@@ -263,7 +267,10 @@ class LoginViewModel extends ChangeNotifier {
         password: password,
         captcha: captcha,
       );
-      _lastStudentId = studentId.trim();
+      final trimmedId = studentId.trim();
+      final savedId = await _settingsRepository.loadLastStudentId();
+      final sameAccount = savedId.isEmpty || savedId == trimmedId;
+      _lastStudentId = trimmedId;
       await _settingsRepository.saveLastStudentId(_lastStudentId);
       await _settingsRepository.saveSessionCookies(
         _session.cookieJar.toJsonString(),
@@ -274,6 +281,7 @@ class LoginViewModel extends ChangeNotifier {
         syncScores: syncScores,
         syncExams: syncExams,
         successPrefix: '登录并同步成功',
+        allowScheduleDiff: sameAccount && !_isDemoMode,
       );
       if (!syncOk) {
         return false;
@@ -341,6 +349,7 @@ class LoginViewModel extends ChangeNotifier {
     required bool syncScores,
     required bool syncExams,
     required String successPrefix,
+    bool allowScheduleDiff = true,
   }) async {
     final jwc = NjustJwcService(_session);
     var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
@@ -372,15 +381,19 @@ class LoginViewModel extends ChangeNotifier {
         if (jxzlStart != null) {
           schedule = schedule.copyWith(semesterStartDate: jxzlStart);
         }
-        detectedScheduleDiffs = ScheduleDiffService.diffSchedules(
-          previous: prevSchedule,
-          next: schedule,
-        );
-        await _scheduleVm.setSchedule(
-          schedule,
-          overrideStart: _settingsVm.settings.semesterStartDate,
-          totalWeeks: _settingsVm.settings.totalWeeks,
-        );
+        detectedScheduleDiffs = allowScheduleDiff
+            ? ScheduleDiffService.diffSchedules(
+                previous: prevSchedule,
+                next: schedule,
+              )
+            : const [];
+        if (schedule.courses.isNotEmpty || prevSchedule.courses.isEmpty) {
+          await _scheduleVm.setSchedule(
+            schedule,
+            overrideStart: _settingsVm.settings.semesterStartDate,
+            totalWeeks: _settingsVm.settings.totalWeeks,
+          );
+        }
         fetchedSchedule = true;
         scheduleCoursesCount = schedule.courses.length;
         if (schedule.source.contains('print')) {

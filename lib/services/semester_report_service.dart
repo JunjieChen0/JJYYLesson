@@ -20,6 +20,7 @@ class SemesterReportSummary {
     required this.topBuildings,
     required this.categoryDistribution,
     required this.gpaSummary,
+    this.isSemesterGpa = true,
   });
 
   final String semester;
@@ -34,6 +35,7 @@ class SemesterReportSummary {
   final List<MapEntry<String, int>> topBuildings;
   final Map<String, int> categoryDistribution;
   final GpaSummary gpaSummary;
+  final bool isSemesterGpa;
 
   static const List<String> _weekdayNames = [
     '周一',
@@ -42,7 +44,7 @@ class SemesterReportSummary {
     '周四',
     '周五',
     '周六',
-    '日',
+    '周日',
   ];
 
   String get busiestWeekdayLabel =>
@@ -141,8 +143,14 @@ class SemesterReportService {
         ? ScheduleTimeFormat.sectionAt(latestEndSection).end
         : '--:--';
 
+    final normalizedSem =
+        schedule.semester.replaceAll(' (演示)', '').trim();
+    final semesterScores = normalizedSem.isEmpty
+        ? const <ScoreEntry>[]
+        : scores.where((s) => s.semester.trim() == normalizedSem).toList();
+    final useSemesterGpa = semesterScores.isNotEmpty;
     final gpaSummary = GpaCalculator.compute(
-      scores,
+      useSemesterGpa ? semesterScores : scores,
       standard: levelStandard,
     );
 
@@ -159,6 +167,7 @@ class SemesterReportService {
       topBuildings: topBuildings.take(3).toList(),
       categoryDistribution: categoryCounts,
       gpaSummary: gpaSummary,
+      isSemesterGpa: useSemesterGpa,
     );
   }
 }

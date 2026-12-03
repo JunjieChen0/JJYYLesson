@@ -91,9 +91,60 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
       expect(tester.takeException(), isNull);
     });
+    test('rejects oversized peer tokens beyond zip-bomb safety limits', () {
+      final oversized = 'JJYY-PEER-v2:${'A' * PeerScheduleCodec.maxTokenInputLength}';
+      expect(
+        () => PeerScheduleCodec.decode(oversized),
+        throwsFormatException,
+      );
+
+      final tooManyCompressedBytes = base64UrlEncode(
+        List<int>.filled(PeerScheduleCodec.maxCompressedBytes + 16, 65),
+      );
+      expect(
+        () => PeerScheduleCodec.decode('JJYY-PEER-v1:$tooManyCompressedBytes'),
+        throwsFormatException,
+      );
+    });
   });
 
   group('WebDavBackupService', () {
+    test('rejects insecure http URLs and cross-origin WebDAV href targets', () async {
+      final service = WebDavBackupService(
+        client: MockClient((_) async => http.Response('', 200)),
+      );
+      const insecureCfg = WebDavConfig(
+        serverUrl: 'http://dav.example.com/dav/',
+        username: 'user',
+        remoteDir: 'JJYY',
+      );
+      await expectLater(
+        service.testConnection(insecureCfg, 'secret'),
+        throwsA(isA<WebDavException>()),
+      );
+
+      const httpsCfg = WebDavConfig(
+        serverUrl: 'https://dav.jianguoyun.com/dav/',
+        username: 'user',
+        remoteDir: 'JJYYLesson',
+      );
+      await expectLater(
+        service.downloadBackup(
+          config: httpsCfg,
+          password: 'secret',
+          hrefOrName: 'https://evil.example.com/steal.jjyybackup',
+        ),
+        throwsA(isA<WebDavException>()),
+      );
+      await expectLater(
+        service.deleteBackup(
+          config: httpsCfg,
+          password: 'secret',
+          hrefOrName: '../other/secret.jjyybackup',
+        ),
+        throwsA(isA<WebDavException>()),
+      );
+    });
     test('supports PROPFIND list, MKCOL, PUT upload, GET download, and DELETE', () async {
       final calls = <String>[];
       final client = MockClient((request) async {

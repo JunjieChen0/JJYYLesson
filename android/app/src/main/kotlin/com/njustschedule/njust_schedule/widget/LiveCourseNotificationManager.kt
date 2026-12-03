@@ -24,7 +24,10 @@ object LiveCourseNotificationManager {
     fun updateFromSnapshot(context: Context, payload: SnapshotPayload?) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
-        if (payload == null || !payload.liveCourseNotificationEnabled) {
+        if (payload == null ||
+            !payload.liveCourseNotificationEnabled ||
+            !ScheduleReminderReceiver.canPostNotifications(context)
+        ) {
             nm.cancel(NOTIF_ID)
             return
         }
@@ -63,6 +66,7 @@ object LiveCourseNotificationManager {
     }
 
     fun sendPreview(context: Context): Boolean {
+        if (!ScheduleReminderReceiver.canPostNotifications(context)) return false
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
         return try {
@@ -119,7 +123,7 @@ object LiveCourseNotificationManager {
                     putBoolean("android.requestPromotedOngoing", true)
                 }
                 val builder = Notification.Builder(context, CHANNEL_LIVE_COURSE)
-                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_schedule)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setShortCriticalText(shortChip)
@@ -136,7 +140,7 @@ object LiveCourseNotificationManager {
         }
 
         val compat = NotificationCompat.Builder(context, CHANNEL_LIVE_COURSE)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_schedule)
             .setContentTitle(title)
             .setContentText(body)
             .setProgress(100, progress, false)

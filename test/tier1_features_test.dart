@@ -1,17 +1,23 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/course_category_catalog.dart';
 import 'package:njust_schedule/models/curriculum_progress.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
+import 'package:njust_schedule/models/library_models.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/sync_diff_models.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/repositories/settings_repository.dart';
 import 'package:njust_schedule/services/background_sync_service.dart';
 import 'package:njust_schedule/services/curriculum_progress_service.dart';
+import 'package:njust_schedule/services/library_opac_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/schedule_diff_service.dart';
@@ -53,6 +59,7 @@ class _FakeBridge implements BackgroundSyncBridge {
   bool finishSuccess = false;
   String finishSummary = '';
   int widgetRefreshCount = 0;
+  String? lastWidgetPayloadJson;
 
   @override
   Future<({String studentId, String password})> readCredentials() async =>
@@ -71,6 +78,7 @@ class _FakeBridge implements BackgroundSyncBridge {
   @override
   Future<void> refreshWidgets([String? payloadJson]) async {
     widgetRefreshCount++;
+    lastWidgetPayloadJson = payloadJson;
   }
 
   @override
@@ -98,11 +106,13 @@ class _StubSuccessJwc extends NjustJwcService {
     required this.schedule,
     required this.scores,
     required this.exams,
+    this.jxzlStartDate,
   }) : super(NjustSession());
 
   final ScheduleResult schedule;
   final List<ScoreEntry> scores;
   final List<ExamEntry> exams;
+  final DateTime? jxzlStartDate;
 
   @override
   Future<ScheduleResult> fetchSchedule({
@@ -116,6 +126,10 @@ class _StubSuccessJwc extends NjustJwcService {
 
   @override
   Future<List<ExamEntry>> fetchExams({String? semester}) async => exams;
+
+  @override
+  Future<DateTime?> fetchSemesterStartDateFromJxzl({String? semester}) async =>
+      jxzlStartDate;
 }
 
 void main() {
@@ -129,6 +143,7 @@ void main() {
     test('detects added, removed, classroom changed, weeks changed, slot moved, ignores custom', () {
       final prev = ScheduleResult(
         semester: '2025-2026-2',
+        source: 'bkjw',
         courses: [
           _course(id: '1', name: '操作系统', classroom: '四工A203', weeks: '1-16周'),
           _course(id: '2', name: '计算机网络', weekday: 2, start: 3, end: 4, weeks: '1-12周'),
@@ -139,6 +154,7 @@ void main() {
       );
       final next = ScheduleResult(
         semester: '2025-2026-2',
+        source: 'bkjw',
         courses: [
           _course(id: '1n', name: '操作系统', classroom: '二工305', weeks: '1-16周'),
           _course(id: '2n', name: '计算机网络', weekday: 2, start: 3, end: 4, weeks: '1-14周'),
@@ -156,19 +172,65 @@ void main() {
       expect(diffs.any((d) => d.courseName == '自定义晚自习'), isFalse);
     });
 
+    test('teacher-only diff omits redundant room change and untrusted/empty sources skip diff', () {
+      final prevTeacher = ScheduleResult(
+        semester: '2025-2026-2',
+        source: 'bkjw',
+        courses: [
+          _course(id: '1', name: '离散数学', teacher: '张老师', classroom: '四工A203'),
+        ],
+      );
+      final nextTeacher = ScheduleResult(
+        semester: '2025-2026-2',
+        source: 'bkjw',
+        courses: [
+          _course(id: '1n', name: '离散数学', teacher: '李老师', classroom: '四工A203'),
+        ],
+      );
+      final teacherDiffs = ScheduleDiffService.diffSchedules(
+        previous: prevTeacher,
+        next: nextTeacher,
+      );
+      expect(teacherDiffs.length, 1);
+      expect(teacherDiffs.first.kind, ScheduleChangeKind.slotOrTeacherChanged);
+      expect(teacherDiffs.first.oldRoom, '四工A203');
+      expect(teacherDiffs.first.room, '四工A203');
+      expect(teacherDiffs.first.detailText.contains('教室：'), isFalse);
+
+      // Untrusted baseline (xls import) or transient empty fetch must not trigger false diffs.
+      final xlsPrev = ScheduleResult(
+        semester: '2025-2026-2',
+        source: 'xls-biff:kb.xls',
+        courses: [_course(id: '1', name: '离散数学')],
+      );
+      expect(
+        ScheduleDiffService.diffSchedules(previous: xlsPrev, next: nextTeacher),
+        isEmpty,
+      );
+      expect(
+        ScheduleDiffService.diffSchedules(
+          previous: prevTeacher,
+          next: const ScheduleResult(semester: '2025-2026-2', source: 'bkjw', courses: []),
+        ),
+        isEmpty,
+      );
+    });
+
     test('skips diff on initial import or cross-semester switch', () {
       final a = ScheduleResult(
         semester: '2025-2026-1',
+        source: 'bkjw',
         courses: [_course(id: '1', name: '高等数学')],
       );
       final b = ScheduleResult(
         semester: '2025-2026-2',
+        source: 'bkjw',
         courses: [_course(id: '2', name: '线性代数')],
       );
 
       expect(
         ScheduleDiffService.diffSchedules(
-          previous: const ScheduleResult(semester: '', courses: []),
+          previous: const ScheduleResult(semester: '', source: 'bkjw', courses: []),
           next: b,
         ),
         isEmpty,
@@ -233,6 +295,77 @@ void main() {
       expect(outcome.newExamsCount, 1);
       expect(bridge.notifications.any((n) => n.category == 'score' && n.route == '/scores'), isTrue);
       expect(bridge.notifications.any((n) => n.category == 'exam' && n.route == '/exams'), isTrue);
+    });
+
+    test('preserves or updates semesterStartDate and includes saved libraryLoans in widget snapshot', () async {
+      final settingsRepo = SettingsRepository();
+      final scheduleRepo = ScheduleRepository();
+      await settingsRepo.saveIsLoggedIn(true);
+      final prevStart = DateTime(2026, 2, 23);
+      await settingsRepo.saveSettings(AppSettings(semesterStartDate: prevStart));
+      await scheduleRepo.saveSchedule(
+        ScheduleResult(
+          semester: '2025-2026-2',
+          source: 'bkjw',
+          semesterStartDate: prevStart,
+          courses: [_course(id: '1', name: '操作系统')],
+        ),
+      );
+      final upcomingDue = DateTime.now().add(const Duration(days: 3));
+      await LibraryOpacService.saveLoans([
+        LibraryLoanRecord(
+          id: 'loan-1',
+          title: '深入理解计算机系统',
+          dueDate: DateTime(upcomingDue.year, upcomingDue.month, upcomingDue.day),
+        ),
+      ]);
+
+      // 1) When jxzl returns null, previous schedule semesterStartDate is preserved.
+      final bridgePreserve = _FakeBridge();
+      final preserveOutcome = await BackgroundSyncService.runSync(
+        bridge: bridgePreserve,
+        jwcOverride: _StubSuccessJwc(
+          schedule: ScheduleResult(
+            semester: '2025-2026-2',
+            source: 'bkjw',
+            courses: [_course(id: '1', name: '操作系统')],
+          ),
+          scores: const [],
+          exams: const [],
+          jxzlStartDate: null,
+        ),
+      );
+      expect(preserveOutcome.success, isTrue);
+      expect(
+        (await scheduleRepo.loadSchedule())?.semesterStartDate,
+        DateTime(2026, 2, 23),
+      );
+      expect(bridgePreserve.lastWidgetPayloadJson, isNotNull);
+      final decoded =
+          jsonDecode(bridgePreserve.lastWidgetPayloadJson!) as Map<String, dynamic>;
+      final reminders = (decoded['reminders'] as List<dynamic>? ?? const []);
+      expect(reminders.any((e) => e.toString().contains('深入理解计算机系统')), isTrue);
+
+      // 2) When jxzl returns a date, schedule semesterStartDate updates cleanly.
+      final bridgeUpdate = _FakeBridge();
+      final updateOutcome = await BackgroundSyncService.runSync(
+        bridge: bridgeUpdate,
+        jwcOverride: _StubSuccessJwc(
+          schedule: ScheduleResult(
+            semester: '2025-2026-2',
+            source: 'bkjw',
+            courses: [_course(id: '1', name: '操作系统')],
+          ),
+          scores: const [],
+          exams: const [],
+          jxzlStartDate: DateTime(2026, 3, 2),
+        ),
+      );
+      expect(updateOutcome.success, isTrue);
+      expect(
+        (await scheduleRepo.loadSchedule())?.semesterStartDate,
+        DateTime(2026, 3, 2),
+      );
     });
   });
 
@@ -322,6 +455,7 @@ void main() {
       expect(parsed!.totalRequiredCredits, 166.0);
       expect(parsed.categoryTargets['数理基础'], 30.0);
       expect(parsed.categoryTargets['实验实践'], 24.0);
+      expect(parsed.categoryTargets['专业课'], 86.0);
       expect(parsed.syncedFromJwc, isTrue);
     });
   });

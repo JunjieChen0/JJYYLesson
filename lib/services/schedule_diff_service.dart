@@ -38,17 +38,23 @@ class ScheduleDiffService {
   static String _slotIdentity(CourseBlockData c) =>
       '${_norm(c.name)}|${c.weekday}|${c.startSection}|${c.span}';
 
+  static bool _isTrustedSource(String source) =>
+      source.trim().toLowerCase().startsWith('bkjw');
+
   /// Computes timetable changes between [previous] and [next] for the same semester.
   ///
-  /// Custom courses are ignored, initial imports ([previous.courses.isEmpty]) produce
-  /// no diff, and switching semesters produces no cross-semester false positives.
+  /// Custom courses are ignored, untrusted local/demo imports or empty schedules
+  /// produce no diff, and switching semesters produces no cross-semester noise.
   static List<ScheduleChangeItem> diffSchedules({
     required ScheduleResult previous,
     required ScheduleResult next,
   }) {
+    if (!_isTrustedSource(previous.source) || !_isTrustedSource(next.source)) {
+      return const [];
+    }
     final oldList = previous.courses.where((c) => !c.isCustom).toList();
     final newList = next.courses.where((c) => !c.isCustom).toList();
-    if (oldList.isEmpty) return const [];
+    if (oldList.isEmpty || newList.isEmpty) return const [];
     if (previous.semester.trim().isNotEmpty &&
         next.semester.trim().isNotEmpty &&
         previous.semester.trim() != next.semester.trim()) {
@@ -59,31 +65,57 @@ class ScheduleDiffService {
     final unmatchedNew = List<CourseBlockData>.from(newList);
     final changes = <ScheduleChangeItem>[];
 
-    // Pass 1: strip exact matches (unchanged blocks).
+    _stripExactMatches(unmatchedOld, unmatchedNew);
+    _matchSameSlotChanges(unmatchedOld, unmatchedNew, changes);
+    _matchMovedSlotChanges(unmatchedOld, unmatchedNew, changes);
+    _appendRemovalsAndAdditions(unmatchedOld, unmatchedNew, changes);
+
+    changes.sort((a, b) {
+      final kindCmp = a.kind.index.compareTo(b.kind.index);
+      if (kindCmp != 0) return kindCmp;
+      final dayCmp = a.weekday.compareTo(b.weekday);
+      if (dayCmp != 0) return dayCmp;
+      return a.startSection.compareTo(b.startSection);
+    });
+    return changes;
+  }
+
+  static void _stripExactMatches(
+    List<CourseBlockData> unmatchedOld,
+    List<CourseBlockData> unmatchedNew,
+  ) {
     for (var i = unmatchedOld.length - 1; i >= 0; i--) {
       final sig = _exactSignature(unmatchedOld[i]);
-      final matchIdx =
-          unmatchedNew.indexWhere((c) => _exactSignature(c) == sig);
+      final matchIdx = unmatchedNew.indexWhere((c) => _exactSignature(c) == sig);
       if (matchIdx != -1) {
         unmatchedOld.removeAt(i);
         unmatchedNew.removeAt(matchIdx);
       }
     }
+  }
 
-    // Pass 2: match identical (name, weekday, startSection, span) -> room / weeks / teacher diffs.
+  static void _matchSameSlotChanges(
+    List<CourseBlockData> unmatchedOld,
+    List<CourseBlockData> unmatchedNew,
+    List<ScheduleChangeItem> changes,
+  ) {
     for (var i = unmatchedOld.length - 1; i >= 0; i--) {
       final oldC = unmatchedOld[i];
       final slotId = _slotIdentity(oldC);
-      final matchIdx =
-          unmatchedNew.indexWhere((c) => _slotIdentity(c) == slotId);
+      final matchIdx = unmatchedNew.indexWhere((c) => _slotIdentity(c) == slotId);
       if (matchIdx == -1) continue;
 
       final newC = unmatchedNew.removeAt(matchIdx);
       unmatchedOld.removeAt(i);
       _appendInSlotDiffs(oldC, newC, changes);
     }
+  }
 
-    // Pass 3: match remaining blocks with same normalized course name (slot moved).
+  static void _matchMovedSlotChanges(
+    List<CourseBlockData> unmatchedOld,
+    List<CourseBlockData> unmatchedNew,
+    List<ScheduleChangeItem> changes,
+  ) {
     for (var i = unmatchedOld.length - 1; i >= 0; i--) {
       final oldC = unmatchedOld[i];
       final normName = _norm(oldC.name);
@@ -138,8 +170,13 @@ class ScheduleDiffService {
         );
       }
     }
+  }
 
-    // Remaining unmatched blocks are removals and additions.
+  static void _appendRemovalsAndAdditions(
+    List<CourseBlockData> unmatchedOld,
+    List<CourseBlockData> unmatchedNew,
+    List<ScheduleChangeItem> changes,
+  ) {
     for (final oldC in unmatchedOld) {
       changes.add(
         ScheduleChangeItem(
@@ -170,15 +207,6 @@ class ScheduleDiffService {
         ),
       );
     }
-
-    changes.sort((a, b) {
-      final kindCmp = a.kind.index.compareTo(b.kind.index);
-      if (kindCmp != 0) return kindCmp;
-      final dayCmp = a.weekday.compareTo(b.weekday);
-      if (dayCmp != 0) return dayCmp;
-      return a.startSection.compareTo(b.startSection);
-    });
-    return changes;
   }
 
   static void _appendInSlotDiffs(
@@ -229,6 +257,7 @@ class ScheduleDiffService {
           span: newC.span,
           teacher: newC.teacher,
           room: newC.classroom,
+          oldRoom: oldC.classroom,
           weeksText: _weeksDisplay(newC),
           oldTeacher: oldC.teacher,
         ),

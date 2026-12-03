@@ -274,4 +274,17 @@ class ScheduleViewModel extends ChangeNotifier {
     await _repository.saveAdjustments(_adjustments);
     notifyListeners();
   }
+
+  /// Populates temporary sample courses in memory without touching disk storage.
+  void setDemoScheduleInMemory(ScheduleResult schedule) {
+    _schedule = schedule;
+    _customCourses = [];
+    _adjustments = [];
+    final today = ScheduleTimeFormat.nowBeijing();
+    _selectedWeek = _schedule
+        .currentWeekForDate(today, maxWeeks: 20)
+        .clamp(1, 20);
+    _selectedWeekday = today.weekday.clamp(1, 7);
+    notifyListeners();
+  }
 }

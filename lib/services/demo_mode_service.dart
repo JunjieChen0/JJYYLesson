@@ -7,7 +7,6 @@ import '../models/library_models.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/week_spec.dart';
-import 'library_opac_service.dart';
 
 /// Provides an isolated, zero-login NJUST CS sample dataset for instant app preview,
 /// App Store screenshots, and end-to-end UX verification.
@@ -315,9 +314,9 @@ class DemoModeService {
     };
   }
 
-  static Future<void> seedDemoLibraries({DateTime? now}) async {
+  static List<LibraryLoanRecord> buildDemoLoans({DateTime? now}) {
     final clock = now ?? DateTime.now();
-    await LibraryOpacService.saveLoans([
+    return [
       LibraryLoanRecord(
         id: 'demo_lib_1',
         title: '深入理解计算机系统（原书第3版）',
@@ -334,6 +333,6 @@ class DemoModeService {
         location: '二楼外文阅览室',
         isManual: false,
       ),
-    ]);
+    ];
   }
 }

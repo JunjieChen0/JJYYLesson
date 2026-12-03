@@ -145,7 +145,7 @@ class SettingsPage extends StatelessWidget {
                       trailing: TextButton(
                         onPressed: () {
                           if (loginVm.isDemoMode) {
-                            loginVm.logout(clearCachedData: true);
+                            loginVm.logout(clearCachedData: false);
                           } else {
                             _confirmLogout(context);
                           }

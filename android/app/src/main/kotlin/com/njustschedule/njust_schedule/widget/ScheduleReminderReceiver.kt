@@ -1,5 +1,6 @@
 package com.njustschedule.njust_schedule.widget
 
+import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,8 +8,10 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.njustschedule.njust_schedule.R
 
 class ScheduleReminderReceiver : BroadcastReceiver() {
@@ -156,6 +159,22 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             )
         }
 
+        fun canPostNotifications(context: Context): Boolean {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+                ?: return false
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && !nm.areNotificationsEnabled()) {
+                return false
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) return false
+            }
+            return true
+        }
+
         private fun showNotification(
             context: Context,
             kind: String,
@@ -164,6 +183,7 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             route: String,
             notificationId: Int,
         ): Boolean {
+            if (!canPostNotifications(context)) return false
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return false
             ensureChannels(nm)
@@ -181,7 +201,7 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                 route = route,
                 requestCode = 6000 + (notificationId and 0xFF),
             )
-            val notification = NotificationCompat.Builder(context, channelId)
+            val builder = NotificationCompat.Builder(context, channelId)
                 .setSmallIcon(R.drawable.ic_stat_schedule)
                 .setContentTitle(title)
                 .setContentText(body)
@@ -189,9 +209,20 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent)
-                .build()
 
-            nm.notify(notificationId, notification)
+            if (kind == "score") {
+                val publicNotif = NotificationCompat.Builder(context, channelId)
+                    .setSmallIcon(R.drawable.ic_stat_schedule)
+                    .setContentTitle("JJYY课表 · 教务提醒")
+                    .setContentText("教务发布了新成绩，解锁屏幕后查看详情")
+                    .setAutoCancel(true)
+                    .build()
+                builder
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicNotif)
+            }
+
+            nm.notify(notificationId, builder.build())
             return true
         }
 

@@ -53,6 +53,7 @@ class _RootPageState extends State<RootPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      unawaited(_controller?.reloadFromDiskAfterBackgroundSync());
       _checkPendingLaunchRoute();
     }
   }
