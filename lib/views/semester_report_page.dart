@@ -341,7 +341,7 @@ class _PosterCanvas extends StatelessWidget {
                 ),
               ),
               const Text(
-                'JJYYLesson v1.6.2',
+                'JJYYLesson v1.6.3',
                 style: TextStyle(
                   color: Colors.white60,
                   fontSize: 11,
