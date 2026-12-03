@@ -149,6 +149,16 @@ NJ_CUTS = [
 ]
 
 
+# The red 校园健身步道 loop, hand traced: the printed stroke is ~2px wide and
+# broken by icons, so colour thresholding cannot recover it reliably.
+NJ_FITNESS_TRAIL = [
+    [116, 790], [130, 762], [250, 756], [460, 755], [492, 762], [530, 756],
+    [685, 756], [712, 772], [845, 778], [868, 800], [880, 900], [905, 940],
+    [915, 1000], [922, 1180], [905, 1205], [770, 1228], [600, 1250], [470, 1247],
+    [300, 1225], [140, 1215], [125, 1200], [112, 1000], [110, 820], [116, 790],
+]
+
+
 def build_nanjing():
     img = cv2.imread(os.path.join(ASSETS, 'campus_nanjing.jpg'))
     h, w = img.shape[:2]
@@ -216,6 +226,7 @@ def build_nanjing():
         {'kind': 'major', 'name': '南理工路',
          'pts': [[96, 1236], [480, 1262], [760, 1268], [1010, 1214]]},
     ]
+    roads.append({'kind': 'path', 'name': '校园健身步道', 'pts': NJ_FITNESS_TRAIL})
 
     return assemble('nanjing', '南京校区', '孝陵卫校区 · 依 2023 年版官方校园地图绘制',
                     w, h, boundaries, areas, roads, buildings, NANJING_POIS, 'nj')
