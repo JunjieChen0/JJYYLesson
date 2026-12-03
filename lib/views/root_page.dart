@@ -9,6 +9,7 @@ import '../viewmodels/schedule_view_model.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/interactive_feature_tour.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/swipe_tab_pager.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'exams_page.dart';
@@ -241,8 +242,11 @@ class _RootPageState extends State<RootPage>
             Scaffold(
               backgroundColor: liquidGlass ? Colors.transparent : null,
               extendBody: floating,
-              body: IndexedStack(
+              body: SwipeTabPager(
                 index: _selectedIndex,
+                onIndexChanged: (idx) => setState(() => _selectedIndex = idx),
+                // 课表页横滑用于切换周/日，需长按后左右拖动才切换页面
+                longPressOnlyIndexes: const {0},
                 children: const [
                   SchedulePage(),
                   ScoresPage(),

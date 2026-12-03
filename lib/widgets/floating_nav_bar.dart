@@ -63,8 +63,9 @@ class FloatingNavBar extends StatelessWidget {
           children: List.generate(destinations.length, (i) {
             final item = destinations[i];
             final selected = i == selectedIndex;
-            final itemKey =
-                (itemKeys != null && i < itemKeys!.length) ? itemKeys![i] : null;
+            final itemKey = (itemKeys != null && i < itemKeys!.length)
+                ? itemKeys![i]
+                : null;
             return Expanded(
               child: KeyedSubtree(
                 key: itemKey,
@@ -97,8 +98,9 @@ class FloatingNavBar extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 11,
-                            fontWeight:
-                                selected ? FontWeight.w600 : FontWeight.w400,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w400,
                             color: selected
                                 ? scheme.onSecondaryContainer
                                 : scheme.onSurfaceVariant,
@@ -122,7 +124,13 @@ class FloatingNavBar extends StatelessWidget {
             elevation: 4,
             color: scheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(28),
-            child: itemsRow,
+            child: _NavScrubArea(
+              count: destinations.length,
+              selectedIndex: selectedIndex,
+              onSelect: onSelect,
+              horizontalInset: 8,
+              child: itemsRow,
+            ),
           ),
         ),
       );
@@ -134,8 +142,9 @@ class FloatingNavBar extends StatelessWidget {
     final activeColor = isDark
         ? Color.lerp(scheme.primary, Colors.white, 0.36)!
         : scheme.primary;
-    final inactiveColor =
-        scheme.onSurface.withValues(alpha: isDark ? 0.72 : 0.66);
+    final inactiveColor = scheme.onSurface.withValues(
+      alpha: isDark ? 0.72 : 0.66,
+    );
 
     return SafeArea(
       top: false,
@@ -153,93 +162,142 @@ class FloatingNavBar extends StatelessWidget {
             type: MaterialType.transparency,
             child: SizedBox(
               height: 54,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final count =
-                      destinations.isEmpty ? 1 : destinations.length;
-                  final slotWidth = constraints.maxWidth / count;
+              child: _NavScrubArea(
+                count: destinations.length,
+                selectedIndex: safeIndex,
+                onSelect: onSelect,
+                horizontalInset: 0,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final count = destinations.isEmpty
+                        ? 1
+                        : destinations.length;
+                    final slotWidth = constraints.maxWidth / count;
 
-                  return Stack(
-                    children: [
-                      if (destinations.isNotEmpty)
-                        _SlidingGlassLens(
-                          index: safeIndex,
-                          slotWidth: slotWidth,
-                          totalWidth: constraints.maxWidth,
-                          accentColor: scheme.primary,
-                          isDark: isDark,
-                        ),
-                      Row(
-                        children: List.generate(destinations.length, (i) {
-                          final item = destinations[i];
-                          final selected = i == safeIndex;
-                          final itemKey =
-                              (itemKeys != null && i < itemKeys!.length)
-                                  ? itemKeys![i]
-                                  : null;
-                          return Expanded(
-                            child: KeyedSubtree(
-                              key: itemKey,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(28),
-                                splashColor: Colors.transparent,
-                                highlightColor: Colors.transparent,
-                                onTap: () {
-                                  if (!selected) {
-                                    HapticFeedback.selectionClick();
-                                  }
-                                  onSelect(i);
-                                },
-                                child: _PressScale(
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AnimatedScale(
-                                        scale: selected ? 1.07 : 1.0,
-                                        duration:
-                                            const Duration(milliseconds: 220),
-                                        curve: Curves.easeOutCubic,
-                                        child: Icon(
-                                          selected
-                                              ? item.selectedIcon
-                                              : item.icon,
-                                          size: 21,
-                                          color: selected
-                                              ? activeColor
-                                              : inactiveColor,
+                    return Stack(
+                      children: [
+                        if (destinations.isNotEmpty)
+                          _SlidingGlassLens(
+                            index: safeIndex,
+                            slotWidth: slotWidth,
+                            totalWidth: constraints.maxWidth,
+                            accentColor: scheme.primary,
+                            isDark: isDark,
+                          ),
+                        Row(
+                          children: List.generate(destinations.length, (i) {
+                            final item = destinations[i];
+                            final selected = i == safeIndex;
+                            final itemKey =
+                                (itemKeys != null && i < itemKeys!.length)
+                                ? itemKeys![i]
+                                : null;
+                            return Expanded(
+                              child: KeyedSubtree(
+                                key: itemKey,
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(28),
+                                  splashColor: Colors.transparent,
+                                  highlightColor: Colors.transparent,
+                                  onTap: () {
+                                    if (!selected) {
+                                      HapticFeedback.selectionClick();
+                                    }
+                                    onSelect(i);
+                                  },
+                                  child: _PressScale(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AnimatedScale(
+                                          scale: selected ? 1.07 : 1.0,
+                                          duration: const Duration(
+                                            milliseconds: 220,
+                                          ),
+                                          curve: Curves.easeOutCubic,
+                                          child: Icon(
+                                            selected
+                                                ? item.selectedIcon
+                                                : item.icon,
+                                            size: 21,
+                                            color: selected
+                                                ? activeColor
+                                                : inactiveColor,
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        item.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: selected
-                                              ? activeColor
-                                              : inactiveColor,
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          item.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: selected
+                                                ? activeColor
+                                                : inactiveColor,
+                                          ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                          );
-                        }),
-                      ),
-                    ],
-                  );
-                },
+                            );
+                          }),
+                        ),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 在导航栏上左右滑动时，选中项跟随手指所在的条目切换。
+class _NavScrubArea extends StatelessWidget {
+  const _NavScrubArea({
+    required this.count,
+    required this.selectedIndex,
+    required this.onSelect,
+    required this.horizontalInset,
+    required this.child,
+  });
+
+  final int count;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+  final double horizontalInset;
+  final Widget child;
+
+  void _selectAt(BuildContext context, double dx) {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || count == 0) return;
+    final usable = box.size.width - horizontalInset * 2;
+    if (usable <= 0) return;
+    final idx = ((dx - horizontalInset) / usable * count).floor().clamp(
+      0,
+      count - 1,
+    );
+    if (idx == selectedIndex) return;
+    HapticFeedback.selectionClick();
+    onSelect(idx);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (d) => _selectAt(context, d.localPosition.dx),
+      onHorizontalDragUpdate: (d) => _selectAt(context, d.localPosition.dx),
+      child: child,
     );
   }
 }
@@ -271,16 +329,16 @@ class _SlidingGlassLensState extends State<_SlidingGlassLens>
   static const _maxStretch = 0.36;
   static const _maxSquash = 3.0;
 
-  late final AnimationController _controller =
-      AnimationController(vsync: this, duration: _duration, value: 1);
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _duration,
+    value: 1,
+  );
   late double _from = widget.index.toDouble();
   late double _to = widget.index.toDouble();
 
-  double get _position => lerpDouble(
-        _from,
-        _to,
-        Curves.easeOutCubic.transform(_controller.value),
-      )!;
+  double get _position =>
+      lerpDouble(_from, _to, Curves.easeOutCubic.transform(_controller.value))!;
 
   @override
   void didUpdateWidget(covariant _SlidingGlassLens oldWidget) {

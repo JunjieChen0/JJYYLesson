@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.0',
+      versionCode: 10170,
+      title: '手势滑页与万年历校历',
+      highlights: [
+        '主界面新增跟手左右横滑切换页面（课表页支持长按后拖动切页，避免误触周/日切换）',
+        '底部悬浮导航栏支持手指横划跟手切换标签',
+        '校历页升级为 1901–2099 年万年历，支持农历、二十四节气、节日、法定休班角标、横滑切月与年月快速跳转',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.6.9',
       versionCode: 10169,
       title: '修复液态玻璃滑动闪暗',

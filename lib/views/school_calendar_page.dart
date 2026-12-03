@@ -9,8 +9,10 @@ import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
 import '../models/teaching_calendar.dart';
+import '../services/chinese_calendar_service.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
+import '../widgets/calendar_day_cell.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 
@@ -70,7 +72,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
 
     if (!mounted) return;
     final controller = AppScope.of(context);
-    final isStale = cached == null ||
+    final isStale =
+        cached == null ||
         DateTime.now().difference(cached.fetchedAt).inDays >= 7;
     if (isStale && controller.loginViewModel.hasSessionCookies) {
       await _syncFromJwc(silent: true);
@@ -147,10 +150,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(e.message),
-            action: SnackBarAction(
-              label: '去登录',
-              onPressed: _openLogin,
-            ),
+            action: SnackBarAction(label: '去登录', onPressed: _openLogin),
           ),
         );
       }
@@ -198,7 +198,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         final scheme = Theme.of(context).colorScheme;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final totalWeeks = s.totalWeeks;
-        final effectiveStart = _syncedCalendar?.firstWeekMonday ??
+        final effectiveStart =
+            _syncedCalendar?.firstWeekMonday ??
             scheduleVm.schedule.effectiveSemesterStart(
               overrideStart: s.semesterStartDate,
             );
@@ -215,8 +216,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         final semesterLabel = (_syncedCalendar?.semester.isNotEmpty ?? false)
             ? _syncedCalendar!.semester
             : (scheduleVm.schedule.semester.isNotEmpty
-                ? scheduleVm.schedule.semester
-                : '当前学期');
+                  ? scheduleVm.schedule.semester
+                  : '当前学期');
 
         final dateFmt = DateFormat('yyyy-MM-dd');
         final shortFmt = DateFormat('M/d');
@@ -228,8 +229,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             Scaffold(
               backgroundColor: liquidGlass ? Colors.transparent : null,
               appBar: AppBar(
-                flexibleSpace:
-                    liquidGlass ? const LiquidGlassAppBarBackground() : null,
+                flexibleSpace: liquidGlass
+                    ? const LiquidGlassAppBarBackground()
+                    : null,
                 title: const Text('校历查询'),
                 actions: [
                   IconButton(
@@ -280,9 +282,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                               Expanded(
                                 child: Text(
                                   '$semesterLabel · 第 $currentWeek 周',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium
+                                  style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,
                                         color: scheme.onPrimaryContainer,
@@ -313,12 +313,11 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                           const SizedBox(height: 4),
                           Text(
                             '今天 ${dateFmt.format(today)} 周${_weekdays[today.weekday - 1]} · 开学第一周周一 ${dateFmt.format(effectiveStart)}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
+                            style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: scheme.onPrimaryContainer
-                                      .withValues(alpha: 0.85),
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.85,
+                                  ),
                                 ),
                           ),
                           const SizedBox(height: 12),
@@ -327,8 +326,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                             child: LinearProgressIndicator(
                               value: (currentWeek / totalWeeks).clamp(0.0, 1.0),
                               minHeight: 7,
-                              backgroundColor:
-                                  scheme.surface.withValues(alpha: 0.45),
+                              backgroundColor: scheme.surface.withValues(
+                                alpha: 0.45,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 6),
@@ -339,8 +339,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                                 '学期进度 $currentWeek / $totalWeeks 周',
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  color: scheme.onPrimaryContainer
-                                      .withValues(alpha: 0.8),
+                                  color: scheme.onPrimaryContainer.withValues(
+                                    alpha: 0.8,
+                                  ),
                                 ),
                               ),
                               Text(
@@ -440,6 +441,77 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     );
   }
 
+  static const double _monthSwipeVelocity = 250;
+  static const int _minPickerYear = 1901;
+  static const int _maxPickerYear = 2099;
+
+  void _shiftMonth(int delta) {
+    final next = DateTime(_visibleMonth.year, _visibleMonth.month + delta, 1);
+    if (next.year < _minPickerYear || next.year > _maxPickerYear) return;
+    setState(() => _visibleMonth = next);
+  }
+
+  void _selectDate(DateTime d) {
+    setState(() {
+      _selectedDate = d;
+      _visibleMonth = DateTime(d.year, d.month, 1);
+    });
+  }
+
+  Future<void> _pickYearMonth() async {
+    var year = _visibleMonth.year.clamp(_minPickerYear, _maxPickerYear);
+    var month = _visibleMonth.month;
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('跳转到年月'),
+          content: Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: year,
+                  menuMaxHeight: 320,
+                  decoration: const InputDecoration(labelText: '年'),
+                  items: [
+                    for (var y = _minPickerYear; y <= _maxPickerYear; y++)
+                      DropdownMenuItem(value: y, child: Text('$y')),
+                  ],
+                  onChanged: (v) => setDialogState(() => year = v ?? year),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: DropdownButtonFormField<int>(
+                  initialValue: month,
+                  menuMaxHeight: 320,
+                  decoration: const InputDecoration(labelText: '月'),
+                  items: [
+                    for (var m = 1; m <= 12; m++)
+                      DropdownMenuItem(value: m, child: Text('$m')),
+                  ],
+                  onChanged: (v) => setDialogState(() => month = v ?? month),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('取消'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, DateTime(year, month, 1)),
+              child: const Text('跳转'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() => _visibleMonth = picked);
+  }
+
   List<Widget> _buildMonthSection(
     BuildContext context, {
     required DateTime effectiveStart,
@@ -451,275 +523,272 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     required DateFormat dateFmt,
   }) {
     final scheduleVm = AppScope.of(context).scheduleViewModel;
-    final firstDayOfMonth = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
+    final firstDayOfMonth = DateTime(
+      _visibleMonth.year,
+      _visibleMonth.month,
+      1,
+    );
     final offsetDays = firstDayOfMonth.weekday - DateTime.monday;
-    final gridStart = firstDayOfMonth.subtract(Duration(days: offsetDays));
+    // 用日历加减而非 Duration，避免历史夏令时（如 1986–1991）导致错位一天
+    final gridStart = DateTime(
+      _visibleMonth.year,
+      _visibleMonth.month,
+      1 - offsetDays,
+    );
 
-    final lastDayOfMonth =
-        DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0);
+    final lastDayOfMonth = DateTime(
+      _visibleMonth.year,
+      _visibleMonth.month + 1,
+      0,
+    );
     final trailingDays = DateTime.sunday - lastDayOfMonth.weekday;
-    final gridEnd = lastDayOfMonth.add(Duration(days: trailingDays));
-    final rowCount = ((gridEnd.difference(gridStart).inDays + 1) / 7).ceil();
+    final rowCount = ((offsetDays + lastDayOfMonth.day + trailingDays) / 7)
+        .ceil();
 
     final selectedMapped = scheduleVm.schedule.weekAndDayForDate(
       _selectedDate,
       overrideStart: effectiveStart,
       maxWeeks: totalWeeks,
     );
-    final isInSemester = !_selectedDate.isBefore(effectiveStart) &&
+    final isInSemester =
+        !_selectedDate.isBefore(effectiveStart) &&
         _selectedDate.isBefore(
           effectiveStart.add(Duration(days: totalWeeks * 7)),
         );
     final dayCourses = isInSemester
         ? scheduleVm
-            .coursesForWeek(selectedMapped.week)
-            .where((c) => c.weekday == selectedMapped.weekday)
-            .toList()
+              .coursesForWeek(selectedMapped.week)
+              .where((c) => c.weekday == selectedMapped.weekday)
+              .toList()
         : const <CourseBlockData>[];
     final dayExams = exams
-        .where((e) =>
-            e.startDateTime != null &&
-            e.startDateTime!.year == _selectedDate.year &&
-            e.startDateTime!.month == _selectedDate.month &&
-            e.startDateTime!.day == _selectedDate.day)
+        .where(
+          (e) =>
+              e.startDateTime != null &&
+              e.startDateTime!.year == _selectedDate.year &&
+              e.startDateTime!.month == _selectedDate.month &&
+              e.startDateTime!.day == _selectedDate.day,
+        )
         .toList();
 
-    final weekNote = _syncedCalendar?.weeks
-            .where((w) => w.weekNumber == selectedMapped.week)
-            .map((w) => w.remark)
-            .firstWhere((r) => r.isNotEmpty, orElse: () => '') ??
-        '';
+    final weekNote = !isInSemester
+        ? ''
+        : _syncedCalendar?.weeks
+                  .where((w) => w.weekNumber == selectedMapped.week)
+                  .map((w) => w.remark)
+                  .firstWhere((r) => r.isNotEmpty, orElse: () => '') ??
+              '';
+
+    final selectedInfo = ChineseCalendarService.dayInfo(_selectedDate);
+    final selectedTags = <({String text, Color color})>[
+      if (selectedInfo.dayStatus == HolidayDayStatus.rest)
+        (
+          text: '${selectedInfo.holidayName} 放假',
+          color: CalendarDayCell.restColor,
+        ),
+      if (selectedInfo.dayStatus == HolidayDayStatus.work)
+        (
+          text: '${selectedInfo.holidayName} 调休上班',
+          color: CalendarDayCell.workColor,
+        ),
+      if (selectedInfo.solarTerm.isNotEmpty)
+        (text: '节气 · ${selectedInfo.solarTerm}', color: scheme.primary),
+      for (final f in selectedInfo.festivals) (text: f, color: scheme.tertiary),
+      if (dayExams.isNotEmpty)
+        (text: '${dayExams.length} 场考试', color: scheme.error),
+    ];
 
     return [
       LiquidGlassCard(
         enabled: liquidGlass,
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: '上个月',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_left_rounded),
-                  onPressed: () => setState(() {
-                    _visibleMonth = DateTime(
-                      _visibleMonth.year,
-                      _visibleMonth.month - 1,
-                      1,
-                    );
-                  }),
-                ),
-                Expanded(
-                  child: Center(
-                    child: Text(
-                      '${_visibleMonth.year}年 ${_visibleMonth.month}月',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
+        // 左右滑动切换月份（万年历）
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragEnd: (details) {
+            final v = details.primaryVelocity ?? 0;
+            if (v < -_monthSwipeVelocity) {
+              _shiftMonth(1);
+            } else if (v > _monthSwipeVelocity) {
+              _shiftMonth(-1);
+            }
+          },
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: '上个月',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.chevron_left_rounded),
+                    onPressed: () => _shiftMonth(-1),
                   ),
-                ),
-                IconButton(
-                  tooltip: '下个月',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.chevron_right_rounded),
-                  onPressed: () => setState(() {
-                    _visibleMonth = DateTime(
-                      _visibleMonth.year,
-                      _visibleMonth.month + 1,
-                      1,
-                    );
-                  }),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Center(
-                    child: Text(
-                      '周',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: scheme.onSurfaceVariant,
+                  Expanded(
+                    child: Center(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: _pickYearMonth,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${_visibleMonth.year}年 ${_visibleMonth.month}月',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.bold),
+                              ),
+                              const Icon(Icons.arrow_drop_down_rounded),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-                for (final w in _weekdays)
-                  Expanded(
+                  IconButton(
+                    tooltip: '下个月',
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.chevron_right_rounded),
+                    onPressed: () => _shiftMonth(1),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  SizedBox(
+                    width: 30,
                     child: Center(
                       child: Text(
-                        w,
+                        '周',
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
                     ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            for (var r = 0; r < rowCount; r++)
-              Builder(
-                builder: (context) {
-                  final monday = DateTime(
-                    gridStart.year,
-                    gridStart.month,
-                    gridStart.day + r * 7,
-                  );
-                  final weekDiff = monday.difference(effectiveStart).inDays;
-                  final weekNum = (weekDiff ~/ 7) + 1;
-                  final validWeek = weekDiff >= 0 && weekNum <= totalWeeks;
+                  for (final w in _weekdays)
+                    Expanded(
+                      child: Center(
+                        child: Text(
+                          w,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              for (var r = 0; r < rowCount; r++)
+                Builder(
+                  builder: (context) {
+                    final monday = DateTime(
+                      gridStart.year,
+                      gridStart.month,
+                      gridStart.day + r * 7,
+                    );
+                    final weekDiff = monday.difference(effectiveStart).inDays;
+                    final weekNum = (weekDiff ~/ 7) + 1;
+                    final validWeek = weekDiff >= 0 && weekNum <= totalWeeks;
 
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 30,
-                          child: Center(
-                            child: Text(
-                              validWeek ? 'W$weekNum' : '-',
-                              style: TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w600,
-                                color: validWeek
-                                    ? scheme.primary
-                                    : scheme.outline,
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 30,
+                            child: Center(
+                              child: Text(
+                                validWeek ? 'W$weekNum' : '-',
+                                style: TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: validWeek
+                                      ? scheme.primary
+                                      : scheme.outline,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        for (var c = 0; c < 7; c++)
-                          Expanded(
-                            child: Builder(
-                              builder: (context) {
-                                final d = DateTime(
-                                  monday.year,
-                                  monday.month,
-                                  monday.day + c,
-                                );
-                                final inMonth = d.month == _visibleMonth.month;
-                                final isToday = d == today;
-                                final isSelected = d == _selectedDate;
-                                final hasExam = exams.any((e) {
-                                  final dt = e.startDateTime;
-                                  return dt != null &&
-                                      dt.year == d.year &&
-                                      dt.month == d.month &&
-                                      dt.day == d.day;
-                                });
-                                final hasClass = validWeek &&
-                                    scheduleVm
-                                        .coursesForWeek(weekNum)
-                                        .any((course) => course.weekday == c + 1);
+                          for (var c = 0; c < 7; c++)
+                            Expanded(
+                              child: Builder(
+                                builder: (context) {
+                                  final d = DateTime(
+                                    monday.year,
+                                    monday.month,
+                                    monday.day + c,
+                                  );
+                                  final inMonth =
+                                      d.month == _visibleMonth.month;
+                                  final isToday = d == today;
+                                  final isSelected = d == _selectedDate;
+                                  final hasExam = exams.any((e) {
+                                    final dt = e.startDateTime;
+                                    return dt != null &&
+                                        dt.year == d.year &&
+                                        dt.month == d.month &&
+                                        dt.day == d.day;
+                                  });
+                                  final hasClass =
+                                      validWeek &&
+                                      scheduleVm
+                                          .coursesForWeek(weekNum)
+                                          .any(
+                                            (course) => course.weekday == c + 1,
+                                          );
 
-                                return InkWell(
-                                  borderRadius: BorderRadius.circular(10),
-                                  onTap: () =>
-                                      setState(() => _selectedDate = d),
-                                  child: Container(
-                                    height: 40,
-                                    margin: const EdgeInsets.symmetric(
-                                      horizontal: 1.5,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? scheme.primary
-                                          : (isToday
-                                              ? scheme.primaryContainer
-                                                  .withValues(alpha: 0.7)
-                                              : null),
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          '${d.day}',
-                                          style: TextStyle(
-                                            fontSize: 12.5,
-                                            fontWeight: isToday || isSelected
-                                                ? FontWeight.w700
-                                                : FontWeight.w500,
-                                            color: isSelected
-                                                ? scheme.onPrimary
-                                                : (inMonth
-                                                    ? scheme.onSurface
-                                                    : scheme.outline),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 2),
-                                        Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            if (hasExam)
-                                              Container(
-                                                width: 4.5,
-                                                height: 4.5,
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? scheme.errorContainer
-                                                      : scheme.error,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                            if (hasExam && hasClass)
-                                              const SizedBox(width: 2),
-                                            if (hasClass)
-                                              Container(
-                                                width: 4.5,
-                                                height: 4.5,
-                                                decoration: BoxDecoration(
-                                                  color: isSelected
-                                                      ? scheme.onPrimary
-                                                      : scheme.primary,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                );
-                              },
+                                  return CalendarDayCell(
+                                    date: d,
+                                    info: ChineseCalendarService.dayInfo(d),
+                                    inMonth: inMonth,
+                                    isToday: isToday,
+                                    isSelected: isSelected,
+                                    hasExam: hasExam,
+                                    hasClass: hasClass,
+                                    onTap: () => _selectDate(d),
+                                  );
+                                },
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              const SizedBox(height: 8),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  _CalendarLegendItem(dotColor: scheme.primary, label: '有课'),
+                  _CalendarLegendItem(boxColor: scheme.error, label: '考试'),
+                  const _CalendarLegendItem(
+                    boxColor: CalendarDayCell.restColor,
+                    label: '休',
+                  ),
+                  const _CalendarLegendItem(
+                    boxColor: CalendarDayCell.workColor,
+                    label: '班',
+                  ),
+                  _CalendarLegendItem(
+                    boxColor: scheme.primaryContainer.withValues(alpha: 0.7),
+                    label: '今天',
+                  ),
+                ],
               ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                _CalendarLegendItem(
-                  dotColor: scheme.primary,
-                  label: '有课',
-                ),
-                const SizedBox(width: 12),
-                _CalendarLegendItem(
-                  dotColor: scheme.error,
-                  label: '有考试',
-                ),
-                const SizedBox(width: 12),
-                _CalendarLegendItem(
-                  boxColor: scheme.primaryContainer.withValues(alpha: 0.7),
-                  label: '今天',
-                ),
-              ],
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       const SizedBox(height: 12),
@@ -735,19 +804,50 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                   child: Text(
                     '${dateFmt.format(_selectedDate)} 周${_weekdays[_selectedDate.weekday - 1]}'
                     '${isInSemester ? ' · 第 ${selectedMapped.week} 周' : ' · 非本学期教学周'}',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
                   '${dayCourses.length} 节课 · ${dayExams.length} 场考',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            Text(
+              '农历 ${selectedInfo.fullLunarText}',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+            if (selectedTags.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  for (final tag in selectedTags)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tag.color.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        tag.text,
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: tag.color,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
             if (weekNote.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
@@ -759,9 +859,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             if (dayExams.isEmpty && dayCourses.isEmpty)
               Text(
                 '当日暂无课程或考试安排',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             for (final exam in dayExams)
               Padding(
@@ -814,13 +913,15 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         Builder(
           builder: (context) {
             final synced = syncedMap[w];
-            final start = synced?.startDate ??
+            final start =
+                synced?.startDate ??
                 DateTime(
                   effectiveStart.year,
                   effectiveStart.month,
                   effectiveStart.day + (w - 1) * 7,
                 );
-            final end = synced?.endDate ??
+            final end =
+                synced?.endDate ??
                 DateTime(start.year, start.month, start.day + 6);
             final isCurrent = w == currentWeek;
             final examCount = exams.where((e) {
@@ -842,8 +943,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                   backgroundColor: isCurrent
                       ? scheme.primary
                       : scheme.surfaceContainerHighest,
-                  foregroundColor:
-                      isCurrent ? scheme.onPrimary : scheme.onSurfaceVariant,
+                  foregroundColor: isCurrent
+                      ? scheme.onPrimary
+                      : scheme.onSurfaceVariant,
                   child: Text(
                     '$w',
                     style: const TextStyle(
@@ -857,8 +959,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                     Text(
                       '第 $w 周',
                       style: TextStyle(
-                        fontWeight:
-                            isCurrent ? FontWeight.bold : FontWeight.w600,
+                        fontWeight: isCurrent
+                            ? FontWeight.bold
+                            : FontWeight.w600,
                       ),
                     ),
                     if (isCurrent) ...[
