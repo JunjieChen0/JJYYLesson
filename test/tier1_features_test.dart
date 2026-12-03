@@ -9,6 +9,7 @@ import 'package:njust_schedule/models/course_category_catalog.dart';
 import 'package:njust_schedule/models/curriculum_progress.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/library_models.dart';
+import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/sync_diff_models.dart';
@@ -21,6 +22,7 @@ import 'package:njust_schedule/services/library_opac_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/schedule_diff_service.dart';
+import 'package:njust_schedule/services/system_integration_service.dart';
 import 'package:njust_schedule/views/scores_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -299,6 +301,38 @@ void main() {
       expect(bridge.notifications.any((n) => n.category == 'exam' && n.route == '/exams'), isTrue);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt(BackgroundSyncService.dataVersionKey), greaterThan(0));
+    });
+
+    test('honors reminder settings saved from the settings page', () async {
+      await SettingsRepository().saveIsLoggedIn(true);
+      // Save exactly the way the settings page does.
+      await SystemIntegrationService().updateReminderSettings(
+        const ReminderSettings().copyWith(notifyNewScores: false),
+      );
+      final bridge = _FakeBridge();
+
+      final outcome = await BackgroundSyncService.runSync(
+        bridge: bridge,
+        jwcOverride: _StubSuccessJwc(
+          schedule: ScheduleResult(
+            semester: '2025-2026-2',
+            courses: [_course(id: '1', name: '软件工程')],
+          ),
+          scores: const [
+            ScoreEntry(
+              id: 's1',
+              semester: '2025-2026-2',
+              courseName: '软件工程',
+              scoreText: '92',
+              credit: 3.0,
+            ),
+          ],
+          exams: const [],
+        ),
+      );
+
+      expect(outcome.success, isTrue);
+      expect(bridge.notifications.where((n) => n.category == 'score'), isEmpty);
     });
 
     test('preserves or updates semesterStartDate and includes saved libraryLoans in widget snapshot', () async {

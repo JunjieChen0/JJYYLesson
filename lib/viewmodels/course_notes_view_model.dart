@@ -129,7 +129,7 @@ class CourseNotesViewModel extends ChangeNotifier {
   /// Populates temporary demo notes/todos in memory without modifying disk storage.
   void setDemoNotesInMemory(Map<String, CourseNoteData> notes) {
     _inMemoryOnly = true;
-    _notes =Map<String, CourseNoteData>.from(notes);
+    _notes = Map<String, CourseNoteData>.from(notes);
     notifyListeners();
   }
 }

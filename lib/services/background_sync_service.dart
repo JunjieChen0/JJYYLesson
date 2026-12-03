@@ -21,6 +21,7 @@ import 'library_opac_service.dart';
 import 'njust_jwc_service.dart';
 import 'njust_session.dart';
 import 'schedule_diff_service.dart';
+import 'system_integration_service.dart';
 import 'widget_schedule_evaluator.dart';
 
 /// Callback abstraction for native background-sync bridge or unit tests.
@@ -125,15 +126,14 @@ class _FetchedAcademicBundle {
 
 /// Executes headless periodic academic sync, diffing grades/exams/schedule and alerting the user.
 class BackgroundSyncService {
-  static const String _keyReminderSettings = 'jjyy_reminder_settings_v1';
-
   /// Bumped (epoch millis) whenever a headless sync persists fresh data, so the
   /// foreground app only reloads from disk when something actually changed.
   static const String dataVersionKey = 'bg_sync_data_version';
 
   static Future<ReminderSettings> _loadReminderSettings() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_keyReminderSettings);
+    // Must read the same key the settings page writes.
+    final raw = prefs.getString(SystemIntegrationService.reminderSettingsKey);
     if (raw == null || raw.isEmpty) return const ReminderSettings();
     try {
       final map = jsonDecode(raw);

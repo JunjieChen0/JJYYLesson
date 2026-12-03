@@ -16,11 +16,16 @@ import 'package:njust_schedule/repositories/exams_repository.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/repositories/scores_repository.dart';
 import 'package:njust_schedule/services/background_sync_service.dart';
+import 'package:njust_schedule/services/curriculum_progress_service.dart';
 import 'package:njust_schedule/services/demo_mode_service.dart';
 import 'package:njust_schedule/services/semester_report_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
+import 'package:njust_schedule/views/backup_page.dart';
 import 'package:njust_schedule/views/login_page.dart';
+import 'package:njust_schedule/views/scores_page.dart';
 import 'package:njust_schedule/views/semester_report_page.dart';
+import 'package:njust_schedule/widgets/credit_progress_view.dart';
+import 'package:njust_schedule/widgets/webdav_backup_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -202,6 +207,78 @@ void main() {
       );
       await controller.scheduleViewModel.deleteCustomCourse('custom_1');
       expect(await scheduleRepo.loadCustomCourses(), isEmpty);
+    });
+
+    testWidgets('backup page blocks import, restore and cloud upload in demo mode', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(360, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+
+      Future<void> pumpBackup() async {
+        await tester.pumpWidget(
+          AppScope(
+            controller: controller,
+            child: const MaterialApp(home: BackupPage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await controller.loginViewModel.enterDemoMode();
+      await pumpBackup();
+      expect(find.byKey(const ValueKey('backup_demo_notice')), findsOneWidget);
+      expect(find.byType(WebDavBackupCard), findsNothing);
+
+      await controller.loginViewModel.logout();
+      await pumpBackup();
+      expect(find.byKey(const ValueKey('backup_demo_notice')), findsNothing);
+      expect(find.byType(WebDavBackupCard), findsOneWidget);
+    });
+
+    testWidgets('editing credit targets in demo mode does not touch saved targets', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(400, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = await AppController.create(
+        loadAssets: false,
+        enableAutoUpdateCheck: false,
+        enableOnboardingGate: false,
+      );
+      addTearDown(controller.dispose);
+      await controller.loginViewModel.enterDemoMode();
+
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(home: ScoresPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('学分进度'));
+      await tester.pumpAndSettle();
+
+      tester
+          .widget<CreditProgressView>(find.byType(CreditProgressView))
+          .onEditTargets();
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find
+            .descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(TextField),
+            )
+            .first,
+        '999',
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      final saved = await CurriculumProgressService.loadTargets();
+      expect(saved.totalRequiredCredits, isNot(999));
     });
 
     test('demo data is never pushed to native widgets or reminders', () async {

@@ -39,6 +39,9 @@ class BackupPage extends StatelessWidget {
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final syncedAt = scheduleVm.schedule.syncedAt;
         final avatarBytes = settingsVm.settings.decodeAvatarBytes();
+        // Demo data lives only in memory: block anything that would import it
+        // over real data or export/upload it as if it were the user's own.
+        final isDemo = loginVm.isDemoMode;
         final subtitleParts = <String>[
           if (loginVm.lastStudentId.isNotEmpty)
             '学号: ${loginVm.lastStudentId}'
@@ -61,6 +64,21 @@ class BackupPage extends StatelessWidget {
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
             children: [
+              if (isDemo) ...[
+                Card(
+                  key: const ValueKey('backup_demo_notice'),
+                  margin: EdgeInsets.zero,
+                  color: scheme.tertiaryContainer,
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text(
+                      '演示模式下不可导入、恢复或上传备份，以免演示数据覆盖你的真实数据。登录真实账号或退出演示后即可使用。',
+                      style: TextStyle(color: scheme.onTertiaryContainer),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               // Hero Sync Card
               LiquidGlassCard(
                 enabled: liquidGlass,
@@ -237,7 +255,7 @@ class BackupPage extends StatelessWidget {
                       subtitle: '教务 XLS / HTML',
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _importXls(context),
+                      onTap: isDemo ? null : () => _importXls(context),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -263,7 +281,7 @@ class BackupPage extends StatelessWidget {
                       subtitle: '保存全部本地数据',
                       tint: scheme.secondary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _exportBackup(context),
+                      onTap: isDemo ? null : () => _exportBackup(context),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -274,18 +292,20 @@ class BackupPage extends StatelessWidget {
                       subtitle: '从本地备份还原',
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
-                      onTap: () => _importBackup(context),
+                      onTap: isDemo ? null : () => _importBackup(context),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              WebDavBackupCard(
-                liquidGlass: liquidGlass,
-                onBuildBackupBytes: () => _buildBackupBytes(controller),
-                onRestoreBackupBytes: (bytes) =>
-                    _restoreFromBytes(context, controller, bytes),
-              ),
+              if (!isDemo) ...[
+                const SizedBox(height: 12),
+                WebDavBackupCard(
+                  liquidGlass: liquidGlass,
+                  onBuildBackupBytes: () => _buildBackupBytes(controller),
+                  onRestoreBackupBytes: (bytes) =>
+                      _restoreFromBytes(context, controller, bytes),
+                ),
+              ],
             ],
           ),
             ),
@@ -344,6 +364,8 @@ class BackupPage extends StatelessWidget {
     AppController controller,
     Uint8List bytes,
   ) async {
+    // Defense in depth: never half-restore into demo-mode (in-memory) VMs.
+    if (controller.loginViewModel.isDemoMode) return;
     final payload = BackupService.decodeBackupBytes(bytes);
     await controller.scheduleViewModel.replaceAll(
       schedule: payload.schedule,
@@ -496,11 +518,20 @@ class _QuickActionCard extends StatelessWidget {
   final String subtitle;
   final Color tint;
   final bool liquidGlass;
-  final VoidCallback onTap;
+
+  /// Null disables (and dims) the action.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return Opacity(
+      opacity: onTap == null ? 0.45 : 1,
+      child: _buildCard(context, scheme),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, ColorScheme scheme) {
     return LiquidGlassCard(
       enabled: liquidGlass,
       borderRadius: 16,

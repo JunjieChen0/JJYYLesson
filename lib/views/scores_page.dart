@@ -45,6 +45,12 @@ class _ScoresPageState extends State<ScoresPage> {
 
   Future<void> _importCurriculumPlan(BuildContext context) async {
     final controller = AppScope.of(context);
+    if (controller.loginViewModel.isDemoMode) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('演示模式下不可从教务导入培养方案')),
+      );
+      return;
+    }
     setState(() => _syncingPlan = true);
     try {
       final jwc = NjustJwcService(controller.session);
@@ -91,7 +97,11 @@ class _ScoresPageState extends State<ScoresPage> {
       builder: (_) => _CurriculumTargetEditDialog(initial: _targetConfig),
     );
     if (updated != null) {
-      await CurriculumProgressService.saveTargets(updated);
+      // In demo mode the edit is shown but never overwrites the real targets.
+      if (context.mounted &&
+          !AppScope.of(context).loginViewModel.isDemoMode) {
+        await CurriculumProgressService.saveTargets(updated);
+      }
       if (mounted) {
         setState(() => _targetConfig = updated);
       }

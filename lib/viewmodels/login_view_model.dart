@@ -29,7 +29,9 @@ class LoginViewModel extends ChangeNotifier {
     CourseNotesViewModel? courseNotesViewModel,
     SyncDiffRepository? syncDiffRepository,
     SystemIntegrationService? systemIntegrationService,
+    NjustJwcService Function(NjustSession session)? jwcFactory,
   })  : _session = session,
+        _jwcFactory = jwcFactory ?? NjustJwcService.new,
         _settingsRepository = settingsRepository,
         _scheduleVm = scheduleViewModel,
         _scoresVm = scoresViewModel,
@@ -48,6 +50,7 @@ class LoginViewModel extends ChangeNotifier {
   final CourseNotesViewModel? _courseNotesVm;
   final SyncDiffRepository _syncDiffRepo;
   final SystemIntegrationService? _systemIntegration;
+  final NjustJwcService Function(NjustSession session) _jwcFactory;
 
   AccountType _accountType = AccountType.undergraduate;
   String _lastStudentId = '';
@@ -177,6 +180,22 @@ class LoginViewModel extends ChangeNotifier {
     }
   }
 
+  /// Single exit path from demo mode: drops the in-memory demo state and
+  /// reloads real data from disk, which also re-enables persistence in every
+  /// data ViewModel. Every way out of the demo must go through here.
+  Future<void> _leaveDemoMode() async {
+    _isDemoMode = false;
+    await Future.wait([
+      _scheduleVm.initialize(
+        overrideStart: _settingsVm.settings.semesterStartDate,
+        totalWeeks: _settingsVm.settings.totalWeeks,
+      ),
+      _scoresVm.initialize(),
+      _examsVm.initialize(),
+      ?_courseNotesVm?.initialize(),
+    ]);
+  }
+
   Future<void> clearSession() async {
     _session.cookieJar.clear();
     _session.resetPendingLogin();
@@ -196,26 +215,17 @@ class LoginViewModel extends ChangeNotifier {
     _statusMessage = '';
     _errorMessage = null;
 
-    if (wasDemo && !clearCachedData) {
+    // Demo mode is only reachable from the login gate and never touched disk,
+    // so leaving it just restores the real data; clearCachedData must not wipe it.
+    if (wasDemo) {
       await initialize();
-      await Future.wait([
-        _scheduleVm.initialize(
-          overrideStart: _settingsVm.settings.semesterStartDate,
-          totalWeeks: _settingsVm.settings.totalWeeks,
-        ),
-        _scoresVm.initialize(),
-        _examsVm.initialize(),
-        ?_courseNotesVm?.initialize(),
-      ]);
+      await _leaveDemoMode();
       notifyListeners();
       return;
     }
 
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
-    if (wasDemo) {
-      _lastStudentId = '';
-    }
     final sys = _systemIntegration;
     if (sys != null) {
       await sys.deleteVaultSecret('ids_student_id');
@@ -267,6 +277,11 @@ class LoginViewModel extends ChangeNotifier {
         password: password,
         captcha: captcha,
       );
+      // Leave the demo before syncing so real data is persisted, diffed against
+      // the real baseline, and the user's custom courses/notes come back.
+      if (_isDemoMode) {
+        await _leaveDemoMode();
+      }
       final trimmedId = studentId.trim();
       final savedId = await _settingsRepository.loadLastStudentId();
       final sameAccount = savedId.isEmpty || savedId == trimmedId;
@@ -351,7 +366,7 @@ class LoginViewModel extends ChangeNotifier {
     required String successPrefix,
     bool allowScheduleDiff = true,
   }) async {
-    final jwc = NjustJwcService(_session);
+    final jwc = _jwcFactory(_session);
     var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
     var scoresCount = _scoresVm.baseScores.length;
     var cetScoresCount = _scoresVm.cetScores.length;

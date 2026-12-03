@@ -73,7 +73,7 @@ class HomeWidgetStatus {
 
 /// Manages reminder settings persistence and Android native widget/alarm channel calls.
 class SystemIntegrationService extends ChangeNotifier {
-  static const String _keyReminderSettings = 'njust_reminder_settings_v1';
+  static const String reminderSettingsKey = 'njust_reminder_settings_v1';
   static const MethodChannel _channel = MethodChannel(
     'com.junjie.jjyylesson/system_integration',
   );
@@ -87,7 +87,7 @@ class SystemIntegrationService extends ChangeNotifier {
 
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_keyReminderSettings);
+    final raw = prefs.getString(reminderSettingsKey);
     if (raw != null && raw.isNotEmpty) {
       try {
         final decoded = jsonDecode(raw);
@@ -103,7 +103,7 @@ class SystemIntegrationService extends ChangeNotifier {
     _reminderSettings = next;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyReminderSettings, jsonEncode(next.toJson()));
+    await prefs.setString(reminderSettingsKey, jsonEncode(next.toJson()));
     await configureBackgroundSync(
       enabled: next.backgroundSyncEnabled,
       intervalHours: next.backgroundSyncIntervalHours,
