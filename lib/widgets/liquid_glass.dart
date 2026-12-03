@@ -2,6 +2,40 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+const double _kLightSaturation = 1.8;
+const double _kDarkSaturation = 1.5;
+
+final ColorFilter _lightVibrancy =
+    ColorFilter.matrix(_saturationMatrix(_kLightSaturation));
+final ColorFilter _darkVibrancy =
+    ColorFilter.matrix(_saturationMatrix(_kDarkSaturation));
+
+/// Rec. 709 luminance-preserving saturation matrix.
+List<double> _saturationMatrix(double s) {
+  const lr = 0.2126, lg = 0.7152, lb = 0.0722;
+  final inv = 1 - s;
+  return <double>[
+    lr * inv + s, lg * inv, lb * inv, 0, 0, //
+    lr * inv, lg * inv + s, lb * inv, 0, 0, //
+    lr * inv, lg * inv, lb * inv + s, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
+}
+
+/// iOS-style material filter: backdrop blur followed by a vibrancy
+/// (saturation) boost, so colours behind the glass glow through instead of
+/// turning grey. The colour matrix is a per-pixel op and adds negligible cost.
+ImageFilter liquidGlassFilter(double sigma, {required bool isDark}) {
+  return ImageFilter.compose(
+    outer: isDark ? _darkVibrancy : _lightVibrancy,
+    inner: ImageFilter.blur(
+      sigmaX: sigma,
+      sigmaY: sigma,
+      tileMode: TileMode.clamp,
+    ),
+  );
+}
+
 /// Soft ambient aurora canvas placed behind transparent screens when Liquid Glass is active.
 class LiquidGlassBackdrop extends StatelessWidget {
   const LiquidGlassBackdrop({super.key});
@@ -127,40 +161,44 @@ class LiquidGlassSurface extends StatelessWidget {
     final radius = BorderRadius.circular(borderRadius);
     final baseTint = tintColor ??
         (isDark
-            ? const Color(0xFF18202E).withValues(alpha: 0.34)
-            : Colors.white.withValues(alpha: 0.32));
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.42)
+            : Colors.white.withValues(alpha: 0.22));
 
     final content = padding != null
         ? Padding(padding: padding!, child: child)
         : child;
+
+    final filter = liquidGlassFilter(blurSigma, isDark: isDark);
+    // Inside a BackdropGroup (e.g. the timetable grid) sibling glass tiles
+    // share one backdrop read instead of each sampling the scene separately.
+    final isGrouped = BackdropGroup.of(context) != null;
 
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
         boxShadow: enableShadow
             ? [
+                // Wide, soft ambient lift.
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.40 : 0.10),
-                  blurRadius: 26,
-                  spreadRadius: -4,
-                  offset: const Offset(0, 10),
+                  color: Colors.black.withValues(alpha: isDark ? 0.36 : 0.08),
+                  blurRadius: 30,
+                  spreadRadius: -6,
+                  offset: const Offset(0, 12),
                 ),
+                // Tight contact shadow anchoring the edge.
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.05),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  color: Colors.black.withValues(alpha: isDark ? 0.24 : 0.06),
+                  blurRadius: 3,
+                  offset: const Offset(0, 1),
                 ),
               ]
             : null,
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(
-            sigmaX: blurSigma,
-            sigmaY: blurSigma,
-            tileMode: TileMode.clamp,
-          ),
+        child: _backdrop(
+          isGrouped: isGrouped,
+          filter: filter,
           child: CustomPaint(
             painter: _LiquidGlassFillPainter(
               borderRadius: borderRadius,
@@ -179,6 +217,16 @@ class LiquidGlassSurface extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static Widget _backdrop({
+    required bool isGrouped,
+    required ImageFilter filter,
+    required Widget child,
+  }) {
+    return isGrouped
+        ? BackdropFilter.grouped(filter: filter, child: child)
+        : BackdropFilter(filter: filter, child: child);
   }
 }
 
@@ -203,7 +251,7 @@ class _LiquidGlassFillPainter extends CustomPainter {
 
     // Base translucent diagonal glass wash.
     final washTop = Color.alphaBlend(
-      Colors.white.withValues(alpha: isDark ? 0.06 : 0.24),
+      Colors.white.withValues(alpha: isDark ? 0.05 : 0.14),
       baseTint,
     );
     final washBottom = baseTint.withValues(
@@ -225,7 +273,7 @@ class _LiquidGlassFillPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Colors.white.withValues(alpha: isDark ? 0.13 : 0.48),
+            Colors.white.withValues(alpha: isDark ? 0.10 : 0.34),
             Colors.white.withValues(alpha: 0),
           ],
         ).createShader(topSheenRect);
@@ -246,7 +294,7 @@ class _LiquidGlassFillPainter extends CustomPainter {
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
-            Colors.white.withValues(alpha: isDark ? 0.05 : 0.18),
+            Colors.white.withValues(alpha: isDark ? 0.06 : 0.14),
             Colors.white.withValues(alpha: 0),
           ],
         ).createShader(bottomRect);
@@ -285,12 +333,40 @@ class _LiquidGlassRimPainter extends CustomPainter {
       Radius.circular((borderRadius - 0.35).clamp(0.0, borderRadius)),
     );
 
-    // Crisp outer hairline for bright surfaces.
-    final outerPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.7
-      ..color = Colors.black.withValues(alpha: (isDark ? 0.36 : 0.08) * rimOpacity);
-    canvas.drawRRect(outerRRect, outerPaint);
+    // Dark mode only: faint outer hairline separates glass from dark scenery.
+    // (iOS light-mode glass has no dark outline — it reads as greyish dirt.)
+    if (isDark) {
+      final outerPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.7
+        ..color = Colors.black.withValues(alpha: 0.30 * rimOpacity);
+      canvas.drawRRect(outerRRect, outerPaint);
+    }
+
+    // Refraction band: a few px of brighter glass hugging the edge, mimicking
+    // light bending through the thicker lens rim. Brightest at the top-left
+    // and bottom-right corners, matching the specular light direction.
+    const bandWidth = 3.0;
+    if (size.shortestSide > bandWidth * 4) {
+      final bandInner = RRect.fromRectAndRadius(
+        rect.deflate(bandWidth),
+        Radius.circular((borderRadius - bandWidth).clamp(0.0, borderRadius)),
+      );
+      final bandAlpha = (isDark ? 0.07 : 0.16) * rimOpacity;
+      final bandPaint = Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          stops: const [0.0, 0.4, 0.6, 1.0],
+          colors: [
+            Colors.white.withValues(alpha: bandAlpha),
+            Colors.white.withValues(alpha: bandAlpha * 0.25),
+            Colors.white.withValues(alpha: bandAlpha * 0.25),
+            Colors.white.withValues(alpha: bandAlpha * 0.8),
+          ],
+        ).createShader(rect);
+      canvas.drawDRRect(outerRRect, bandInner, bandPaint);
+    }
 
     // Directional double-specular inner rim.
     final innerRRect = RRect.fromRectAndRadius(
@@ -428,11 +504,7 @@ class LiquidGlassAppBarBackground extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return ClipRect(
       child: BackdropFilter(
-        filter: ImageFilter.blur(
-          sigmaX: 22,
-          sigmaY: 22,
-          tileMode: TileMode.clamp,
-        ),
+        filter: liquidGlassFilter(22, isDark: isDark),
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -440,12 +512,12 @@ class LiquidGlassAppBarBackground extends StatelessWidget {
               end: Alignment.bottomCenter,
               colors: isDark
                   ? [
-                      const Color(0xFF101723).withValues(alpha: 0.42),
-                      const Color(0xFF101723).withValues(alpha: 0.24),
+                      const Color(0xFF1C1C1E).withValues(alpha: 0.46),
+                      const Color(0xFF1C1C1E).withValues(alpha: 0.28),
                     ]
                   : [
-                      Colors.white.withValues(alpha: 0.46),
-                      Colors.white.withValues(alpha: 0.26),
+                      Colors.white.withValues(alpha: 0.40),
+                      Colors.white.withValues(alpha: 0.20),
                     ],
             ),
             border: Border(

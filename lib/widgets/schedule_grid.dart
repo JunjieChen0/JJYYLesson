@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
@@ -134,11 +133,7 @@ class ScheduleGrid extends StatelessWidget {
         ClipRect(
           child: liquidGlass
               ? BackdropFilter(
-                  filter: ImageFilter.blur(
-                    sigmaX: 18,
-                    sigmaY: 18,
-                    tileMode: TileMode.clamp,
-                  ),
+                  filter: liquidGlassFilter(18, isDark: isDark),
                   child: _buildDayHeaderBar(
                     scheme: scheme,
                     isDark: isDark,
@@ -175,7 +170,9 @@ class ScheduleGrid extends StatelessWidget {
                       builder: (context, constraints) {
                         final colWidth = constraints.maxWidth / dayCount;
 
-                        return Stack(
+                        // Course tiles share one backdrop read via
+                        // BackdropFilter.grouped (see LiquidGlassSurface).
+                        return BackdropGroup(child: Stack(
                           children: [
                             // Grid lines & break bands
                             Column(
@@ -286,7 +283,7 @@ class ScheduleGrid extends StatelessWidget {
                                 totalGridHeight: totalGridHeight,
                               ),
                           ],
-                        );
+                        ));
                       },
                     ),
                   ),

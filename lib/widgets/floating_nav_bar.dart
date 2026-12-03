@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -143,8 +146,8 @@ class FloatingNavBar extends StatelessWidget {
           blurSigma: 30,
           accentColor: scheme.primary,
           tintColor: isDark
-              ? const Color(0xFF141B28).withValues(alpha: 0.34)
-              : Colors.white.withValues(alpha: 0.26),
+              ? const Color(0xFF1C1C1E).withValues(alpha: 0.40)
+              : Colors.white.withValues(alpha: 0.20),
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: Material(
             type: MaterialType.transparency,
@@ -159,17 +162,12 @@ class FloatingNavBar extends StatelessWidget {
                   return Stack(
                     children: [
                       if (destinations.isNotEmpty)
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 280),
-                          curve: Curves.easeOutCubic,
-                          left: safeIndex * slotWidth,
-                          top: 0,
-                          bottom: 0,
-                          width: slotWidth,
-                          child: _LiquidGlassActiveLens(
-                            accentColor: scheme.primary,
-                            isDark: isDark,
-                          ),
+                        _SlidingGlassLens(
+                          index: safeIndex,
+                          slotWidth: slotWidth,
+                          totalWidth: constraints.maxWidth,
+                          accentColor: scheme.primary,
+                          isDark: isDark,
                         ),
                       Row(
                         children: List.generate(destinations.length, (i) {
@@ -192,7 +190,7 @@ class FloatingNavBar extends StatelessWidget {
                                   }
                                   onSelect(i);
                                 },
-                                child: Center(
+                                child: _PressScale(
                                   child: Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
@@ -241,6 +239,124 @@ class FloatingNavBar extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Selection lens that slides like a liquid droplet: it stretches along the
+/// travel direction mid-flight and settles back to its slot (iOS 26 tab bar).
+class _SlidingGlassLens extends StatefulWidget {
+  const _SlidingGlassLens({
+    required this.index,
+    required this.slotWidth,
+    required this.totalWidth,
+    required this.accentColor,
+    required this.isDark,
+  });
+
+  final int index;
+  final double slotWidth;
+  final double totalWidth;
+  final Color accentColor;
+  final bool isDark;
+
+  @override
+  State<_SlidingGlassLens> createState() => _SlidingGlassLensState();
+}
+
+class _SlidingGlassLensState extends State<_SlidingGlassLens>
+    with SingleTickerProviderStateMixin {
+  static const _duration = Duration(milliseconds: 380);
+  static const _maxStretch = 0.36;
+  static const _maxSquash = 3.0;
+
+  late final AnimationController _controller =
+      AnimationController(vsync: this, duration: _duration, value: 1);
+  late double _from = widget.index.toDouble();
+  late double _to = widget.index.toDouble();
+
+  double get _position => lerpDouble(
+        _from,
+        _to,
+        Curves.easeOutCubic.transform(_controller.value),
+      )!;
+
+  @override
+  void didUpdateWidget(covariant _SlidingGlassLens oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.index != widget.index) {
+      _from = _position;
+      _to = widget.index.toDouble();
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final travel = (_to - _from).abs().clamp(0.0, 1.0);
+        final stretch = math.sin(math.pi * _controller.value) * travel;
+        final width = widget.slotWidth * (1 + _maxStretch * stretch);
+        final centre = (_position + 0.5) * widget.slotWidth;
+        final maxLeft = math.max(0.0, widget.totalWidth - width);
+        final left = (centre - width / 2).clamp(0.0, maxLeft).toDouble();
+        final inset = _maxSquash * stretch;
+        return Positioned(
+          left: left,
+          top: inset,
+          bottom: inset,
+          width: width,
+          child: child!,
+        );
+      },
+      child: _LiquidGlassActiveLens(
+        accentColor: widget.accentColor,
+        isDark: widget.isDark,
+      ),
+    );
+  }
+}
+
+/// Springy press feedback: the item sinks slightly under the finger.
+/// Uses a raw [Listener] so it never competes with the InkWell's tap.
+class _PressScale extends StatefulWidget {
+  const _PressScale({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_PressScale> createState() => _PressScaleState();
+}
+
+class _PressScaleState extends State<_PressScale> {
+  static const _pressedScale = 0.92;
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? _pressedScale : 1.0,
+        duration: Duration(milliseconds: _pressed ? 90 : 260),
+        curve: _pressed ? Curves.easeOut : Curves.easeOutBack,
+        child: Center(child: widget.child),
       ),
     );
   }
