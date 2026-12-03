@@ -36,6 +36,26 @@ ImageFilter liquidGlassFilter(double sigma, {required bool isDark}) {
   );
 }
 
+/// Scroll behaviour used while Liquid Glass is on: iOS-style bounce and no
+/// Android stretch. The stretch effect renders the scroll content into an
+/// offscreen layer, which cuts every glass tile off from the real backdrop
+/// and makes it flash dark at the scroll edges. Bounce only moves content.
+class LiquidGlassScrollBehavior extends MaterialScrollBehavior {
+  const LiquidGlassScrollBehavior();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) =>
+      child;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
+}
+
 /// Soft ambient aurora canvas placed behind transparent screens when Liquid Glass is active.
 class LiquidGlassBackdrop extends StatelessWidget {
   const LiquidGlassBackdrop({super.key});

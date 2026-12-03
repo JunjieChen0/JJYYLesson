@@ -83,4 +83,51 @@ void main() {
     );
     expect(render.backdropKey, isNull);
   });
+
+  group('LiquidGlassScrollBehavior', () {
+    Widget host(Widget child) => MaterialApp(
+          theme: ThemeData(platform: TargetPlatform.android),
+          scrollBehavior: const LiquidGlassScrollBehavior(),
+          home: Scaffold(body: child),
+        );
+
+    testWidgets('bounces instead of stretching so glass keeps its backdrop',
+        (tester) async {
+      await tester.pumpWidget(
+        host(ListView(children: [for (var i = 0; i < 40; i++) Text('$i')])),
+      );
+
+      final scrollable = tester.state<ScrollableState>(find.byType(Scrollable));
+      final chain = <ScrollPhysics>[];
+      for (ScrollPhysics? p = scrollable.position.physics;
+          p != null;
+          p = p.parent) {
+        chain.add(p);
+      }
+      expect(chain.whereType<BouncingScrollPhysics>(), isNotEmpty);
+      expect(chain.whereType<ClampingScrollPhysics>(), isEmpty);
+      expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+      expect(find.byType(GlowingOverscrollIndicator), findsNothing);
+    });
+
+    testWidgets('pull-to-refresh still fires with bounce physics',
+        (tester) async {
+      var refreshed = 0;
+      await tester.pumpWidget(
+        host(
+          RefreshIndicator(
+            onRefresh: () async => refreshed++,
+            child: ListView(
+              children: [for (var i = 0; i < 40; i++) Text('$i')],
+            ),
+          ),
+        ),
+      );
+
+      await tester.fling(find.text('0'), const Offset(0, 400), 1000);
+      await tester.pumpAndSettle();
+
+      expect(refreshed, 1);
+    });
+  });
 }

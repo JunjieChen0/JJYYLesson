@@ -5,6 +5,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import '../data/course_color_sets.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
+import '../widgets/liquid_glass.dart';
 import 'app_scope.dart';
 
 const bool _kLocalUiDebugBypassGate = bool.fromEnvironment(
@@ -36,6 +37,9 @@ class NjustScheduleApp extends StatelessWidget {
             debugShowCheckedModeBanner: false,
             navigatorObservers: [controller.routeObserver],
             themeMode: settings.themeMode,
+            scrollBehavior: settings.liquidGlass
+                ? const LiquidGlassScrollBehavior()
+                : null,
             locale: const Locale('zh', 'CN'),
             supportedLocales: const [
               Locale('zh', 'CN'),
