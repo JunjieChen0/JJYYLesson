@@ -41,7 +41,7 @@ def classify(img, palette):
 
 
 def contour_polys(mask, *, min_area, eps, close=0, open_=0, rings=False,
-                  drop_icons=False, min_thickness=0.0):
+                  drop_icons=False, min_thickness=0.0, min_fill=0.6):
     mask = mask.copy()
     if close:
         mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((close, close), np.uint8))
@@ -56,15 +56,15 @@ def contour_polys(mask, *, min_area, eps, close=0, open_=0, rings=False,
             continue
         if drop_icons and area < 420:
             perim = cv2.arcLength(c, True)
-            if 4 * np.pi * area / (perim * perim + 1e-6) > 0.62:
-                continue  # parking / bus / supermarket round icons
+            if 4 * np.pi * area / (perim * perim + 1e-6) > 0.80:
+                continue  # round parking / bus / supermarket icons only
         if min_thickness and min(cv2.minAreaRect(c)[1]) < min_thickness:
             continue  # thin anti-aliased edges and the fitness-trail line
         if not rings:
             filled = np.zeros_like(mask)
             cv2.drawContours(filled, [c], -1, 255, -1)
             inside = cv2.countNonZero(filled)
-            if cv2.countNonZero(cv2.bitwise_and(filled, mask)) / max(inside, 1) < 0.6:
+            if cv2.countNonZero(cv2.bitwise_and(filled, mask)) / max(inside, 1) < min_fill:
                 continue  # hollow rings around blocks
         approx = cv2.approxPolyDP(c, eps, True).reshape(-1, 2)
         if len(approx) < 3:
@@ -111,10 +111,16 @@ def link_buildings(buildings, pois, max_gap=10.0):
 def finalize_pois(pois):
     out = []
     for p in pois:
+        seen = set()
+        aliases = []
+        for a in p.get('aliases', []):
+            if a and a != p['name'] and a not in seen:
+                seen.add(a)
+                aliases.append(a)
         out.append({
             'id': p['id'],
             'name': p['name'],
-            'aliases': p.get('aliases', []),
+            'aliases': aliases,
             'category': p['category'],
             'importance': p.get('importance', 2),
             'x': round(float(p['x']), 1),
@@ -146,6 +152,22 @@ BUILDING_CLASSES = {'orange': 'academic', 'yellow': 'dorm', 'blue': 'sports', 'p
 NJ_CUTS = [
     ((492, 1058), (522, 1058)),  # 图书馆 | 逸夫教学楼
     ((458, 1094), (458, 1118)),  # 第四教学楼 | 逸夫教学楼
+    ((924, 1096), (996, 1096)),  # 电光学院 | 物理学院
+    ((936, 1121), (972, 1121)),  # 物理学院 | 自动化学院
+    ((926, 1147), (1004, 1147)), # 自动化学院 | 计算机学院
+    ((570, 809), (606, 809)),    # 致真楼 | 第二教学楼
+    ((824, 785), (852, 785)),    # 环生学院 | 基础化学楼
+    ((553, 490), (553, 514)),    # 知识产权学院 | 科技会堂
+    ((182, 612), (214, 612)),    # 游泳馆 | 体育中心
+    ((360, 619), (404, 619)),    # 校电视台 | 艺文馆
+    ((274, 342), (274, 376)),    # 兰杉苑 | 老年活动中心
+    ((286, 988), (286, 1006)),   # 八舍 | 七舍
+    ((340, 1015), (364, 1015)),  # 十三舍 | 十二舍
+    ((134, 1148), (160, 1148)),  # 十六舍C | 十六舍B
+    ((218, 1174), (246, 1174)),  # 十七舍B | 十七舍A
+    ((252, 1144), (276, 1144)),  # 二十舍C | 二十舍B
+    ((252, 1174), (276, 1174)),  # 二十舍B | 二十舍A
+    ((504, 1318), (504, 1338)),  # 二十九舍 | 三十舍
 ]
 
 
@@ -214,7 +236,7 @@ def build_nanjing():
         # need a thicker minimum than the saturated building colours.
         thickness = 6.0 if colour == 'pink' else 4.0
         for pts in contour_polys(cut(clipped(colour)), min_area=30, eps=1.0, close=5,
-                                 drop_icons=True, min_thickness=thickness):
+                                 drop_icons=True, min_thickness=thickness, min_fill=0.55):
             buildings.append({'category': category, 'pts': pts, 'name': '', 'poiId': None})
 
     link_buildings(buildings, NANJING_POIS)
@@ -226,7 +248,7 @@ def build_nanjing():
         {'kind': 'major', 'name': '南理工路',
          'pts': [[96, 1236], [480, 1262], [760, 1268], [1010, 1214]]},
     ]
-    roads.append({'kind': 'path', 'name': '校园健身步道', 'pts': NJ_FITNESS_TRAIL})
+    roads.append({'kind': 'trail', 'name': '校园健身步道', 'pts': NJ_FITNESS_TRAIL})
 
     return assemble('nanjing', '南京校区', '孝陵卫校区 · 依 2023 年版官方校园地图绘制',
                     w, h, boundaries, areas, roads, buildings, NANJING_POIS, 'nj')

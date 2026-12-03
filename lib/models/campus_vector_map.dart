@@ -69,7 +69,7 @@ class CampusRoadFeature {
     required this.points,
   });
 
-  final String kind; // major | campus | path
+  final String kind; // major | campus | path | trail
   final String name;
   final List<Offset> points;
 

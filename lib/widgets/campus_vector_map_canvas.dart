@@ -19,6 +19,7 @@ class CampusCompiledMap {
     required this.majorRoadPath,
     required this.campusRoadPath,
     required this.pathRoadPath,
+    required this.trailRoadPath,
     required this.buildingsByCategory,
     required this.buildingPathById,
     required this.poiById,
@@ -39,6 +40,7 @@ class CampusCompiledMap {
   final Path majorRoadPath;
   final Path campusRoadPath;
   final Path pathRoadPath;
+  final Path trailRoadPath;
   final Map<CampusPoiCategory, Path> buildingsByCategory;
   final Map<String, Path> buildingPathById;
   final Map<String, CampusPoi> poiById;
@@ -77,9 +79,12 @@ class CampusCompiledMap {
     final majorRoadPath = Path();
     final campusRoadPath = Path();
     final pathRoadPath = Path();
+    final trailRoadPath = Path();
     for (final road in map.roads) {
       if (road.kind == 'major') {
         _addPolyline(majorRoadPath, road.points);
+      } else if (road.kind == 'trail') {
+        _addPolyline(trailRoadPath, road.points);
       } else if (road.kind == 'path') {
         _addPolyline(pathRoadPath, road.points);
       } else {
@@ -114,6 +119,7 @@ class CampusCompiledMap {
       majorRoadPath: majorRoadPath,
       campusRoadPath: campusRoadPath,
       pathRoadPath: pathRoadPath,
+      trailRoadPath: trailRoadPath,
       buildingsByCategory: buildingsByCategory,
       buildingPathById: buildingPathById,
       poiById: poiById,
@@ -313,6 +319,19 @@ class CampusVectorMapPainter extends CustomPainter {
         ..strokeWidth = 1.6
         ..strokeCap = StrokeCap.round,
     );
+    _drawDashedPath(
+      canvas,
+      compiled.trailRoadPath,
+      Paint()
+        ..color = isDark
+            ? const Color(0xFFF87171).withValues(alpha: 0.58)
+            : const Color(0xFFEF4444).withValues(alpha: 0.62)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+      dashLength: 7.0,
+      gapLength: 5.0,
+    );
 
     // 7. Buildings with 2.5D extrusion shadow + category-tinted fills.
     final shadowPaint = Paint()
@@ -383,6 +402,24 @@ class CampusVectorMapPainter extends CustomPainter {
       Offset(28.0 * invScreenScale, size.height - 28.0 * invScreenScale),
       invScreenScale,
     );
+  }
+
+  void _drawDashedPath(
+    Canvas canvas,
+    Path path,
+    Paint paint, {
+    required double dashLength,
+    required double gapLength,
+  }) {
+    if (dashLength <= 0 || gapLength < 0) return;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final nextEnd = math.min(distance + dashLength, metric.length);
+        canvas.drawPath(metric.extractPath(distance, nextEnd), paint);
+        distance = nextEnd + gapLength;
+      }
+    }
   }
 
   void _drawRoadLayer(

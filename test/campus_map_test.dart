@@ -35,13 +35,14 @@ void main() {
 
       expect(nj.boundaries, isNotEmpty);
       expect(nj.roads, isNotEmpty);
+      expect(nj.roads.any((r) => r.kind == 'trail'), isTrue);
       expect(nj.buildings.length, greaterThan(100));
-      expect(nj.pois.length, greaterThan(120));
+      expect(nj.pois.length, 175);
 
       expect(jy.boundaries, isNotEmpty);
       expect(jy.roads, isNotEmpty);
       expect(jy.buildings.length, greaterThan(50));
-      expect(jy.pois.length, greaterThan(70));
+      expect(jy.pois.length, 80);
 
       // Both maps share the official images' pixel space; every landmark and
       // building link must be valid within it.
@@ -51,12 +52,30 @@ void main() {
         for (final poi in campus.pois) {
           expect(poi.position.dx, inInclusiveRange(0, campus.width), reason: poi.id);
           expect(poi.position.dy, inInclusiveRange(0, campus.height), reason: poi.id);
+          expect(poi.aliases.contains(poi.name), isFalse, reason: '${poi.id} self alias');
         }
         for (final b in campus.buildings) {
           if (b.poiId != null) {
             expect(campus.poiById(b.poiId), isNotNull, reason: b.id);
           }
         }
+      }
+      final linkedNjPoiIds = {
+        for (final b in nj.buildings)
+          if (b.poiId != null) b.poiId!,
+      };
+      for (final cutPid in [
+        'nj_dianguang',
+        'nj_physics',
+        'nj_auto',
+        'nj_cs',
+        'nj_zhizhen',
+        'nj_keji_hall',
+        'nj_pool',
+        'nj_substation',
+        'nj_dorm_8',
+      ]) {
+        expect(linkedNjPoiIds.contains(cutPid), isTrue, reason: cutPid);
       }
       expect(nj.areas.any((a) => a.kind == 'road'), isTrue);
       for (final name in ['明苑美食广场', '星苑美食广场', '二十九舍', '6号门', '计算机科学与工程学院']) {
@@ -73,18 +92,38 @@ void main() {
       expect(gwMatches.any((p) => p.name.contains('格物楼')), isTrue);
 
       final njCourses = [
-        CourseBlockData(
-          id: 'c1',
-          name: '编译原理',
-          weekday: 1,
-          startSection: 1,
-          endSection: 2,
-          weekSpec: WeekSpec.parse('1-16(周)'),
-          classroom: 'Ⅳ-A303',
-        ),
+          CourseBlockData(
+            id: 'c1',
+            name: '编译原理',
+            weekday: 1,
+            startSection: 1,
+            endSection: 2,
+            weekSpec: WeekSpec.parse('1-16(周)'),
+            classroom: 'Ⅳ-A303',
+          ),
+          CourseBlockData(
+            id: 'c_intl',
+            name: '学术写作',
+            weekday: 2,
+            startSection: 3,
+            endSection: 4,
+            weekSpec: WeekSpec.parse('1-16(周)'),
+            classroom: '国际教育学院201',
+          ),
+          CourseBlockData(
+            id: 'c_qxs',
+            name: '荣誉研讨',
+            weekday: 3,
+            startSection: 5,
+            endSection: 6,
+            weekSpec: WeekSpec.parse('1-16(周)'),
+            classroom: '钱学森学院101',
+          ),
       ];
       final njMatched = nj.matchCoursesByPoi(njCourses);
       expect(njMatched['nj_sigong']?.single.name, '编译原理');
+      expect(njMatched['nj_intl_edu']?.single.name, '学术写作');
+      expect(njMatched['nj_qianxuesen']?.single.name, '荣誉研讨');
 
       final jyCourses = [
         CourseBlockData(

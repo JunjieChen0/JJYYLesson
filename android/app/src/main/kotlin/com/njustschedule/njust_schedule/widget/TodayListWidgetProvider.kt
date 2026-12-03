@@ -207,7 +207,7 @@ class TodayListWidgetProvider : AppWidgetProvider() {
 
             val nearestExam = payload.exams
                 .filter {
-                    val endMs = it.endEpochMs ?: it.startEpochMs
+                    val endMs = it.endEpochMs ?: it.startEpochMs?.let { s -> s + 2 * 3_600_000L }
                     endMs == null || endMs > nowMs
                 }
                 .minByOrNull { it.startEpochMs ?: Long.MAX_VALUE }

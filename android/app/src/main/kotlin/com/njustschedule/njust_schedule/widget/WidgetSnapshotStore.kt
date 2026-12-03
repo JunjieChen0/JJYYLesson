@@ -314,6 +314,16 @@ object WidgetSnapshotStore {
                     nextMs = min(nextMs, occ.endEpochMs + 1000L)
                 }
             }
+            for (exam in payload.exams) {
+                val startMs = exam.startEpochMs
+                if (startMs != null && startMs > nowMs + 1000L) {
+                    nextMs = min(nextMs, startMs + 1000L)
+                }
+                val endMs = exam.endEpochMs
+                if (endMs != null && endMs > nowMs + 1000L) {
+                    nextMs = min(nextMs, endMs + 1000L)
+                }
+            }
         }
         return nextMs
     }
