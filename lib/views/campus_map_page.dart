@@ -60,6 +60,7 @@ class _CampusMapPageState extends State<CampusMapPage>
   bool _loadingVector = true;
   bool _vectorMode = true;
   bool _saving = false;
+  bool _largeLabels = false;
 
   int _campusIndex = 0;
   bool _onlyMyClassrooms = false;
@@ -71,6 +72,7 @@ class _CampusMapPageState extends State<CampusMapPage>
   Size _viewportSize = Size.zero;
   double _fitScale = 1.0;
   String? _fittedCampusId;
+  bool _controllerPrimed = false;
 
   @override
   void initState() {
@@ -138,30 +140,51 @@ class _CampusMapPageState extends State<CampusMapPage>
   CampusCompiledMap? _compiledFor(CampusVectorMap map) =>
       _compiledCache.putIfAbsent(map.id, () => CampusCompiledMap.compile(map));
 
+  double _computeFitScale(Size viewport, double contentW, double contentH) {
+    if (viewport.isEmpty || contentW <= 0 || contentH <= 0) {
+      return 1.0;
+    }
+    const pad = 16.0;
+    final sx = (viewport.width - pad) / contentW;
+    final sy = (viewport.height - pad) / contentH;
+    return math.min(sx, sy).clamp(0.1, 4.0);
+  }
+
   Matrix4 _fitMatrixFor(Size viewport, double contentW, double contentH) {
+    final fit = _computeFitScale(viewport, contentW, contentH);
+    _fitScale = fit;
     if (viewport.isEmpty || contentW <= 0 || contentH <= 0) {
       return Matrix4.identity();
     }
-    final pad = 16.0;
-    final sx = (viewport.width - pad) / contentW;
-    final sy = (viewport.height - pad) / contentH;
-    final fit = math.min(sx, sy).clamp(0.1, 4.0);
-    _fitScale = fit;
     final tx = (viewport.width - contentW * fit) / 2.0;
     final ty = (viewport.height - contentH * fit) / 2.0;
     return Matrix4.identity()
       ..translateByDouble(tx, ty, 0.0, 1.0)
-      ..scaleByDouble(fit, fit, 1.0, 1.0);
+      ..scaleByDouble(fit, fit, fit, 1.0);
   }
 
   void _ensureInitialFit(Size viewport, CampusVectorMap? map) {
-    if (viewport.isEmpty) return;
+    if (_loadingVector || viewport.isEmpty) return;
     final keyId = _vectorMode && map != null
         ? 'vec_${map.id}'
         : 'ras_$_campusIndex';
     if (_viewportSize == viewport && _fittedCampusId == keyId) return;
     _viewportSize = viewport;
     _fittedCampusId = keyId;
+    if (_vectorMode && map != null) {
+      _fitScale = _computeFitScale(viewport, map.width, map.height);
+    } else {
+      _fitScale = 1.0;
+    }
+
+    if (!_controllerPrimed) {
+      _controllerPrimed = true;
+      _transformCtrl.value = (_vectorMode && map != null)
+          ? _fitMatrixFor(viewport, map.width, map.height)
+          : Matrix4.identity();
+      return;
+    }
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (_vectorMode && map != null) {
@@ -204,7 +227,7 @@ class _CampusMapPageState extends State<CampusMapPage>
     final tapPos = _doubleTapDetails?.localPosition ??
         Offset(vpSize.width / 2, vpSize.height / 2);
     final scenePt = _transformCtrl.toScene(tapPos);
-    final maxAllowed = _vectorMode ? _fitScale * 10.0 : 6.0;
+    final maxAllowed = _vectorMode ? _fitScale * 12.0 : 6.0;
     final nextScale = (currentScale * 2.4).clamp(_fitScale, maxAllowed);
 
     final next = Matrix4.identity()
@@ -214,7 +237,7 @@ class _CampusMapPageState extends State<CampusMapPage>
         0.0,
         1.0,
       )
-      ..scaleByDouble(nextScale, nextScale, 1.0, 1.0);
+      ..scaleByDouble(nextScale, nextScale, nextScale, 1.0);
     _animateToMatrix(next);
   }
 
@@ -223,7 +246,7 @@ class _CampusMapPageState extends State<CampusMapPage>
     final vpSize = box?.size ?? _viewportSize;
     final currentScale = _transformCtrl.value.getMaxScaleOnAxis();
     final minScale = _vectorMode ? _fitScale : 1.0;
-    final maxScale = _vectorMode ? _fitScale * 10.0 : 6.0;
+    final maxScale = _vectorMode ? _fitScale * 12.0 : 6.0;
     final nextScale = (currentScale * factor).clamp(minScale, maxScale);
 
     if ((nextScale - minScale).abs() < minScale * 0.06 && factor < 1.0) {
@@ -239,7 +262,7 @@ class _CampusMapPageState extends State<CampusMapPage>
         0.0,
         1.0,
       )
-      ..scaleByDouble(nextScale, nextScale, 1.0, 1.0);
+      ..scaleByDouble(nextScale, nextScale, nextScale, 1.0);
     _animateToMatrix(next);
   }
 
@@ -258,7 +281,7 @@ class _CampusMapPageState extends State<CampusMapPage>
     final targetScale = math.max(
       currentScale,
       _fitScale * targetRelZoom,
-    ).clamp(_fitScale, _fitScale * 10.0);
+    ).clamp(_fitScale, _fitScale * 12.0);
 
     // Position slightly above center to leave breathing room for the bottom card.
     final desiredScreen = Offset(vpSize.width / 2, vpSize.height * 0.42);
@@ -269,7 +292,7 @@ class _CampusMapPageState extends State<CampusMapPage>
         0.0,
         1.0,
       )
-      ..scaleByDouble(targetScale, targetScale, 1.0, 1.0);
+      ..scaleByDouble(targetScale, targetScale, targetScale, 1.0);
     _animateToMatrix(next);
   }
 
@@ -633,13 +656,10 @@ class _CampusMapPageState extends State<CampusMapPage>
                                     );
                                     final curScale = _transformCtrl.value
                                         .getMaxScaleOnAxis();
-                                    final relZoom = _fitScale > 0
-                                        ? (curScale / _fitScale)
-                                        : 1.0;
                                     final hit = vectorMap.hitTestPoi(
                                       scenePt,
                                       maxMarkerRadius: 28.0 /
-                                          relZoom.clamp(1.0, 4.0),
+                                          (curScale > 0.05 ? curScale : 1.0),
                                       allowedPoiIds: highlightedPoiIds,
                                     );
                                     _searchFocus.unfocus();
@@ -652,7 +672,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                                     transformationController: _transformCtrl,
                                     constrained: false,
                                     minScale: _fitScale * 0.85,
-                                    maxScale: _fitScale * 10.0,
+                                    maxScale: _fitScale * 12.0,
                                     boundaryMargin: const EdgeInsets.all(220),
                                     child: RepaintBoundary(
                                       key: _repaintBoundaryKey,
@@ -664,8 +684,12 @@ class _CampusMapPageState extends State<CampusMapPage>
                                           builder: (context, matrix, _) {
                                             final curScale =
                                                 matrix.getMaxScaleOnAxis();
+                                            final safeCanvasScale =
+                                                curScale > 0.05
+                                                    ? curScale
+                                                    : _fitScale;
                                             final relZoom = _fitScale > 0
-                                                ? (curScale / _fitScale)
+                                                ? (safeCanvasScale / _fitScale)
                                                 : 1.0;
                                             return CustomPaint(
                                               size: Size(
@@ -677,6 +701,14 @@ class _CampusMapPageState extends State<CampusMapPage>
                                                     _compiledFor(vectorMap)!,
                                                 zoomScale:
                                                     relZoom.clamp(0.8, 12.0),
+                                                canvasScale: safeCanvasScale,
+                                                labelScaleMultiplier:
+                                                    _largeLabels ? 1.22 : 1.0,
+                                                labelFontFamily:
+                                                    Theme.of(context)
+                                                        .textTheme
+                                                        .bodyMedium
+                                                        ?.fontFamily,
                                                 isDark: isDark,
                                                 accentColor: scheme.primary,
                                                 selectedPoiId: _selectedPoiId,
@@ -745,11 +777,24 @@ class _CampusMapPageState extends State<CampusMapPage>
                                       return const SizedBox.shrink();
                                     }
                                     final label = '${rel.toStringAsFixed(1)}x';
-                                    return Material(
-                                      elevation: 2,
-                                      borderRadius: BorderRadius.circular(14),
-                                      color: scheme.surfaceContainerHigh
-                                          .withValues(alpha: 0.92),
+                                    return DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(14),
+                                        color: scheme.surfaceContainerHigh
+                                            .withValues(alpha: 0.94),
+                                        border: Border.all(
+                                          color: scheme.outlineVariant
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                        boxShadow: [
+                                          BoxShadow(
+                                            color: Colors.black
+                                                .withValues(alpha: 0.12),
+                                            blurRadius: 6,
+                                            offset: const Offset(0, 2),
+                                          ),
+                                        ],
+                                      ),
                                       child: Padding(
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 10,
@@ -770,15 +815,28 @@ class _CampusMapPageState extends State<CampusMapPage>
                               ),
                             ),
 
-                            // Zoom +/- controls.
+                            // Zoom +/- controls & large label toggle.
                             Positioned(
                               right: 16,
                               top: 12,
-                              child: Material(
-                                elevation: 3,
-                                borderRadius: BorderRadius.circular(24),
-                                color: scheme.surfaceContainerHigh
-                                    .withValues(alpha: 0.94),
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(24),
+                                  color: scheme.surfaceContainerHigh
+                                      .withValues(alpha: 0.95),
+                                  border: Border.all(
+                                    color: scheme.outlineVariant
+                                        .withValues(alpha: 0.5),
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color:
+                                          Colors.black.withValues(alpha: 0.14),
+                                      blurRadius: 8,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
                                 child: Padding(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 4,
@@ -1044,6 +1102,18 @@ class _CampusMapPageState extends State<CampusMapPage>
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_vectorMode)
+          IconButton(
+            key: const ValueKey('campus_map_font_btn'),
+            tooltip: _largeLabels ? '标准字号' : '大字标注',
+            visualDensity: VisualDensity.compact,
+            icon: Icon(
+              Icons.format_size_rounded,
+              size: 19,
+              color: _largeLabels ? scheme.primary : null,
+            ),
+            onPressed: () => setState(() => _largeLabels = !_largeLabels),
+          ),
         IconButton(
           tooltip: '缩小',
           visualDensity: VisualDensity.compact,

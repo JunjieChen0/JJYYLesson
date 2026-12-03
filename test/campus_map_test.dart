@@ -9,6 +9,7 @@ import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/views/campus_map_page.dart';
+import 'package:njust_schedule/widgets/campus_vector_map_canvas.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<CampusVectorBundle> _loadRealVectorBundle(WidgetTester tester) async {
@@ -119,6 +120,25 @@ void main() {
       expect(find.text('南京校区'), findsOneWidget);
       expect(find.text('我的教室 (1)'), findsOneWidget);
 
+      // Verify initial mount fitted map cleanly (zoom badge hidden) and passed real canvasScale < 0.5.
+      expect(find.text('1.0x'), findsNothing);
+      final customPaint = tester.widgetList<CustomPaint>(find.byType(CustomPaint))
+          .firstWhere((cp) => cp.painter is CampusVectorMapPainter);
+      final initialPainter = customPaint.painter! as CampusVectorMapPainter;
+      expect(initialPainter.canvasScale, lessThan(0.5));
+      expect(initialPainter.zoomScale, closeTo(1.0, 0.1));
+      expect(initialPainter.labelScaleMultiplier, 1.0);
+
+      // Toggle large-label button ('Aa') and verify multiplier increases to 1.22 cleanly.
+      await tester.tap(find.byKey(const ValueKey('campus_map_font_btn')));
+      await tester.pumpAndSettle();
+      final enlargedPaint = tester.widgetList<CustomPaint>(find.byType(CustomPaint))
+          .firstWhere((cp) => cp.painter is CampusVectorMapPainter);
+      expect(
+        (enlargedPaint.painter! as CampusVectorMapPainter).labelScaleMultiplier,
+        closeTo(1.22, 0.01),
+      );
+
       // Search '四工' and tap result to open floating landmark card with matched course.
       await tester.tap(find.byKey(const ValueKey('campus_map_search_field')));
       await tester.enterText(
@@ -147,6 +167,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.textContaining('格物楼 A/B/C 座'), findsOneWidget);
+
+      // Tap directly on another Jiangyin POI marker in viewport coordinates via InteractiveViewer.
+      final viewerBox = tester.renderObject<RenderBox>(
+        find.byType(InteractiveViewer),
+      );
+      final viewer = tester.widget<InteractiveViewer>(
+        find.byType(InteractiveViewer),
+      );
+      final jyLibrary = bundle.campuses
+          .firstWhere((c) => c.id == 'jiangyin')
+          .pois
+          .firstWhere((p) => p.name.contains('图书馆'));
+      final matrix = viewer.transformationController!.value;
+      final localTap = MatrixUtils.transformPoint(matrix, jyLibrary.position);
+      await tester.tapAt(viewerBox.localToGlobal(localTap));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(jyLibrary.name), findsWidgets);
 
       // Toggle raster fallback mode cleanly without errors.
       await tester.tap(find.byKey(const ValueKey('campus_map_mode_btn')));

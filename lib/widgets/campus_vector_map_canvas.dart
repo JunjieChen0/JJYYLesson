@@ -129,6 +129,9 @@ class CampusVectorMapPainter extends CustomPainter {
     required this.zoomScale,
     required this.isDark,
     required this.accentColor,
+    this.canvasScale = 1.0,
+    this.labelScaleMultiplier = 1.0,
+    this.labelFontFamily,
     this.selectedPoiId,
     this.activeCategory,
     this.matchedCourseCounts = const {},
@@ -137,6 +140,9 @@ class CampusVectorMapPainter extends CustomPainter {
 
   final CampusCompiledMap compiled;
   final double zoomScale;
+  final double canvasScale;
+  final double labelScaleMultiplier;
+  final String? labelFontFamily;
   final bool isDark;
   final Color accentColor;
   final String? selectedPoiId;
@@ -148,7 +154,8 @@ class CampusVectorMapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final map = compiled.map;
     final worldRect = Offset.zero & size;
-    final invScale = 1.0 / zoomScale.clamp(0.5, 16.0);
+    final effectiveCanvasScale = canvasScale.clamp(0.08, 40.0);
+    final invScreenScale = 1.0 / effectiveCanvasScale;
     final hairlineFactor = 1.0 / math.sqrt(zoomScale.clamp(1.0, 12.0));
 
     // 1. Base terrain backdrop.
@@ -331,10 +338,14 @@ class CampusVectorMapPainter extends CustomPainter {
     }
 
     // 8. Progressive LOD screen-space labels & pins with collision avoidance.
-    _drawLodLabels(canvas, invScale);
+    _drawLodLabels(canvas, effectiveCanvasScale, invScreenScale);
 
-    // 9. Vector compass badge in top-right corner of map.
-    _drawCompass(canvas, Offset(size.width - 34, 34), invScale);
+    // 9. Vector compass badge in bottom-left corner (clear of top zoom controls).
+    _drawCompass(
+      canvas,
+      Offset(28.0 * invScreenScale, size.height - 28.0 * invScreenScale),
+      invScreenScale,
+    );
   }
 
   void _drawRoadLayer(
@@ -365,9 +376,15 @@ class CampusVectorMapPainter extends CustomPainter {
     );
   }
 
-  void _drawLodLabels(Canvas canvas, double invScale) {
+  void _drawLodLabels(
+    Canvas canvas,
+    double effectiveCanvasScale,
+    double invScreenScale,
+  ) {
     final map = compiled.map;
     final candidates = <CampusPoi>[];
+    final imp2Threshold = labelScaleMultiplier > 1.05 ? 1.05 : 1.25;
+    final imp3Threshold = labelScaleMultiplier > 1.05 ? 1.50 : 1.85;
 
     for (final poi in map.pois) {
       if (highlightedPoiIds != null && !highlightedPoiIds!.contains(poi.id)) {
@@ -375,13 +392,14 @@ class CampusVectorMapPainter extends CustomPainter {
       }
       final isSelected = poi.id == selectedPoiId;
       final hasCourses = matchedCourseCounts.containsKey(poi.id);
-      final categoryFocused = activeCategory != null && poi.category == activeCategory;
+      final categoryFocused =
+          activeCategory != null && poi.category == activeCategory;
       final visibleAtZoom = isSelected ||
           hasCourses ||
           categoryFocused ||
           poi.importance == 1 ||
-          (poi.importance == 2 && zoomScale >= 1.55) ||
-          (poi.importance == 3 && zoomScale >= 2.35);
+          (poi.importance == 2 && zoomScale >= imp2Threshold) ||
+          (poi.importance == 3 && zoomScale >= imp3Threshold);
       if (visibleAtZoom) {
         candidates.add(poi);
       }
@@ -402,11 +420,71 @@ class CampusVectorMapPainter extends CustomPainter {
 
     final placedScreenBoxes = <Rect>[];
     final toDrawReversed = <_LabelDrawCommand>[];
+    final placedNames = <String>{};
+
+    void tryAddLabel({
+      required Offset worldPosition,
+      required String displayText,
+      required Color color,
+      required double fontSize,
+      required FontWeight fontWeight,
+      required bool isSelected,
+      required bool hasCourses,
+      required bool isSecondary,
+    }) {
+      final textPainter = TextPainter(
+        text: TextSpan(
+          text: displayText,
+          style: TextStyle(
+            fontFamily: labelFontFamily,
+            fontSize: fontSize * labelScaleMultiplier,
+            fontWeight: fontWeight,
+            color: isSelected
+                ? Colors.white
+                : (isDark
+                    ? const Color(0xFFF1F5F9)
+                    : const Color(0xFF0F172A)),
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+      )..layout();
+
+      final pillW = textPainter.width + 16.0;
+      final pillH = textPainter.height + 7.0;
+      final yOffset = (isSelected ? -20.0 : -14.0) * labelScaleMultiplier;
+      final screenCenter = worldPosition * effectiveCanvasScale;
+      final screenRect = Rect.fromCenter(
+        center: Offset(screenCenter.dx, screenCenter.dy + yOffset),
+        width: pillW,
+        height: pillH,
+      );
+
+      final collides = !isSelected &&
+          placedScreenBoxes.any((r) => r.inflate(3.0).overlaps(screenRect));
+      if (collides) return;
+
+      placedScreenBoxes.add(screenRect);
+      toDrawReversed.add(
+        _LabelDrawCommand(
+          position: worldPosition,
+          textPainter: textPainter,
+          pillWidth: pillW,
+          pillHeight: pillH,
+          yOffset: yOffset,
+          color: color,
+          isSelected: isSelected,
+          hasCourses: hasCourses,
+          isSecondary: isSecondary,
+        ),
+      );
+    }
 
     for (final poi in candidates) {
       final isSelected = poi.id == selectedPoiId;
       final courseCount = matchedCourseCounts[poi.id] ?? 0;
       final shortTitle = _shortLabel(poi.name);
+      placedNames.add(shortTitle);
       final displayText = courseCount > 0
           ? '$shortTitle · $courseCount课'
           : shortTitle;
@@ -415,89 +493,83 @@ class CampusVectorMapPainter extends CustomPainter {
           ? accentColor
           : poi.category.accentColor(isDark: isDark);
 
-      final textPainter = TextPainter(
-        text: TextSpan(
-          text: displayText,
-          style: TextStyle(
-            fontSize: isSelected ? 12.5 : 11.0,
-            fontWeight:
-                (isSelected || courseCount > 0) ? FontWeight.w700 : FontWeight.w600,
-            color: isSelected
-                ? Colors.white
-                : (isDark ? const Color(0xFFF1F5F9) : const Color(0xFF0F172A)),
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-      )..layout();
-
-      final pillW = textPainter.width + 14.0;
-      final pillH = textPainter.height + 6.0;
-      final screenCenter = poi.position * zoomScale;
-      final screenRect = Rect.fromLTWH(
-        screenCenter.dx - pillW / 2,
-        screenCenter.dy - pillH / 2 - (isSelected ? 18.0 : 11.0),
-        pillW,
-        pillH,
+      tryAddLabel(
+        worldPosition: poi.position,
+        displayText: displayText,
+        color: catColor,
+        fontSize: isSelected ? 15.5 : (courseCount > 0 ? 14.0 : 13.0),
+        fontWeight: (isSelected || courseCount > 0 || poi.importance == 1)
+            ? FontWeight.w700
+            : FontWeight.w600,
+        isSelected: isSelected,
+        hasCourses: courseCount > 0,
+        isSecondary: false,
       );
+    }
 
-      final collides = !isSelected &&
-          placedScreenBoxes.any((r) => r.inflate(2.0).overlaps(screenRect));
-      if (collides) continue;
-
-      placedScreenBoxes.add(screenRect);
-      toDrawReversed.add(
-        _LabelDrawCommand(
-          poi: poi,
-          textPainter: textPainter,
-          pillWidth: pillW,
-          pillHeight: pillH,
-          color: catColor,
-          isSelected: isSelected,
-          hasCourses: courseCount > 0,
-        ),
-      );
+    // Show named secondary buildings (e.g. dorm blocks, eateries) when zoomed in.
+    if (zoomScale >= 2.7 &&
+        highlightedPoiIds == null &&
+        activeCategory == null) {
+      for (final b in map.buildings) {
+        if (b.poiId != null || b.name.isEmpty || b.name.contains('已拆除')) {
+          continue;
+        }
+        final shortTitle = _shortLabel(b.name);
+        if (shortTitle.isEmpty || !placedNames.add(shortTitle)) continue;
+        tryAddLabel(
+          worldPosition: b.center,
+          displayText: shortTitle,
+          color: b.category.accentColor(isDark: isDark),
+          fontSize: 12.0,
+          fontWeight: FontWeight.w600,
+          isSelected: false,
+          hasCourses: false,
+          isSecondary: true,
+        );
+      }
     }
 
     // Draw lowest priority first so selected POI sits cleanly on top.
     for (final cmd in toDrawReversed.reversed) {
       canvas.save();
-      canvas.translate(cmd.poi.position.dx, cmd.poi.position.dy);
-      canvas.scale(invScale, invScale);
+      canvas.translate(cmd.position.dx, cmd.position.dy);
+      canvas.scale(invScreenScale, invScreenScale);
 
       // Anchor dot.
       if (cmd.isSelected) {
         canvas.drawCircle(
           Offset.zero,
-          9.0,
+          10.5,
           Paint()..color = cmd.color.withValues(alpha: 0.25),
         );
       }
-      canvas.drawCircle(
-        Offset.zero,
-        cmd.isSelected ? 5.2 : 3.6,
-        Paint()..color = Colors.white,
-      );
-      canvas.drawCircle(
-        Offset.zero,
-        cmd.isSelected ? 3.8 : 2.5,
-        Paint()..color = cmd.color,
-      );
+      if (!cmd.isSecondary) {
+        canvas.drawCircle(
+          Offset.zero,
+          cmd.isSelected ? 5.6 : 4.4,
+          Paint()..color = Colors.white,
+        );
+        canvas.drawCircle(
+          Offset.zero,
+          cmd.isSelected ? 4.0 : 3.0,
+          Paint()..color = cmd.color,
+        );
+      }
 
-      final yOffset = cmd.isSelected ? -18.0 : -11.0;
       final rrect = RRect.fromRectAndRadius(
         Rect.fromCenter(
-          center: Offset(0, yOffset),
+          center: Offset(0, cmd.yOffset),
           width: cmd.pillWidth,
           height: cmd.pillHeight,
         ),
-        const Radius.circular(8.0),
+        const Radius.circular(9.0),
       );
 
       canvas.drawRRect(
-        rrect.shift(const Offset(0, 1.2)),
+        rrect.shift(const Offset(0, 1.5)),
         Paint()
-          ..color = Colors.black.withValues(alpha: isDark ? 0.45 : 0.14),
+          ..color = Colors.black.withValues(alpha: isDark ? 0.50 : 0.16),
       );
       canvas.drawRRect(
         rrect,
@@ -505,24 +577,30 @@ class CampusVectorMapPainter extends CustomPainter {
           ..color = cmd.isSelected
               ? cmd.color
               : (isDark
-                  ? const Color(0xE61A2639)
-                  : const Color(0xF5FFFFFF)),
+                  ? (cmd.isSecondary
+                      ? const Color(0xD81A2639)
+                      : const Color(0xEC1A2639))
+                  : (cmd.isSecondary
+                      ? const Color(0xEBFFFFFF)
+                      : const Color(0xFAFFFFFF))),
       );
       canvas.drawRRect(
         rrect,
         Paint()
           ..color = cmd.isSelected
-              ? Colors.white.withValues(alpha: 0.85)
-              : cmd.color.withValues(alpha: cmd.hasCourses ? 0.85 : 0.42)
+              ? Colors.white.withValues(alpha: 0.88)
+              : cmd.color.withValues(
+                  alpha: cmd.hasCourses ? 0.90 : (cmd.isSecondary ? 0.35 : 0.52),
+                )
           ..style = PaintingStyle.stroke
-          ..strokeWidth = cmd.isSelected || cmd.hasCourses ? 1.3 : 0.9,
+          ..strokeWidth = cmd.isSelected || cmd.hasCourses ? 1.4 : 1.0,
       );
 
       cmd.textPainter.paint(
         canvas,
         Offset(
           -cmd.textPainter.width / 2,
-          yOffset - cmd.textPainter.height / 2,
+          cmd.yOffset - cmd.textPainter.height / 2,
         ),
       );
 
@@ -530,37 +608,37 @@ class CampusVectorMapPainter extends CustomPainter {
     }
   }
 
-  void _drawCompass(Canvas canvas, Offset pos, double invScale) {
+  void _drawCompass(Canvas canvas, Offset pos, double invScreenScale) {
     canvas.save();
     canvas.translate(pos.dx, pos.dy);
-    canvas.scale(invScale, invScale);
+    canvas.scale(invScreenScale, invScreenScale);
 
     canvas.drawCircle(
       Offset.zero,
-      16,
+      18,
       Paint()
-        ..color = isDark ? const Color(0xDD1A2639) : const Color(0xEEFFFFFF),
+        ..color = isDark ? const Color(0xE01A2639) : const Color(0xF2FFFFFF),
     );
     canvas.drawCircle(
       Offset.zero,
-      16,
+      18,
       Paint()
-        ..color = accentColor.withValues(alpha: 0.35)
+        ..color = accentColor.withValues(alpha: 0.38)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0,
+        ..strokeWidth = 1.1,
     );
 
     final northArrow = Path()
-      ..moveTo(0, -10)
-      ..lineTo(4.2, -1)
-      ..lineTo(-4.2, -1)
+      ..moveTo(0, -11)
+      ..lineTo(4.5, -1)
+      ..lineTo(-4.5, -1)
       ..close();
     canvas.drawPath(northArrow, Paint()..color = const Color(0xFFE11D48));
 
     final southArrow = Path()
-      ..moveTo(0, 10)
-      ..lineTo(4.2, 1)
-      ..lineTo(-4.2, 1)
+      ..moveTo(0, 11)
+      ..lineTo(4.5, 1)
+      ..lineTo(-4.5, 1)
       ..close();
     canvas.drawPath(
       southArrow,
@@ -586,6 +664,9 @@ class CampusVectorMapPainter extends CustomPainter {
   bool shouldRepaint(covariant CampusVectorMapPainter oldDelegate) =>
       oldDelegate.compiled != compiled ||
       (oldDelegate.zoomScale - zoomScale).abs() > 0.015 ||
+      (oldDelegate.canvasScale - canvasScale).abs() > 0.004 ||
+      oldDelegate.labelScaleMultiplier != labelScaleMultiplier ||
+      oldDelegate.labelFontFamily != labelFontFamily ||
       oldDelegate.isDark != isDark ||
       oldDelegate.accentColor != accentColor ||
       oldDelegate.selectedPoiId != selectedPoiId ||
@@ -596,20 +677,24 @@ class CampusVectorMapPainter extends CustomPainter {
 
 class _LabelDrawCommand {
   const _LabelDrawCommand({
-    required this.poi,
+    required this.position,
     required this.textPainter,
     required this.pillWidth,
     required this.pillHeight,
+    required this.yOffset,
     required this.color,
     required this.isSelected,
     required this.hasCourses,
+    required this.isSecondary,
   });
 
-  final CampusPoi poi;
+  final Offset position;
   final TextPainter textPainter;
   final double pillWidth;
   final double pillHeight;
+  final double yOffset;
   final Color color;
   final bool isSelected;
   final bool hasCourses;
+  final bool isSecondary;
 }
