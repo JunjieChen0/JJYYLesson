@@ -33,6 +33,30 @@ class BackgroundSyncWorker(
 ) : Worker(appContext, params) {
 
     override fun doWork(): Result {
+        // Periodic and one-time work are separate unique chains and may overlap;
+        // only one headless engine may log in and write storage at a time.
+        if (!running.compareAndSet(false, true)) return Result.success()
+        return try {
+            runEngineSync()
+        } finally {
+            running.set(false)
+        }
+    }
+
+    /** Waits for Dart to call `finish`, bailing out early if WorkManager stops us. */
+    private fun awaitFinishOrStopped(latch: CountDownLatch): Boolean {
+        repeat(FINISH_TIMEOUT_SECONDS) {
+            try {
+                if (latch.await(1, TimeUnit.SECONDS)) return true
+            } catch (_: InterruptedException) {
+                return false
+            }
+            if (isStopped) return false
+        }
+        return false
+    }
+
+    private fun runEngineSync(): Result {
         val ctx = applicationContext
         val mainHandler = Handler(Looper.getMainLooper())
         val latch = CountDownLatch(1)
@@ -111,12 +135,8 @@ class BackgroundSyncWorker(
             }
         }
 
-        val completed = try {
-            latch.await(120, TimeUnit.SECONDS)
-        } catch (_: InterruptedException) {
-            false
-        }
-        if (!completed) {
+        val completed = awaitFinishOrStopped(latch)
+        if (!completed && !isStopped) {
             recordRunStatus(ctx, "timeout", "后台同步超时（网络受限或教务响应慢）")
         }
 
@@ -151,6 +171,10 @@ class BackgroundSyncWorker(
         private const val KEY_LAST_TIME = "last_time"
         private const val KEY_LAST_STATUS = "last_status"
         private const val KEY_LAST_SUMMARY = "last_summary"
+        private const val FINISH_TIMEOUT_SECONDS = 120
+
+        /** Process-wide guard so periodic and one-time runs never execute concurrently. */
+        private val running = AtomicBoolean(false)
 
         fun configurePeriodic(context: Context, enabled: Boolean, intervalHours: Int) {
             val clampedHours = intervalHours.coerceIn(1, 24)

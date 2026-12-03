@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../services/app_update_service.dart';
 import '../services/gallery_saver_service.dart';
 import '../services/semester_report_service.dart';
 import '../widgets/peer_qr_sheet.dart';
@@ -341,7 +342,7 @@ class _PosterCanvas extends StatelessWidget {
                 ),
               ),
               const Text(
-                'JJYYLesson v1.6.4',
+                'JJYYLesson v${AppUpdateService.fallbackVersionName}',
                 style: TextStyle(
                   color: Colors.white60,
                   fontSize: 11,

@@ -41,6 +41,15 @@ void main() {
     }
   });
 
+  test('fallback version constants match pubspec.yaml version', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final match = RegExp(r'^version:\s*([0-9.]+)\+(\d+)\s*$', multiLine: true)
+        .firstMatch(pubspec);
+    expect(match, isNotNull, reason: 'pubspec.yaml must declare name+code');
+    expect(AppUpdateService.fallbackVersionName, match!.group(1));
+    expect(AppUpdateService.fallbackVersionCode, int.parse(match.group(2)!));
+  });
+
   group('AppVersion & GitHub Release parsing', () {
     test('AppVersion.parse compares semantic versions and build codes', () {
       final v130 = AppVersion.parse('1.3.0+10130');
