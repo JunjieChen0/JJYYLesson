@@ -4,10 +4,11 @@ import 'package:njust_schedule/widgets/floating_nav_bar.dart';
 import 'package:njust_schedule/widgets/swipe_tab_pager.dart';
 
 class _Harness extends StatefulWidget {
-  const _Harness({this.initialIndex = 0, this.reported});
+  const _Harness({this.initialIndex = 0, this.reported, this.tracking});
 
   final int initialIndex;
   final List<int>? reported;
+  final ValueNotifier<double?>? tracking;
 
   @override
   State<_Harness> createState() => _HarnessState();
@@ -35,6 +36,7 @@ class _HarnessState extends State<_Harness> {
                   setState(() => index = i);
                 },
                 longPressOnlyIndexes: const {0},
+                trackingPosition: widget.tracking,
                 children: [
                   for (var i = 0; i < 3; i++)
                     ColoredBox(
@@ -226,4 +228,125 @@ void main() {
     expect(find.text('index=2'), findsOneWidget);
     expect(tester.getCenter(find.text('page2')).dx, closeTo(400, 1));
   });
+
+  testWidgets('pager reports fractional position while dragging',
+      (tester) async {
+    final tracking = ValueNotifier<double?>(null);
+    addTearDown(tracking.dispose);
+    await tester.pumpWidget(_Harness(initialIndex: 1, tracking: tracking));
+    expect(tracking.value, isNull);
+
+    final gesture =
+        await tester.startGesture(tester.getCenter(find.text('page1')));
+    // 页宽 800，慢速左拉 320px ≈ 0.4 页
+    await dragSteps(tester, gesture,
+        dx: -40, steps: 8, interval: const Duration(milliseconds: 100));
+    expect(tracking.value, isNotNull);
+    expect(tracking.value!, greaterThan(1.3));
+    expect(tracking.value!, lessThan(1.45));
+
+    await release(gesture);
+    await tester.pump(const Duration(milliseconds: 100));
+    // 回弹动画中仍在上报，位置介于两页之间
+    expect(tracking.value, isNotNull);
+    await tester.pumpAndSettle();
+    expect(tracking.value, isNull);
+    expect(find.text('index=2'), findsOneWidget);
+  });
+
+  for (final liquidGlass in [false, true]) {
+    testWidgets('nav indicator follows tracked page position '
+        '(liquidGlass=$liquidGlass)', (tester) async {
+      final tracking = ValueNotifier<double?>(null);
+      addTearDown(tracking.dispose);
+      var selected = 1;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              bottomNavigationBar: FloatingNavBar(
+                selectedIndex: selected,
+                liquidGlass: liquidGlass,
+                trackingPosition: tracking,
+                destinations: [
+                  for (final l in ['A', 'B', 'C', 'D'])
+                    NavDestinationItem(
+                      icon: Icons.circle_outlined,
+                      selectedIcon: Icons.circle,
+                      label: l,
+                    ),
+                ],
+                onSelect: (i) => setState(() => selected = i),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final indicator = find.byKey(FloatingNavBar.selectionIndicatorKey);
+      final bX = tester.getCenter(find.text('B')).dx;
+      final cX = tester.getCenter(find.text('C')).dx;
+      expect(tester.getCenter(indicator).dx, closeTo(bX, 1.5));
+
+      tracking.value = 1.5;
+      await tester.pump();
+      expect(tester.getCenter(indicator).dx, closeTo((bX + cX) / 2, 1.5));
+
+      tracking.value = 1.9;
+      await tester.pump();
+      expect(
+        tester.getCenter(indicator).dx,
+        closeTo(bX + (cX - bX) * 0.9, 1.5),
+      );
+    });
+  }
+
+  for (final liquidGlass in [false, true]) {
+    testWidgets('nav item colors blend with tracked position '
+        '(liquidGlass=$liquidGlass)', (tester) async {
+      final tracking = ValueNotifier<double?>(null);
+      addTearDown(tracking.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: FloatingNavBar(
+              selectedIndex: 1,
+              liquidGlass: liquidGlass,
+              trackingPosition: tracking,
+              destinations: [
+                for (final l in ['A', 'B', 'C', 'D'])
+                  NavDestinationItem(
+                    icon: Icons.circle_outlined,
+                    selectedIcon: Icons.circle,
+                    label: l,
+                  ),
+              ],
+              onSelect: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Color? colorOf(String label) =>
+          tester.widget<Text>(find.text(label)).style?.color;
+      final inactive = colorOf('A');
+      final active = colorOf('B');
+      expect(colorOf('C'), inactive);
+
+      tracking.value = 1.25;
+      await tester.pump();
+      final b = colorOf('B');
+      final c = colorOf('C');
+      expect(b, isNot(active));
+      expect(b, isNot(inactive));
+      expect(c, isNot(inactive));
+      expect(c, isNot(b));
+      expect(colorOf('A'), inactive);
+
+      tracking.value = null;
+      await tester.pump();
+      expect(colorOf('B'), active);
+      expect(colorOf('C'), inactive);
+    });
+  }
 }

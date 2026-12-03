@@ -30,6 +30,9 @@ class RootPage extends StatefulWidget {
 class _RootPageState extends State<RootPage>
     with WidgetsBindingObserver, RouteAware {
   int _selectedIndex = 0;
+
+  /// 页面滑动中的小数页码，供底栏指示器跟手移动；空闲时为 null。
+  final ValueNotifier<double?> _pagePosition = ValueNotifier<double?>(null);
   bool _checkedUpdate = false;
   bool _tourActive = false;
   bool _coveredByChildRoute = false;
@@ -46,6 +49,7 @@ class _RootPageState extends State<RootPage>
   @override
   void dispose() {
     _childReturnTimer?.cancel();
+    _pagePosition.dispose();
     _controller?.onboardingService.removeListener(_onOnboardingChanged);
     _controller?.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
@@ -247,6 +251,7 @@ class _RootPageState extends State<RootPage>
                 onIndexChanged: (idx) => setState(() => _selectedIndex = idx),
                 // 课表页横滑用于切换周/日，需长按后左右拖动才切换页面
                 longPressOnlyIndexes: const {0},
+                trackingPosition: _pagePosition,
                 children: const [
                   SchedulePage(),
                   ScoresPage(),
@@ -267,6 +272,7 @@ class _RootPageState extends State<RootPage>
                 ],
                 floating: floating,
                 liquidGlass: liquidGlass,
+                trackingPosition: _pagePosition,
                 onSelect: (idx) => setState(() => _selectedIndex = idx),
               ),
             ),

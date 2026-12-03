@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -27,7 +28,11 @@ class FloatingNavBar extends StatelessWidget {
     this.itemKeys,
     this.floating = true,
     this.liquidGlass = false,
+    this.trackingPosition,
   });
+
+  /// 选中指示器（镜片/高亮底板）的 Key，便于测试定位。
+  static const Key selectionIndicatorKey = ValueKey('nav_selection_indicator');
 
   final int selectedIndex;
   final List<NavDestinationItem> destinations;
@@ -35,6 +40,16 @@ class FloatingNavBar extends StatelessWidget {
   final List<Key?>? itemKeys;
   final bool floating;
   final bool liquidGlass;
+
+  /// 页面滑动中的小数页码（如 1.37），非 null 时指示器跟随它连续移动。
+  final ValueListenable<double?>? trackingPosition;
+
+  /// 第 i 项的选中程度（0–1）：滑动中按与当前进度的距离渐变，空闲时 0 或 1。
+  double _emphasis(int i, int settledIndex) {
+    final tracked = trackingPosition?.value;
+    if (tracked == null) return i == settledIndex ? 1 : 0;
+    return (1 - (tracked - i).abs()).clamp(0.0, 1.0);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -58,11 +73,37 @@ class FloatingNavBar extends StatelessWidget {
     if (!liquidGlass) {
       final itemsRow = Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        child: Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) => Stack(
+            children: [
+              if (destinations.isNotEmpty)
+                _SlidingGlassLens(
+                  index: selectedIndex.clamp(0, destinations.length - 1),
+                  slotWidth: constraints.maxWidth / destinations.length,
+                  totalWidth: constraints.maxWidth,
+                  accentColor: scheme.primary,
+                  isDark: isDark,
+                  trackingPosition: trackingPosition,
+                  lens: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                  ),
+                ),
+              ListenableBuilder(
+                listenable: Listenable.merge([?trackingPosition]),
+                builder: (context, _) => Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: List.generate(destinations.length, (i) {
             final item = destinations[i];
-            final selected = i == selectedIndex;
+            final t = _emphasis(i, selectedIndex);
+            final selected = t >= 0.5;
+            final color = Color.lerp(
+              scheme.onSurfaceVariant,
+              scheme.onSecondaryContainer,
+              t,
+            );
             final itemKey = (itemKeys != null && i < itemKeys!.length)
                 ? itemKeys![i]
                 : null;
@@ -72,24 +113,15 @@ class FloatingNavBar extends StatelessWidget {
                 child: InkWell(
                   borderRadius: BorderRadius.circular(22),
                   onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                  child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 6),
-                    decoration: BoxDecoration(
-                      color: selected
-                          ? scheme.secondaryContainer
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(
                           selected ? item.selectedIcon : item.icon,
                           size: 20,
-                          color: selected
-                              ? scheme.onSecondaryContainer
-                              : scheme.onSurfaceVariant,
+                          color: color,
                         ),
                         const SizedBox(height: 2),
                         Text(
@@ -101,9 +133,7 @@ class FloatingNavBar extends StatelessWidget {
                             fontWeight: selected
                                 ? FontWeight.w600
                                 : FontWeight.w400,
-                            color: selected
-                                ? scheme.onSecondaryContainer
-                                : scheme.onSurfaceVariant,
+                            color: color,
                           ),
                         ),
                       ],
@@ -113,6 +143,10 @@ class FloatingNavBar extends StatelessWidget {
               ),
             );
           }),
+        ),
+              ),
+            ],
+          ),
         ),
       );
 
@@ -183,11 +217,19 @@ class FloatingNavBar extends StatelessWidget {
                             totalWidth: constraints.maxWidth,
                             accentColor: scheme.primary,
                             isDark: isDark,
+                            trackingPosition: trackingPosition,
                           ),
-                        Row(
+                        ListenableBuilder(
+                          listenable: Listenable.merge([?trackingPosition]),
+                          builder: (context, _) => Row(
                           children: List.generate(destinations.length, (i) {
                             final item = destinations[i];
-                            final selected = i == safeIndex;
+                            final t = _emphasis(i, safeIndex);
+                            final selected = t >= 0.5;
+                            final color =
+                                Color.lerp(inactiveColor, activeColor, t);
+                            // 跟手滑动时缩放直接跟随进度，不再额外补间。
+                            final isTracking = trackingPosition?.value != null;
                             final itemKey =
                                 (itemKeys != null && i < itemKeys!.length)
                                 ? itemKeys![i]
@@ -200,7 +242,7 @@ class FloatingNavBar extends StatelessWidget {
                                   splashColor: Colors.transparent,
                                   highlightColor: Colors.transparent,
                                   onTap: () {
-                                    if (!selected) {
+                                    if (i != safeIndex) {
                                       HapticFeedback.selectionClick();
                                     }
                                     onSelect(i);
@@ -210,19 +252,19 @@ class FloatingNavBar extends StatelessWidget {
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
                                         AnimatedScale(
-                                          scale: selected ? 1.07 : 1.0,
-                                          duration: const Duration(
-                                            milliseconds: 220,
-                                          ),
+                                          scale: 1.0 + 0.07 * t,
+                                          duration: isTracking
+                                              ? Duration.zero
+                                              : const Duration(
+                                                  milliseconds: 220,
+                                                ),
                                           curve: Curves.easeOutCubic,
                                           child: Icon(
                                             selected
                                                 ? item.selectedIcon
                                                 : item.icon,
                                             size: 21,
-                                            color: selected
-                                                ? activeColor
-                                                : inactiveColor,
+                                            color: color,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
@@ -235,9 +277,7 @@ class FloatingNavBar extends StatelessWidget {
                                             fontWeight: selected
                                                 ? FontWeight.w700
                                                 : FontWeight.w500,
-                                            color: selected
-                                                ? activeColor
-                                                : inactiveColor,
+                                            color: color,
                                           ),
                                         ),
                                       ],
@@ -247,6 +287,7 @@ class FloatingNavBar extends StatelessWidget {
                               ),
                             );
                           }),
+                        ),
                         ),
                       ],
                     );
@@ -311,6 +352,8 @@ class _SlidingGlassLens extends StatefulWidget {
     required this.totalWidth,
     required this.accentColor,
     required this.isDark,
+    this.trackingPosition,
+    this.lens,
   });
 
   final int index;
@@ -318,6 +361,10 @@ class _SlidingGlassLens extends StatefulWidget {
   final double totalWidth;
   final Color accentColor;
   final bool isDark;
+  final ValueListenable<double?>? trackingPosition;
+
+  /// 指示器外观，默认是液态玻璃镜片。
+  final Widget? lens;
 
   @override
   State<_SlidingGlassLens> createState() => _SlidingGlassLensState();
@@ -344,9 +391,15 @@ class _SlidingGlassLensState extends State<_SlidingGlassLens>
   void didUpdateWidget(covariant _SlidingGlassLens oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.index != widget.index) {
-      _from = _position;
-      _to = widget.index.toDouble();
-      _controller.forward(from: 0);
+      if (widget.trackingPosition?.value != null) {
+        // 跟手滑动中：位置由页面进度决定，选中项变化时不再补播动画。
+        _from = _to = widget.index.toDouble();
+        _controller.value = 1;
+      } else {
+        _from = _position;
+        _to = widget.index.toDouble();
+        _controller.forward(from: 0);
+      }
     }
   }
 
@@ -358,13 +411,24 @@ class _SlidingGlassLensState extends State<_SlidingGlassLens>
 
   @override
   Widget build(BuildContext context) {
+    final tracking = widget.trackingPosition;
     return AnimatedBuilder(
-      animation: _controller,
+      animation: Listenable.merge([_controller, ?tracking]),
       builder: (context, child) {
-        final travel = (_to - _from).abs().clamp(0.0, 1.0);
-        final stretch = math.sin(math.pi * _controller.value) * travel;
+        final tracked = tracking?.value;
+        final double position;
+        final double stretch;
+        if (tracked != null) {
+          // 跟随页面进度：越接近两项中间拉伸越明显，保留水滴感。
+          position = tracked;
+          stretch = math.sin(math.pi * (tracked - tracked.floorToDouble()));
+        } else {
+          final travel = (_to - _from).abs().clamp(0.0, 1.0);
+          position = _position;
+          stretch = math.sin(math.pi * _controller.value) * travel;
+        }
         final width = widget.slotWidth * (1 + _maxStretch * stretch);
-        final centre = (_position + 0.5) * widget.slotWidth;
+        final centre = (position + 0.5) * widget.slotWidth;
         final maxLeft = math.max(0.0, widget.totalWidth - width);
         final left = (centre - width / 2).clamp(0.0, maxLeft).toDouble();
         final inset = _maxSquash * stretch;
@@ -376,9 +440,13 @@ class _SlidingGlassLensState extends State<_SlidingGlassLens>
           child: child!,
         );
       },
-      child: _LiquidGlassActiveLens(
-        accentColor: widget.accentColor,
-        isDark: widget.isDark,
+      child: KeyedSubtree(
+        key: FloatingNavBar.selectionIndicatorKey,
+        child: widget.lens ??
+            _LiquidGlassActiveLens(
+              accentColor: widget.accentColor,
+              isDark: widget.isDark,
+            ),
       ),
     );
   }

@@ -17,12 +17,17 @@ class SwipeTabPager extends StatefulWidget {
     required this.onIndexChanged,
     required this.children,
     this.longPressOnlyIndexes = const {},
+    this.trackingPosition,
   });
 
   final int index;
   final ValueChanged<int> onIndexChanged;
   final List<Widget> children;
   final Set<int> longPressOnlyIndexes;
+
+  /// 拖动与松手回弹过程中逐帧写入小数页码（如 1.37），空闲时为 null；
+  /// 底部导航栏据此让选中指示器跟手移动。
+  final ValueNotifier<double?>? trackingPosition;
 
   @override
   State<SwipeTabPager> createState() => _SwipeTabPagerState();
@@ -52,7 +57,18 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
       lowerBound: 0,
       upperBound: _lastIndex.toDouble(),
       value: widget.index.toDouble(),
-    );
+    )..addListener(_publishPosition);
+  }
+
+  bool _tracking = false;
+
+  void _publishPosition() {
+    if (_tracking) widget.trackingPosition?.value = _position.value;
+  }
+
+  void _stopTracking() {
+    _tracking = false;
+    widget.trackingPosition?.value = null;
   }
 
   @override
@@ -60,9 +76,17 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
     super.didUpdateWidget(oldWidget);
     // 外部切换（点击导航栏、引导、启动路由）直接跳页，与原先行为一致。
     if (!_dragging && widget.index != _settledIndex) {
+      final wasTracking = _tracking;
+      _tracking = false;
       _position.stop();
       _position.value = widget.index.toDouble();
       _settledIndex = widget.index;
+      if (wasTracking) {
+        // 构建阶段不能通知监听者，放到帧末清空跟踪值。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_tracking) _stopTracking();
+        });
+      }
     }
   }
 
@@ -75,6 +99,8 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
   void _startDrag() {
     _position.stop();
     _dragging = true;
+    _tracking = true;
+    _publishPosition();
     _dragDx = 0;
     _dragStartValue = _position.value;
   }
@@ -114,11 +140,16 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
     final target = _targetFor(_position.value, velocity);
     _reportIndex(target);
     setState(() => _settledIndex = target);
-    _position.animateTo(
-      target.toDouble(),
-      duration: _settleDuration,
-      curve: Curves.easeOutCubic,
-    );
+    _position
+        .animateTo(
+          target.toDouble(),
+          duration: _settleDuration,
+          curve: Curves.easeOutCubic,
+        )
+        .whenCompleteOrCancel(() {
+          // 回弹途中又开始新的拖动时继续跟踪。
+          if (mounted && !_dragging && _tracking) _stopTracking();
+        });
   }
 
   void _reportIndex(int idx) {

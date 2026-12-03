@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.2',
+      versionCode: 10172,
+      title: '底部导航栏跟手连续联动',
+      highlights: [
+        '主界面左右横滑切换页面时，底部导航栏选中镜片与高亮底板实时跟手连续移动，保留液态水滴拉伸手感',
+        '相邻标签图标与文字颜色、液态玻璃选中放大比例均随滑动进度平滑渐变，普通悬浮与液态玻璃底栏均支持',
+        '仅局部刷新导航栏指示器与标签行，不影响页面内容性能',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.1',
       versionCode: 10171,
       title: '课表页接入万年历日期选择',
