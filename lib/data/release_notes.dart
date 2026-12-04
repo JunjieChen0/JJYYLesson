@@ -25,6 +25,15 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.9',
+      versionCode: 10179,
+      title: '修复按钮被底栏遮挡',
+      highlights: [
+        '修复考试页「新增考试」按钮与底部悬浮导航栏重叠的问题，按钮现在会停在导航栏上方',
+        '成绩页模拟模式下的悬浮按钮同样不再被导航栏遮挡',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.8',
       versionCode: 10178,
       title: '底栏选中态更干净',
