@@ -8,6 +8,32 @@ import 'package:flutter/services.dart';
 
 import 'liquid_glass.dart';
 
+/// Wrap the body of a Scaffold that uses `extendBody` with a floating nav bar.
+///
+/// `extendBody` adds the bar's height to `MediaQuery.padding.bottom` only,
+/// but nested Scaffolds place their FAB using `viewPadding.bottom`, so a tab
+/// page's FAB would land on top of the bar. Raising `viewPadding.bottom` to
+/// at least `padding.bottom` lifts those FABs above it. No-op when the body
+/// isn't extended (padding is then no larger than viewPadding).
+class FloatingNavBodyInsets extends StatelessWidget {
+  const FloatingNavBodyInsets({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final bottom = math.max(media.viewPadding.bottom, media.padding.bottom);
+    if (bottom == media.viewPadding.bottom) return child;
+    return MediaQuery(
+      data: media.copyWith(
+        viewPadding: media.viewPadding.copyWith(bottom: bottom),
+      ),
+      child: child,
+    );
+  }
+}
+
 class NavDestinationItem {
   const NavDestinationItem({
     required this.icon,

@@ -344,19 +344,23 @@ class _RootPageState extends State<RootPage>
             Scaffold(
               backgroundColor: liquidGlass ? Colors.transparent : null,
               extendBody: floating,
-              body: SwipeTabPager(
-                index: _selectedIndex,
-                onIndexChanged: (idx) => setState(() => _selectedIndex = idx),
-                // 课表页横滑用于切换周/日，需长按后左右拖动才切换页面
-                longPressOnlyIndexes: const {0},
-                trackingPosition: _pagePosition,
-                children: const [
-                  SchedulePage(),
-                  ScoresPage(),
-                  ExamsPage(),
-                  FeaturesPage(),
-                  SettingsPage(),
-                ],
+              // Lifts tab pages' FABs (e.g. 新增考试) above the floating bar.
+              body: FloatingNavBodyInsets(
+                child: SwipeTabPager(
+                  index: _selectedIndex,
+                  onIndexChanged: (idx) =>
+                      setState(() => _selectedIndex = idx),
+                  // 课表页横滑用于切换周/日，需长按后左右拖动才切换页面
+                  longPressOnlyIndexes: const {0},
+                  trackingPosition: _pagePosition,
+                  children: const [
+                    SchedulePage(),
+                    ScoresPage(),
+                    ExamsPage(),
+                    FeaturesPage(),
+                    SettingsPage(),
+                  ],
+                ),
               ),
               bottomNavigationBar: FloatingNavBar(
                 selectedIndex: _selectedIndex,
