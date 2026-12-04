@@ -47,6 +47,16 @@ jobs:
           fi
           echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
 
+      # 先确认发布所需的密钥齐全，避免发了 GitHub Release 却更新不了 CNB dist。
+      - name: Check publishing secrets
+        env:
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+        run: |
+          if [ -z "$CNB_TOKEN" ]; then
+            echo "::error::Missing CNB_TOKEN secret; the in-app updater reads CNB dist first."
+            exit 1
+          fi
+
       - name: Decode Release keystore
         env:
           JJYY_KEYSTORE_BASE64: ${{ secrets.JJYY_KEYSTORE_BASE64 }}
@@ -75,29 +85,46 @@ jobs:
       - name: Verify Release signing configuration
         run: test -f android/key.properties && test -f android/app/jjyy_release.jks
 
+      # 与 dist 分支保持一致，只发布手机常用的两种架构。
       - name: Build Split Release APKs
-        run: flutter build apk --release --split-per-abi
+        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
 
-      - name: Compute SHA-256 Checksums
-        id: hashes
+      - name: Generate release notes and update.json
         run: |
-          cd build/app/outputs/flutter-apk
-          {
-            echo "## 下载与校验"
-            echo ""
-            echo "在 App 内点击 **检查更新** 即可自动匹配设备架构下载并校验覆盖安装。"
-            echo ""
-            echo '```text'
-            sha256sum app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk
-            echo '```'
-          } > "${{ runner.temp }}/release_notes.md"
+          python3 tool/release/build_release_meta.py \
+            --apk-dir build/app/outputs/flutter-apk \
+            --out-dir "${{ runner.temp }}/meta" \
+            --tag "${{ steps.meta.outputs.tag_name }}"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag_name }}
-          body_path: ${{ runner.temp }}/release_notes.md
+          name: JJYY课表 ${{ steps.meta.outputs.tag_name }}
+          body_path: ${{ runner.temp }}/meta/release_notes.md
+          make_latest: 'true'
           files: |
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk
-            build/app/outputs/flutter-apk/app-x86_64-release.apk
+
+      # App 内检查更新读取 dist 分支的 update.json（CNB 优先，GitHub 作镜像）。
+      # dist 只保留一个提交，每次发布整体替换，避免仓库随安装包膨胀。
+      - name: Publish dist branch (GitHub + CNB)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CNB_TOKEN: ${{ secrets.CNB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag_name }}
+        run: |
+          DIST="${{ runner.temp }}/dist"
+          mkdir -p "$DIST"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+             build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+             "${{ runner.temp }}/meta/update.json" "$DIST/"
+          cd "$DIST"
+          git init -q -b dist
+          git add -A
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "chore(dist): publish $TAG signed release APKs"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository }}.git" HEAD:refs/heads/dist
+          git push -f "https://cnb:${CNB_TOKEN}@cnb.cool/CJJJYY/JJYYLesson.git" HEAD:refs/heads/dist
