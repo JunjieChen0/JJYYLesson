@@ -25,6 +25,17 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.4',
+      versionCode: 10174,
+      title: '新成绩、新考试自动提醒',
+      highlights: [
+        '打开或切回应用时自动刷新成绩与考试（30 分钟内不重复），无需手动同步',
+        '发现新成绩或新考试时弹窗提醒，列出课程、分数与考试时间地点，可一键跳转查看',
+        '切回应用时也会检查新版本，弹窗中可选择忽略此版本或稍后再说',
+        '自动刷新遇到教务接口返回空数据时保留已有考试与四六级成绩，不再被清空',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.3',
       versionCode: 10173,
       title: '底栏点击更稳 · 关于页与引导焕新',
