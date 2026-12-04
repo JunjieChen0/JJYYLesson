@@ -114,7 +114,11 @@ class _SchedulePageState extends State<SchedulePage> {
       ]),
       builder: (context, _) {
         final pendingDiff = loginVm.unacknowledgedDiff;
-        if (pendingDiff != null && pendingDiff.id != _presentedDiffId) {
+        // 含新成绩/新考试的变动由主界面的居中弹窗提醒，这里只处理纯课表变动。
+        if (pendingDiff != null &&
+            !pendingDiff.hasScoreChanges &&
+            !pendingDiff.hasExamChanges &&
+            pendingDiff.id != _presentedDiffId) {
           _presentedDiffId = pendingDiff.id;
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (!mounted) return;

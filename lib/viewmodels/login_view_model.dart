@@ -359,12 +359,58 @@ class LoginViewModel extends ChangeNotifier {
     }
   }
 
+  /// 进入或回到应用时自动刷新的最短间隔。
+  static const Duration autoRefreshInterval = Duration(minutes: 30);
+  DateTime? _lastAutoRefreshAt;
+
+  /// 进入或回到应用时静默抓取成绩与考试，发现新成绩或新考试时返回本次变动。
+  ///
+  /// 未登录、演示模式、正在同步或距上次不足 [autoRefreshInterval] 时跳过；
+  /// 会话过期、网络异常等失败不提示用户，也不改动现有状态文字。
+  Future<SyncDiffSnapshot?> autoRefreshScoresAndExams({DateTime? now}) async {
+    final at = now ?? DateTime.now();
+    if (!_isAuthenticated || _isDemoMode || _isBusy) return null;
+    final last = _lastAutoRefreshAt;
+    if (last != null && at.difference(last) < autoRefreshInterval) return null;
+    _lastAutoRefreshAt = at;
+
+    final prevStatus = _statusMessage;
+    final prevError = _errorMessage;
+    final prevLatest = _latestSyncDiff;
+    _isBusy = true;
+    notifyListeners();
+    try {
+      _session.useWebVpn = _settingsVm.settings.useWebVpn;
+      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      await _performJwcSync(
+        syncSchedule: false,
+        syncScores: true,
+        syncExams: true,
+        successPrefix: '自动刷新完成',
+        keepExistingOnEmpty: true,
+      );
+    } catch (e) {
+      _session.log.warn('AUTO', '自动刷新成绩/考试跳过: $e');
+    } finally {
+      _statusMessage = prevStatus;
+      _errorMessage = prevError;
+      _isBusy = false;
+      notifyListeners();
+    }
+
+    final latest = _latestSyncDiff;
+    if (latest == null || identical(latest, prevLatest)) return null;
+    return latest.hasScoreChanges || latest.hasExamChanges ? latest : null;
+  }
+
   Future<bool> _performJwcSync({
     required bool syncSchedule,
     required bool syncScores,
     required bool syncExams,
     required String successPrefix,
     bool allowScheduleDiff = true,
+    // 自动刷新时接口返回空列表可能只是异常，保留已有数据不覆盖。
+    bool keepExistingOnEmpty = false,
   }) async {
     final jwc = _jwcFactory(_session);
     var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
@@ -448,7 +494,9 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final cetScores = await jwc.fetchCetScores();
-        await _scoresVm.setCetScores(cetScores);
+        if (cetScores.isNotEmpty || !keepExistingOnEmpty) {
+          await _scoresVm.setCetScores(cetScores);
+        }
         cetScoresCount = cetScores.length;
       } on IdsLoginException {
         rethrow;
@@ -471,7 +519,9 @@ class LoginViewModel extends ChangeNotifier {
           next: exams,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        await _examsVm.setSyncedExams(exams);
+        if (exams.isNotEmpty || !keepExistingOnEmpty) {
+          await _examsVm.setSyncedExams(exams);
+        }
       } on IdsLoginException {
         rethrow;
       } catch (e) {

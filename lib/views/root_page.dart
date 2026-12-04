@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../app/app_scope.dart';
 import '../models/app_settings.dart';
 import '../viewmodels/schedule_view_model.dart';
+import '../widgets/academic_updates_dialog.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/interactive_feature_tour.dart';
 import '../widgets/liquid_glass.dart';
@@ -40,6 +41,13 @@ class _RootPageState extends State<RootPage>
   Timer? _childReturnTimer;
   AppController? _controller;
 
+  /// 启动提示（更新说明、更新检查）是否已走完；之前不弹新成绩/新考试提醒。
+  bool _startupPromptsDone = false;
+
+  /// 当前是否有本页发起的弹窗，避免多个提醒叠在一起。
+  bool _promptOpen = false;
+  bool _updateCheckRunning = false;
+
   @override
   void initState() {
     super.initState();
@@ -51,6 +59,7 @@ class _RootPageState extends State<RootPage>
     _childReturnTimer?.cancel();
     _pagePosition.dispose();
     _controller?.onboardingService.removeListener(_onOnboardingChanged);
+    _controller?.loginViewModel.removeListener(_onLoginChanged);
     _controller?.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -59,8 +68,74 @@ class _RootPageState extends State<RootPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_controller?.reloadFromDiskAfterBackgroundSync());
+      unawaited(_onResumed());
       _checkPendingLaunchRoute();
+    }
+  }
+
+  /// 回到前台：载入后台同步结果，静默刷新成绩/考试并提醒，再按间隔检查更新。
+  Future<void> _onResumed() async {
+    final controller = _controller;
+    if (controller == null) return;
+    await controller.reloadFromDiskAfterBackgroundSync();
+    if (!mounted || !_startupPromptsDone) return;
+    await _refreshAcademicAndNotify(controller);
+    if (!mounted || _tourActive) return;
+    if (_canAutoCheckUpdate(controller)) await _autoCheckUpdate(controller);
+  }
+
+  bool _canAutoCheckUpdate(AppController controller) =>
+      controller.enableAutoUpdateCheck &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
+
+  Future<void> _refreshAcademicAndNotify(AppController controller) async {
+    await controller.loginViewModel.autoRefreshScoresAndExams();
+    await _maybeShowAcademicUpdates();
+  }
+
+  void _onLoginChanged() {
+    if (_promptOpen || !_startupPromptsDone) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_maybeShowAcademicUpdates());
+    });
+  }
+
+  /// 有未读的新成绩/新考试时弹窗提醒；引导中、子页面覆盖或已有弹窗时暂缓。
+  Future<void> _maybeShowAcademicUpdates() async {
+    final controller = _controller;
+    if (!mounted ||
+        controller == null ||
+        !_startupPromptsDone ||
+        _tourActive ||
+        _coveredByChildRoute ||
+        _promptOpen) {
+      return;
+    }
+    final loginVm = controller.loginViewModel;
+    final pending = loginVm.unacknowledgedDiff;
+    if (pending == null ||
+        !(pending.hasScoreChanges || pending.hasExamChanges)) {
+      return;
+    }
+    _promptOpen = true;
+    AcademicUpdatesAction action = AcademicUpdatesAction.dismiss;
+    try {
+      // 先标记已读，避免弹窗期间状态变化再次触发。
+      await loginVm.acknowledgeDiffAlerts();
+      if (!mounted) return;
+      action = await AcademicUpdatesDialog.show(context, pending);
+    } finally {
+      _promptOpen = false;
+    }
+    if (!mounted) return;
+    switch (action) {
+      case AcademicUpdatesAction.viewScores:
+        setState(() => _selectedIndex = 1);
+      case AcademicUpdatesAction.viewExams:
+        setState(() => _selectedIndex = 2);
+      case AcademicUpdatesAction.dismiss:
+        break;
     }
   }
 
@@ -70,8 +145,10 @@ class _RootPageState extends State<RootPage>
     final controller = AppScope.of(context);
     if (_controller != controller) {
       _controller?.onboardingService.removeListener(_onOnboardingChanged);
+      _controller?.loginViewModel.removeListener(_onLoginChanged);
       _controller = controller;
       controller.onboardingService.addListener(_onOnboardingChanged);
+      controller.loginViewModel.addListener(_onLoginChanged);
     }
 
     final route = ModalRoute.of(context);
@@ -89,21 +166,30 @@ class _RootPageState extends State<RootPage>
   }
 
   Future<void> _runStartupPrompts(AppController controller) async {
-    await _consumeTourIfPending();
-    if (!mounted || _tourActive) return;
-    if (!controller.loginViewModel.isDemoMode) {
-      final note = await controller.whatsNewService.consumePendingNote();
-      if (mounted && note != null) {
-        await WhatsNewDialog.show(context, entry: note);
+    try {
+      await _consumeTourIfPending();
+      if (!mounted || _tourActive) return;
+      if (!controller.loginViewModel.isDemoMode) {
+        final note = await controller.whatsNewService.consumePendingNote();
+        if (mounted && note != null) {
+          _promptOpen = true;
+          try {
+            await WhatsNewDialog.show(context, entry: note);
+          } finally {
+            _promptOpen = false;
+          }
+        }
       }
+      if (!mounted || _tourActive) return;
+      if (_canAutoCheckUpdate(controller)) {
+        await _checkPendingLaunchRoute();
+        await _autoCheckUpdate(controller);
+      }
+    } finally {
+      _startupPromptsDone = true;
     }
     if (!mounted || _tourActive) return;
-    if (controller.enableAutoUpdateCheck &&
-        !kIsWeb &&
-        defaultTargetPlatform == TargetPlatform.android) {
-      await _checkPendingLaunchRoute();
-      await _autoCheckUpdate(controller);
-    }
+    await _refreshAcademicAndNotify(controller);
   }
 
   @override
@@ -123,6 +209,8 @@ class _RootPageState extends State<RootPage>
         _coveredByChildRoute = false;
         _childRouteReturnTick++;
       });
+      // 子页面（如登录页手动同步）期间发现的新成绩/新考试，返回后再提醒。
+      unawaited(_maybeShowAcademicUpdates());
     });
   }
 
@@ -186,19 +274,29 @@ class _RootPageState extends State<RootPage>
   }
 
   Future<void> _autoCheckUpdate(AppController controller) async {
+    if (_updateCheckRunning) return;
+    _updateCheckRunning = true;
     try {
       if (_tourActive) return;
       final shouldCheck = await controller.updateService.shouldAutoCheckNow();
       if (!shouldCheck || !mounted || _tourActive) return;
       final result = await controller.updateService.checkForUpdate(force: false);
-      if (!mounted || !result.hasUpdate || _tourActive) return;
-      await UpdateDialog.show(
-        context,
-        result: result,
-        service: controller.updateService,
-        allowIgnore: true,
-      );
-    } catch (_) {}
+      if (!mounted || !result.hasUpdate || _tourActive || _promptOpen) return;
+      _promptOpen = true;
+      try {
+        await UpdateDialog.show(
+          context,
+          result: result,
+          service: controller.updateService,
+          allowIgnore: true,
+        );
+      } finally {
+        _promptOpen = false;
+      }
+    } catch (_) {
+    } finally {
+      _updateCheckRunning = false;
+    }
   }
 
   static const List<NavDestinationItem> _destinations = [
@@ -286,6 +384,7 @@ class _RootPageState extends State<RootPage>
                 onFinish: () {
                   if (!mounted) return;
                   setState(() => _tourActive = false);
+                  unawaited(_refreshAcademicAndNotify(controller));
                 },
               ),
           ],
