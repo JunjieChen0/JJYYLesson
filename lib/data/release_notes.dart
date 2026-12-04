@@ -25,6 +25,15 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.7',
+      versionCode: 10177,
+      title: '液态玻璃底栏还原纯净质感',
+      highlights: [
+        '移除底部导航栏边缘折射着色器，恢复更纯净自然的液态玻璃模糊效果，同时降低每帧渲染开销',
+        '保留液态玻璃亮度调优、拐角高光描边、无分割线顶部标题栏与中性深灰深色主题',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.6',
       versionCode: 10176,
       title: '液态玻璃视觉升级 · 底栏真折射',
