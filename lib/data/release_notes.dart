@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.5',
+      versionCode: 10175,
+      title: '功能页余额卡片 · 关于页完整展示',
+      highlights: [
+        '功能页顶部新增一卡通与校园网余额卡片，支持本地缓存、手动刷新与过期会话自动续登或一键重登',
+        '修复新版办事大厅门户余额查询因移动端 UA、页面属性 Cookie 缺失、200 跳转头与嵌套卡片布局导致的获取失败问题',
+        '优化「关于」页排版：邮箱保持单行等比缩放不折行，CNB 与 GitHub 仓库地址独占整行完整展示',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.4',
       versionCode: 10174,
       title: '新成绩、新考试自动提醒',
