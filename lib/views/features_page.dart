@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
 import '../services/app_update_service.dart';
+import '../services/campus_balance_service.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/campus_balance_card.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import 'campus_map_page.dart';
@@ -10,10 +12,15 @@ import 'campus_portal_page.dart';
 import 'empty_classroom_page.dart';
 import 'feature_onboarding_page.dart';
 import 'library_page.dart';
+import 'login_page.dart';
 import 'lost_found_page.dart';
 import 'peer_schedule_page.dart';
 import 'school_calendar_page.dart';
 import 'teacher_course_query_page.dart';
+
+/// 每个登录会话复用一个余额服务，保留已建立的 ehall2 会话与 cardWid。
+final _balanceServices = Expando<CampusBalanceService>();
+final _balanceServiceEpochs = Expando<int>();
 
 class FeaturesPage extends StatelessWidget {
   const FeaturesPage({super.key});
@@ -23,7 +30,6 @@ class FeaturesPage extends StatelessWidget {
     final controller = AppScope.of(context);
     final settingsVm = controller.settingsViewModel;
     final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
       listenable: settingsVm,
@@ -128,60 +134,39 @@ class FeaturesPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              LiquidGlassCard(
-                enabled: liquidGlass,
-                borderRadius: 20,
-                tintColor: scheme.primaryContainer.withValues(
-                  alpha: isDark ? 0.42 : 0.46,
-                ),
-                accentColor: scheme.primary,
-                cardColor: scheme.primaryContainer,
-                cardShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                margin: EdgeInsets.zero,
-                child: Padding(
-                  padding: const EdgeInsets.all(15),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: scheme.primary,
-                        foregroundColor: scheme.onPrimary,
-                        child: const Icon(Icons.explore_rounded, size: 22),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '校园工具箱',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: scheme.onPrimaryContainer,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '南理工常用校园工具一站直达',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                    color: scheme.onPrimaryContainer
-                                        .withValues(alpha: 0.82),
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              ListenableBuilder(
+                listenable: controller.loginViewModel,
+                builder: (context, _) {
+                  final loginVm = controller.loginViewModel;
+                  final epoch = loginVm.sessionEpoch;
+                  return CampusBalanceCard(
+                    key: const ValueKey('campus_balance_card'),
+                    liquidGlass: liquidGlass,
+                    isAuthenticated: loginVm.isAuthenticated,
+                    isDemoMode: loginVm.isDemoMode,
+                    sessionEpoch: epoch,
+                    cacheKey: loginVm.lastStudentId,
+                    loadDiskCache: loginVm.loadCachedBalances,
+                    saveDiskCache: loginVm.saveCachedBalances,
+                    onRelogin: () => _openPage(
+                      context,
+                      const LoginPage(isGate: false),
+                    ),
+                    fetch: () async {
+                      final service = _balanceServices[controller.session] ??=
+                          CampusBalanceService(controller.session);
+                      if (_balanceServiceEpochs[controller.session] != epoch) {
+                        service.resetSession();
+                        _balanceServiceEpochs[controller.session] = epoch;
+                      }
+                      final balances = await service.fetchBalances(
+                        onAuthExpired: loginVm.trySilentIdsRelogin,
+                      );
+                      await loginVm.persistSessionCookies();
+                      return balances;
+                    },
+                  );
+                },
               ),
               const SizedBox(height: 14),
               Padding(

@@ -252,6 +252,7 @@ class _LoginPageState extends State<LoginPage> {
                           syncSchedule: _syncSchedule,
                           syncScores: _syncScores,
                           syncExams: _syncExams,
+                          forceIdsLogin: !widget.isGate,
                         );
                         if (ok) {
                           final sys = controller.systemIntegrationService;

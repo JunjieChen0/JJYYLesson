@@ -200,6 +200,7 @@ class AppAboutDialog extends StatelessWidget {
                       icon: Icons.alternate_email_rounded,
                       label: '邮箱',
                       value: developerEmail,
+                      singleLineValue: true,
                       scheme: scheme,
                       trailing: [
                         IconButton(
@@ -323,6 +324,7 @@ class _InfoRow extends StatelessWidget {
     required this.label,
     required this.value,
     this.secondaryHint,
+    this.singleLineValue = false,
     required this.scheme,
     this.trailing = const [],
   });
@@ -331,6 +333,8 @@ class _InfoRow extends StatelessWidget {
   final String label;
   final String value;
   final String? secondaryHint;
+  // 邮箱等不宜断行的值：保持单行，空间不足时整体等比缩小。
+  final bool singleLineValue;
   final ColorScheme scheme;
   final List<Widget> trailing;
 
@@ -354,13 +358,28 @@ class _InfoRow extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                value,
-                style: const TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
+              if (singleLineValue)
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                )
+              else
+                Text(
+                  value,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
               if (secondaryHint != null)
                 Text(
                   secondaryHint!,
@@ -399,7 +418,7 @@ class _RepoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+      padding: const EdgeInsets.fromLTRB(12, 6, 6, 10),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
@@ -407,55 +426,57 @@ class _RepoCard extends StatelessWidget {
           color: scheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.code_rounded, size: 18, color: scheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
+          Row(
+            children: [
+              Icon(Icons.code_rounded, size: 18, color: scheme.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
                   title,
                   style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                Text(
-                  url,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontFamily: 'monospace',
-                    color: scheme.onSurfaceVariant,
-                  ),
+              ),
+              IconButton(
+                key: copyButtonKey,
+                tooltip: '复制地址',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: const Icon(Icons.copy_rounded, size: 17),
+                onPressed: onCopy,
+              ),
+              IconButton(
+                key: openButtonKey,
+                tooltip: '在浏览器打开',
+                visualDensity: VisualDensity.compact,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                icon: Icon(
+                  Icons.open_in_new_rounded,
+                  size: 18,
+                  color: scheme.primary,
                 ),
-              ],
-            ),
+                onPressed: onOpen,
+              ),
+            ],
           ),
-          IconButton(
-            key: copyButtonKey,
-            tooltip: '复制地址',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: const Icon(Icons.copy_rounded, size: 17),
-            onPressed: onCopy,
-          ),
-          IconButton(
-            key: openButtonKey,
-            tooltip: '在浏览器打开',
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-            icon: Icon(
-              Icons.open_in_new_rounded,
-              size: 18,
-              color: scheme.primary,
+          // 地址独占整行完整显示；仍放不下时在 “/” 处换行，不再省略。
+          Padding(
+            padding: const EdgeInsets.only(left: 26, right: 6),
+            child: Text(
+              url,
+              style: TextStyle(
+                fontSize: 11.5,
+                fontFamily: 'monospace',
+                color: scheme.onSurfaceVariant,
+              ),
             ),
-            onPressed: onOpen,
           ),
         ],
       ),

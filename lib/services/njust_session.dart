@@ -63,6 +63,8 @@ class NjustSession {
 
   static const String userAgent =
       'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+  static const String desktopUserAgent =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36';
   static final Uri idsLoginBase =
       Uri.parse('https://ids.njust.edu.cn/authserver/login');
   static final Uri jwcSsoService =
@@ -235,13 +237,14 @@ class NjustSession {
     required String username,
     required String password,
     String? captcha,
+    bool forceIdsLogin = false,
   }) async {
     final user = username.trim();
     if (user.isEmpty || password.isEmpty) {
       throw const IdsLoginException('请输入学号和密码');
     }
 
-    log.info('IDS', '开始统一身份认证登录 (webvpn=$useWebVpn)');
+    log.info('IDS', '开始统一身份认证登录 (webvpn=$useWebVpn, force=$forceIdsLogin)');
 
     late Uri loginUri;
     late PreparedIdsForm form;
@@ -255,6 +258,50 @@ class NjustSession {
       loginUri = _pendingLoginUri!;
       form = _pendingForm!;
       log.info('IDS', '复用当前认证会话与表单凭证');
+    } else if (forceIdsLogin) {
+      resetPendingLogin();
+      final targetService = useWebVpn
+          ? webVpnCasLogin.toString()
+          : 'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp';
+      final forcedUri = idsLoginBase.replace(
+        queryParameters: {'service': targetService},
+      );
+      final entry = await _sendWithRedirectsDetailed('GET', forcedUri);
+      final entryHtml = _decodeResponse(entry.response);
+
+      if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+          _isCasLoginHtml(entryHtml, entry.finalUri)) {
+        loginUri = entry.finalUri;
+        form = parseIdsForm(entryHtml, loginUri);
+      } else {
+        final verifiedRes = useWebVpn
+            ? await _establishBkjwViaWebVpn()
+            : await _followClientRedirectIfNeeded(entry);
+        final verifiedHtml = _decodeResponse(verifiedRes.response);
+        if (!isUnauthenticatedBkjwHtml(verifiedHtml) &&
+            !_isCasLoginHtml(verifiedHtml, verifiedRes.finalUri)) {
+          currentStudentId = user;
+          log.info(
+            'IDS',
+            '强制重登时已有有效统一认证与教务会话 (final=${verifiedRes.finalUri})',
+          );
+          return;
+        }
+        final fallbackRes =
+            await _sendWithRedirectsDetailed('GET', forcedUri);
+        final fallbackHtml = _decodeResponse(fallbackRes.response);
+        if (fallbackRes.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+            _isCasLoginHtml(fallbackHtml, fallbackRes.finalUri)) {
+          loginUri = fallbackRes.finalUri;
+          form = parseIdsForm(fallbackHtml, loginUri);
+        } else {
+          throw const IdsLoginException('未能打开统一身份认证登录页，请重试');
+        }
+      }
+
+      _pendingForm = form;
+      _pendingLoginUri = loginUri;
+      _pendingUseWebVpn = useWebVpn;
     } else {
       resetPendingLogin();
       if (useWebVpn) {
@@ -616,6 +663,26 @@ class NjustSession {
     );
   }
 
+  /// POSTs a JSON body (used by the ehall2 portal `execCardMethod` API).
+  Future<HttpFetchResult> postJsonResponse(
+    Uri uri,
+    String jsonBody, {
+    Map<String, String>? headers,
+    bool bypassWebVpn = false,
+  }) {
+    final target = _resolveDirectOrProxyUri(uri, bypassWebVpn: bypassWebVpn);
+    return _sendWithRedirectsDetailed(
+      'POST',
+      target,
+      rawBody: jsonBody,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+        if (headers != null) ...headers,
+      },
+      allowWebVpnRewrite: !bypassWebVpn,
+    );
+  }
+
   Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async {
     final target = resolveTargetUri(uri);
     final resp = await sendWithRedirects('GET', target, headers: headers);
@@ -685,6 +752,7 @@ class NjustSession {
     String method,
     Uri initialUri, {
     Map<String, String>? formBody,
+    String? rawBody,
     Map<String, String>? headers,
     int maxRedirects = 20,
     bool allowWebVpnRewrite = true,
@@ -692,15 +760,34 @@ class NjustSession {
     var currentUri = initialUri;
     var currentMethod = method.toUpperCase();
     Map<String, String>? currentForm = formBody;
+    String? currentRaw = rawBody;
     var redirects = 0;
+
+    String effectiveUserAgent = userAgent;
+    String? preservedContentType;
+    if (headers != null) {
+      for (final entry in headers.entries) {
+        final lowerKey = entry.key.toLowerCase();
+        if (lowerKey == 'user-agent') {
+          effectiveUserAgent = entry.value;
+        } else if (lowerKey == 'content-type') {
+          preservedContentType = entry.value;
+        }
+      }
+    }
 
     for (var hop = 0; hop <= maxRedirects; hop++) {
       final req = http.Request(currentMethod, currentUri)
         ..followRedirects = false;
-      req.headers['User-Agent'] = userAgent;
+      req.headers['User-Agent'] = effectiveUserAgent;
       req.headers['Accept-Language'] = 'zh-CN,zh;q=0.9';
       if (headers != null && hop == 0) {
         req.headers.addAll(headers);
+      } else if (hop > 0 &&
+          currentMethod == 'POST' &&
+          currentRaw != null &&
+          preservedContentType != null) {
+        req.headers['Content-Type'] = preservedContentType;
       }
       final cookieHdr = cookieJar.cookieHeaderFor(currentUri);
       if (cookieHdr.isNotEmpty) {
@@ -708,6 +795,8 @@ class NjustSession {
       }
       if (currentMethod == 'POST' && currentForm != null) {
         req.bodyFields = currentForm;
+      } else if (currentMethod == 'POST' && currentRaw != null) {
+        req.body = currentRaw;
       }
 
       log.info('HTTP', '$currentMethod $currentUri');
@@ -739,6 +828,7 @@ class NjustSession {
         if (resp.statusCode != 307 && resp.statusCode != 308) {
           currentMethod = 'GET';
           currentForm = null;
+          currentRaw = null;
         }
         continue;
       }
@@ -773,7 +863,8 @@ class NjustSession {
 
     final host = nextUri.host.toLowerCase();
 
-    if (nextUri.scheme == 'http' && host == 'ids.njust.edu.cn') {
+    if (nextUri.scheme == 'http' &&
+        (host == 'ids.njust.edu.cn' || host == 'ehall2.njust.edu.cn')) {
       nextUri = Uri(
         scheme: 'https',
         userInfo: nextUri.userInfo.isNotEmpty ? nextUri.userInfo : null,

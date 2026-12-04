@@ -6,6 +6,7 @@ import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
+import '../services/campus_balance_service.dart';
 import '../services/demo_mode_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/njust_jwc_service.dart';
@@ -61,6 +62,7 @@ class LoginViewModel extends ChangeNotifier {
   Uint8List? _captchaBytes;
   String _statusMessage = '';
   String? _errorMessage;
+  int _sessionEpoch = 0;
   List<SyncDiffSnapshot> _diffHistory = const [];
   SyncDiffSnapshot? _latestSyncDiff;
 
@@ -73,6 +75,7 @@ class LoginViewModel extends ChangeNotifier {
   Uint8List? get captchaBytes => _captchaBytes;
   String get statusMessage => _statusMessage;
   String? get errorMessage => _errorMessage;
+  int get sessionEpoch => _sessionEpoch;
   bool get hasSessionCookies => !_session.cookieJar.isEmpty;
   DiagnosticLog get log => _session.log;
   List<SyncDiffSnapshot> get diffHistory => List.unmodifiable(_diffHistory);
@@ -148,9 +151,54 @@ class LoginViewModel extends ChangeNotifier {
     await _settingsRepository.saveSessionCookies(
       _session.cookieJar.toJsonString(),
     );
+    _sessionEpoch++;
     _statusMessage = '已导入会话 Cookie，可直接点击同步按钮测试教务拉取';
     _errorMessage = null;
     notifyListeners();
+  }
+
+  Future<void> persistSessionCookies() async {
+    if (_isDemoMode || _session.cookieJar.isEmpty) return;
+    await _settingsRepository.saveSessionCookies(
+      _session.cookieJar.toJsonString(),
+    );
+  }
+
+  Future<({CampusBalances balances, DateTime cachedAt})?>
+      loadCachedBalances() async {
+    if (_isDemoMode || _lastStudentId.isEmpty) return null;
+    return _settingsRepository.loadCampusBalancesCache(_lastStudentId);
+  }
+
+  Future<void> saveCachedBalances(CampusBalances balances) async {
+    if (_isDemoMode || _lastStudentId.isEmpty) return;
+    await _settingsRepository.saveCampusBalancesCache(_lastStudentId, balances);
+  }
+
+  /// 使用本机安全区保存的统一身份认证凭证静默刷新会话（需要验证码时直接放弃）。
+  Future<bool> trySilentIdsRelogin() async {
+    if (_isDemoMode || _isBusy) return false;
+    final sys = _systemIntegration;
+    if (sys == null) return false;
+    try {
+      final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
+      final password = await sys.readVaultSecret('ids_password') ?? '';
+      if (studentId.isEmpty || password.isEmpty) return false;
+      _session.useWebVpn = _settingsVm.settings.useWebVpn;
+      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      await _session.login(
+        username: studentId,
+        password: password,
+        forceIdsLogin: true,
+      );
+      await _settingsRepository.saveSessionCookies(
+        _session.cookieJar.toJsonString(),
+      );
+      return true;
+    } catch (e) {
+      _session.log.warn('BALANCE', '静默续登失败: $e');
+      return false;
+    }
   }
 
   Future<void> enterDemoMode() async {
@@ -200,6 +248,7 @@ class LoginViewModel extends ChangeNotifier {
     _session.cookieJar.clear();
     _session.resetPendingLogin();
     await _settingsRepository.saveSessionCookies('');
+    _sessionEpoch++;
     _statusMessage = '已清除本地会话 Cookie';
     _errorMessage = null;
     notifyListeners();
@@ -226,6 +275,8 @@ class LoginViewModel extends ChangeNotifier {
 
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
+    await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
+    _sessionEpoch++;
     final sys = _systemIntegration;
     if (sys != null) {
       await sys.deleteVaultSecret('ids_student_id');
@@ -256,6 +307,7 @@ class LoginViewModel extends ChangeNotifier {
     bool syncSchedule = true,
     bool syncScores = true,
     bool syncExams = true,
+    bool forceIdsLogin = false,
   }) async {
     if (_accountType == AccountType.graduate) {
       _errorMessage = '研究生系统 (yjs.njust.edu.cn) 适配将在后续完善，当前请使用本科生教务登录。';
@@ -276,6 +328,7 @@ class LoginViewModel extends ChangeNotifier {
         username: studentId,
         password: password,
         captcha: captcha,
+        forceIdsLogin: forceIdsLogin,
       );
       // Leave the demo before syncing so real data is persisted, diffed against
       // the real baseline, and the user's custom courses/notes come back.
@@ -304,6 +357,7 @@ class LoginViewModel extends ChangeNotifier {
 
       _isAuthenticated = true;
       _isDemoMode = false;
+      _sessionEpoch++;
       await _settingsRepository.saveIsLoggedIn(true);
       _needsCaptcha = false;
       _captchaBytes = null;
