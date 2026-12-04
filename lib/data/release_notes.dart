@@ -25,6 +25,17 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.8.0',
+      versionCode: 10180,
+      title: '后台每小时自动同步',
+      highlights: [
+        '后台同步默认开启，每 1 小时自动拉取成绩与考试，有新内容时发送通知',
+        '之前开着后台同步、间隔仍为 6 小时的，自动调整为 1 小时；自定义过的间隔保持不变',
+        '同步间隔新增 1 小时、2 小时可选',
+        '首次安装登录后先展示「关于」，再开始功能引导',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.9',
       versionCode: 10179,
       title: '修复按钮被底栏遮挡',
