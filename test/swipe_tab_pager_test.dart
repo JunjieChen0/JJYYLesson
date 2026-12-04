@@ -142,6 +142,64 @@ void main() {
 
       expect(selected, 3);
     });
+
+    Future<int> tapWithJitter(
+      WidgetTester tester, {
+      required Offset Function() start,
+      required List<double> moves,
+    }) async {
+      var selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatefulBuilder(
+            builder: (context, setState) => Scaffold(
+              bottomNavigationBar: FloatingNavBar(
+                selectedIndex: selected,
+                liquidGlass: liquidGlass,
+                destinations: [
+                  for (final l in ['A', 'B', 'C', 'D'])
+                    NavDestinationItem(
+                      icon: Icons.circle_outlined,
+                      selectedIcon: Icons.circle,
+                      label: l,
+                    ),
+                ],
+                onSelect: (i) => setState(() => selected = i),
+              ),
+            ),
+          ),
+        ),
+      );
+      final gesture = await tester.startGesture(start());
+      for (final dx in moves) {
+        await gesture.moveBy(Offset(dx, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await gesture.up();
+      await tester.pumpAndSettle();
+      return selected;
+    }
+
+    testWidgets('jittery tap near item edge selects the tapped item '
+        '(liquidGlass=$liquidGlass)', (tester) async {
+      // B/C 分界约在 x=400；从 B 右边缘按下，手抖滑过分界。
+      final selected = await tapWithJitter(
+        tester,
+        start: () => Offset(390, tester.getCenter(find.text('B')).dy),
+        moves: [12, 12, 8],
+      );
+      expect(selected, 1);
+    });
+
+    testWidgets('jittery tap in place still selects the item '
+        '(liquidGlass=$liquidGlass)', (tester) async {
+      final selected = await tapWithJitter(
+        tester,
+        start: () => tester.getCenter(find.text('C')),
+        moves: [15, 15, -20, -10],
+      );
+      expect(selected, 2);
+    });
   }
 
   // 手动推进事件时间戳，否则 moveBy 默认时间戳为 0，速度无法计算

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -303,7 +304,10 @@ class FloatingNavBar extends StatelessWidget {
 }
 
 /// 在导航栏上左右滑动时，选中项跟随手指所在的条目切换。
-class _NavScrubArea extends StatelessWidget {
+///
+/// 横向位移不足 [_scrubThreshold] 时视为手抖的点击：松手后选中按下处的条目，
+/// 避免按在条目边缘、手指轻微滑过分界时误切到相邻页。
+class _NavScrubArea extends StatefulWidget {
   const _NavScrubArea({
     required this.count,
     required this.selectedIndex,
@@ -318,27 +322,57 @@ class _NavScrubArea extends StatelessWidget {
   final double horizontalInset;
   final Widget child;
 
-  void _selectAt(BuildContext context, double dx) {
+  @override
+  State<_NavScrubArea> createState() => _NavScrubAreaState();
+}
+
+class _NavScrubAreaState extends State<_NavScrubArea> {
+  /// 超过该横向位移才开始“滑动选择”，比系统拖动判定（18px）更宽容。
+  static const double _scrubThreshold = 40;
+
+  double _downDx = 0;
+  bool _scrubbing = false;
+
+  int? _indexAt(double dx) {
     final box = context.findRenderObject() as RenderBox?;
-    if (box == null || !box.hasSize || count == 0) return;
-    final usable = box.size.width - horizontalInset * 2;
-    if (usable <= 0) return;
-    final idx = ((dx - horizontalInset) / usable * count).floor().clamp(
-      0,
-      count - 1,
-    );
-    if (idx == selectedIndex) return;
+    if (box == null || !box.hasSize || widget.count == 0) return null;
+    final usable = box.size.width - widget.horizontalInset * 2;
+    if (usable <= 0) return null;
+    return ((dx - widget.horizontalInset) / usable * widget.count)
+        .floor()
+        .clamp(0, widget.count - 1);
+  }
+
+  void _selectAt(double dx) {
+    final idx = _indexAt(dx);
+    if (idx == null || idx == widget.selectedIndex) return;
     HapticFeedback.selectionClick();
-    onSelect(idx);
+    widget.onSelect(idx);
   }
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
-      onHorizontalDragStart: (d) => _selectAt(context, d.localPosition.dx),
-      onHorizontalDragUpdate: (d) => _selectAt(context, d.localPosition.dx),
-      child: child,
+      // 起点取按下位置，判断“点的是哪一项”才准确。
+      dragStartBehavior: DragStartBehavior.down,
+      onHorizontalDragStart: (d) {
+        _downDx = d.localPosition.dx;
+        _scrubbing = false;
+      },
+      onHorizontalDragUpdate: (d) {
+        final dx = d.localPosition.dx;
+        if (!_scrubbing && (dx - _downDx).abs() < _scrubThreshold) return;
+        _scrubbing = true;
+        _selectAt(dx);
+      },
+      onHorizontalDragEnd: (_) {
+        // 拖动手势抢走了条目的点击，未达滑动距离时按点击处理。
+        if (!_scrubbing) _selectAt(_downDx);
+        _scrubbing = false;
+      },
+      onHorizontalDragCancel: () => _scrubbing = false,
+      child: widget.child,
     );
   }
 }
