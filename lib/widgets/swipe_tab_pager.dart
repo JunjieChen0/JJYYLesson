@@ -62,6 +62,9 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
 
   bool _tracking = false;
 
+  /// Mirrors `MediaQuery.disableAnimations`; set during build.
+  bool _reduceMotion = false;
+
   void _publishPosition() {
     if (_tracking) widget.trackingPosition?.value = _position.value;
   }
@@ -140,6 +143,13 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
     final target = _targetFor(_position.value, velocity);
     _reportIndex(target);
     setState(() => _settledIndex = target);
+    // The OS "remove animations" setting is a promise that sliding motion
+    // stops; honour it by jumping straight to the target page.
+    if (_reduceMotion) {
+      _position.value = target.toDouble();
+      _stopTracking();
+      return;
+    }
     _position
         .animateTo(
           target.toDouble(),
@@ -202,6 +212,7 @@ class _SwipeTabPagerState extends State<SwipeTabPager>
 
   @override
   Widget build(BuildContext context) {
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
     return LayoutBuilder(
       builder: (context, constraints) {
         _width = constraints.maxWidth > 0 ? constraints.maxWidth : 1;

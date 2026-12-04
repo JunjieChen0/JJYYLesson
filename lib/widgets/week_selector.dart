@@ -104,6 +104,8 @@ class _WeekSelectorState extends State<WeekSelector> {
                       alpha: isDark ? 0.56 : 0.52,
                     )
                   : null, // default thin glass tint
+              // 20 chips scroll through here; skip the sheen layers.
+              quality: LiquidGlassQuality.reduced,
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(

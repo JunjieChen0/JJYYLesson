@@ -40,6 +40,57 @@ List<double> _vibrancyMatrix({
   ];
 }
 
+/// How much of the Liquid Glass material to render.
+///
+/// The full material stacks seven paint layers per surface (blur, vibrancy
+/// matrix, wash, underside shade, top sheen, refraction band, specular rim).
+/// That is affordable for one bar, but a timetable week view puts 20–30 glass
+/// tiles on screen at once, and not every surface needs the full treatment.
+///
+/// Callers pick a tier explicitly; the ambient [LiquidGlassQuality.of] lookup
+/// additionally degrades everything when the OS asks for reduced motion.
+enum LiquidGlassQuality {
+  /// All seven layers. The default; matches the original look exactly.
+  full,
+
+  /// Blur + vibrancy + wash + rim + shadow, but no sheen or refraction band.
+  /// Roughly half the paint work; visually close to [full] on small tiles.
+  reduced,
+
+  /// No backdrop sampling at all: a translucent tinted pane with a rim.
+  /// Cheapest; used when the OS requests reduced motion.
+  flat;
+
+  bool get usesBackdrop => this != LiquidGlassQuality.flat;
+  bool get usesSheen => this == LiquidGlassQuality.full;
+  bool get usesRefractionBand => this == LiquidGlassQuality.full;
+
+  /// Shadows survive the [LiquidGlassQuality.reduced] tier: they are a single
+  /// cheap blur, and callers use them to separate "current week" tiles from
+  /// dimmed ones, so dropping them would cost meaning rather than paint time.
+  bool get usesShadow => this != LiquidGlassQuality.flat;
+
+  /// Ambient quality for surfaces that do not pass an explicit tier.
+  ///
+  /// Returns [LiquidGlassQuality.flat] when the platform's "remove animations"
+  /// accessibility setting is on. Honouring it is not optional polish: the
+  /// system setting is a promise to motion-sensitive users that blur and
+  /// sliding animations will stop, and a glass UI is exactly what it targets.
+  static LiquidGlassQuality of(BuildContext context) {
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      return LiquidGlassQuality.flat;
+    }
+    return LiquidGlassQuality.full;
+  }
+
+  /// Applies a caller's requested [requested] tier, but never above what the
+  /// accessibility setting allows: `flat` is a ceiling, not a suggestion.
+  LiquidGlassQuality downgradeTo(LiquidGlassQuality? requested) {
+    if (this == LiquidGlassQuality.flat) return LiquidGlassQuality.flat;
+    return requested ?? this;
+  }
+}
+
 /// iOS-style material filter: backdrop blur followed by a vibrancy
 /// (saturation) boost plus a light lift / dark dim, so colours behind the
 /// glass glow through instead of turning grey. The colour matrix is a
@@ -183,6 +234,7 @@ class LiquidGlassSurface extends StatelessWidget {
     this.enableShadow = true,
     this.enableTopSheen = true,
     this.rimOpacity = 1.0,
+    this.quality,
   });
 
   final Widget child;
@@ -195,17 +247,25 @@ class LiquidGlassSurface extends StatelessWidget {
   final bool enableTopSheen;
   final double rimOpacity;
 
+  /// Explicit material tier. When null, resolves from the ambient
+  /// [LiquidGlassQuality.of]. An explicit tier is a performance hint, not an
+  /// override: [LiquidGlassQuality.flat] still wins when the OS asks for
+  /// reduced motion, because that setting is an accessibility promise.
+  final LiquidGlassQuality? quality;
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final radius = BorderRadius.circular(borderRadius);
+    final tier = LiquidGlassQuality.of(context).downgradeTo(quality);
     // The backdrop filter already lifts (light) / dims (dark) the scene, so
     // the default tint stays thin: iOS glass reads as a faintly lit pane, not
-    // a coloured sheet.
+    // a coloured sheet. The flat tier has no filter doing that work, so it
+    // takes a stronger tint to stay legible.
     final baseTint = tintColor ??
         (isDark
-            ? Colors.white.withValues(alpha: 0.06)
-            : Colors.white.withValues(alpha: 0.12));
+            ? Colors.white.withValues(alpha: tier.usesBackdrop ? 0.06 : 0.14)
+            : Colors.white.withValues(alpha: tier.usesBackdrop ? 0.12 : 0.30));
 
     final content = padding != null
         ? Padding(padding: padding!, child: child)
@@ -220,21 +280,24 @@ class LiquidGlassSurface extends StatelessWidget {
         borderRadius: borderRadius,
         baseTint: baseTint,
         isDark: isDark,
-        enableTopSheen: enableTopSheen,
+        enableTopSheen: enableTopSheen && tier.usesSheen,
       ),
       foregroundPainter: _LiquidGlassRimPainter(
         borderRadius: borderRadius,
         isDark: isDark,
         accentColor: accentColor,
         rimOpacity: rimOpacity,
+        enableRefractionBand: tier.usesRefractionBand,
       ),
       child: content,
     );
 
+    final shadowsEnabled = enableShadow && tier.usesShadow;
+
     return DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: radius,
-        boxShadow: enableShadow
+        boxShadow: shadowsEnabled
             ? [
                 // Wide, soft ambient lift.
                 BoxShadow(
@@ -254,9 +317,11 @@ class LiquidGlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: isGrouped
-            ? BackdropFilter.grouped(filter: filter, child: painted)
-            : BackdropFilter(filter: filter, child: painted),
+        child: !tier.usesBackdrop
+            ? painted
+            : isGrouped
+                ? BackdropFilter.grouped(filter: filter, child: painted)
+                : BackdropFilter(filter: filter, child: painted),
       ),
     );
   }
@@ -372,12 +437,14 @@ class _LiquidGlassRimPainter extends CustomPainter {
     required this.isDark,
     required this.accentColor,
     required this.rimOpacity,
+    this.enableRefractionBand = true,
   });
 
   final double borderRadius;
   final bool isDark;
   final Color? accentColor;
   final double rimOpacity;
+  final bool enableRefractionBand;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -395,7 +462,7 @@ class _LiquidGlassRimPainter extends CustomPainter {
     // Refraction band: a few px of brighter glass hugging the edge, mimicking
     // light bending through the thicker lens rim.
     const bandWidth = 3.0;
-    if (size.shortestSide > bandWidth * 4) {
+    if (enableRefractionBand && size.shortestSide > bandWidth * 4) {
       final bandInner = RRect.fromRectAndRadius(
         rect.deflate(bandWidth),
         Radius.circular((borderRadius - bandWidth).clamp(0.0, borderRadius)),
@@ -503,7 +570,8 @@ class _LiquidGlassRimPainter extends CustomPainter {
       oldDelegate.borderRadius != borderRadius ||
       oldDelegate.isDark != isDark ||
       oldDelegate.accentColor != accentColor ||
-      oldDelegate.rimOpacity != rimOpacity;
+      oldDelegate.rimOpacity != rimOpacity ||
+      oldDelegate.enableRefractionBand != enableRefractionBand;
 }
 
 /// Switches cleanly between frosted Liquid Glass panel and Material Card.
@@ -568,28 +636,48 @@ class LiquidGlassAppBarBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    // iOS 26 bars have no divider: the tint thins out toward the bottom
+    // edge so scrolled content dissolves under the bar.
+    final gradient = LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: isDark
+          ? [
+              Colors.black.withValues(alpha: 0.34),
+              Colors.black.withValues(alpha: 0.04),
+            ]
+          : [
+              Colors.white.withValues(alpha: 0.42),
+              Colors.white.withValues(alpha: 0.06),
+            ],
+    );
+
+    // Under reduced motion there is no blur pass, so the gradient carries the
+    // whole bar on its own and must be opaque enough to keep content legible.
+    if (!LiquidGlassQuality.of(context).usesBackdrop) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: isDark
+                ? [
+                    Colors.black.withValues(alpha: 0.78),
+                    Colors.black.withValues(alpha: 0.62),
+                  ]
+                : [
+                    Colors.white.withValues(alpha: 0.92),
+                    Colors.white.withValues(alpha: 0.84),
+                  ],
+          ),
+        ),
+      );
+    }
+
     return ClipRect(
       child: BackdropFilter(
         filter: liquidGlassFilter(22, isDark: isDark),
-        // iOS 26 bars have no divider: the tint thins out toward the bottom
-        // edge so scrolled content dissolves under the bar.
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: isDark
-                  ? [
-                      Colors.black.withValues(alpha: 0.34),
-                      Colors.black.withValues(alpha: 0.04),
-                    ]
-                  : [
-                      Colors.white.withValues(alpha: 0.42),
-                      Colors.white.withValues(alpha: 0.06),
-                    ],
-            ),
-          ),
-        ),
+        child: DecoratedBox(decoration: BoxDecoration(gradient: gradient)),
       ),
     );
   }

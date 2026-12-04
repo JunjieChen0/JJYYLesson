@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
+import '../data/app_type_scale.dart';
 import '../services/webvpn_service.dart';
 import '../widgets/liquid_glass.dart';
 
@@ -747,7 +748,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                           child: Text(
                             'VPN',
                             style: TextStyle(
-                              fontSize: 9.5,
+                              fontSize: AppTypeScale.micro,
                               fontWeight: FontWeight.w700,
                               color: scheme.onPrimaryContainer,
                             ),

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import '../app/app_scope.dart';
+import '../data/app_type_scale.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
@@ -351,7 +352,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
                       ),
                       Text(
                         '${weekStart.add(Duration(days: d)).month}/${weekStart.add(Duration(days: d)).day}',
-                        style: TextStyle(fontSize: 9, color: mutedFg),
+                        style: TextStyle(fontSize: AppTypeScale.micro, color: mutedFg),
                       ),
                     ],
                   ),
@@ -375,10 +376,10 @@ class _SchedulePosterCanvas extends StatelessWidget {
                         SizedBox(
                           width: axisWidth,
                           child: Center(
-                            child: Text(
+                            child:                             Text(
                               '${s + 1}',
                               style: TextStyle(
-                                fontSize: 9.5,
+                                fontSize: AppTypeScale.micro,
                                 fontWeight: FontWeight.w600,
                                 color: mutedFg,
                               ),
@@ -449,7 +450,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
                               maxLines: (endSec - startSec >= 2) ? 3 : 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 9.5,
+                                fontSize: AppTypeScale.micro,
                                 height: 1.15,
                                 fontWeight: FontWeight.w700,
                                 color: fg,
@@ -464,7 +465,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 8.5,
+                                  fontSize: AppTypeScale.micro,
                                   height: 1.1,
                                   color: fg.withValues(alpha: 0.85),
                                 ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/app_type_scale.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
@@ -394,7 +395,7 @@ class ScheduleGrid extends StatelessWidget {
                               Text(
                                 '${date.month}/${date.day}',
                                 style: TextStyle(
-                                  fontSize: 9.5,
+                                  fontSize: AppTypeScale.micro,
                                   color: isToday
                                       ? scheme.primary
                                       : scheme.onSurfaceVariant,
@@ -465,7 +466,7 @@ class ScheduleGrid extends StatelessWidget {
     final label = Text(
       '${band.label} (${band.timeRange})',
       style: TextStyle(
-        fontSize: 9.5,
+        fontSize: AppTypeScale.micro,
         color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
       ),
     );
@@ -595,7 +596,7 @@ class ScheduleGrid extends StatelessWidget {
                           : (primary.span >= 3 ? 3 : 2),
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 10.5,
+                        fontSize: AppTypeScale.caption,
                         height: 1.15,
                         fontWeight: FontWeight.w700,
                         color: effectiveFg,
@@ -608,7 +609,7 @@ class ScheduleGrid extends StatelessWidget {
                         maxLines: isSemesterOverview ? 1 : 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 9.5,
+                          fontSize: AppTypeScale.micro,
                           height: 1.1,
                           color: effectiveFg.withValues(alpha: 0.85),
                         ),
@@ -621,7 +622,7 @@ class ScheduleGrid extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 8.5,
+                          fontSize: AppTypeScale.micro,
                           height: 1.1,
                           color: effectiveFg.withValues(alpha: 0.78),
                         ),
@@ -646,7 +647,7 @@ class ScheduleGrid extends StatelessWidget {
                     child: Text(
                       '+${group.length - 1}',
                       style: const TextStyle(
-                        fontSize: 9,
+                        fontSize: AppTypeScale.micro,
                         fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
@@ -691,6 +692,10 @@ class ScheduleGrid extends StatelessWidget {
               accentColor: bg,
               enableShadow: isCurrent,
               rimOpacity: isCurrent ? 0.95 : 0.50,
+              // A week view puts 20–30 of these on screen at once, so the
+              // per-tile sheen and refraction band are dropped; the blur,
+              // vibrancy and specular rim that carry the glass read stay.
+              quality: LiquidGlassQuality.reduced,
               child: cardContent,
             )
           : cardContent,
@@ -763,7 +768,7 @@ class ScheduleGrid extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 9,
+                fontSize: AppTypeScale.micro,
                 height: 1.1,
                 fontWeight: FontWeight.w600,
                 color: scheme.onErrorContainer.withValues(alpha: 0.9),
@@ -775,7 +780,7 @@ class ScheduleGrid extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 9,
+                  fontSize: AppTypeScale.micro,
                   height: 1.1,
                   color: scheme.onErrorContainer.withValues(alpha: 0.85),
                 ),

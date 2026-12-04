@@ -913,16 +913,9 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
         ),
         Expanded(
-          child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onHorizontalDragEnd: (details) {
-              final v = details.primaryVelocity ?? 0;
-              if (v < -250) {
-                scheduleVm.stepDay(1, totalWeeks: totalWeeks);
-              } else if (v > 250) {
-                scheduleVm.stepDay(-1, totalWeeks: totalWeeks);
-              }
-            },
+          child: DaySwipeArea(
+            onStepDay: (direction) =>
+                scheduleVm.stepDay(direction, totalWeeks: totalWeeks),
             child: timeline.isEmpty
                 ? Center(
                     child: Padding(
@@ -1341,6 +1334,95 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Day-view horizontal swipe: follows the finger and commits on either
+/// displacement or release velocity.
+@visibleForTesting
+class DaySwipeArea extends StatefulWidget {
+  const DaySwipeArea({
+    super.key,
+    required this.onStepDay,
+    required this.child,
+  });
+
+  /// Called with +1 for "next day" (swipe left) and -1 for "previous day".
+  final ValueChanged<int> onStepDay;
+  final Widget child;
+
+  /// A slow drag past this fraction of the width still advances the day.
+  static const double commitFraction = 0.3;
+
+  /// Fast flings commit regardless of how far they travelled.
+  static const double flingVelocity = 250;
+
+  /// Drag distance (px) before the content starts following the finger, so
+  /// ordinary taps and scroll jitter are unaffected.
+  static const double followThreshold = 12;
+
+  @override
+  State<DaySwipeArea> createState() => _DaySwipeAreaState();
+}
+
+class _DaySwipeAreaState extends State<DaySwipeArea> {
+  double _dragDx = 0;
+  bool _following = false;
+
+  void _onStart(DragStartDetails details) {
+    _dragDx = 0;
+    _following = false;
+  }
+
+  void _onUpdate(DragUpdateDetails details) {
+    _dragDx += details.primaryDelta ?? 0;
+    final shouldFollow = _dragDx.abs() > DaySwipeArea.followThreshold;
+    if (shouldFollow != _following) {
+      setState(() => _following = shouldFollow);
+    }
+  }
+
+  void _onEnd(DragEndDetails details) {
+    final v = details.primaryVelocity ?? 0;
+    final width = context.size?.width ?? 0;
+    final travelled = _dragDx.abs();
+    final committedByDistance =
+        width > 0 && travelled > width * DaySwipeArea.commitFraction;
+    final committedByFling = v.abs() > DaySwipeArea.flingVelocity;
+
+    // Direction comes from the fling when there is one, otherwise from how far
+    // the finger actually moved. A fast flick that barely moves still has a
+    // direction; a slow long drag has no meaningful velocity.
+    final int? direction;
+    if (committedByFling) {
+      direction = v < 0 ? 1 : -1;
+    } else if (committedByDistance) {
+      direction = _dragDx < 0 ? 1 : -1;
+    } else {
+      direction = null;
+    }
+
+    if (_following) setState(() => _following = false);
+    _dragDx = 0;
+    if (direction != null) widget.onStepDay(direction);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: _onStart,
+      onHorizontalDragUpdate: _onUpdate,
+      onHorizontalDragEnd: _onEnd,
+      child: _following
+          ? Transform.translate(
+              // Resist the drag so it reads as "pulling against" the day
+              // boundary rather than sliding the list off screen.
+              offset: Offset(_dragDx * 0.35, 0),
+              child: widget.child,
+            )
+          : widget.child,
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_type_scale.dart';
 import '../data/schedule_time_format.dart';
 
 class ScheduleTimeAxis extends StatelessWidget {
@@ -10,6 +11,11 @@ class ScheduleTimeAxis extends StatelessWidget {
     required this.showEndTime,
     this.noonBandHeight,
   });
+
+  /// Axis column width. The time strings ("08:00") need ~51px at the 10px
+  /// floor, so a fixed 44px column forced [FittedBox] to shrink them back to
+  /// ~8.5px. The column now sizes to its content with 44px as a minimum.
+  static const double _minAxisWidth = 44;
 
   final double slotHeight;
   final double breakBandHeight;
@@ -24,7 +30,7 @@ class ScheduleTimeAxis extends StatelessWidget {
       children.add(
         Container(
           height: slotHeight,
-          width: 44,
+          constraints: const BoxConstraints(minWidth: _minAxisWidth),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             border: Border(
@@ -40,36 +46,36 @@ class ScheduleTimeAxis extends StatelessWidget {
               ),
             ),
           ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                '${sec.section}',
+                style: TextStyle(
+                  fontSize: AppTypeScale.body,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                sec.start,
+                style: TextStyle(
+                  fontSize: AppTypeScale.micro,
+                  color: scheme.onSurfaceVariant,
+                  height: 1.1,
+                ),
+              ),
+              if (showEndTime)
                 Text(
-                  '${sec.section}',
+                  sec.end,
                   style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: scheme.onSurface,
+                    fontSize: AppTypeScale.micro,
+                    color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                    height: 1.1,
                   ),
                 ),
-                Text(
-                  sec.start,
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (showEndTime)
-                  Text(
-                    sec.end,
-                    style: TextStyle(
-                      fontSize: 8.5,
-                      color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
         ),
       );
@@ -84,7 +90,7 @@ class ScheduleTimeAxis extends StatelessWidget {
           children.add(
             Container(
               height: bandHeight,
-              width: 44,
+              constraints: const BoxConstraints(minWidth: _minAxisWidth),
               alignment: Alignment.center,
               decoration: showExpandedNoonAxis
                   ? BoxDecoration(
@@ -104,42 +110,42 @@ class ScheduleTimeAxis extends StatelessWidget {
                       color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
                     ),
               child: showExpandedNoonAxis
-                  ? FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          band.label,
+                          style: TextStyle(
+                            fontSize: AppTypeScale.caption,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                            height: 1.1,
+                          ),
+                        ),
+                        Text(
+                          ScheduleTimeFormat.noonSectionTime.start,
+                          style: TextStyle(
+                            fontSize: AppTypeScale.micro,
+                            color: scheme.onSurfaceVariant,
+                            height: 1.1,
+                          ),
+                        ),
+                        if (showEndTime)
                           Text(
-                            band.label,
+                            ScheduleTimeFormat.noonSectionTime.end,
                             style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: scheme.onSurface,
+                              fontSize: AppTypeScale.micro,
+                              color: scheme.onSurfaceVariant
+                                  .withValues(alpha: 0.8),
+                              height: 1.1,
                             ),
                           ),
-                          Text(
-                            ScheduleTimeFormat.noonSectionTime.start,
-                            style: TextStyle(
-                              fontSize: 9,
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          if (showEndTime)
-                            Text(
-                              ScheduleTimeFormat.noonSectionTime.end,
-                              style: TextStyle(
-                                fontSize: 8.5,
-                                color: scheme.onSurfaceVariant
-                                    .withValues(alpha: 0.8),
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     )
                   : Text(
                       band.label,
                       style: TextStyle(
-                        fontSize: 10,
+                        fontSize: AppTypeScale.micro,
                         fontWeight: FontWeight.w500,
                         color: scheme.onSurfaceVariant,
                       ),

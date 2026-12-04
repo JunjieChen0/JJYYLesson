@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/app_type_scale.dart';
 import '../services/chinese_calendar_service.dart';
 
 /// 万年历月视图中的单个日期格：公历日 + 农历/节气/节日 + 休/班角标 + 考试与课程标记。
@@ -88,7 +89,7 @@ class CalendarDayCell extends StatelessWidget {
                               info.cellLabel,
                               maxLines: 1,
                               style: TextStyle(
-                                fontSize: 9,
+                                fontSize: AppTypeScale.micro,
                                 height: 1.1,
                                 fontWeight: isSpecialLabel
                                     ? FontWeight.w600
@@ -175,7 +176,7 @@ class _CornerBadge extends StatelessWidget {
       child: Text(
         text,
         style: const TextStyle(
-          fontSize: 8,
+          fontSize: AppTypeScale.micro,
           height: 1.25,
           fontWeight: FontWeight.w700,
           color: Colors.white,
