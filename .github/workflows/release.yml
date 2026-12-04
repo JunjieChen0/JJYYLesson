@@ -2,6 +2,11 @@ name: Build and Release APK
 
 on:
   workflow_dispatch:
+    inputs:
+      tag_name:
+        description: 'Release tag (e.g. v1.7.3). Leave blank to derive v<version> from pubspec.yaml.'
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -25,15 +30,35 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Resolve release tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.tag_name }}
+        run: |
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            VERSION=$(tr -d '\r' < pubspec.yaml | sed -nE 's/^version:[[:space:]]*([^+[:space:]]+).*/\1/p' | head -n 1)
+            if [ -z "$VERSION" ]; then
+              echo "::error::Failed to parse version from pubspec.yaml"
+              exit 1
+            fi
+            TAG="v${VERSION}"
+          fi
+          echo "tag_name=$TAG" >> "$GITHUB_OUTPUT"
+
       - name: Decode Release keystore
-        if: ${{ secrets.JJYY_KEYSTORE_BASE64 != '' }}
         env:
           JJYY_KEYSTORE_BASE64: ${{ secrets.JJYY_KEYSTORE_BASE64 }}
           JJYY_KEYSTORE_PASSWORD: ${{ secrets.JJYY_KEYSTORE_PASSWORD }}
           JJYY_KEY_ALIAS: ${{ secrets.JJYY_KEY_ALIAS }}
           JJYY_KEY_PASSWORD: ${{ secrets.JJYY_KEY_PASSWORD }}
         run: |
-          echo "$JJYY_KEYSTORE_BASE64" | base64 --decode > android/app/jjyy_release.jks
+          if [ -z "$JJYY_KEYSTORE_BASE64" ] || [ -z "$JJYY_KEYSTORE_PASSWORD" ] || [ -z "$JJYY_KEY_PASSWORD" ]; then
+            echo "::error::Missing required signing secrets (JJYY_KEYSTORE_BASE64, JJYY_KEYSTORE_PASSWORD, JJYY_KEY_PASSWORD)."
+            exit 1
+          fi
+          printf '%s' "$JJYY_KEYSTORE_BASE64" | tr -d '[:space:]' | base64 --decode > android/app/jjyy_release.jks
           cat > android/key.properties <<EOF
           storePassword=$JJYY_KEYSTORE_PASSWORD
           keyPassword=$JJYY_KEY_PASSWORD
@@ -48,7 +73,7 @@ jobs:
           flutter test
 
       - name: Verify Release signing configuration
-        run: test -f android/key.properties
+        run: test -f android/key.properties && test -f android/app/jjyy_release.jks
 
       - name: Build Split Release APKs
         run: flutter build apk --release --split-per-abi
@@ -62,14 +87,15 @@ jobs:
             echo ""
             echo "在 App 内点击 **检查更新** 即可自动匹配设备架构下载并校验覆盖安装。"
             echo ""
-            echo "\`\`\`text"
+            echo '```text'
             sha256sum app-arm64-v8a-release.apk app-armeabi-v7a-release.apk app-x86_64-release.apk
-            echo "\`\`\`"
+            echo '```'
           } > "${{ runner.temp }}/release_notes.md"
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.meta.outputs.tag_name }}
           body_path: ${{ runner.temp }}/release_notes.md
           files: |
             build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
