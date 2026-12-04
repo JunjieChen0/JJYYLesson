@@ -103,9 +103,7 @@ class _WeekSelectorState extends State<WeekSelector> {
                   ? scheme.primaryContainer.withValues(
                       alpha: isDark ? 0.56 : 0.52,
                     )
-                  : (isDark
-                      ? const Color(0xFF18202E).withValues(alpha: 0.30)
-                      : Colors.white.withValues(alpha: 0.34)),
+                  : null, // default thin glass tint
               child: Material(
                 type: MaterialType.transparency,
                 child: InkWell(

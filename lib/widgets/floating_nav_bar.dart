@@ -82,7 +82,6 @@ class FloatingNavBar extends StatelessWidget {
                   index: selectedIndex.clamp(0, destinations.length - 1),
                   slotWidth: constraints.maxWidth / destinations.length,
                   totalWidth: constraints.maxWidth,
-                  accentColor: scheme.primary,
                   isDark: isDark,
                   trackingPosition: trackingPosition,
                   lens: DecoratedBox(
@@ -189,9 +188,7 @@ class FloatingNavBar extends StatelessWidget {
           borderRadius: 34,
           blurSigma: 30,
           accentColor: scheme.primary,
-          tintColor: isDark
-              ? const Color(0xFF1C1C1E).withValues(alpha: 0.40)
-              : Colors.white.withValues(alpha: 0.20),
+          refraction: true,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: Material(
             type: MaterialType.transparency,
@@ -216,7 +213,6 @@ class FloatingNavBar extends StatelessWidget {
                             index: safeIndex,
                             slotWidth: slotWidth,
                             totalWidth: constraints.maxWidth,
-                            accentColor: scheme.primary,
                             isDark: isDark,
                             trackingPosition: trackingPosition,
                           ),
@@ -384,7 +380,6 @@ class _SlidingGlassLens extends StatefulWidget {
     required this.index,
     required this.slotWidth,
     required this.totalWidth,
-    required this.accentColor,
     required this.isDark,
     this.trackingPosition,
     this.lens,
@@ -393,7 +388,6 @@ class _SlidingGlassLens extends StatefulWidget {
   final int index;
   final double slotWidth;
   final double totalWidth;
-  final Color accentColor;
   final bool isDark;
   final ValueListenable<double?>? trackingPosition;
 
@@ -476,11 +470,7 @@ class _SlidingGlassLensState extends State<_SlidingGlassLens>
       },
       child: KeyedSubtree(
         key: FloatingNavBar.selectionIndicatorKey,
-        child: widget.lens ??
-            _LiquidGlassActiveLens(
-              accentColor: widget.accentColor,
-              isDark: widget.isDark,
-            ),
+        child: widget.lens ?? _LiquidGlassActiveLens(isDark: widget.isDark),
       ),
     );
   }
@@ -523,53 +513,28 @@ class _PressScaleState extends State<_PressScale> {
 }
 
 class _LiquidGlassActiveLens extends StatelessWidget {
-  const _LiquidGlassActiveLens({
-    required this.accentColor,
-    required this.isDark,
-  });
+  const _LiquidGlassActiveLens({required this.isDark});
 
-  final Color accentColor;
   final bool isDark;
 
   @override
   Widget build(BuildContext context) {
-    final gradientColors = isDark
-        ? [
-            Colors.white.withValues(alpha: 0.24),
-            Color.alphaBlend(
-              accentColor.withValues(alpha: 0.26),
-              Colors.white.withValues(alpha: 0.08),
-            ),
-          ]
-        : [
-            Colors.white.withValues(alpha: 0.84),
-            Color.alphaBlend(
-              accentColor.withValues(alpha: 0.16),
-              Colors.white.withValues(alpha: 0.52),
-            ),
-          ];
+    // iOS 26 tab bar selection: a quiet platter — slightly darker than the
+    // glass in light mode, slightly lighter in dark mode — with no glow.
+    final platter = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.black.withValues(alpha: 0.06);
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: gradientColors,
-          ),
+          color: platter,
           border: Border.all(
-            color: Colors.white.withValues(alpha: isDark ? 0.36 : 0.94),
-            width: 1.0,
+            color: Colors.white.withValues(alpha: isDark ? 0.16 : 0.50),
+            width: 0.8,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: accentColor.withValues(alpha: isDark ? 0.24 : 0.15),
-              blurRadius: 12,
-              offset: const Offset(0, 2),
-            ),
-          ],
         ),
         child: Align(
           alignment: Alignment.topCenter,
@@ -581,7 +546,7 @@ class _LiquidGlassActiveLens extends StatelessWidget {
               gradient: LinearGradient(
                 colors: [
                   Colors.white.withValues(alpha: 0),
-                  Colors.white.withValues(alpha: isDark ? 0.36 : 0.90),
+                  Colors.white.withValues(alpha: isDark ? 0.28 : 0.70),
                   Colors.white.withValues(alpha: 0),
                 ],
               ),

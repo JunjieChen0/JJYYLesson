@@ -43,3 +43,5 @@ flutter:
     - assets/maps/campus_vector_data.json
     - assets/maps/campus_nanjing.jpg
     - assets/maps/campus_jiangyin.jpg
+  shaders:
+    - shaders/liquid_glass_refraction.frag

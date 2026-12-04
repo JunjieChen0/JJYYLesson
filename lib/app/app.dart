@@ -105,40 +105,40 @@ class NjustScheduleApp extends StatelessWidget {
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: isDark
-            ? const Color(0xFF182232).withValues(alpha: 0.90)
+            ? const Color(0xFF2C2C2E).withValues(alpha: 0.92)
             : Colors.white.withValues(alpha: 0.90),
         surfaceTintColor: Colors.transparent,
         elevation: 8,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.20 : 0.85),
+            color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.85),
             width: 1.0,
           ),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: isDark
-            ? const Color(0xFF182232).withValues(alpha: 0.92)
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.92)
             : Colors.white.withValues(alpha: 0.92),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(24),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.88),
+            color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.88),
             width: 1.0,
           ),
         ),
       ),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: isDark
-            ? const Color(0xFF182232).withValues(alpha: 0.92)
+            ? const Color(0xFF1C1C1E).withValues(alpha: 0.92)
             : Colors.white.withValues(alpha: 0.92),
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           side: BorderSide(
-            color: Colors.white.withValues(alpha: isDark ? 0.22 : 0.88),
+            color: Colors.white.withValues(alpha: isDark ? 0.12 : 0.88),
             width: 1.0,
           ),
         ),
