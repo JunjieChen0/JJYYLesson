@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.3',
+      versionCode: 10173,
+      title: '底栏点击更稳 · 关于页与引导焕新',
+      highlights: [
+        '修复点击底部导航栏时手指轻微滑动被误判为滑动、跳到相邻页面的问题；需横向滑动超过一定距离才会滑动选择',
+        '「关于」页改为居中大图标排版，开发者与仓库信息分组展示，版本号更醒目',
+        '实操交互引导与图文功能导览全面更新，新增左右滑动切页与万年历的使用说明',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.2',
       versionCode: 10172,
       title: '底部导航栏跟手连续联动',
