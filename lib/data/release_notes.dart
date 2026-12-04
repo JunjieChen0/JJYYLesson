@@ -25,6 +25,17 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.6',
+      versionCode: 10176,
+      title: '液态玻璃视觉升级 · 底栏真折射',
+      highlights: [
+        '液态玻璃材质全面调优：浅色背景轻微提亮、深色适度压暗并增强色彩通透度，弱化表层遮盖使玻璃更清透',
+        '高光描边改为按形状拐角分布，去掉深色黑边并加入底部厚度内阴影；顶部标题栏改为无分割线渐变过渡',
+        '底部导航栏支持 Impeller 边缘真折射与细微色散效果，选中滑块改为柔和底板样式，非 Impeller 环境自动平滑降级',
+        '深色模式弹窗、底部面板、菜单与页面底色统一为中性深灰与近纯黑，未选中周块与卡片保持一致质感',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.5',
       versionCode: 10175,
       title: '功能页余额卡片 · 关于页完整展示',
