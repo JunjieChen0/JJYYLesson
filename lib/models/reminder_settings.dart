@@ -1,6 +1,9 @@
 /// User preferences for home-screen widgets, local course/exam reminders,
 /// periodic background sync, and Android 16 live ongoing course notifications.
 class ReminderSettings {
+  /// Background sync period for new installs (hours).
+  static const int defaultBackgroundSyncIntervalHours = 1;
+
   const ReminderSettings({
     this.courseReminderEnabled = false,
     this.courseLeadMinutes = 15,
@@ -10,7 +13,7 @@ class ReminderSettings {
     this.examLeadMinutes = 60,
     this.widgetFollowTheme = true,
     this.backgroundSyncEnabled = false,
-    this.backgroundSyncIntervalHours = 6,
+    this.backgroundSyncIntervalHours = defaultBackgroundSyncIntervalHours,
     this.notifyNewScores = true,
     this.notifyNewExams = true,
     this.notifyScheduleDiff = true,
@@ -98,7 +101,7 @@ class ReminderSettings {
       backgroundSyncEnabled: json['backgroundSyncEnabled'] as bool? ?? false,
       backgroundSyncIntervalHours:
           (json['backgroundSyncIntervalHours'] as num?)?.toInt().clamp(1, 24) ??
-              6,
+              defaultBackgroundSyncIntervalHours,
       notifyNewScores: json['notifyNewScores'] as bool? ?? true,
       notifyNewExams: json['notifyNewExams'] as bool? ?? true,
       notifyScheduleDiff: json['notifyScheduleDiff'] as bool? ?? true,

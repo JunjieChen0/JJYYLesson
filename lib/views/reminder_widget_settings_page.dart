@@ -783,7 +783,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                 Wrap(
                   spacing: 8,
                   children: [
-                    for (final h in const [2, 6, 12, 24])
+                    for (final h in const [1, 2, 6, 12, 24])
                       ChoiceChip(
                         label: Text('每$h小时'),
                         selected: rSettings.backgroundSyncIntervalHours == h,

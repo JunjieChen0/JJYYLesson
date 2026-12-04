@@ -97,6 +97,31 @@ class SystemIntegrationService extends ChangeNotifier {
       } catch (_) {}
     }
     notifyListeners();
+    await _migrateLegacySyncInterval(prefs);
+  }
+
+  /// Set once the 6h → 1h background-sync default change has been applied.
+  static const String bgSyncIntervalMigratedKey =
+      'njust_bg_sync_1h_migrated_v1';
+  static const int _legacyDefaultSyncHours = 6;
+
+  /// One-time move of users still on the old 6-hour default to the new
+  /// 1-hour default. Users who picked another period, or have background
+  /// sync off, are left alone; later choices (even 6h) are never overridden.
+  Future<void> _migrateLegacySyncInterval(SharedPreferences prefs) async {
+    if (prefs.getBool(bgSyncIntervalMigratedKey) == true) return;
+    await prefs.setBool(bgSyncIntervalMigratedKey, true);
+    final current = _reminderSettings;
+    if (!current.backgroundSyncEnabled ||
+        current.backgroundSyncIntervalHours != _legacyDefaultSyncHours) {
+      return;
+    }
+    await updateReminderSettings(
+      current.copyWith(
+        backgroundSyncIntervalHours:
+            ReminderSettings.defaultBackgroundSyncIntervalHours,
+      ),
+    );
   }
 
   Future<void> updateReminderSettings(ReminderSettings next) async {

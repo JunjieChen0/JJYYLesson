@@ -23,7 +23,9 @@ class _LoginPageState extends State<LoginPage> {
   bool _syncSchedule = true;
   bool _syncScores = true;
   bool _syncExams = true;
-  bool _savePasswordForBgSync = false;
+  // On by default: background sync (new scores/exams notifications) needs
+  // the credentials kept in the Keystore vault. Users can still untick it.
+  bool _savePasswordForBgSync = true;
   bool _obscurePassword = true;
   bool _initializedFields = false;
 

@@ -41,6 +41,9 @@ class OnboardingService extends ChangeNotifier {
 
   bool get pendingInteractiveTour => _pendingInteractiveTour;
 
+  /// A tour is queued because this is a fresh install (not a manual replay).
+  bool get pendingFirstRunTour => _pendingInteractiveTour && !_pendingIsReplay;
+
   Future<void> initialize({
     required bool enableGate,
     bool checkPlatformInstallTime = true,

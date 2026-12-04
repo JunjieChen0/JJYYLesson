@@ -34,6 +34,11 @@ void main() {
       controller.loginViewModel.setAuthenticatedForTest(true);
       await tester.pumpAndSettle();
 
+      // Fresh install introduces the app (About) before the tour starts.
+      await tester.ensureVisible(find.byKey(const ValueKey('about_close_btn')));
+      await tester.tap(find.byKey(const ValueKey('about_close_btn')));
+      await tester.pumpAndSettle();
+
       expect(
         find.byKey(const ValueKey('interactive_feature_tour_overlay')),
         findsOneWidget,
@@ -119,6 +124,11 @@ void main() {
       controller.loginViewModel.setAuthenticatedForTest(true);
 
       await tester.pumpWidget(NjustScheduleApp(controller: controller));
+      await tester.pumpAndSettle();
+
+      // Fresh install introduces the app (About) before the tour starts.
+      await tester.ensureVisible(find.byKey(const ValueKey('about_close_btn')));
+      await tester.tap(find.byKey(const ValueKey('about_close_btn')));
       await tester.pumpAndSettle();
 
       expect(

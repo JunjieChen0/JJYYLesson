@@ -7,6 +7,7 @@ import '../app/app_scope.dart';
 import '../models/app_settings.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/academic_updates_dialog.dart';
+import '../widgets/app_about_dialog.dart';
 import '../widgets/floating_nav_bar.dart';
 import '../widgets/interactive_feature_tour.dart';
 import '../widgets/liquid_glass.dart';
@@ -46,6 +47,7 @@ class _RootPageState extends State<RootPage>
 
   /// 当前是否有本页发起的弹窗，避免多个提醒叠在一起。
   bool _promptOpen = false;
+  bool _firstRunAboutOpen = false;
   bool _updateCheckRunning = false;
 
   @override
@@ -222,6 +224,22 @@ class _RootPageState extends State<RootPage>
     if (!mounted) return;
     final controller = _controller ?? AppScope.of(context);
     if (!controller.onboardingService.pendingInteractiveTour) return;
+    // Fresh install: introduce the app (About) before the feature tour.
+    // Manual replays from Settings skip straight to the tour.
+    if (controller.onboardingService.pendingFirstRunTour) {
+      // Listener callbacks may re-enter while About is open; let the first
+      // call finish the About → tour sequence.
+      if (_firstRunAboutOpen) return;
+      _firstRunAboutOpen = true;
+      _promptOpen = true;
+      try {
+        await AppAboutDialog.show(context);
+      } finally {
+        _promptOpen = false;
+        _firstRunAboutOpen = false;
+      }
+      if (!mounted) return;
+    }
     final started =
         await controller.onboardingService.consumeInteractiveTourRequest();
     if (!mounted || !started) return;
