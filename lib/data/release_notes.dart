@@ -25,6 +25,14 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.7.8',
+      versionCode: 10178,
+      title: '底栏选中态更干净',
+      highlights: [
+        '移除液态玻璃底部导航栏选中按钮顶部的白色反光条，选中态只保留柔和底色与细边框，更贴近 iOS 26 风格',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.7.7',
       versionCode: 10177,
       title: '液态玻璃底栏还原纯净质感',
