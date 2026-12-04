@@ -535,23 +535,6 @@ class _LiquidGlassActiveLens extends StatelessWidget {
             width: 0.8,
           ),
         ),
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: Container(
-            margin: const EdgeInsets.fromLTRB(14, 1.5, 14, 0),
-            height: 2,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(2),
-              gradient: LinearGradient(
-                colors: [
-                  Colors.white.withValues(alpha: 0),
-                  Colors.white.withValues(alpha: isDark ? 0.28 : 0.70),
-                  Colors.white.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
