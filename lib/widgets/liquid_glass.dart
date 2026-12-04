@@ -183,7 +183,6 @@ class LiquidGlassSurface extends StatelessWidget {
     this.enableShadow = true,
     this.enableTopSheen = true,
     this.rimOpacity = 1.0,
-    this.refraction = false,
   });
 
   final Widget child;
@@ -195,11 +194,6 @@ class LiquidGlassSurface extends StatelessWidget {
   final bool enableShadow;
   final bool enableTopSheen;
   final double rimOpacity;
-
-  /// Bends the backdrop around the rim with a fragment shader (Impeller
-  /// only; silently plain glass elsewhere). Costs an extra full-surface
-  /// shader pass, so reserve it for a single hero element like the nav bar.
-  final bool refraction;
 
   @override
   Widget build(BuildContext context) {
@@ -217,9 +211,25 @@ class LiquidGlassSurface extends StatelessWidget {
         ? Padding(padding: padding!, child: child)
         : child;
 
+    final filter = liquidGlassFilter(blurSigma, isDark: isDark);
     // Inside a BackdropGroup (e.g. the timetable grid) sibling glass tiles
     // share one backdrop read instead of each sampling the scene separately.
     final isGrouped = BackdropGroup.of(context) != null;
+    final painted = CustomPaint(
+      painter: _LiquidGlassFillPainter(
+        borderRadius: borderRadius,
+        baseTint: baseTint,
+        isDark: isDark,
+        enableTopSheen: enableTopSheen,
+      ),
+      foregroundPainter: _LiquidGlassRimPainter(
+        borderRadius: borderRadius,
+        isDark: isDark,
+        accentColor: accentColor,
+        rimOpacity: rimOpacity,
+      ),
+      child: content,
+    );
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -244,237 +254,10 @@ class LiquidGlassSurface extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: radius,
-        child: _backdrop(
-          isGrouped: isGrouped,
-          refraction: refraction,
-          borderRadius: borderRadius,
-          blurSigma: blurSigma,
-          isDark: isDark,
-          child: CustomPaint(
-            painter: _LiquidGlassFillPainter(
-              borderRadius: borderRadius,
-              baseTint: baseTint,
-              isDark: isDark,
-              enableTopSheen: enableTopSheen,
-            ),
-            foregroundPainter: _LiquidGlassRimPainter(
-              borderRadius: borderRadius,
-              isDark: isDark,
-              accentColor: accentColor,
-              rimOpacity: rimOpacity,
-            ),
-            child: content,
-          ),
-        ),
+        child: isGrouped
+            ? BackdropFilter.grouped(filter: filter, child: painted)
+            : BackdropFilter(filter: filter, child: painted),
       ),
-    );
-  }
-
-  static Widget _backdrop({
-    required bool isGrouped,
-    required bool refraction,
-    required double borderRadius,
-    required double blurSigma,
-    required bool isDark,
-    required Widget child,
-  }) {
-    if (isGrouped) {
-      return BackdropFilter.grouped(
-        filter: liquidGlassFilter(blurSigma, isDark: isDark),
-        child: child,
-      );
-    }
-    if (refraction) {
-      return _RefractionBackdrop(
-        blurSigma: blurSigma,
-        isDark: isDark,
-        borderRadius: borderRadius,
-        child: child,
-      );
-    }
-    return BackdropFilter(
-      filter: liquidGlassFilter(blurSigma, isDark: isDark),
-      child: child,
-    );
-  }
-}
-
-/// Backdrop that runs Gaussian blur and then the edge-refraction + vibrancy
-/// fragment shader directly outside the blur (no intermediate ColorFilter).
-/// Falls back to [liquidGlassFilter] until the shader loads and the glass has
-/// a non-empty rect, or when Impeller shader filters are unavailable.
-class _RefractionBackdrop extends StatefulWidget {
-  const _RefractionBackdrop({
-    required this.blurSigma,
-    required this.isDark,
-    required this.borderRadius,
-    required this.child,
-  });
-
-  final double blurSigma;
-  final bool isDark;
-  final double borderRadius;
-  final Widget child;
-
-  @override
-  State<_RefractionBackdrop> createState() => _RefractionBackdropState();
-}
-
-class _RefractionBackdropState extends State<_RefractionBackdrop> {
-  static const _asset = 'shaders/liquid_glass_refraction.frag';
-  // Logical pixels; scaled by the device pixel ratio for the shader.
-  static const _bandWidth = 14.0;
-  static const _strength = 7.0;
-  static const _dispersion = 1.2;
-
-  static Future<FragmentProgram?>? _loading;
-  static FragmentProgram? _program;
-
-  FragmentShader? _shader;
-  ImageFilter? _cachedFilter;
-  ({
-    Rect rect,
-    double dpr,
-    double borderRadius,
-    double blurSigma,
-    bool isDark,
-  })? _cachedKey;
-  Rect? _globalRect;
-  bool _measureScheduled = false;
-
-  static Future<FragmentProgram?> _load() {
-    return _loading ??= () async {
-      if (!ImageFilter.isShaderFilterSupported) return null;
-      try {
-        return _program = await FragmentProgram.fromAsset(_asset);
-      } catch (error, stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'liquid_glass',
-            context: ErrorDescription(
-              'loading the refraction shader; using plain glass instead',
-            ),
-          ),
-        );
-        return null;
-      }
-    }();
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    if (_program == null) {
-      _load().then((program) {
-        if (program != null && mounted) setState(() {});
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _shader?.dispose();
-    _shader = null;
-    _cachedFilter = null;
-    _cachedKey = null;
-    super.dispose();
-  }
-
-  void _scheduleMeasure() {
-    if (_measureScheduled) return;
-    _measureScheduled = true;
-    WidgetsBinding.instance.addPostFrameCallback(_measure);
-  }
-
-  /// The shader needs the glass's on-screen rect so SDF distance aligns with
-  /// FlutterFragCoord().xy in screen physical pixels.
-  void _measure(Duration _) {
-    _measureScheduled = false;
-    if (!mounted) return;
-    final box = context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return;
-    final rect = box.localToGlobal(Offset.zero) & box.size;
-    if (rect != _globalRect) setState(() => _globalRect = rect);
-  }
-
-  ImageFilter _buildFilter(
-    FragmentProgram program,
-    ({
-      Rect rect,
-      double dpr,
-      double borderRadius,
-      double blurSigma,
-      bool isDark,
-    }) key,
-  ) {
-    if (key == _cachedKey && _cachedFilter != null) {
-      return _cachedFilter!;
-    }
-
-    final oldShader = _shader;
-    final rect = key.rect;
-    final dpr = key.dpr;
-    // Uniform 0-1 (u_size) is filled in by the engine.
-    final shader = program.fragmentShader()
-      ..setFloat(2, rect.left * dpr)
-      ..setFloat(3, rect.top * dpr)
-      ..setFloat(4, rect.width * dpr)
-      ..setFloat(5, rect.height * dpr)
-      ..setFloat(6, key.borderRadius * dpr)
-      ..setFloat(7, _bandWidth * dpr)
-      ..setFloat(8, _strength * dpr)
-      ..setFloat(9, _dispersion * dpr)
-      ..setFloat(10, key.isDark ? _kDarkSaturation : _kLightSaturation)
-      ..setFloat(11, key.isDark ? _kDarkDim : 1 - _kLightLift)
-      ..setFloat(12, key.isDark ? 0.0 : _kLightLift);
-
-    final filter = ImageFilter.compose(
-      outer: ImageFilter.shader(shader, filterQuality: FilterQuality.low),
-      inner: ImageFilter.blur(
-        sigmaX: key.blurSigma,
-        sigmaY: key.blurSigma,
-        tileMode: TileMode.clamp,
-      ),
-    );
-
-    _shader = shader;
-    _cachedFilter = filter;
-    _cachedKey = key;
-
-    if (oldShader != null) {
-      // Dispose after updateRenderObject swaps out the previous filter.
-      WidgetsBinding.instance.addPostFrameCallback((_) => oldShader.dispose());
-    }
-
-    return filter;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    _scheduleMeasure();
-    final program = _program;
-    final rect = _globalRect;
-    if (program == null || rect == null || rect.isEmpty) {
-      return BackdropFilter(
-        filter: liquidGlassFilter(widget.blurSigma, isDark: widget.isDark),
-        child: widget.child,
-      );
-    }
-
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final key = (
-      rect: rect,
-      dpr: dpr,
-      borderRadius: widget.borderRadius,
-      blurSigma: widget.blurSigma,
-      isDark: widget.isDark,
-    );
-
-    return BackdropFilter(
-      filter: _buildFilter(program, key),
-      child: widget.child,
     );
   }
 }

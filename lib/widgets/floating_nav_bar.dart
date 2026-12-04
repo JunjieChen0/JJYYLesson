@@ -188,7 +188,6 @@ class FloatingNavBar extends StatelessWidget {
           borderRadius: 34,
           blurSigma: 30,
           accentColor: scheme.primary,
-          refraction: true,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: Material(
             type: MaterialType.transparency,
