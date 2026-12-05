@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.8.2',
+      versionCode: 10182,
+      title: '课程与考试迷你卡（2×2）',
+      highlights: [
+        '2×2 桌面小组件更名为「课程与考试迷你卡」，支持统一展示当前或下一节课程与考试状态及倒计时',
+        '考试状态自动切换醒目红色徽章与倒计时样式，显示考场与座号，点击直达考试页',
+        '今日课考结束后自动预告明日首场考试或首节课；考试周无课时优先展示最近一场待考考试倒计时',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.8.1',
       versionCode: 10181,
       title: '今日课程与考试桌面小组件',
