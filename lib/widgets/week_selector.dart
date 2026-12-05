@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 class WeekSelector extends StatefulWidget {
   const WeekSelector({
@@ -88,7 +89,7 @@ class _WeekSelectorState extends State<WeekSelector> {
           final week = index + 1;
           final isSelected = week == widget.selectedWeek;
           final isCurrent = week == widget.currentWeek;
-          final labelText = isCurrent ? '第$week周·本周' : '第$week周';
+          final labelText = isCurrent ? context.l10n.weekSelector0(week) : context.l10n.weekSelector1(week);
           final textColor = isSelected
               ? scheme.onPrimaryContainer
               : (isCurrent ? scheme.primary : scheme.onSurfaceVariant);

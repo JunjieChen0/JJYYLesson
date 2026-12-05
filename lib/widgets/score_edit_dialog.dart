@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/score_entry.dart';
+import '../l10n/l10n.dart';
 
 class ScoreEditDialog {
   const ScoreEditDialog._();
@@ -32,7 +33,7 @@ class ScoreEditDialog {
           final current = ctrl.text.trim();
           return AlertDialog(
             title: Text(
-              '修改模拟成绩：${entry.courseName}',
+              context.l10n.scoreEditDialog11(entry.courseName),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -45,9 +46,9 @@ class ScoreEditDialog {
                     controller: ctrl,
                     autofocus: true,
                     onChanged: (_) => setDialogState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: '分数或等级',
-                      hintText: '例如：90 或 优 / 良+ / 通过',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scoreEditDialog12,
+                      hintText: context.l10n.scoreEditDialog13,
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -58,7 +59,7 @@ class ScoreEditDialog {
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    '常用等级快捷输入',
+                    context.l10n.scoreEditDialog14,
                     style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
                           color: Theme.of(ctx).colorScheme.onSurfaceVariant,
                         ),
@@ -81,11 +82,11 @@ class ScoreEditDialog {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(context.l10n.scoreEditDialog15),
               ),
               FilledButton(
                 onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-                child: const Text('确定'),
+                child: Text(context.l10n.scoreEditDialog16),
               ),
             ],
           );
@@ -112,7 +113,7 @@ class ScoreEditDialog {
         builder: (ctx, setDialogState) {
           final currentScore = scoreCtrl.text.trim();
           return AlertDialog(
-            title: const Text('新增模拟课程成绩'),
+            title: Text(context.l10n.scoreEditDialog19),
             content: SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -120,14 +121,14 @@ class ScoreEditDialog {
                 children: [
                   TextField(
                     controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: '课程名称'),
+                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog20),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: scoreCtrl,
                     onChanged: (_) => setDialogState(() {}),
-                    decoration: const InputDecoration(
-                      labelText: '成绩 (0-100 或 优/良/中/及格/通过)',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scoreEditDialog21,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -153,25 +154,25 @@ class ScoreEditDialog {
                     controller: creditCtrl,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(labelText: '学分'),
+                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog22),
                   ),
                   const SizedBox(height: 6),
                   TextField(
                     controller: semCtrl,
-                    decoration: const InputDecoration(labelText: '学期标签'),
+                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog23),
                   ),
                   const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     children: [
                       ChoiceChip(
-                        label: const Text('必修'),
+                        label: Text(context.l10n.scoreEditDialog24),
                         selected: attribute == '必修',
                         onSelected: (_) =>
                             setDialogState(() => attribute = '必修'),
                       ),
                       ChoiceChip(
-                        label: const Text('选修'),
+                        label: Text(context.l10n.scoreEditDialog27),
                         selected: attribute == '选修',
                         onSelected: (_) =>
                             setDialogState(() => attribute = '选修'),
@@ -184,7 +185,7 @@ class ScoreEditDialog {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(ctx),
-                child: const Text('取消'),
+                child: Text(context.l10n.scoreEditDialog30),
               ),
               FilledButton(
                 onPressed: () {
@@ -207,7 +208,7 @@ class ScoreEditDialog {
                     ),
                   );
                 },
-                child: const Text('添加'),
+                child: Text(context.l10n.scoreEditDialog32),
               ),
             ],
           );
@@ -236,17 +237,17 @@ class ScoreEditDialog {
 
     String text;
     if (rawScore.isEmpty) {
-      text = '请输入百分制分数或南理工等级';
+      text = context.l10n.scoreEditDialog33;
     } else if (GpaCalculator.isTwoLevelPass(rawScore)) {
-      text = '二级制通过：计入已获学分，不计入均分与 4.00 绩点';
+      text = context.l10n.scoreEditDialog34;
     } else if (GpaCalculator.isDeferred(rawScore)) {
-      text = '缓考：暂不计入通过/挂科、均分与绩点';
+      text = context.l10n.scoreEditDialog35;
     } else if (gpa != null) {
       text = hint != null
-          ? '预览：4.00 绩点 ${gpa.toStringAsFixed(2)} · $hint'
-          : '预览：4.00 绩点 ${gpa.toStringAsFixed(2)}';
+          ? context.l10n.scoreEditDialog36(gpa.toStringAsFixed(2), hint)
+          : context.l10n.scoreEditDialog37(gpa.toStringAsFixed(2));
     } else {
-      text = '提示：当前输入未匹配标准数值或等级';
+      text = context.l10n.scoreEditDialog38;
     }
 
     return Container(

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
+import '../l10n/l10n.dart';
 
 /// Top-right action button opening the unified application & developer dialog.
 class AppAboutActionButton extends StatelessWidget {
@@ -16,7 +17,7 @@ class AppAboutActionButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: '关于',
+      tooltip: context.l10n.appAboutDialog0,
       visualDensity: compact ? VisualDensity.compact : null,
       padding: compact ? const EdgeInsets.symmetric(horizontal: 6) : null,
       constraints: compact
@@ -36,8 +37,8 @@ class AppAboutDialog extends StatelessWidget {
   });
 
   static const String developerName = '陈俊杰';
-  static const String departmentName = '计算机科学与工程学院';
-  static const String universityName = '南京理工大学';
+  static String get departmentName => appL10n.appAboutDialog2;
+  static String get universityName => appL10n.appAboutDialog3;
   static const String developerEmail = 'junjie_chen@njust.edu.cn';
   static const String cnbRepoUrl = AppUpdateService.cnbRepoUrl;
   static const String githubRepoUrl = AppUpdateService.githubRepoUrl;
@@ -62,7 +63,7 @@ class AppAboutDialog extends StatelessWidget {
     if (targetMessenger != null) {
       targetMessenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('已复制$label：$value')));
+        ..showSnackBar(SnackBar(content: Text(context.l10n.appAboutDialog4(label, value))));
     }
   }
 
@@ -129,7 +130,7 @@ class AppAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'JJYY课表',
+                context.l10n.appAboutDialog5,
                 textAlign: TextAlign.center,
                 style: textTheme.titleLarge?.copyWith(
                   fontWeight: FontWeight.bold,
@@ -159,7 +160,7 @@ class AppAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                '南京理工大学课表与校园学业助手',
+                context.l10n.appAboutDialog6,
                 textAlign: TextAlign.center,
                 style: textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -167,7 +168,7 @@ class AppAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              _SectionLabel(text: '开发者', textTheme: textTheme),
+              _SectionLabel(text: context.l10n.appAboutDialog7, textTheme: textTheme),
               const SizedBox(height: 6),
               // Developer & affiliation card.
               Container(
@@ -183,14 +184,14 @@ class AppAboutDialog extends StatelessWidget {
                   children: [
                     _InfoRow(
                       icon: Icons.person_outline_rounded,
-                      label: '开发者',
+                      label: context.l10n.appAboutDialog8,
                       value: developerName,
                       scheme: scheme,
                     ),
                     const Divider(height: 16),
                     _InfoRow(
                       icon: Icons.account_balance_outlined,
-                      label: '单位',
+                      label: context.l10n.appAboutDialog9,
                       value: departmentName,
                       secondaryHint: universityName,
                       scheme: scheme,
@@ -198,14 +199,14 @@ class AppAboutDialog extends StatelessWidget {
                     const Divider(height: 16),
                     _InfoRow(
                       icon: Icons.alternate_email_rounded,
-                      label: '邮箱',
+                      label: context.l10n.appAboutDialog10,
                       value: developerEmail,
                       singleLineValue: true,
                       scheme: scheme,
                       trailing: [
                         IconButton(
                           key: const ValueKey('about_copy_email_btn'),
-                          tooltip: '复制邮箱',
+                          tooltip: context.l10n.appAboutDialog11,
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -216,12 +217,12 @@ class AppAboutDialog extends StatelessWidget {
                           onPressed: () => _copyText(
                             context,
                             value: developerEmail,
-                            label: '邮箱',
+                            label: context.l10n.appAboutDialog12,
                           ),
                         ),
                         IconButton(
                           key: const ValueKey('about_mail_email_btn'),
-                          tooltip: '发送邮件',
+                          tooltip: context.l10n.appAboutDialog13,
                           visualDensity: VisualDensity.compact,
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints(
@@ -236,7 +237,7 @@ class AppAboutDialog extends StatelessWidget {
                           onPressed: () => _launchExternal(
                             context,
                             url: 'mailto:$developerEmail',
-                            label: '邮箱',
+                            label: context.l10n.appAboutDialog14,
                           ),
                         ),
                       ],
@@ -246,40 +247,40 @@ class AppAboutDialog extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              _SectionLabel(text: '代码与发布仓库', textTheme: textTheme),
+              _SectionLabel(text: context.l10n.appAboutDialog15, textTheme: textTheme),
               const SizedBox(height: 6),
 
               _RepoCard(
-                title: 'CNB 国内仓库',
+                title: context.l10n.appAboutDialog16,
                 url: cnbRepoUrl,
                 copyButtonKey: const ValueKey('about_copy_cnb_btn'),
                 openButtonKey: const ValueKey('about_open_cnb_btn'),
                 onCopy: () => _copyText(
                   context,
                   value: cnbRepoUrl,
-                  label: 'CNB 仓库地址',
+                  label: context.l10n.appAboutDialog17,
                 ),
                 onOpen: () => _launchExternal(
                   context,
                   url: cnbRepoUrl,
-                  label: 'CNB 仓库地址',
+                  label: context.l10n.appAboutDialog18,
                 ),
               ),
               const SizedBox(height: 8),
               _RepoCard(
-                title: 'GitHub 开源仓库',
+                title: context.l10n.appAboutDialog19,
                 url: githubRepoUrl,
                 copyButtonKey: const ValueKey('about_copy_github_btn'),
                 openButtonKey: const ValueKey('about_open_github_btn'),
                 onCopy: () => _copyText(
                   context,
                   value: githubRepoUrl,
-                  label: 'GitHub 仓库地址',
+                  label: context.l10n.appAboutDialog20,
                 ),
                 onOpen: () => _launchExternal(
                   context,
                   url: githubRepoUrl,
-                  label: 'GitHub 仓库地址',
+                  label: context.l10n.appAboutDialog21,
                 ),
               ),
 
@@ -287,7 +288,7 @@ class AppAboutDialog extends StatelessWidget {
               FilledButton.tonal(
                 key: const ValueKey('about_close_btn'),
                 onPressed: () => Navigator.pop(context),
-                child: const Text('关闭'),
+                child: Text(context.l10n.appAboutDialog22),
               ),
             ],
           ),
@@ -444,7 +445,7 @@ class _RepoCard extends StatelessWidget {
               ),
               IconButton(
                 key: copyButtonKey,
-                tooltip: '复制地址',
+                tooltip: context.l10n.appAboutDialog23,
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
@@ -453,7 +454,7 @@ class _RepoCard extends StatelessWidget {
               ),
               IconButton(
                 key: openButtonKey,
-                tooltip: '在浏览器打开',
+                tooltip: context.l10n.appAboutDialog24,
                 visualDensity: VisualDensity.compact,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),

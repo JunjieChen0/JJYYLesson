@@ -1,12 +1,18 @@
+import '../l10n/l10n.dart';
+
 /// Supported NJUST academic account modes.
 enum AccountType {
-  undergraduate('undergraduate', '本科生教务 (bkjw)'),
-  graduate('graduate', '研究生系统');
+  undergraduate('undergraduate'),
+  graduate('graduate');
 
-  const AccountType(this.id, this.label);
+  const AccountType(this.id);
 
   final String id;
-  final String label;
+
+  String get label => switch (this) {
+        AccountType.undergraduate => appL10n.accountUndergraduate,
+        AccountType.graduate => appL10n.accountGraduate,
+      };
 
   static AccountType fromId(String? id) {
     for (final value in values) {

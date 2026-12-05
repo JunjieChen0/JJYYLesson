@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/l10n.dart';
 
 class WebDavConfig {
   const WebDavConfig({
@@ -124,8 +125,8 @@ class WebDavBackupService {
 
   void _validateHttpsBase(Uri base) {
     if (base.scheme.toLowerCase() != 'https' || base.host.trim().isEmpty) {
-      throw const WebDavException(
-        '安全限制：WebDAV 仅支持 https:// 加密地址，拒绝以明文传输账号与应用密码',
+      throw WebDavException(
+        appL10n.svcDav0,
       );
     }
   }
@@ -136,7 +137,7 @@ class WebDavBackupService {
     final dir = config.normalizedRemoteDir;
     if (dir.isEmpty) return base;
     if (dir.contains('..')) {
-      throw const WebDavException('远端目录路径非法');
+      throw WebDavException(appL10n.svcDav1);
     }
     return base.resolve('$dir/');
   }
@@ -157,8 +158,8 @@ class WebDavBackupService {
         target.host.toLowerCase() != base.host.toLowerCase() ||
         target.port != base.port ||
         target.path.contains('..')) {
-      throw const WebDavException(
-        '安全拦截：拒绝向非同源或不安全的 WebDAV 主机发送认证凭据',
+      throw WebDavException(
+        appL10n.svcDav2,
       );
     }
     return target;
@@ -182,7 +183,7 @@ class WebDavBackupService {
   void _throwIfAuthError(int code) {
     if (code == 401 || code == 403) {
       throw WebDavException(
-        '认证失败，请检查账号与应用专用密码（坚果云需使用第三方应用密码）',
+        appL10n.svcDav3,
         statusCode: code,
       );
     }
@@ -204,7 +205,7 @@ class WebDavBackupService {
     if (resp.statusCode != 207 &&
         resp.statusCode != 200 &&
         resp.statusCode != 204) {
-      throw WebDavException('服务器返回异常状态码', statusCode: resp.statusCode);
+      throw WebDavException(appL10n.svcDav4, statusCode: resp.statusCode);
     }
   }
 
@@ -243,7 +244,7 @@ class WebDavBackupService {
           mk.statusCode != 204 &&
           mk.statusCode != 405 &&
           mk.statusCode != 301) {
-        throw WebDavException('创建远端备份目录失败', statusCode: mk.statusCode);
+        throw WebDavException(appL10n.svcDav5, statusCode: mk.statusCode);
       }
     }
   }
@@ -272,7 +273,7 @@ class WebDavBackupService {
     final xmlText = await resp.stream.bytesToString();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 207 && resp.statusCode != 200) {
-      throw WebDavException('获取云端备份列表失败', statusCode: resp.statusCode);
+      throw WebDavException(appL10n.svcDav6, statusCode: resp.statusCode);
     }
     return parsePropfindXml(xmlText);
   }
@@ -336,7 +337,7 @@ class WebDavBackupService {
     await resp.stream.drain<void>();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      throw WebDavException('上传云端备份失败', statusCode: resp.statusCode);
+      throw WebDavException(appL10n.svcDav7, statusCode: resp.statusCode);
     }
   }
 
@@ -354,7 +355,7 @@ class WebDavBackupService {
     final bytes = await resp.stream.toBytes();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 200) {
-      throw WebDavException('下载云端备份失败', statusCode: resp.statusCode);
+      throw WebDavException(appL10n.svcDav8, statusCode: resp.statusCode);
     }
     return bytes;
   }
@@ -375,7 +376,7 @@ class WebDavBackupService {
     if (resp.statusCode != 200 &&
         resp.statusCode != 204 &&
         resp.statusCode != 202) {
-      throw WebDavException('删除云端备份失败', statusCode: resp.statusCode);
+      throw WebDavException(appL10n.svcDav9, statusCode: resp.statusCode);
     }
   }
 }

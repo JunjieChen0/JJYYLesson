@@ -7,6 +7,7 @@ import '../models/library_models.dart';
 import '../services/demo_mode_service.dart';
 import '../services/library_opac_service.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 /// NJUST Huiwen OPAC catalog search and loan return/renewal countdown tracker.
 class LibraryPage extends StatefulWidget {
@@ -56,7 +57,7 @@ class _LibraryPageState extends State<LibraryPage> {
   Future<void> _searchCatalog() async {
     final kw = _searchCtrl.text.trim();
     if (kw.isEmpty) {
-      setState(() => _searchError = '请输入书名、作者或关键词');
+      setState(() => _searchError = context.l10n.library0);
       return;
     }
     final session = AppScope.of(context).session;
@@ -70,12 +71,12 @@ class _LibraryPageState extends State<LibraryPage> {
       setState(() {
         _searchResults = list;
         if (list.isEmpty) {
-          _searchError = '未找到匹配馆藏书目（校园网直连或开启 WebVPN 可检索完整库）';
+          _searchError = context.l10n.library1;
         }
       });
     } catch (e) {
       if (mounted) {
-        setState(() => _searchError = '检索失败：$e');
+        setState(() => _searchError = context.l10n.library2(e));
       }
     } finally {
       if (mounted) setState(() => _searching = false);
@@ -100,7 +101,7 @@ class _LibraryPageState extends State<LibraryPage> {
       if (!mounted) return;
       setState(() {
         _loans = merged..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-        _loanMessage = '已同步 ${fetched.length} 本在借图书，已自动调度到期前 3 天 / 1 天通知';
+        _loanMessage = context.l10n.library3(fetched.length);
       });
     } catch (e) {
       if (mounted) {
@@ -163,10 +164,10 @@ class _LibraryPageState extends State<LibraryPage> {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('南理工图书馆 OPAC'),
+            title: Text(context.l10n.library4),
             actions: [
               IconButton(
-                tooltip: '打开汇文图书馆网页版',
+                tooltip: context.l10n.library5,
                 icon: const Icon(Icons.open_in_new_rounded),
                 onPressed: () => _openUrl(LibraryOpacService.opacBaseUri),
               ),
@@ -176,7 +177,7 @@ class _LibraryPageState extends State<LibraryPage> {
               ? FloatingActionButton.extended(
                   onPressed: _addManualLoan,
                   icon: const Icon(Icons.add_alarm_rounded),
-                  label: const Text('登记到期图书'),
+                  label: Text(context.l10n.library6),
                 )
               : null,
           body: ListView(
@@ -185,16 +186,16 @@ class _LibraryPageState extends State<LibraryPage> {
               SegmentedButton<int>(
                 showSelectedIcon: false,
                 segments: [
-                  const ButtonSegment(
+                  ButtonSegment(
                     value: 0,
-                    label: Text('馆藏书目检索'),
+                    label: Text(context.l10n.library7),
                   ),
                   ButtonSegment(
                     value: 1,
                     label: Text(
                       _loans.isNotEmpty
-                          ? '借阅与到期 (${_loans.length})'
-                          : '借阅与到期',
+                          ? context.l10n.library8(_loans.length)
+                          : context.l10n.library9,
                     ),
                   ),
                 ],
@@ -210,8 +211,8 @@ class _LibraryPageState extends State<LibraryPage> {
                         controller: _searchCtrl,
                         textInputAction: TextInputAction.search,
                         onSubmitted: (_) => _searchCatalog(),
-                        decoration: const InputDecoration(
-                          labelText: '搜索馆藏图书（支持书名 / 关键词）',
+                        decoration: InputDecoration(
+                          labelText: context.l10n.library10,
                           prefixIcon: Icon(Icons.menu_book_outlined),
                           border: OutlineInputBorder(),
                           isDense: true,
@@ -227,7 +228,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               height: 16,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : const Text('检索'),
+                          : Text(context.l10n.library11),
                     ),
                   ],
                 ),
@@ -252,7 +253,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                       subtitle: Text(
                         [
-                          if (item.callNumber.isNotEmpty) '索书号 ${item.callNumber}',
+                          if (item.callNumber.isNotEmpty) context.l10n.library12(item.callNumber),
                           if (item.author.isNotEmpty) item.author,
                           if (item.holdingsSummary.isNotEmpty)
                             item.holdingsSummary,
@@ -260,7 +261,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       ),
                       trailing: item.detailUrl.isNotEmpty
                           ? IconButton(
-                              tooltip: '查看馆藏详情',
+                              tooltip: context.l10n.library13,
                               icon: const Icon(Icons.open_in_new_rounded),
                               onPressed: () =>
                                   _openUrl(Uri.parse(item.detailUrl)),
@@ -277,7 +278,7 @@ class _LibraryPageState extends State<LibraryPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '借阅到期通知（自动提前 3 天与前 1 天上午 9:00 提醒）',
+                          context.l10n.library14,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -298,13 +299,13 @@ class _LibraryPageState extends State<LibraryPage> {
                                       ),
                                     )
                                   : const Icon(Icons.sync_rounded, size: 17),
-                              label: const Text('同步我的图书馆'),
+                              label: Text(context.l10n.library15),
                             ),
                             OutlinedButton.icon(
                               onPressed: () =>
                                   _openUrl(LibraryOpacService.readerHomeUri),
                               icon: const Icon(Icons.login_rounded, size: 17),
-                              label: const Text('网页版续借'),
+                              label: Text(context.l10n.library16),
                             ),
                           ],
                         ),
@@ -327,7 +328,7 @@ class _LibraryPageState extends State<LibraryPage> {
                     padding: const EdgeInsets.all(24),
                     child: Center(
                       child: Text(
-                        '暂无正在追踪的借阅图书，可点击顶部“同步我的图书馆”或右下角“登记到期图书”。',
+                        context.l10n.library17,
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
@@ -370,12 +371,12 @@ class _LibraryPageState extends State<LibraryPage> {
                                   const TextStyle(fontWeight: FontWeight.w700),
                             ),
                             subtitle: Text(
-                              '应还日期：${DateFormat('yyyy-MM-dd').format(loan.dueDate)}'
+                              '${context.l10n.libraryDueDate(DateFormat('yyyy-MM-dd').format(loan.dueDate))}'
                               '${loan.location.isNotEmpty ? ' · ${loan.location}' : ''}'
-                              '${loan.renewCount > 0 ? ' · 已续借${loan.renewCount}次' : ''}',
+                              '${loan.renewCount > 0 ? context.l10n.libraryRenewed(loan.renewCount) : ''}',
                             ),
                             trailing: IconButton(
-                              tooltip: '已还书 / 移除',
+                              tooltip: context.l10n.library19,
                               icon: const Icon(Icons.delete_outline),
                               onPressed: () => _deleteLoan(loan),
                             ),
@@ -424,29 +425,29 @@ class _AddManualLoanDialogState extends State<_AddManualLoanDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('手动记录借阅'),
+      title: Text(context.l10n.library20),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _titleCtrl,
-            decoration: const InputDecoration(
-              labelText: '书名',
+            decoration: InputDecoration(
+              labelText: context.l10n.library21,
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 10),
           TextField(
             controller: _locationCtrl,
-            decoration: const InputDecoration(
-              labelText: '馆藏地 / 备注（可选）',
+            decoration: InputDecoration(
+              labelText: context.l10n.library22,
               border: OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 10),
           ListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('应还日期'),
+            title: Text(context.l10n.library23),
             subtitle: Text(DateFormat('yyyy-MM-dd').format(_dueDate)),
             trailing: const Icon(Icons.calendar_today_outlined),
             onTap: () async {
@@ -467,7 +468,7 @@ class _AddManualLoanDialogState extends State<_AddManualLoanDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.library24),
         ),
         FilledButton(
           onPressed: () {
@@ -484,7 +485,7 @@ class _AddManualLoanDialogState extends State<_AddManualLoanDialog> {
               ),
             );
           },
-          child: const Text('保存'),
+          child: Text(context.l10n.library25),
         ),
       ],
     );

@@ -11,6 +11,7 @@ import '../services/calendar_export_service.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/webdav_backup_card.dart';
 import 'login_page.dart';
+import '../l10n/l10n.dart';
 
 class BackupPage extends StatelessWidget {
   const BackupPage({super.key});
@@ -44,10 +45,10 @@ class BackupPage extends StatelessWidget {
         final isDemo = loginVm.isDemoMode;
         final subtitleParts = <String>[
           if (loginVm.lastStudentId.isNotEmpty)
-            '学号: ${loginVm.lastStudentId}'
+            context.l10n.backup0(loginVm.lastStudentId)
           else
-            '统一身份认证 · 课表 / 成绩 / 考试',
-          if (syncedAt != null) '上次同步 ${syncFmt.format(syncedAt)}',
+            context.l10n.backup1,
+          if (syncedAt != null) context.l10n.backup2(syncFmt.format(syncedAt)),
         ];
 
         return Stack(
@@ -59,7 +60,7 @@ class BackupPage extends StatelessWidget {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('教务同步与本地备份'),
+                title: Text(context.l10n.backup3),
               ),
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
@@ -72,7 +73,7 @@ class BackupPage extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      '演示模式下不可导入、恢复或上传备份，以免演示数据覆盖你的真实数据。登录真实账号或退出演示后即可使用。',
+                      context.l10n.backup4,
                       style: TextStyle(color: scheme.onTertiaryContainer),
                     ),
                   ),
@@ -116,7 +117,7 @@ class BackupPage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '南理工教务同步',
+                                  context.l10n.backup5,
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleMedium
@@ -156,16 +157,16 @@ class BackupPage extends StatelessWidget {
                         child: Row(
                           children: [
                             _StatMetric(
-                              label: '课程',
+                              label: context.l10n.backup6,
                               value: '${scheduleVm.allBaseCourses.length}',
                             ),
                             _StatMetric(
-                              label: '成绩',
+                              label: context.l10n.backup7,
                               value:
                                   '${scoresVm.baseScores.length + scoresVm.cetScores.length}',
                             ),
                             _StatMetric(
-                              label: '考试',
+                              label: context.l10n.backup8,
                               value: '${examsVm.allExams.length}',
                             ),
                           ],
@@ -185,7 +186,7 @@ class BackupPage extends StatelessWidget {
                                 );
                               },
                               icon: const Icon(Icons.sync_rounded),
-                              label: const Text('同步教务数据'),
+                              label: Text(context.l10n.backup9),
                             ),
                           ),
                           if (loginVm.hasSessionCookies) ...[
@@ -199,10 +200,10 @@ class BackupPage extends StatelessWidget {
                                       if (!context.mounted) return;
                                       final msg = ok
                                           ? loginVm.statusMessage
-                                          : (loginVm.errorMessage ?? '刷新失败');
+                                          : (loginVm.errorMessage ?? context.l10n.backup10);
                                       final expired = !ok &&
-                                          (msg.contains('失效') ||
-                                              msg.contains('重新登录'));
+                                          (msg.contains(context.l10n.backup11) ||
+                                              msg.contains(context.l10n.backup12));
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
                                         SnackBar(
@@ -213,7 +214,7 @@ class BackupPage extends StatelessWidget {
                                           persist: false,
                                           action: expired
                                               ? SnackBarAction(
-                                                  label: '去登录',
+                                                  label: context.l10n.backup13,
                                                   onPressed: () {
                                                     if (!context.mounted) return;
                                                     Navigator.push(
@@ -230,7 +231,7 @@ class BackupPage extends StatelessWidget {
                                       );
                                     },
                               icon: const Icon(Icons.refresh_rounded),
-                              label: const Text('快速刷新'),
+                              label: Text(context.l10n.backup14),
                             ),
                           ],
                         ],
@@ -243,7 +244,7 @@ class BackupPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  '数据管理与迁移',
+                  context.l10n.backup15,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -254,8 +255,8 @@ class BackupPage extends StatelessWidget {
                   Expanded(
                     child: _QuickActionCard(
                       icon: Icons.upload_file_rounded,
-                      title: '导入课表',
-                      subtitle: '教务 XLS / HTML',
+                      title: context.l10n.backup16,
+                      subtitle: context.l10n.backup17,
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
                       onTap: isDemo ? null : () => _importXls(context),
@@ -265,8 +266,8 @@ class BackupPage extends StatelessWidget {
                   Expanded(
                     child: _QuickActionCard(
                       icon: Icons.calendar_month_rounded,
-                      title: '导出日历',
-                      subtitle: 'ICS 含课程与考试',
+                      title: context.l10n.backup18,
+                      subtitle: context.l10n.backup19,
                       tint: scheme.tertiary,
                       liquidGlass: liquidGlass,
                       onTap: () => _exportIcs(context),
@@ -280,8 +281,8 @@ class BackupPage extends StatelessWidget {
                   Expanded(
                     child: _QuickActionCard(
                       icon: Icons.backup_outlined,
-                      title: '导出备份',
-                      subtitle: '保存全部本地数据',
+                      title: context.l10n.backup20,
+                      subtitle: context.l10n.backup21,
                       tint: scheme.secondary,
                       liquidGlass: liquidGlass,
                       onTap: isDemo ? null : () => _exportBackup(context),
@@ -291,8 +292,8 @@ class BackupPage extends StatelessWidget {
                   Expanded(
                     child: _QuickActionCard(
                       icon: Icons.restore_rounded,
-                      title: '恢复备份',
-                      subtitle: '从本地备份还原',
+                      title: context.l10n.backup22,
+                      subtitle: context.l10n.backup23,
                       tint: scheme.primary,
                       liquidGlass: liquidGlass,
                       onTap: isDemo ? null : () => _importBackup(context),
@@ -333,13 +334,13 @@ class BackupPage extends StatelessWidget {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导入成功：共 ${parsed.courses.length} 个课程时段')),
+          SnackBar(content: Text(context.l10n.backup24(parsed.courses.length))),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导入失败: $e')),
+          SnackBar(content: Text(context.l10n.backup25(e))),
         );
       }
     }
@@ -392,7 +393,7 @@ class BackupPage extends StatelessWidget {
     }
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已从备份恢复所有数据')),
+        SnackBar(content: Text(context.l10n.backup26)),
       );
     }
   }
@@ -406,17 +407,17 @@ class BackupPage extends StatelessWidget {
             'jjyy_schedule_backup_${DateTime.now().millisecondsSinceEpoch}.jjyybackup',
         bytes: bytes,
         mimeType: 'application/json',
-        dialogTitle: '导出 JJYY课表 备份',
+        dialogTitle: context.l10n.backup27,
       );
       if (savedUri != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('备份文件已保存')),
+          SnackBar(content: Text(context.l10n.backup28)),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出备份失败: $e')),
+          SnackBar(content: Text(context.l10n.backup29(e))),
         );
       }
     }
@@ -433,7 +434,7 @@ class BackupPage extends StatelessWidget {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('恢复备份失败: $e')),
+          SnackBar(content: Text(context.l10n.backup30(e))),
         );
       }
     }
@@ -455,17 +456,17 @@ class BackupPage extends StatelessWidget {
         fileName: 'njust_schedule.ics',
         bytes: Uint8List.fromList(utf8.encode(ics)),
         mimeType: 'text/calendar',
-        dialogTitle: '导出 ICS 日历',
+        dialogTitle: context.l10n.backup31,
       );
       if (savedUri != null && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('ICS 日历文件已保存')),
+          SnackBar(content: Text(context.l10n.backup32)),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出 ICS 失败: $e')),
+          SnackBar(content: Text(context.l10n.backup33(e))),
         );
       }
     }

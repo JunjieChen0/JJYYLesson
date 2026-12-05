@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
+import '../l10n/l10n.dart';
 
 class ExamDetailSheet {
   const ExamDetailSheet._();
@@ -70,17 +71,17 @@ class ExamDetailSheet {
               ),
               const SizedBox(height: 12),
               if (timeDisplay.isNotEmpty)
-                _row(Icons.access_time_rounded, '时间: $timeDisplay'),
+                _row(Icons.access_time_rounded, context.l10n.examDetail0(timeDisplay)),
               if (exam.room.isNotEmpty)
-                _row(Icons.location_on_outlined, '考场: ${exam.room}'),
+                _row(Icons.location_on_outlined, context.l10n.examDetail1(exam.room)),
               if (exam.seat.isNotEmpty)
-                _row(Icons.event_seat_outlined, '座位号: ${exam.seat}'),
+                _row(Icons.event_seat_outlined, context.l10n.examDetail2(exam.seat)),
               if (exam.campus.isNotEmpty)
-                _row(Icons.apartment_outlined, '校区: ${exam.campus}'),
+                _row(Icons.apartment_outlined, context.l10n.examDetail3(exam.campus)),
               if (exam.courseCode.isNotEmpty)
-                _row(Icons.tag_rounded, '课程编号: ${exam.courseCode}'),
+                _row(Icons.tag_rounded, context.l10n.examDetail4(exam.courseCode)),
               if (exam.note.isNotEmpty)
-                _row(Icons.notes_rounded, '备注: ${exam.note}'),
+                _row(Icons.notes_rounded, context.l10n.examDetail5(exam.note)),
             ],
           ),
         ),

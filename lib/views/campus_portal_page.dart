@@ -7,6 +7,7 @@ import '../app/app_scope.dart';
 import '../data/app_type_scale.dart';
 import '../services/webvpn_service.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 enum PortalCategory {
   academic('教务学业'),
@@ -92,7 +93,7 @@ class CampusPortalPage extends StatefulWidget {
       return WebVpnConversionResult(
         outputUrl: unwrapped.toString(),
         isUnwrapped: true,
-        statusLabel: '已从 WebVPN 还原校内原址',
+        statusLabel: appL10n.portal3,
       );
     }
 
@@ -100,7 +101,7 @@ class CampusPortalPage extends StatefulWidget {
     return WebVpnConversionResult(
       outputUrl: wrapped.toString(),
       isUnwrapped: false,
-      statusLabel: '已生成校外免客户端 WebVPN 链接',
+      statusLabel: appL10n.portal4,
     );
   }
 
@@ -111,43 +112,43 @@ class CampusPortalPage extends StatefulWidget {
 class _CampusPortalPageState extends State<CampusPortalPage> {
   static const String _prefFavoritesKey = 'jjyy_portal_favorites_v1';
 
-  static const List<_PortalEntry> _portals = [
+  List<_PortalEntry> get _portals => [
     _PortalEntry(
       id: 'ehall',
-      title: '智慧理工服务大厅',
-      subtitle: '请假、成绩证明、失物招领与综合办事',
+      title: context.l10n.portal5,
+      subtitle: context.l10n.portal6,
       url: 'https://ehall.njust.edu.cn',
       category: PortalCategory.life,
       icon: Icons.hub_outlined,
     ),
     _PortalEntry(
       id: 'bkjw',
-      title: '本科生教务系统',
-      subtitle: '强智教务选课、成绩、培养方案与评教',
+      title: context.l10n.portal7,
+      subtitle: context.l10n.portal8,
       url: 'https://bkjw.njust.edu.cn',
       category: PortalCategory.academic,
       icon: Icons.school_outlined,
     ),
     _PortalEntry(
       id: 'gs',
-      title: '研究生教育系统',
-      subtitle: '研究生培养计划、选课与成绩管理',
+      title: context.l10n.portal9,
+      subtitle: context.l10n.portal10,
       url: 'https://gs.njust.edu.cn',
       category: PortalCategory.academic,
       icon: Icons.workspace_premium_outlined,
     ),
     _PortalEntry(
       id: 'lib',
-      title: '图书馆馆藏检索',
-      subtitle: '馆藏书目、电子资源与座位预约入口',
+      title: context.l10n.portal11,
+      subtitle: context.l10n.portal12,
       url: 'https://lib.njust.edu.cn',
       category: PortalCategory.research,
       icon: Icons.local_library_outlined,
     ),
     _PortalEntry(
       id: 'jwc',
-      title: '教务处通知官网',
-      subtitle: '选课通知、重修安排与考试教务公告',
+      title: context.l10n.portal13,
+      subtitle: context.l10n.portal14,
       url: 'https://jwc.njust.edu.cn',
       category: PortalCategory.academic,
       icon: Icons.campaign_outlined,
@@ -155,32 +156,32 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     ),
     _PortalEntry(
       id: 'net',
-      title: '校园网自助计费',
-      subtitle: '套餐办理、设备下线与校园网账号管理',
+      title: context.l10n.portal15,
+      subtitle: context.l10n.portal16,
       url: 'http://202.119.81.66',
       category: PortalCategory.life,
       icon: Icons.wifi_tethering_rounded,
     ),
     _PortalEntry(
       id: 'cwcx',
-      title: '财务综合缴费平台',
-      subtitle: '学费、住宿费缴纳与科研报销查询',
+      title: context.l10n.portal17,
+      subtitle: context.l10n.portal18,
       url: 'https://cwcx.njust.edu.cn',
       category: PortalCategory.life,
       icon: Icons.account_balance_wallet_outlined,
     ),
     _PortalEntry(
       id: 'ms',
-      title: '正版软件管理中心',
-      subtitle: '校园正版 Office / MATLAB / WPS 激活',
+      title: context.l10n.portal19,
+      subtitle: context.l10n.portal20,
       url: 'https://ms.njust.edu.cn',
       category: PortalCategory.research,
       icon: Icons.verified_outlined,
     ),
     _PortalEntry(
       id: 'mail',
-      title: '南理工官方邮箱',
-      subtitle: '@njust.edu.cn 校内师生电子邮箱',
+      title: context.l10n.portal21,
+      subtitle: context.l10n.portal22,
       url: 'https://mail.njust.edu.cn',
       category: PortalCategory.research,
       icon: Icons.mail_outline_rounded,
@@ -188,16 +189,16 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     ),
     _PortalEntry(
       id: 'xsgz',
-      title: '奥蓝学生管理',
-      subtitle: '综合测评、资助评优与学工系统',
+      title: context.l10n.portal23,
+      subtitle: context.l10n.portal24,
       url: 'https://xsgz.njust.edu.cn',
       category: PortalCategory.academic,
       icon: Icons.badge_outlined,
     ),
     _PortalEntry(
       id: 'jy',
-      title: '江阴校区官网',
-      subtitle: '江阴临港校区新闻公告与校园信息',
+      title: context.l10n.portal25,
+      subtitle: context.l10n.portal26,
       url: 'https://jy.njust.edu.cn',
       category: PortalCategory.life,
       icon: Icons.apartment_outlined,
@@ -205,8 +206,8 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     ),
     _PortalEntry(
       id: 'xyy',
-      title: '校医院健康服务',
-      subtitle: '就医指引、体检通知与公费医疗说明',
+      title: context.l10n.portal27,
+      subtitle: context.l10n.portal28,
       url: 'https://xyy.njust.edu.cn',
       category: PortalCategory.life,
       icon: Icons.local_hospital_outlined,
@@ -214,111 +215,111 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     ),
   ];
 
-  static const List<_PhoneDirectoryEntry> _phones = [
+  List<_PhoneDirectoryEntry> get _phones => [
     _PhoneDirectoryEntry(
-      department: '保卫处 24小时校园报警',
+      department: context.l10n.portal29,
       phone: '025-84315110',
       campus: '南京校区',
-      note: '校园治安求助、突发事件处置与交通协助',
+      note: context.l10n.portal31,
       badge: '24h紧急',
     ),
     _PhoneDirectoryEntry(
-      department: '校医院急诊室',
+      department: context.l10n.portal33,
       phone: '025-84315733',
       campus: '南京校区',
-      note: '夜间急诊与突发伤病处理',
+      note: context.l10n.portal35,
       badge: '急诊',
     ),
     _PhoneDirectoryEntry(
-      department: '校医院总值班 / 门诊',
+      department: context.l10n.portal37,
       phone: '025-84432121',
       campus: '南京校区',
-      note: '日常门诊咨询与转诊流程咨询',
+      note: context.l10n.portal39,
     ),
     _PhoneDirectoryEntry(
-      department: '学校总值班室',
+      department: context.l10n.portal40,
       phone: '025-84315205',
       campus: '南京校区',
-      note: '校级应急值班与综合协调',
+      note: context.l10n.portal42,
     ),
     _PhoneDirectoryEntry(
-      department: '教务处综合咨询',
+      department: context.l10n.portal43,
       phone: '025-84315264',
       campus: '南京校区',
-      note: '选课、成绩单、学籍与考试安排咨询',
+      note: context.l10n.portal45,
     ),
     _PhoneDirectoryEntry(
-      department: '图书馆总服务台 / 办公室',
+      department: context.l10n.portal46,
       phone: '025-84315902',
       campus: '南京校区',
-      note: '开闭馆时间、借阅权限与馆藏事务',
+      note: context.l10n.portal48,
     ),
     _PhoneDirectoryEntry(
-      department: '图书馆信息咨询',
+      department: context.l10n.portal49,
       phone: '025-84314962',
       campus: '南京校区',
-      note: '数据库使用、查收查引与文献传递',
+      note: context.l10n.portal51,
     ),
     _PhoneDirectoryEntry(
-      department: '心理健康教育中心预约',
+      department: context.l10n.portal52,
       phone: '025-84315892',
       campus: '南京校区',
-      note: '心理咨询预约与心理健康支持',
+      note: context.l10n.portal54,
     ),
     _PhoneDirectoryEntry(
-      department: '校园网充值与故障报修',
+      department: context.l10n.portal55,
       phone: '025-84315650',
       campus: '南京校区',
-      note: '寝室网口故障、认证账号异常排查',
+      note: context.l10n.portal57,
     ),
     _PhoneDirectoryEntry(
-      department: '校园一卡通服务',
+      department: context.l10n.portal58,
       phone: '025-84315200',
       campus: '南京校区',
-      note: '实体卡补办、门禁权限与圈存异常',
+      note: context.l10n.portal60,
     ),
     _PhoneDirectoryEntry(
-      department: '智慧理工综合服务咨询',
+      department: context.l10n.portal61,
       phone: '025-84315069',
       campus: '南京校区',
-      note: '统一身份认证、VPN 及线上流程协助',
+      note: context.l10n.portal63,
     ),
     _PhoneDirectoryEntry(
-      department: '后勤水电故障报修',
+      department: context.l10n.portal64,
       phone: '025-84315730',
       campus: '南京校区',
-      note: '宿舍供水、电路跳闸及设施维修',
+      note: context.l10n.portal66,
     ),
     _PhoneDirectoryEntry(
-      department: '后勤水电收费查询',
+      department: context.l10n.portal67,
       phone: '025-84315053',
       campus: '南京校区',
-      note: '宿舍电费补贴与水电账单咨询',
+      note: context.l10n.portal69,
     ),
     _PhoneDirectoryEntry(
-      department: '南京校区查号台',
+      department: context.l10n.portal70,
       phone: '025-84315114',
       campus: '南京校区',
-      note: '校内其他部门与学院办公号码转查',
+      note: context.l10n.portal72,
     ),
     _PhoneDirectoryEntry(
-      department: '江阴校区师生服务大厅',
+      department: context.l10n.portal73,
       phone: '0510-82185233',
       campus: '江阴校区',
-      note: '江阴临港校区一站式综合事务办理',
+      note: context.l10n.portal75,
       badge: '江阴',
     ),
     _PhoneDirectoryEntry(
-      department: '江阴校区总值班 / 后勤事务办',
+      department: context.l10n.portal77,
       phone: '0510-82188218',
       campus: '江阴校区',
-      note: '江阴校区总机、值班与后勤保修协调',
+      note: context.l10n.portal79,
     ),
     _PhoneDirectoryEntry(
-      department: '江阴校区教学教务办',
+      department: context.l10n.portal80,
       phone: '025-84315771',
       campus: '江阴校区',
-      note: '江阴学院排课、考试与教学运行咨询',
+      note: context.l10n.portal82,
     ),
   ];
 
@@ -334,6 +335,26 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
 
   String _phoneQuery = '';
   String _campusFilter = '全部';
+
+  String _campusLabel(String campus) => switch (campus) {
+        '全部' => context.l10n.portalCampusAll,
+        '南京校区' => context.l10n.portalNanjing,
+        '江阴校区' => context.l10n.portalJiangyin,
+        _ => campus,
+      };
+
+  String _badgeLabel(String badge) => switch (badge) {
+        '24h紧急' => context.l10n.portalBadge24h,
+        '急诊' => context.l10n.portalBadgeEr,
+        '江阴' => context.l10n.portalBadgeJiangyin,
+        _ => badge,
+      };
+
+  String _categoryLabel(PortalCategory category) => switch (category) {
+        PortalCategory.academic => context.l10n.portalCatAcademic,
+        PortalCategory.life => context.l10n.portalCatLife,
+        PortalCategory.research => context.l10n.portalCatResearch,
+      };
 
   @override
   void didChangeDependencies() {
@@ -378,12 +399,12 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     return WebVpnService.toWebVpnUri(Uri.parse(entry.url)).toString();
   }
 
-  Future<void> _copyText(String value, {String label = '链接'}) async {
+  Future<void> _copyText(String value, {String? label}) async {
     await Clipboard.setData(ClipboardData(text: value));
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('已复制$label：$value')));
+      ..showSnackBar(SnackBar(content: Text(context.l10n.portal85(label ?? context.l10n.portalLinkLabel, value))));
   }
 
   Future<void> _launchExternal(String rawUrl) async {
@@ -393,7 +414,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
       final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
       if (!ok && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('未能唤起系统应用打开，已复制：$rawUrl')),
+          SnackBar(content: Text(context.l10n.portal86(rawUrl))),
         );
         await Clipboard.setData(ClipboardData(text: rawUrl));
       }
@@ -402,7 +423,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
       await Clipboard.setData(ClipboardData(text: rawUrl));
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('当前环境无法直接打开，已复制：$rawUrl')),
+        SnackBar(content: Text(context.l10n.portal87(rawUrl))),
       );
     }
   }
@@ -455,26 +476,26 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('服务导航黄页'),
+                title: Text(context.l10n.portal89),
               ),
               body: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
+                    padding: EdgeInsets.fromLTRB(16, 6, 16, 8),
                     child: SizedBox(
                       width: double.infinity,
                       child: SegmentedButton<int>(
                         showSelectedIcon: false,
-                        segments: const [
+                        segments: [
                           ButtonSegment<int>(
                             value: 0,
                             icon: Icon(Icons.vpn_lock_outlined, size: 18),
-                            label: Text('系统直达 & WebVPN'),
+                            label: Text(context.l10n.portal90),
                           ),
                           ButtonSegment<int>(
                             value: 1,
                             icon: Icon(Icons.contact_phone_outlined, size: 18),
-                            label: Text('双校区电话黄页'),
+                            label: Text(context.l10n.portal91),
                           ),
                         ],
                         selected: {_segment},
@@ -520,11 +541,13 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                 children: [
                   Icon(Icons.swap_horiz_rounded, color: scheme.primary, size: 20),
                   const SizedBox(width: 6),
-                  Text(
-                    '校内网址 ↔ WebVPN 双向转换器',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
+                  Flexible(
+                    child: Text(
+                      context.l10n.portal92,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
                   ),
                 ],
               ),
@@ -535,7 +558,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   isDense: true,
-                  hintText: '输入校内域名或IP（如 bkjw.njust.edu.cn / 202.119.81.66）',
+                  hintText: context.l10n.portal93,
                   prefixIcon: const Icon(Icons.link_rounded, size: 19),
                   suffixIcon: _urlCtrl.text.isNotEmpty
                       ? IconButton(
@@ -585,9 +608,9 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                       child: OutlinedButton.icon(
                         key: const ValueKey('portal_webvpn_copy_btn'),
                         onPressed: () =>
-                            _copyText(conversion.outputUrl, label: '转换后网址'),
+                            _copyText(conversion.outputUrl, label: context.l10n.portal94),
                         icon: const Icon(Icons.copy_rounded, size: 16),
-                        label: const Text('复制链接'),
+                        label: Text(context.l10n.portal95),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -596,7 +619,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                         key: const ValueKey('portal_webvpn_open_btn'),
                         onPressed: () => _launchExternal(conversion.outputUrl),
                         icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                        label: const Text('浏览器打开'),
+                        label: Text(context.l10n.portal96),
                       ),
                     ),
                   ],
@@ -604,7 +627,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
               ] else if (_urlCtrl.text.trim().isNotEmpty) ...[
                 const SizedBox(height: 8),
                 Text(
-                  '请输入有效域名或 IPv4 地址',
+                  context.l10n.portal97,
                   style: TextStyle(fontSize: 12, color: scheme.error),
                 ),
               ],
@@ -627,8 +650,8 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          '校外 WebVPN 直连模式',
+                        Text(
+                          context.l10n.portal98,
                           style: TextStyle(
                             fontSize: 13.5,
                             fontWeight: FontWeight.w600,
@@ -636,8 +659,8 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                         ),
                         Text(
                           _useWebVpnMode
-                              ? '打开内网系统时自动转为 webvpn.njust.edu.cn'
-                              : '校园网直连原地址（校外可随时开启）',
+                              ? context.l10n.portal99
+                              : context.l10n.portal100,
                           style: Theme.of(context)
                               .textTheme
                               .bodySmall
@@ -660,7 +683,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                   scrollDirection: Axis.horizontal,
                   children: [
                     FilterChip(
-                      label: const Text('全部'),
+                      label: Text(context.l10n.portal101),
                       selected: !_onlyFavorites && _selectedCategory == null,
                       visualDensity: VisualDensity.compact,
                       onSelected: (_) => setState(() {
@@ -670,7 +693,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     ),
                     const SizedBox(width: 6),
                     FilterChip(
-                      label: Text('收藏 (${_favorites.length})'),
+                      label: Text(context.l10n.portal102(_favorites.length)),
                       selected: _onlyFavorites,
                       visualDensity: VisualDensity.compact,
                       onSelected: (v) => setState(() {
@@ -681,7 +704,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     for (final cat in PortalCategory.values) ...[
                       const SizedBox(width: 6),
                       FilterChip(
-                        label: Text(cat.label),
+                        label: Text(_categoryLabel(cat)),
                         selected: !_onlyFavorites && _selectedCategory == cat,
                         visualDensity: VisualDensity.compact,
                         onSelected: (v) => setState(() {
@@ -703,7 +726,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
           LiquidGlassCard(
             enabled: liquidGlass,
             padding: const EdgeInsets.all(24),
-            child: const Center(child: Text('暂无匹配的常用服务入口')),
+            child: Center(child: Text(context.l10n.portal103)),
           )
         else
           for (final entry in portals)
@@ -767,7 +790,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: '收藏',
+                        tooltip: context.l10n.portal104,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           _favorites.contains(entry.id)
@@ -781,7 +804,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                         onPressed: () => _toggleFavorite(entry.id),
                       ),
                       IconButton(
-                        tooltip: '复制地址',
+                        tooltip: context.l10n.portal105,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         onPressed: () => _copyText(
@@ -815,7 +838,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
           onChanged: (val) => setState(() => _phoneQuery = val),
           decoration: InputDecoration(
             isDense: true,
-            hintText: '搜索部门、急诊、保卫、水电、网络…',
+            hintText: context.l10n.portal106,
             prefixIcon: const Icon(Icons.search, size: 19),
             suffixIcon: _phoneQuery.isNotEmpty
                 ? IconButton(
@@ -839,7 +862,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
             children: [
               for (final campus in const ['全部', '南京校区', '江阴校区']) ...[
                 FilterChip(
-                  label: Text(campus),
+                  label: Text(_campusLabel(campus)),
                   selected: _campusFilter == campus,
                   visualDensity: VisualDensity.compact,
                   onSelected: (_) => setState(() => _campusFilter = campus),
@@ -854,7 +877,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
           LiquidGlassCard(
             enabled: liquidGlass,
             padding: const EdgeInsets.all(24),
-            child: const Center(child: Text('未找到匹配的校内电话条目')),
+            child: Center(child: Text(context.l10n.portal110)),
           )
         else
           for (final item in phones)
@@ -893,7 +916,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            item.badge!,
+                            _badgeLabel(item.badge!),
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -912,7 +935,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     children: [
                       const SizedBox(height: 2),
                       Text(
-                        '${item.phone} · ${item.campus}',
+                        '${item.phone} · ${_campusLabel(item.campus)}',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w600,
@@ -934,14 +957,14 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: '复制号码',
+                        tooltip: context.l10n.portal115,
                         visualDensity: VisualDensity.compact,
                         icon: const Icon(Icons.copy_rounded, size: 18),
                         onPressed: () =>
                             _copyText(item.phone, label: item.department),
                       ),
                       IconButton(
-                        tooltip: '拨打电话',
+                        tooltip: context.l10n.portal116,
                         visualDensity: VisualDensity.compact,
                         icon: Icon(
                           Icons.call_rounded,

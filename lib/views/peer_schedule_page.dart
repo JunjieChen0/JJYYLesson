@@ -14,6 +14,7 @@ import '../services/peer_schedule_codec.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/peer_qr_sheet.dart';
 import 'empty_classroom_page.dart';
+import '../l10n/l10n.dart';
 
 class PeerSchedulePage extends StatefulWidget {
   const PeerSchedulePage({super.key});
@@ -23,15 +24,8 @@ class PeerSchedulePage extends StatefulWidget {
 }
 
 class _PeerSchedulePageState extends State<PeerSchedulePage> {
-  static const List<String> _weekdayLabels = [
-    '周一',
-    '周二',
-    '周三',
-    '周四',
-    '周五',
-    '周六',
-    '周日',
-  ];
+  List<String> get _weekdayLabels =>
+      [for (var d = 1; d <= 7; d++) context.l10n.weekdayShort(d)];
 
   static const List<int> _displaySections = [
     1,
@@ -121,15 +115,15 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
     final baseCourses = scheduleVm.allBaseCourses;
     if (baseCourses.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('当前暂无课表数据，请先同步或导入课表')),
+        SnackBar(content: Text(context.l10n.peer7)),
       );
       return;
     }
 
     final sid = controller.loginViewModel.lastStudentId.trim();
     final savedStudent = sid.isNotEmpty
-        ? '同学(${sid.substring(math.max(0, sid.length - 4))})'
-        : '我';
+        ? context.l10n.peer8(sid.substring(math.max(0, sid.length - 4)))
+        : context.l10n.peer9;
 
     final copied = await showModalBottomSheet<bool>(
       context: context,
@@ -145,7 +139,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
     );
     if (copied == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已复制分享口令，直接发给好友即可导入')),
+        SnackBar(content: Text(context.l10n.peer10)),
       );
     }
   }
@@ -165,16 +159,16 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
       final confirm = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('发现同名好友课表'),
-          content: Text('列表中已存在好友「${profile.nickname}」，是否覆盖更新其课表？'),
+          title: Text(context.l10n.peer11),
+          content: Text(context.l10n.peer12(profile.nickname)),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.l10n.peer13),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('覆盖更新'),
+              child: Text(context.l10n.peer14),
             ),
           ],
         ),
@@ -189,7 +183,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('已导入 ${profile.nickname}（${profile.slots.length} 个时段）'),
+        content: Text(context.l10n.peer15(profile.nickname, profile.slots.length)),
       ),
     );
   }
@@ -204,7 +198,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
     } on FormatException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('二维码解析失败：${e.message}')),
+          SnackBar(content: Text(context.l10n.peer16(e.message))),
         );
       }
     }
@@ -242,8 +236,8 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
   }) {
     final secInfo = ScheduleTimeFormat.sectionAt(section);
     final secLabel = ScheduleTimeFormat.isNoonSection(section)
-        ? '中午第14节'
-        : '第$section节';
+        ? context.l10n.peer17
+        : context.l10n.peer18(section);
     final freeProfiles = <PeerScheduleProfile>[];
     final busyEntries = <({PeerScheduleProfile profile, List<PeerBusySlot> slots})>[];
 
@@ -277,7 +271,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                 children: [
                   Expanded(
                     child: Text(
-                      '第$_selectedWeek周 · ${_weekdayLabels[weekday - 1]} $secLabel (${secInfo.start}-${secInfo.end})',
+                      context.l10n.peer19(_selectedWeek, _weekdayLabels[weekday - 1], secLabel, secInfo.start, secInfo.end),
                       style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -287,7 +281,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
               ),
               const SizedBox(height: 12),
               Text(
-                '空闲成员 (${freeProfiles.length}/${activeProfiles.length})',
+                context.l10n.peer20(freeProfiles.length, activeProfiles.length),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -297,7 +291,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
               const SizedBox(height: 6),
               if (freeProfiles.isEmpty)
                 Text(
-                  '该节次暂无空闲成员',
+                  context.l10n.peer21,
                   style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -321,7 +315,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                 ),
               const SizedBox(height: 12),
               Text(
-                '有课成员 (${busyEntries.length}/${activeProfiles.length})',
+                context.l10n.peer22(busyEntries.length, activeProfiles.length),
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -331,7 +325,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
               const SizedBox(height: 6),
               if (busyEntries.isEmpty)
                 Text(
-                  '本节全员无课，可直接约课自习！',
+                  context.l10n.peer23,
                   style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -352,7 +346,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                         Expanded(
                           child: Text(
                             entry.profile.privacyOnly
-                                ? '有课（对方开启了隐私隐藏）'
+                                ? context.l10n.peer24
                                 : entry.slots
                                     .map((s) {
                                       final room = s.classroom.isNotEmpty
@@ -360,7 +354,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                                           : '';
                                       final name = s.courseName.isNotEmpty
                                           ? s.courseName
-                                          : '已排课程';
+                                          : context.l10n.peer25;
                                       return '$name$room';
                                     })
                                     .join(' / '),
@@ -388,7 +382,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                     );
                   },
                   icon: const Icon(Icons.meeting_room_outlined, size: 18),
-                  label: const Text('查询该时段可用空教室'),
+                  label: Text(context.l10n.peer26),
                 ),
               ),
             ],
@@ -453,23 +447,23 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('好友空闲对比'),
+                title: Text(context.l10n.peer27),
                 actions: [
                   IconButton(
                     key: const ValueKey('peer_share_my_btn'),
-                    tooltip: '生成课表二维码与口令',
+                    tooltip: context.l10n.peer28,
                     icon: const Icon(Icons.qr_code_2_rounded),
                     onPressed: _openShareMyScheduleSheet,
                   ),
                   IconButton(
                     key: const ValueKey('peer_scan_qr_btn'),
-                    tooltip: '扫码导入好友二维码',
+                    tooltip: context.l10n.peer29,
                     icon: const Icon(Icons.qr_code_scanner_rounded),
                     onPressed: _scanQrAndImport,
                   ),
                   IconButton(
                     key: const ValueKey('peer_import_btn'),
-                    tooltip: '粘贴口令导入',
+                    tooltip: context.l10n.peer30,
                     icon: const Icon(Icons.person_add_alt_1_rounded),
                     onPressed: _openImportPeerDialog,
                   ),
@@ -490,7 +484,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                           children: [
                             Expanded(
                               child: Text(
-                                '对比成员 (${activeProfiles.length}人已参与)',
+                                context.l10n.peer31(activeProfiles.length),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context)
@@ -501,7 +495,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                             ),
                             if (_peers.isEmpty)
                               Text(
-                                '可导入 1~6 位好友口令',
+                                context.l10n.peer32,
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
@@ -515,7 +509,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                           runSpacing: 6,
                           children: [
                             FilterChip(
-                              label: Text('我 (${selfProfile.slots.length})'),
+                              label: Text(context.l10n.peer33(selfProfile.slots.length)),
                               selected: _includeSelf,
                               visualDensity: VisualDensity.compact,
                               onSelected: (v) =>
@@ -525,7 +519,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                               InputChip(
                                 label: Text(
                                   peer.privacyOnly
-                                      ? '${peer.nickname} · 隐私'
+                                      ? context.l10n.peer34(peer.nickname)
                                       : peer.nickname,
                                 ),
                                 selected: peer.enabled,
@@ -551,7 +545,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                             ActionChip(
                               key: const ValueKey('peer_add_chip'),
                               avatar: const Icon(Icons.add, size: 16),
-                              label: const Text('导入好友'),
+                              label: Text(context.l10n.peer35),
                               visualDensity: VisualDensity.compact,
                               onPressed: _openImportPeerDialog,
                             ),
@@ -580,7 +574,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                               icon: const Icon(Icons.chevron_left),
                             ),
                             Text(
-                              '第 $_selectedWeek 周',
+                              context.l10n.peer36(_selectedWeek),
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall
@@ -599,7 +593,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    '本周',
+                                    context.l10n.peer37,
                                     style: TextStyle(
                                       fontSize: 10.5,
                                       fontWeight: FontWeight.w600,
@@ -615,7 +609,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                                 ),
                                 onPressed: () =>
                                     setState(() => _selectedWeek = _currentWeek),
-                                child: const Text('回本周'),
+                                child: Text(context.l10n.peer38),
                               ),
                             IconButton(
                               visualDensity: VisualDensity.compact,
@@ -630,8 +624,8 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                           const SizedBox(height: 4),
                           Text(
                             recommended.isEmpty
-                                ? '第$_selectedWeek周暂无全员空闲整大节（点下方格子查详情）'
-                                : '推荐全员空闲大节（点格子查详情 · 点胶囊查空教室）：',
+                                ? context.l10n.peer39(_selectedWeek)
+                                : context.l10n.peer40,
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -679,8 +673,8 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                     LiquidGlassCard(
                       enabled: liquidGlass,
                       padding: const EdgeInsets.all(24),
-                      child: const Center(
-                        child: Text('请至少勾选「我」或导入一位好友的课表口令'),
+                      child: Center(
+                        child: Text(context.l10n.peer41),
                       ),
                     )
                   else
@@ -693,11 +687,11 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                           // Weekday header row.
                           Row(
                             children: [
-                              const SizedBox(
+                              SizedBox(
                                 width: 32,
                                 child: Center(
                                   child: Text(
-                                    '节',
+                                    context.l10n.peer42,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -732,7 +726,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                                     child: Center(
                                       child: Text(
                                         sec == ScheduleTimeFormat.noonSection
-                                            ? '午'
+                                            ? context.l10n.peer43
                                             : '$sec',
                                         style: TextStyle(
                                           fontSize: 10.5,
@@ -818,12 +812,12 @@ class _HeatmapCell extends StatelessWidget {
       bgColor = (isDark ? const Color(0xFF14532D) : const Color(0xFFDCFCE7))
           .withValues(alpha: isDark ? 0.85 : 0.95);
       textColor = isDark ? const Color(0xFF86EFAC) : const Color(0xFF166534);
-      text = activeCount == 1 ? '空' : '全空';
+      text = activeCount == 1 ? context.l10n.peer44 : context.l10n.peer45;
     } else if (allBusy) {
       bgColor = (isDark ? const Color(0xFF4C1D24) : const Color(0xFFFEE2E2))
           .withValues(alpha: isDark ? 0.55 : 0.72);
       textColor = isDark ? const Color(0xFFFCA5A5) : const Color(0xFF991B1B);
-      text = '满';
+      text = context.l10n.peer46;
     } else {
       bgColor = (isDark ? const Color(0xFF78350F) : const Color(0xFFFEF3C7))
           .withValues(alpha: isDark ? 0.65 : 0.90);
@@ -947,14 +941,14 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '生成我的课表二维码与口令',
+            context.l10n.peer47,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.bold,
                 ),
           ),
           const SizedBox(height: 4),
           Text(
-            '采用 JJYY-PEER-v2 紧凑压缩编码，面对面扫码或微信发图即可导入共同空闲对比。',
+            context.l10n.peer48,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -976,7 +970,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
                     QrMatrixWidget(data: token, size: 196),
                     const SizedBox(height: 6),
                     Text(
-                      '${_nameCtrl.text.trim().isEmpty ? "同学" : _nameCtrl.text.trim()} · JJYY课表对比码',
+                      context.l10n.peerCompareCode(_nameCtrl.text.trim().isEmpty ? context.l10n.peerClassmate : _nameCtrl.text.trim()),
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -992,7 +986,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
           TextField(
             controller: _nameCtrl,
             decoration: InputDecoration(
-              labelText: '我的显示昵称',
+              labelText: context.l10n.peer50,
               isDense: true,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -1003,8 +997,8 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
           const SizedBox(height: 6),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
-            title: const Text('仅分享忙闲时段（极简二维码）'),
-            subtitle: const Text('隐藏课程名称与教室，二维码更简洁易扫'),
+            title: Text(context.l10n.peer51),
+            subtitle: Text(context.l10n.peer52),
             value: _privacyOnly,
             onChanged: (v) => setState(() => _privacyOnly = v),
           ),
@@ -1020,7 +1014,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.download_outlined, size: 18),
-                  label: const Text('保存二维码'),
+                  label: Text(context.l10n.peer53),
                 ),
               ),
               const SizedBox(width: 10),
@@ -1033,7 +1027,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
                     Navigator.pop(context, true);
                   },
                   icon: const Icon(Icons.copy_rounded, size: 18),
-                  label: Text('复制口令 (${token.length}字)'),
+                  label: Text(context.l10n.peer54(token.length)),
                 ),
               ),
             ],
@@ -1064,14 +1058,14 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('导入好友课表口令'),
+      title: Text(context.l10n.peer55),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '支持直接粘贴整段带 JJYY-PEER-v2: 或 v1: 的分享口令，或使用右上角扫码图标识别好友二维码。',
+              context.l10n.peer56,
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
@@ -1081,7 +1075,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
               minLines: 3,
               maxLines: 5,
               decoration: InputDecoration(
-                hintText: '在此粘贴 JJYY-PEER-v2:... 或 v1 口令',
+                hintText: context.l10n.peer57,
                 errorText: _errorText,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -1099,7 +1093,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
                 }
               },
               icon: const Icon(Icons.content_paste_rounded, size: 17),
-              label: const Text('从剪贴板粘贴'),
+              label: Text(context.l10n.peer58),
             ),
           ],
         ),
@@ -1107,7 +1101,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.peer59),
         ),
         FilledButton(
           key: const ValueKey('peer_import_confirm_btn'),
@@ -1119,7 +1113,7 @@ class _PeerImportDialogState extends State<_PeerImportDialog> {
               setState(() => _errorText = e.message);
             }
           },
-          child: const Text('导入对比'),
+          child: Text(context.l10n.peer60),
         ),
       ],
     );

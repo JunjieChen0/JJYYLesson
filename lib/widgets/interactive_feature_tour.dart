@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import '../l10n/l10n.dart';
 
 /// Holds [GlobalKey] targets owned by one [AppController] instance so the
 /// interactive spotlight tour can locate live controls across all tabs.
@@ -122,81 +123,81 @@ class _InteractiveFeatureTourOverlayState
       TourStepSpec(
         requiredTabIndex: 0,
         targetKey: a.scheduleViewSwitchKey,
-        title: '切换日 / 周 / 学期课表',
-        instruction: '点击高亮按钮在「日 / 周 / 学期」课表间轮换，长按可直接选择；旁边的日历按钮会打开万年历，带农历、节气、节假日和考试标记，点任意一天即可跳到当天课表。',
-        actionHint: '多点几次，看看视图变化 →',
+        title: appL10n.interactiveFeatureTour0,
+        instruction: appL10n.interactiveFeatureTour1,
+        actionHint: appL10n.interactiveFeatureTour2,
         advanceMode: TourAdvanceMode.inPlaceInteractive,
       ),
       TourStepSpec(
         requiredTabIndex: 0,
         targetKey: a.scheduleMoreMenuKey,
-        title: '调课、全屏与锁屏壁纸',
-        instruction: '右上角「更多」里有自定义添课、单周停课 / 调课 / 加课、全屏课表、教务同步，以及课表图片和锁屏壁纸导出。',
-        actionHint: '点开菜单看看 →',
+        title: appL10n.interactiveFeatureTour3,
+        instruction: appL10n.interactiveFeatureTour4,
+        actionHint: appL10n.interactiveFeatureTour5,
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
       TourStepSpec(
         requiredTabIndex: 0,
         targetKey: a.navScoresTabKey,
-        title: '进入成绩与绩点模拟',
-        instruction: '点击底部「成绩」进入成绩页。以后也可以直接左右滑动切换页面；课表页的横滑用来翻周，要先长按再左右拖动才会切页。',
-        actionHint: '点击高亮的「成绩」→',
+        title: appL10n.interactiveFeatureTour6,
+        instruction: appL10n.interactiveFeatureTour7,
+        actionHint: appL10n.interactiveFeatureTour8,
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
         requiredTabIndex: 1,
         targetKey: a.scoresSimSwitchKey,
-        title: '开启交互式绩点模拟',
-        instruction: '打开右上角「模拟」开关后，点任意课程可试改分数，右下角「模拟加课」可加入预计成绩，绩点实时重算，不影响真实数据。',
-        actionHint: '打开「模拟」开关 →',
+        title: appL10n.interactiveFeatureTour9,
+        instruction: appL10n.interactiveFeatureTour10,
+        actionHint: appL10n.interactiveFeatureTour11,
         advanceMode: TourAdvanceMode.inPlaceInteractive,
       ),
       TourStepSpec(
         requiredTabIndex: 1,
         targetKey: a.navExamsTabKey,
-        title: '查看考试倒计时',
-        instruction: '点击底部「考试」（或在成绩页向左滑），查看考场座位、开考时间和倒计时。',
-        actionHint: '点击高亮的「考试」→',
+        title: appL10n.interactiveFeatureTour12,
+        instruction: appL10n.interactiveFeatureTour13,
+        actionHint: appL10n.interactiveFeatureTour14,
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
         requiredTabIndex: 2,
         targetKey: a.examsAddFabKey,
-        title: '新增自定义考试日程',
-        instruction: '右下角「新增考试」可手动添加随堂测验或考级日程，它们同样会收到考前提醒，也会标在万年历上。',
-        actionHint: '点击「新增考试」→',
+        title: appL10n.interactiveFeatureTour15,
+        instruction: appL10n.interactiveFeatureTour16,
+        actionHint: appL10n.interactiveFeatureTour17,
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
       TourStepSpec(
         requiredTabIndex: 2,
         targetKey: a.navFeaturesTabKey,
-        title: '打开南理工校园工具箱',
-        instruction: '点击底部「功能」，这里有空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。',
-        actionHint: '点击高亮的「功能」→',
+        title: appL10n.interactiveFeatureTour18,
+        instruction: appL10n.interactiveFeatureTour19,
+        actionHint: appL10n.interactiveFeatureTour20,
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
         requiredTabIndex: 3,
         targetKey: a.featuresToolsGridKey,
-        title: '体验六项校园工具',
-        instruction: '点开任意工具试试，返回后自动进入下一步。校历现在是万年历：农历、节气、法定放假与调休一目了然，可跳转任意年月。',
-        actionHint: '点开任一工具（或点右侧跳过）→',
+        title: appL10n.interactiveFeatureTour21,
+        instruction: appL10n.interactiveFeatureTour22,
+        actionHint: appL10n.interactiveFeatureTour23,
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
       TourStepSpec(
         requiredTabIndex: 3,
         targetKey: a.navSettingsTabKey,
-        title: '进入设置与外观中心',
-        instruction: '点击底部「设置」，在这里配置桌面小组件、上课提醒、液态玻璃、配色、壁纸和版本更新。',
-        actionHint: '点击高亮的「设置」→',
+        title: appL10n.interactiveFeatureTour24,
+        instruction: appL10n.interactiveFeatureTour25,
+        actionHint: appL10n.interactiveFeatureTour26,
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
         requiredTabIndex: 4,
         targetKey: a.settingsWidgetsTileKey,
-        title: '桌面小组件与上课提醒',
-        instruction: '进入后可添加 3 款桌面小组件并设置课前 / 考前提醒；设置页下方还能开启液态玻璃，或随时重温本引导。',
-        actionHint: '点进去看看，返回即完成引导 →',
+        title: appL10n.interactiveFeatureTour27,
+        instruction: appL10n.interactiveFeatureTour28,
+        actionHint: appL10n.interactiveFeatureTour29,
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
     ];
@@ -391,12 +392,12 @@ class _InteractiveFeatureTourOverlayState
             );
 
             final statusHint = triggered
-                ? '✓ 已体验效果，可继续点击试试，或点右侧下一步'
+                ? context.l10n.interactiveFeatureTour30
                 : step.actionHint;
 
             final nextButtonLabel = isLast
-                ? '完成引导'
-                : (triggered ? '下一步' : '跳过此步');
+                ? context.l10n.interactiveFeatureTour31
+                : (triggered ? context.l10n.interactiveFeatureTour32 : context.l10n.interactiveFeatureTour33);
 
             return Stack(
               key: const ValueKey('interactive_feature_tour_overlay'),
@@ -523,7 +524,7 @@ class _InteractiveFeatureTourOverlayState
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
-                                      '实操引导 ${_stepIndex + 1}/${_steps.length}',
+                                      context.l10n.interactiveFeatureTour34(_stepIndex + 1, _steps.length),
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -544,7 +545,7 @@ class _InteractiveFeatureTourOverlayState
                                       tapTargetSize:
                                           MaterialTapTargetSize.shrinkWrap,
                                     ),
-                                    child: const Text('跳过引导'),
+                                    child: Text(context.l10n.interactiveFeatureTour35),
                                   ),
                                 ],
                               ),

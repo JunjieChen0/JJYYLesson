@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/exam_entry.dart';
 import '../repositories/exams_repository.dart';
 import '../services/njust_jwc_service.dart';
+import '../l10n/l10n.dart';
 
 class ExamsViewModel extends ChangeNotifier {
   ExamsViewModel({required ExamsRepository repository})
@@ -58,7 +59,7 @@ class ExamsViewModel extends ChangeNotifier {
   Future<List<ExamEntry>> importFromHtml(String html) async {
     final parsed = NjustJwcService.parseExamsHtml(html);
     if (parsed.isEmpty) {
-      throw const FormatException('HTML 中未解析到考试安排');
+      throw FormatException(appL10n.vmExams0);
     }
     await setSyncedExams(parsed);
     return parsed;

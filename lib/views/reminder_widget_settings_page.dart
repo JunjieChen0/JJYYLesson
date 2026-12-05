@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../app/app_scope.dart';
 import '../services/system_integration_service.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 class ReminderWidgetSettingsPage extends StatefulWidget {
   const ReminderWidgetSettingsPage({super.key});
@@ -70,18 +71,18 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(content: Text('已将「${pendingKind.title}」添加到桌面！')),
+          SnackBar(content: Text(context.l10n.remind0(pendingKind.title))),
         );
     } else {
       final messenger = ScaffoldMessenger.of(context);
       messenger.hideCurrentSnackBar();
       final ctrl = messenger.showSnackBar(
         SnackBar(
-          content: const Text('暂未检测到小组件添加到桌面，可查看权限与手动添加指引'),
+          content: Text(context.l10n.remind1),
           duration: const Duration(seconds: 4),
           persist: false,
           action: SnackBarAction(
-            label: '查看帮助',
+            label: context.l10n.remind2,
             onPressed: () {
               if (!mounted) return;
               _showWidgetAddGuideSheet(
@@ -166,7 +167,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
 
     if (afterStatus.countOf(kind) > beforeStatus.countOf(kind)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已将「${kind.title}」添加到桌面！')),
+        SnackBar(content: Text(context.l10n.remind3(kind.title))),
       );
       return;
     }
@@ -190,47 +191,38 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
     final id = '${status.manufacturer} ${status.brand}'.toLowerCase();
     if (id.contains('xiaomi') || id.contains('redmi') || id.contains('poco')) {
       return (
-        vendorName: '小米 HyperOS / MIUI',
+        vendorName: context.l10n.remind4,
         manualSteps:
-            '1. 回到手机桌面双指捏合，点击「添加小部件」；\n'
-            '2. 右上角直接搜索「JJYY」，或滑到最底部点「支持小部件的应用 / 安卓小部件」；\n'
-            '3. 找到「JJYY课表」并选择对应尺寸拖到桌面。',
+            context.l10n.remind5,
       );
     }
     if (id.contains('vivo') || id.contains('iqoo')) {
       return (
         vendorName: 'vivo / iQOO OriginOS',
         manualSteps:
-            '1. 回到手机桌面双指捏合或长按空白处，打开「原子组件」；\n'
-            '2. 一直滑到底部，进入「传统小组件 / 安卓小组件」；\n'
-            '3. 找到「JJYY课表」并拖放至桌面。',
+            context.l10n.remind6,
       );
     }
     if (id.contains('oppo') ||
         id.contains('oneplus') ||
         id.contains('realme')) {
       return (
-        vendorName: 'OPPO / 一加 / 真我 ColorOS',
+        vendorName: context.l10n.remind7,
         manualSteps:
-            '1. 回到手机桌面双指捏合，点击左上角「+」；\n'
-            '2. 下滑到系统卡片底部的「其他 / 安卓小组件」；\n'
-            '3. 找到「JJYY课表」并点击或拖到桌面。',
+            context.l10n.remind8,
       );
     }
     if (id.contains('huawei') || id.contains('honor')) {
       return (
-        vendorName: '华为鸿蒙 / 荣耀 MagicOS',
+        vendorName: context.l10n.remind9,
         manualSteps:
-            '1. 回到手机桌面双指捏合，点底部「窗口小工具」（部分机型需在「服务卡片」页最底部点「经典小工具 / 安卓小组件」）；\n'
-            '2. 找到「JJYY课表」并选择样式添加。',
+            context.l10n.remind10,
       );
     }
     return (
-      vendorName: '当前手机桌面',
+      vendorName: context.l10n.remind11,
       manualSteps:
-          '1. 若应用内添加被系统拦截，请先点击下方按钮在应用权限中允许「桌面快捷方式」；\n'
-          '2. 也可回到桌面双指捏合或长按空白处 → 选择「小组件 / 窗口小工具 / 安卓小组件」→ 搜索或下滑找到「JJYY课表」拖入桌面；\n'
-          '3. 若提示桌面空间不足，请先切换到有空位的桌面页。',
+          context.l10n.remind12,
     );
   }
 
@@ -261,7 +253,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      reasonBlocked ? '未弹出系统添加框？2 步解决' : '桌面小组件添加指引',
+                      reasonBlocked ? context.l10n.remind13 : context.l10n.remind14,
                       style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -279,7 +271,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '国产安卓系统默认会静默拦截应用内「${kind != null ? '添加${kind.title}' : '添加到桌面'}」请求。请先允许「桌面快捷方式」权限，或从手机桌面小组件抽屉添加。',
+                    context.l10n.remindBlockedHint(kind != null ? context.l10n.remindAddKind(kind.title) : context.l10n.remind96),
                     style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                           height: 1.45,
                           color: scheme.onSecondaryContainer,
@@ -288,7 +280,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                 ),
               const SizedBox(height: 14),
               Text(
-                '方法一：一键开启「桌面快捷方式」权限',
+                context.l10n.remind16,
                 style: Theme.of(ctx)
                     .textTheme
                     .titleSmall
@@ -296,7 +288,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
               ),
               const SizedBox(height: 6),
               Text(
-                '在打开的权限管理页中，找到「桌面快捷方式 / 创建桌面快捷方式」并设为「始终允许」，返回后再次点击「添加到桌面」。',
+                context.l10n.remind17,
                 style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.45,
@@ -312,12 +304,12 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                     await sys.openAppPermissionSettings();
                   },
                   icon: const Icon(Icons.security_rounded, size: 18),
-                  label: const Text('去开启“桌面快捷方式”权限'),
+                  label: Text(context.l10n.remind18),
                 ),
               ),
               const SizedBox(height: 16),
               Text(
-                '方法二：从${oem.vendorName}手动添加',
+                context.l10n.remind19(oem.vendorName),
                 style: Theme.of(ctx)
                     .textTheme
                     .titleSmall
@@ -374,18 +366,19 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('桌面小组件与上课提醒'),
+                title: Text(context.l10n.remind20),
               ),
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),
                 children: [
                   Row(
                     children: [
-                      Text(
-                        'Android 桌面小组件',
-                        style: Theme.of(context).textTheme.titleSmall,
+                      Expanded(
+                        child: Text(
+                          context.l10n.remind21,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
                       ),
-                      const Spacer(),
                       TextButton.icon(
                         key: const ValueKey('widget_help_header_btn'),
                         onPressed: () => _showWidgetAddGuideSheet(
@@ -393,7 +386,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                           status: _widgetStatus,
                         ),
                         icon: const Icon(Icons.help_outline_rounded, size: 16),
-                        label: const Text('找不到小组件？'),
+                        label: Text(context.l10n.remind22),
                         style: TextButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
@@ -420,8 +413,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.tips_and_updates_outlined,
                             color: scheme.tertiary,
                           ),
-                          title: const Text('无法添加或找不到小组件？查看解决指南'),
-                          subtitle: const Text('开启“桌面快捷方式”权限与各品牌手机桌面入口指引'),
+                          title: Text(context.l10n.remind23),
+                          subtitle: Text(context.l10n.remind24),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () => _showWidgetAddGuideSheet(
                             context,
@@ -434,8 +427,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.palette_outlined,
                             color: scheme.primary,
                           ),
-                          title: const Text('小组件跟随主题配色'),
-                          subtitle: const Text('同步应用的深浅色模式与当前课表强调色'),
+                          title: Text(context.l10n.remind25),
+                          subtitle: Text(context.l10n.remind26),
                           value: rSettings.widgetFollowTheme,
                           onChanged: (v) => sys.updateReminderSettings(
                             rSettings.copyWith(widgetFollowTheme: v),
@@ -447,8 +440,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.refresh_rounded,
                             color: scheme.primary,
                           ),
-                          title: const Text('立即刷新全部桌面小组件'),
-                          subtitle: const Text('同步最新课表、调课与近期考试倒计时'),
+                          title: Text(context.l10n.remind27),
+                          subtitle: Text(context.l10n.remind28),
                           trailing: const Icon(Icons.chevron_right),
                           onTap: () async {
                             await controller.syncNativeWidgetsAndReminders();
@@ -458,7 +451,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(
                                   content: Text(
-                                    ok ? '已刷新桌面小组件快照' : '请在 Android 真机上添加桌面小组件',
+                                    ok ? context.l10n.remind29 : context.l10n.remind30,
                                   ),
                                 ),
                               );
@@ -470,7 +463,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '系统通知与闹钟权限',
+                    context.l10n.remind31,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 6),
@@ -487,19 +480,19 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                 ? const Color(0xFF16A34A)
                                 : scheme.error,
                           ),
-                          title: const Text('系统通知权限'),
+                          title: Text(context.l10n.remind32),
                           subtitle: Text(
                             _loadingPerm
-                                ? '检查中...'
+                                ? context.l10n.remind33
                                 : (_permStatus.notificationsGranted
-                                    ? '已允许发送上课与考试提醒'
-                                    : '未开启通知权限，点击授权'),
+                                    ? context.l10n.remind34
+                                    : context.l10n.remind35),
                           ),
                           trailing: _permStatus.notificationsGranted
                               ? null
                               : TextButton(
                                   onPressed: _ensureNotificationPermission,
-                                  child: const Text('去开启'),
+                                  child: Text(context.l10n.remind36),
                                 ),
                           onTap: _ensureNotificationPermission,
                         ),
@@ -513,11 +506,11 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                 ? const Color(0xFF16A34A)
                                 : scheme.tertiary,
                           ),
-                          title: const Text('精确闹钟权限（准点触发）'),
+                          title: Text(context.l10n.remind37),
                           subtitle: Text(
                             _permStatus.exactAlarmGranted
-                                ? '已授权准点闹钟调度'
-                                : '未授予时将自动降级为非精确省电调度',
+                                ? context.l10n.remind38
+                                : context.l10n.remind39,
                           ),
                           trailing: TextButton(
                             onPressed: () async {
@@ -525,7 +518,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                               await _refreshStatus();
                             },
                             child: Text(
-                              _permStatus.exactAlarmGranted ? '查看' : '去设置',
+                              _permStatus.exactAlarmGranted ? context.l10n.remind40 : context.l10n.remind41,
                             ),
                           ),
                         ),
@@ -535,8 +528,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.send_outlined,
                             color: scheme.primary,
                           ),
-                          title: const Text('发送测试提醒通知'),
-                          subtitle: const Text('立即检验当前通知栏与点击跳转是否正常'),
+                          title: Text(context.l10n.remind42),
+                          subtitle: Text(context.l10n.remind43),
                           onTap: () async {
                             final ok = await sys.sendTestNotification();
                             if (context.mounted) {
@@ -544,8 +537,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                 SnackBar(
                                   content: Text(
                                     ok
-                                        ? '测试通知已发送，请查看系统通知栏'
-                                        : '发送失败，请先允许通知权限（仅支持 Android 端）',
+                                        ? context.l10n.remind44
+                                        : context.l10n.remind45,
                                   ),
                                 ),
                               );
@@ -557,7 +550,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '上课前本地提醒',
+                    context.l10n.remind46,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 6),
@@ -572,8 +565,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.schedule_outlined,
                             color: scheme.primary,
                           ),
-                          title: const Text('开启课前提醒'),
-                          subtitle: const Text('自动跳过无课周次与手动停课周次'),
+                          title: Text(context.l10n.remind47),
+                          subtitle: Text(context.l10n.remind48),
                           value: rSettings.courseReminderEnabled,
                           onChanged: (v) async {
                             if (v && !_permStatus.notificationsGranted) {
@@ -593,7 +586,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '提前提醒时间（当前：提前 ${rSettings.courseLeadMinutes} 分钟）',
+                                context.l10n.remind49(rSettings.courseLeadMinutes),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -605,7 +598,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                 children: [
                                   for (final min in const [10, 15, 20, 30])
                                     ChoiceChip(
-                                      label: Text('提前$min分钟'),
+                                      label: Text(context.l10n.remind50(min)),
                                       selected:
                                           rSettings.courseLeadMinutes == min,
                                       onSelected: (_) =>
@@ -626,10 +619,9 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             leading:
                                 const Icon(Icons.notifications_paused_outlined),
                             title: Text(
-                              '单科免打扰'
-                              '${rSettings.mutedCourseNames.isNotEmpty ? '（已静音 ${rSettings.mutedCourseNames.length} 门）' : ''}',
+                              '${context.l10n.remindMuteTitle}${rSettings.mutedCourseNames.isNotEmpty ? context.l10n.remindMutedCount(rSettings.mutedCourseNames.length) : ''}',
                             ),
-                            subtitle: const Text('勾选不想接收课前提醒的课程'),
+                            subtitle: Text(context.l10n.remind52),
                             children: [
                               Padding(
                                 padding:
@@ -661,7 +653,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '考试倒计时提醒',
+                    context.l10n.remind53,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 6),
@@ -676,8 +668,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             Icons.event_available_outlined,
                             color: scheme.error,
                           ),
-                          title: const Text('开启考试提醒'),
-                          subtitle: const Text('推送考试时间、考场地点与座位号'),
+                          title: Text(context.l10n.remind54),
+                          subtitle: Text(context.l10n.remind55),
                           value: rSettings.examReminderEnabled,
                           onChanged: (v) async {
                             if (v && !_permStatus.notificationsGranted) {
@@ -691,8 +683,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                         const Divider(height: 1),
                         SwitchListTile(
                           secondary: const Icon(Icons.nights_stay_outlined),
-                          title: const Text('考前一天晚上 20:00 预提醒'),
-                          subtitle: const Text('提前核对证件、文具与考场'),
+                          title: Text(context.l10n.remind56),
+                          subtitle: Text(context.l10n.remind57),
                           value: rSettings.examDayBeforeEvening,
                           onChanged: rSettings.examReminderEnabled
                               ? (v) => sys.updateReminderSettings(
@@ -707,7 +699,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '开考前提醒（提前 ${rSettings.examLeadMinutes} 分钟）',
+                                context.l10n.remind58(rSettings.examLeadMinutes),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodyMedium
@@ -719,7 +711,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                                 children: [
                                   for (final min in const [30, 60, 90])
                                     ChoiceChip(
-                                      label: Text('提前$min分钟'),
+                                      label: Text(context.l10n.remind59(min)),
                                       selected: rSettings.examLeadMinutes == min,
                                       onSelected: rSettings.examReminderEnabled
                                           ? (_) => sys.updateReminderSettings(
@@ -739,7 +731,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    '后台自动同步与新成绩/考试通知',
+                    context.l10n.remind60,
                     style: Theme.of(context).textTheme.titleSmall,
                   ),
                   const SizedBox(height: 6),
@@ -776,11 +768,11 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
         children: [
           SwitchListTile(
             secondary: Icon(Icons.sync_rounded, color: scheme.primary),
-            title: const Text('定时后台拉取成绩与考试'),
+            title: Text(context.l10n.remind61),
             subtitle: Text(
               isDemo
-                  ? '演示模式下无法启用教务后台同步，请退出并使用真实学号登录'
-                  : '利用 WorkManager 后台静默同步；若触发验证码会立即暂停并推送通知，绝不死循环重试',
+                  ? context.l10n.remind62
+                  : context.l10n.remind63,
             ),
             value: !isDemo && rSettings.backgroundSyncEnabled == true,
             onChanged: isDemo
@@ -799,7 +791,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '后台同步周期（联网时执行）',
+                  context.l10n.remind64,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -810,7 +802,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                   children: [
                     for (final h in const [1, 2, 6, 12, 24])
                       ChoiceChip(
-                        label: Text('每$h小时'),
+                        label: Text(context.l10n.remind65(h)),
                         selected: rSettings.backgroundSyncIntervalHours == h,
                         onSelected: rSettings.backgroundSyncEnabled == true
                             ? (_) => sys.updateReminderSettings(
@@ -827,8 +819,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           ),
           const Divider(height: 1),
           SwitchListTile(
-            title: const Text('新出成绩推送通知'),
-            subtitle: const Text('教务录入新课程成绩后立即推送高优先级提醒'),
+            title: Text(context.l10n.remind66),
+            subtitle: Text(context.l10n.remind67),
             value: rSettings.notifyNewScores == true,
             onChanged: (v) => sys.updateReminderSettings(
               rSettings.copyWith(notifyNewScores: v),
@@ -836,8 +828,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           ),
           const Divider(height: 1),
           SwitchListTile(
-            title: const Text('新排考试推送通知'),
-            subtitle: const Text('教务系统新增考场与座位安排后立即提醒'),
+            title: Text(context.l10n.remind68),
+            subtitle: Text(context.l10n.remind69),
             value: rSettings.notifyNewExams == true,
             onChanged: (v) => sys.updateReminderSettings(
               rSettings.copyWith(notifyNewExams: v),
@@ -845,8 +837,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           ),
           const Divider(height: 1),
           SwitchListTile(
-            title: const Text('课表变动推送通知'),
-            subtitle: const Text('调停课、换教室或周次变动时通知并写入变动记录'),
+            title: Text(context.l10n.remind70),
+            subtitle: Text(context.l10n.remind71),
             value: rSettings.notifyScheduleDiff == true,
             onChanged: (v) => sys.updateReminderSettings(
               rSettings.copyWith(notifyScheduleDiff: v),
@@ -858,11 +850,11 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
               hasCreds ? Icons.verified_user_outlined : Icons.lock_open_outlined,
               color: hasCreds ? const Color(0xFF16A34A) : scheme.onSurfaceVariant,
             ),
-            title: Text(hasCreds ? 'Keystore 硬件加密凭据已保存' : '未保存后台重登密码（仅复用 Cookie）'),
+            title: Text(hasCreds ? context.l10n.remind72 : context.l10n.remind73),
             subtitle: Text(
               lastTime.isNotEmpty
-                  ? '最近后台同步：$lastTime · $lastSummary'
-                  : '在“教务同步”页面登录时勾选即可安全托管',
+                  ? context.l10n.remind74(lastTime, lastSummary)
+                  : context.l10n.remind75,
             ),
             trailing: hasCreds
                 ? TextButton(
@@ -872,26 +864,26 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                       await _refreshStatus();
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('已清除 Keystore 中的后台凭据')),
+                          SnackBar(content: Text(context.l10n.remind76)),
                         );
                       }
                     },
-                    child: const Text('清除凭据'),
+                    child: Text(context.l10n.remind77),
                   )
                 : null,
           ),
           const Divider(height: 1),
           ListTile(
             leading: Icon(Icons.play_circle_outline_rounded, color: scheme.primary),
-            title: const Text('立即触发一次后台同步任务'),
-            subtitle: const Text('提交 WorkManager 一次性联网任务检验后台同步'),
+            title: Text(context.l10n.remind78),
+            subtitle: Text(context.l10n.remind79),
             onTap: () async {
               final ok = await sys.triggerBackgroundSyncNow();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      ok ? '已触发后台同步任务，稍后下拉刷新状态即可查看结果' : '仅 Android 真机支持 WorkManager 调度',
+                      ok ? context.l10n.remind80 : context.l10n.remind81,
                     ),
                   ),
                 );
@@ -901,17 +893,17 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           const Divider(height: 1),
           ListTile(
             leading: Icon(Icons.battery_saver_outlined, color: scheme.tertiary),
-            title: const Text('忽略电池优化与国产 ROM 保活指南'),
-            subtitle: const Text('小米/OPPO/vivo/华为后台限制关闭说明与快捷入口'),
+            title: Text(context.l10n.remind82),
+            subtitle: Text(context.l10n.remind83),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => _showRomKeepAliveSheet(context, sys),
           ),
           const Divider(height: 1),
           SwitchListTile(
             secondary: Icon(Icons.bolt_rounded, color: scheme.primary),
-            title: const Text('Android 16 实况课程进度通知'),
-            subtitle: const Text(
-              '上课期间在状态栏与通知栏常驻显示当前课程进度与剩余时间（Android 7-15 自动兼容进度条样式）',
+            title: Text(context.l10n.remind84),
+            subtitle: Text(
+              context.l10n.remind85,
             ),
             value: rSettings.liveCourseNotificationEnabled == true,
             onChanged: (v) async {
@@ -926,15 +918,15 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
           const Divider(height: 1),
           ListTile(
             leading: Icon(Icons.timelapse_rounded, color: scheme.secondary),
-            title: const Text('发送实况课程进度预览'),
-            subtitle: const Text('立即展示一条实时课程进度条通知检验效果'),
+            title: Text(context.l10n.remind86),
+            subtitle: Text(context.l10n.remind87),
             onTap: () async {
               final ok = await sys.previewLiveCourseNotification();
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(
-                      ok ? '已发送实况课程进度通知预览' : '仅 Android 真机支持实况进度通知',
+                      ok ? context.l10n.remind88 : context.l10n.remind89,
                     ),
                   ),
                 );
@@ -961,16 +953,14 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '系统后台运行优化指南',
+                context.l10n.remind90,
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                '• 系统通用：将「JJYY课表」设为“不限制/无限制”电池策略。\n'
-                '• 小米澎湃/MIUI：应用信息 → 省电策略 → 无限制；开启自启动。\n'
-                '• 华为鸿蒙/OPPO/vivo：电池/耗电管理 → 允许完全后台行为与关联启动。',
+              Text(
+                context.l10n.remind91,
               ),
               const SizedBox(height: 14),
               Row(
@@ -981,7 +971,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                         Navigator.pop(ctx);
                         sys.openAppPermissionSettings();
                       },
-                      child: const Text('打开应用权限页'),
+                      child: Text(context.l10n.remind92),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -991,7 +981,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                         Navigator.pop(ctx);
                         sys.openBatteryOptimizationSettings();
                       },
-                      child: const Text('打开电池优化设置'),
+                      child: Text(context.l10n.remind93),
                     ),
                   ),
                 ],
@@ -1032,7 +1022,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '已在桌面添加 $installedCount 个',
+                context.l10n.remind94(installedCount),
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -1046,7 +1036,11 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
       trailing: FilledButton.tonal(
         key: ValueKey('pin_widget_${kind.id}'),
         onPressed: () => _handlePinWidget(kind),
-        child: Text(installedCount > 0 ? '再添加' : '添加到桌面'),
+        child: Text(
+          installedCount > 0
+              ? context.l10n.remind95
+              : context.l10n.remindPinButton,
+        ),
       ),
     );
   }

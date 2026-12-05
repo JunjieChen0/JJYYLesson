@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/sync_diff_models.dart';
+import '../l10n/l10n.dart';
 
 /// Bottom sheet presenting newly detected timetable/score/exam diffs and history.
 class SyncDiffSheet extends StatelessWidget {
@@ -82,15 +83,15 @@ class SyncDiffSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          initialSnapshot != null ? '检测到教务更新' : '课表与教务变动记录',
+                          initialSnapshot != null ? context.l10n.syncDiff0 : context.l10n.syncDiff1,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           items.isEmpty
-                              ? '每次同步自动对比新增、删除、换教室与调周次'
-                              : '最近保留 ${items.length} 条变动记录',
+                              ? context.l10n.syncDiff2
+                              : context.l10n.syncDiff3(items.length),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -104,7 +105,7 @@ class SyncDiffSheet extends StatelessWidget {
                         await onClearHistory!();
                         if (context.mounted) Navigator.pop(context);
                       },
-                      child: const Text('清空'),
+                      child: Text(context.l10n.syncDiff4),
                     ),
                 ],
               ),
@@ -125,12 +126,12 @@ class SyncDiffSheet extends StatelessWidget {
                             ),
                             const SizedBox(height: 12),
                             Text(
-                              '暂无课表或成绩变动记录',
+                              context.l10n.syncDiff5,
                               style: theme.textTheme.titleSmall,
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              '下次同步发现课程增删、换教室、改周次或新成绩时，将自动在此汇总提醒。',
+                              context.l10n.syncDiff6,
                               textAlign: TextAlign.center,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
@@ -170,7 +171,7 @@ class _SnapshotCard extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final timeStr = DateFormat('MM-dd HH:mm').format(snapshot.detectedAt);
-    final sourceLabel = snapshot.source == 'background' ? '后台自动同步' : '手动同步';
+    final sourceLabel = snapshot.source == 'background' ? context.l10n.syncDiff7 : context.l10n.syncDiff8;
 
     return Card(
       elevation: 0,
@@ -211,7 +212,7 @@ class _SnapshotCard extends StatelessWidget {
             if (snapshot.semester.isNotEmpty) ...[
               const SizedBox(height: 2),
               Text(
-                '学期 ${snapshot.semester}',
+                context.l10n.syncDiff9(snapshot.semester),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.primary,
                 ),
@@ -289,7 +290,7 @@ class _SnapshotCard extends StatelessWidget {
             if (snapshot.newScores.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '新出成绩',
+                context.l10n.syncDiff10,
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: scheme.primary,
@@ -310,7 +311,7 @@ class _SnapshotCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${s.scoreText} (${s.credit.toStringAsFixed(1)}学分)',
+                        context.l10n.syncDiff11(s.scoreText, s.credit.toStringAsFixed(1)),
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: FontWeight.w700,
                           color: s.isPassed ? scheme.primary : scheme.error,
@@ -323,7 +324,7 @@ class _SnapshotCard extends StatelessWidget {
             if (snapshot.newExams.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
-                '新排考试',
+                context.l10n.syncDiff12,
                 style: theme.textTheme.labelMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: Colors.deepOrange,

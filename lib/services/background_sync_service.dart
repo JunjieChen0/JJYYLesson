@@ -24,6 +24,8 @@ import 'schedule_diff_service.dart';
 import 'system_integration_service.dart';
 import 'widget_schedule_evaluator.dart';
 
+import '../l10n/l10n.dart';
+
 /// Callback abstraction for native background-sync bridge or unit tests.
 abstract class BackgroundSyncBridge {
   Future<({String studentId, String password})> readCredentials();
@@ -156,9 +158,9 @@ class BackgroundSyncService {
 
     final settingsRepo = SettingsRepository();
     if (!await settingsRepo.loadIsLoggedIn()) {
-      const outcome = BackgroundSyncOutcome(
+      final outcome = BackgroundSyncOutcome(
         success: true,
-        summary: '尚未登录教务系统，跳过本次后台同步',
+        summary: appL10n.bgNotLoggedIn,
       );
       await bridge.finish(success: outcome.success, summary: outcome.summary);
       return outcome;
@@ -291,14 +293,14 @@ class BackgroundSyncService {
       if (e.needsCaptcha) {
         await bridge.notify(
           category: 'sync_status',
-          title: '后台同步需要图形验证码',
-          body: '统一身份认证触发验证码检查，已自动暂停后台重试，请点击进入应用手动登录一次。',
+          title: appL10n.bgCaptchaTitle,
+          body: appL10n.bgCaptchaBody,
           route: '/login',
         );
         return (
-          outcome: const BackgroundSyncOutcome(
+          outcome: BackgroundSyncOutcome(
             success: false,
-            summary: '触发图形验证码，已暂停并通知用户手动校验',
+            summary: appL10n.bgCaptchaSummary,
             needsCaptcha: true,
           ),
           bundle: null,
@@ -306,14 +308,14 @@ class BackgroundSyncService {
       }
       await bridge.notify(
         category: 'sync_status',
-        title: '教务会话已过期',
-        body: '后台刷新失败：${e.message}，请打开应用重新登录。',
+        title: appL10n.bgSessionExpiredTitle,
+        body: appL10n.bgSessionExpiredBody(e.message),
         route: '/login',
       );
       return (
         outcome: BackgroundSyncOutcome(
           success: false,
-          summary: '会话失效：${e.message}',
+          summary: appL10n.bgSessionInvalidSummary(e.message),
         ),
         bundle: null,
       );
@@ -321,7 +323,7 @@ class BackgroundSyncService {
       return (
         outcome: BackgroundSyncOutcome(
           success: false,
-          summary: '网络或解析异常：$e',
+          summary: appL10n.bgNetworkError('$e'),
         ),
         bundle: null,
       );
@@ -404,8 +406,13 @@ class BackgroundSyncService {
 
     return BackgroundSyncOutcome(
       success: true,
-      summary:
-          '完成同步：成绩 ${bundle.scores.length} 条(新${newScores.length})，考试 ${bundle.exams.length} 场(新${newExams.length})，课表变动 ${scheduleDiffs.length} 项',
+      summary: appL10n.bgSyncSummary(
+        bundle.scores.length,
+        newScores.length,
+        bundle.exams.length,
+        newExams.length,
+        scheduleDiffs.length,
+      ),
       newScoresCount: newScores.length,
       newExamsCount: newExams.length,
       scheduleDiffCount: scheduleDiffs.length,
@@ -420,22 +427,30 @@ class BackgroundSyncService {
     required List<ExamEntry> newExams,
   }) async {
     if (reminderSettings.notifyNewScores && newScores.isNotEmpty) {
-      final names = newScores.take(2).map((e) => e.courseName).join('、');
-      final extra = newScores.length > 2 ? ' 等 ${newScores.length} 门' : '';
+      final names = newScores
+          .take(2)
+          .map((e) => e.courseName)
+          .join(appL10n.bgNameSeparator);
+      final extra =
+          newScores.length > 2 ? appL10n.bgScoresMore(newScores.length) : '';
       await bridge.notify(
         category: 'score',
-        title: '教务发布新成绩 (${newScores.length}门)',
-        body: '$names$extra 已出分，点击进入应用查看详情',
+        title: appL10n.bgNewScoresTitle(newScores.length),
+        body: appL10n.bgNewScoresBody(names, extra),
         route: '/scores',
       );
     }
     if (reminderSettings.notifyNewExams && newExams.isNotEmpty) {
-      final names = newExams.take(2).map((e) => e.courseName).join('、');
-      final extra = newExams.length > 2 ? ' 等 ${newExams.length} 场' : '';
+      final names = newExams
+          .take(2)
+          .map((e) => e.courseName)
+          .join(appL10n.bgNameSeparator);
+      final extra =
+          newExams.length > 2 ? appL10n.bgExamsMore(newExams.length) : '';
       await bridge.notify(
         category: 'exam',
-        title: '新增考试安排 (${newExams.length}场)',
-        body: '$names$extra 已排考，点击查看考场与座位',
+        title: appL10n.bgNewExamsTitle(newExams.length),
+        body: appL10n.bgNewExamsBody(names, extra),
         route: '/exams',
       );
     }
@@ -443,8 +458,8 @@ class BackgroundSyncService {
       final first = scheduleDiffs.first;
       await bridge.notify(
         category: 'diff',
-        title: '检测到课表变动 (${scheduleDiffs.length}项)',
-        body: '${first.courseName}：${first.detailText}',
+        title: appL10n.bgDiffTitle(scheduleDiffs.length),
+        body: appL10n.bgDiffBody(first.courseName, first.detailText),
         route: '/schedule',
       );
     }

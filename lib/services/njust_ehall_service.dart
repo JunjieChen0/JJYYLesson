@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../models/lost_found_item.dart';
 import 'njust_session.dart';
+import '../l10n/l10n.dart';
 
 /// Client for NJUST eHall Lost & Found portal (`https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/`).
 class NjustEhallService {
@@ -186,7 +187,7 @@ class NjustEhallService {
           );
 
     if (!mobileIsImg && _looksLikeCasLogin(mobileBody)) {
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcEhall3);
     }
 
     session.log.info(
@@ -218,14 +219,14 @@ class NjustEhallService {
             contentType: pcResp.headers['content-type'],
           );
     if (!pcIsImg && _looksLikeCasLogin(pcBody)) {
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcEhall4);
     }
     session.log.info(
       'EHALL',
       'pc bootstrap status=${pcResp.statusCode} final=${pcRes.finalUri} cookies=${session.cookieJar.cookieNamesFor(pcRes.finalUri)}',
     );
     if (pcResp.statusCode >= 400 || pcIsImg) {
-      throw FormatException('失物招领服务暂时不可用（HTTP ${pcResp.statusCode}）');
+      throw FormatException(appL10n.svcEhall5(pcResp.statusCode));
     }
     _pcSessionWarmed = true;
   }
@@ -251,7 +252,7 @@ class NjustEhallService {
           contentType: res.response.headers['content-type'],
         );
         if (_looksLikeCasLogin(hopText)) {
-          throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+          throw IdsLoginException(appL10n.svcEhall6);
         }
       }
       session.log.info('EHALL', '检测到跳转后会话建立，重放 POST $uri');
@@ -265,7 +266,7 @@ class NjustEhallService {
         'EHALL',
         '接口返回异常图片响应 status=${resp.statusCode} ct=$ct final=${res.finalUri}',
       );
-      throw FormatException('失物招领接口返回了异常图片响应（HTTP ${resp.statusCode}）');
+      throw FormatException(appL10n.svcEhall9(resp.statusCode));
     }
 
     final body = NjustSession.decodeResponseBytes(
@@ -273,14 +274,14 @@ class NjustEhallService {
       contentType: resp.headers['content-type'],
     );
     if (_looksLikeCasLogin(body)) {
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcEhall10);
     }
     if (resp.statusCode != 200) {
-      throw FormatException('失物招领请求失败（HTTP ${resp.statusCode}）');
+      throw FormatException(appL10n.svcEhall11(resp.statusCode));
     }
     final trimmed = body.trimLeft();
     if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-      throw FormatException('失物招领返回了非 JSON 页面（HTTP ${resp.statusCode}）');
+      throw FormatException(appL10n.svcEhall12(resp.statusCode));
     }
     return jsonDecode(trimmed);
   }
@@ -325,7 +326,7 @@ class NjustEhallService {
           contentType: res.response.headers['content-type'],
         );
         if (_looksLikeCasLogin(body)) {
-          throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+          throw IdsLoginException(appL10n.svcEhall14);
         }
       }
     } on IdsLoginException {
@@ -372,7 +373,7 @@ class NjustEhallService {
           pageSize: pageSize,
         );
       }
-      throw const FormatException('失物招领移动端返回格式未识别');
+      throw FormatException(appL10n.svcEhall15);
     } on IdsLoginException {
       rethrow;
     } catch (e) {
@@ -385,7 +386,7 @@ class NjustEhallService {
       );
       final parsedPc = _extractListPayload(decoded);
       if (parsedPc == null) {
-        throw const FormatException('失物招领返回格式异常');
+        throw FormatException(appL10n.svcEhall17);
       }
       return _buildPageResult(
         rawItems: parsedPc.rows,
@@ -484,7 +485,7 @@ class NjustEhallService {
         LostFoundItem(
           wid: wid,
           postType: postType,
-          title: title.isNotEmpty ? title : '未命名物品',
+          title: title.isNotEmpty ? title : appL10n.svcEhall18,
           description: _firstNonEmpty(map, ['WPMS', 'wpms']),
           publishTime: _formatTime(_firstNonEmpty(map, ['FBSJ', 'SJ', 'fbsj'])),
           photoToken: _firstNonEmpty(map, ['WPZP', 'wpzp']),

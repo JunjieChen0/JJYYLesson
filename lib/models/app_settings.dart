@@ -4,23 +4,49 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../data/course_color_sets.dart';
+import '../l10n/l10n.dart';
 
 enum ScheduleRowHeightMode {
-  compact('compact', '紧凑', 46.0),
-  standard('standard', '标准', 56.0),
-  comfortable('comfortable', '宽松', 66.0);
+  compact('compact', 46.0),
+  standard('standard', 56.0),
+  comfortable('comfortable', 66.0);
 
-  const ScheduleRowHeightMode(this.id, this.label, this.slotHeight);
+  const ScheduleRowHeightMode(this.id, this.slotHeight);
 
   final String id;
-  final String label;
   final double slotHeight;
+
+  String get label => switch (this) {
+        ScheduleRowHeightMode.compact => appL10n.rowHeightCompact,
+        ScheduleRowHeightMode.standard => appL10n.rowHeightStandard,
+        ScheduleRowHeightMode.comfortable => appL10n.rowHeightComfortable,
+      };
 
   static ScheduleRowHeightMode fromId(String? id) {
     for (final mode in values) {
       if (mode.id == id) return mode;
     }
     return ScheduleRowHeightMode.standard;
+  }
+}
+
+/// In-app display language. [system] follows the OS: English when the OS
+/// language is English, Simplified Chinese otherwise.
+enum AppLanguage {
+  system('system', null),
+  zh('zh', Locale('zh', 'CN')),
+  en('en', Locale('en', 'US'));
+
+  const AppLanguage(this.id, this.locale);
+
+  final String id;
+  final Locale? locale;
+
+  static AppLanguage fromId(String? id) {
+    for (final lang in values) {
+      if (lang.id == id) return lang;
+    }
+    return AppLanguage.system;
   }
 }
 
@@ -35,6 +61,7 @@ class AppSettings {
 
   const AppSettings({
     this.themeMode = ThemeMode.system,
+    this.language = AppLanguage.system,
     this.colorSetId = CourseColorSets.defaultId,
     this.rowHeightMode = fixedRowHeightMode,
     this.showWeekend = fixedShowWeekend,
@@ -53,6 +80,7 @@ class AppSettings {
   });
 
   final ThemeMode themeMode;
+  final AppLanguage language;
   final String colorSetId;
   final ScheduleRowHeightMode rowHeightMode;
   final bool showWeekend;
@@ -90,6 +118,7 @@ class AppSettings {
 
   AppSettings copyWith({
     ThemeMode? themeMode,
+    AppLanguage? language,
     String? colorSetId,
     ScheduleRowHeightMode? rowHeightMode,
     bool? showWeekend,
@@ -111,6 +140,7 @@ class AppSettings {
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
+      language: language ?? this.language,
       colorSetId: colorSetId ?? this.colorSetId,
       rowHeightMode: fixedRowHeightMode,
       showWeekend: fixedShowWeekend,
@@ -135,6 +165,7 @@ class AppSettings {
 
   Map<String, dynamic> toJson() => {
         'themeMode': themeMode.name,
+        'language': language.id,
         'colorSetId': colorSetId,
         'rowHeightMode': fixedRowHeightMode.id,
         'showWeekend': fixedShowWeekend,
@@ -167,6 +198,7 @@ class AppSettings {
     }
     return AppSettings(
       themeMode: theme,
+      language: AppLanguage.fromId(json['language'] as String?),
       colorSetId:
           (json['colorSetId'] as String?) ?? CourseColorSets.defaultId,
       rowHeightMode: fixedRowHeightMode,

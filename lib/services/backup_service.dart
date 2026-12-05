@@ -10,6 +10,7 @@ import '../models/exam_entry.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
+import '../l10n/l10n.dart';
 
 /// Complete versioned JSON backup payload for JJYY课表.
 class BackupPayload {
@@ -71,7 +72,7 @@ class BackupService {
   static BackupPayload decodeBackup(String rawJson) {
     final decoded = jsonDecode(rawJson);
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('备份文件格式无效：根节点必须是 JSON 对象');
+      throw FormatException(appL10n.svcBackup0);
     }
 
     final scheduleJson = decoded['schedule'];

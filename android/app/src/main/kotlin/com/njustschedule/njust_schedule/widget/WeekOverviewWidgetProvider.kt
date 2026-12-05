@@ -73,9 +73,9 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
         ) {
             for (appWidgetId in appWidgetIds) {
                 val views = try {
-                    buildRemoteViews(context, appWidgetId)
+                    buildRemoteViews(AppLocale.localized(context), appWidgetId)
                 } catch (_: Throwable) {
-                    buildFallbackViews(context)
+                    buildFallbackViews(AppLocale.localized(context))
                 }
                 try {
                     appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -86,7 +86,7 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
 
         private fun buildFallbackViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_week_overview)
-            views.setTextViewText(R.id.btn_week_title, "本周课表概览 · 点击打开")
+            views.setTextViewText(R.id.btn_week_title, context.getString(R.string.w_week_fallback))
             views.setOnClickPendingIntent(
                 R.id.widget_week_root,
                 WidgetUpdater.buildLaunchAppIntent(context, "schedule_week", 1305),
@@ -146,11 +146,11 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
             val targetWeek = (currentWeek + offset).coerceIn(1, maxWeeks)
 
             val titleText = if (payload == null) {
-                "本周课表概览 (未同步)"
+                context.getString(R.string.w_week_not_synced)
             } else if (offset == 0) {
-                "第 $targetWeek 周 · 本周"
+                context.getString(R.string.w_week_current, targetWeek)
             } else {
-                "第 $targetWeek 周 · 点击回本周"
+                context.getString(R.string.w_week_other, targetWeek)
             }
             views.setTextViewText(R.id.btn_week_title, titleText)
             views.setTextColor(
@@ -159,6 +159,7 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
             )
 
             val bmp = renderWeekBitmap(
+                context = context,
                 payload = payload,
                 targetWeek = targetWeek,
                 highlightWeekday = if (targetWeek == currentWeek) currentWeekday else -1,
@@ -188,6 +189,7 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
         }
 
         private fun renderWeekBitmap(
+            context: Context,
             payload: SnapshotPayload?,
             targetWeek: Int,
             highlightWeekday: Int,
@@ -222,7 +224,7 @@ class WeekOverviewWidgetProvider : AppWidgetProvider() {
                 color = if (isDark) 0xFF94A3B8.toInt() else 0xFF64748B.toInt()
             }
 
-            val dayLabels = arrayOf("一", "二", "三", "四", "五", "六", "日")
+            val dayLabels = Array(7) { WidgetSnapshotStore.weekdayChar(context, it + 1) }
             for (d in 0 until 7) {
                 val left = axisWidth + d * colW
                 if (d + 1 == highlightWeekday) {

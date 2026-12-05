@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Represents a CET-4 / CET-6 or national level exam score fetched from NJUST `djkscj_list`.
 class CetScoreEntry {
   const CetScoreEntry({
@@ -55,11 +57,11 @@ class CetScoreEntry {
   }
 
   String get badgeLabel {
-    if (isCet4 && isOral) return 'CET-4口';
-    if (isCet6 && isOral) return 'CET-6口';
+    if (isCet4 && isOral) return appL10n.cetBadgeCet4Oral;
+    if (isCet6 && isOral) return appL10n.cetBadgeCet6Oral;
     if (isCet4) return 'CET-4';
     if (isCet6) return 'CET-6';
-    return '考级';
+    return appL10n.cetBadgeOther;
   }
 
   bool get isPassed {
@@ -93,9 +95,9 @@ class CetScoreEntry {
     if (level.isNotEmpty) return level;
     final numScore = numericScore;
     if ((isCet4 || isCet6) && !isOral && numScore != null) {
-      return isPassed ? '已通过 (≥425)' : '未通过 (<425)';
+      return isPassed ? appL10n.cetPassed425 : appL10n.cetFailed425;
     }
-    return isPassed ? '合格' : '未通过';
+    return isPassed ? appL10n.cetPassed : appL10n.cetFailed;
   }
 
   CetScoreEntry copyWith({

@@ -14,16 +14,28 @@ import '../models/schedule_result.dart';
 import 'library_opac_service.dart';
 import 'widget_schedule_evaluator.dart';
 
-enum HomeWidgetKind {
-  todayList('today_list', '今日课程与考试 (4×2)', '展示当日课程与考试时间地点及近期考试预告'),
-  nextCourse('next_course', '课程与考试迷你卡 (2×2)', '紧凑显示当前或下一节课程与考试倒计时'),
-  weekOverview('week_overview', '本周课表概览 (4×3)', '整周彩色格子总览，支持小组件内前后切周');
+import '../l10n/l10n.dart';
 
-  const HomeWidgetKind(this.id, this.title, this.subtitle);
+enum HomeWidgetKind {
+  todayList('today_list'),
+  nextCourse('next_course'),
+  weekOverview('week_overview');
+
+  const HomeWidgetKind(this.id);
 
   final String id;
-  final String title;
-  final String subtitle;
+
+  String get title => switch (this) {
+        HomeWidgetKind.todayList => appL10n.widgetKindTodayTitle,
+        HomeWidgetKind.nextCourse => appL10n.widgetKindNextTitle,
+        HomeWidgetKind.weekOverview => appL10n.widgetKindWeekTitle,
+      };
+
+  String get subtitle => switch (this) {
+        HomeWidgetKind.todayList => appL10n.widgetKindTodaySubtitle,
+        HomeWidgetKind.nextCourse => appL10n.widgetKindNextSubtitle,
+        HomeWidgetKind.weekOverview => appL10n.widgetKindWeekSubtitle,
+      };
 }
 
 class ReminderPermissionStatus {

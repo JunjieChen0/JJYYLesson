@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/app_type_scale.dart';
 import '../services/chinese_calendar_service.dart';
+import '../l10n/l10n.dart';
 
 /// 万年历月视图中的单个日期格：公历日 + 农历/节气/节日 + 休/班角标 + 考试与课程标记。
 class CalendarDayCell extends StatelessWidget {
@@ -121,7 +122,7 @@ class CalendarDayCell extends StatelessWidget {
                     top: 1,
                     right: 2,
                     child: _CornerBadge(
-                      text: info.dayStatus == HolidayDayStatus.rest ? '休' : '班',
+                      text: info.dayStatus == HolidayDayStatus.rest ? context.l10n.dayCell0 : context.l10n.dayCell1,
                       color: info.dayStatus == HolidayDayStatus.rest
                           ? restColor
                           : workColor,
@@ -131,7 +132,7 @@ class CalendarDayCell extends StatelessWidget {
                   Positioned(
                     top: 1,
                     left: 2,
-                    child: _CornerBadge(text: '考', color: scheme.error),
+                    child: _CornerBadge(text: context.l10n.dayCell2, color: scheme.error),
                   ),
               ],
             ),

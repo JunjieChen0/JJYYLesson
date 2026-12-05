@@ -1,5 +1,7 @@
 package com.njustschedule.njust_schedule.sync
 
+import com.njustschedule.njust_schedule.R
+import com.njustschedule.njust_schedule.widget.AppLocale
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -87,7 +89,7 @@ class BackgroundSyncWorker(
 
                             "notifyUpdate" -> {
                                 val category = call.argument<String>("category") ?: "diff"
-                                val title = call.argument<String>("title") ?: "JJYY课表更新提醒"
+                                val title = call.argument<String>("title") ?: AppLocale.localized(ctx).getString(R.string.bg_update_title)
                                 val body = call.argument<String>("body") ?: ""
                                 val route = call.argument<String>("route") ?: "/schedule"
                                 val sent = ScheduleReminderReceiver.postBackgroundAlert(
@@ -112,7 +114,7 @@ class BackgroundSyncWorker(
 
                             "finish" -> {
                                 val ok = call.argument<Boolean>("success") ?: true
-                                val summary = call.argument<String>("summary") ?: "后台同步完成"
+                                val summary = call.argument<String>("summary") ?: AppLocale.localized(ctx).getString(R.string.bg_done)
                                 successFlag.set(ok)
                                 recordRunStatus(ctx, if (ok) "ok" else "warn", summary)
                                 result.success(true)
@@ -129,7 +131,7 @@ class BackgroundSyncWorker(
                 )
                 engine.dartExecutor.executeDartEntrypoint(entrypoint)
             } catch (t: Throwable) {
-                recordRunStatus(ctx, "error", t.message ?: "后台引擎启动失败")
+                recordRunStatus(ctx, "error", t.message ?: AppLocale.localized(ctx).getString(R.string.bg_engine_failed))
                 successFlag.set(false)
                 latch.countDown()
             }
@@ -137,7 +139,7 @@ class BackgroundSyncWorker(
 
         val completed = awaitFinishOrStopped(latch)
         if (!completed && !isStopped) {
-            recordRunStatus(ctx, "timeout", "后台同步超时（网络受限或教务响应慢）")
+            recordRunStatus(ctx, "timeout", AppLocale.localized(ctx).getString(R.string.bg_timeout))
         }
 
         val destroyLatch = CountDownLatch(1)

@@ -1,3 +1,4 @@
+import '../l10n/l10n.dart';
 import 'package:http/http.dart' as http;
 
 Future<String> downloadApkFileImpl({
@@ -8,5 +9,5 @@ Future<String> downloadApkFileImpl({
   required void Function(int received, int total) onProgress,
   bool Function()? isCancelled,
 }) {
-  throw UnsupportedError('仅 Android 客户端支持应用内安装 APK');
+  throw UnsupportedError(appL10n.svcUpdStub0);
 }

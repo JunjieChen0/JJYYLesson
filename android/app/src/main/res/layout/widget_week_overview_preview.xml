@@ -29,7 +29,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:maxLines="1"
-            android:text="第 3 周 · 本周"
+            android:text="@string/preview_week_title"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -56,7 +56,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="一"
+            android:text="@string/weekday_1"
             android:textColor="#FF1D4ED8"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -66,7 +66,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="二"
+            android:text="@string/weekday_2"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
 
@@ -75,7 +75,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="三"
+            android:text="@string/weekday_3"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
 
@@ -84,7 +84,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="四"
+            android:text="@string/weekday_4"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
 
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="五"
+            android:text="@string/weekday_5"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
     </LinearLayout>
@@ -117,7 +117,7 @@
                 android:layout_weight="1"
                 android:background="#FFDCEAFE"
                 android:gravity="center"
-                android:text="高数"
+                android:text="@string/preview_c_calc"
                 android:textColor="#FF1E40AF"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -129,7 +129,7 @@
                 android:layout_weight="1"
                 android:background="#FFD1FAE5"
                 android:gravity="center"
-                android:text="大物"
+                android:text="@string/preview_c_phys"
                 android:textColor="#FF065F46"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -148,7 +148,7 @@
                 android:layout_weight="1"
                 android:background="#FFFEF3C7"
                 android:gravity="center"
-                android:text="英语"
+                android:text="@string/preview_c_eng"
                 android:textColor="#FF92400E"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -177,7 +177,7 @@
                 android:layout_weight="1"
                 android:background="#FFEDE9FE"
                 android:gravity="center"
-                android:text="线代"
+                android:text="@string/preview_c_linalg"
                 android:textColor="#FF5B21B6"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -189,7 +189,7 @@
                 android:layout_weight="1"
                 android:background="#FFDCEAFE"
                 android:gravity="center"
-                android:text="数电"
+                android:text="@string/preview_c_digital"
                 android:textColor="#FF1E40AF"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -218,7 +218,7 @@
                 android:layout_weight="1"
                 android:background="#FFFFE4E6"
                 android:gravity="center"
-                android:text="体育"
+                android:text="@string/preview_c_pe"
                 android:textColor="#FF9F1239"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -237,7 +237,7 @@
                 android:layout_weight="1"
                 android:background="#FFE0F2FE"
                 android:gravity="center"
-                android:text="计组"
+                android:text="@string/preview_c_arch"
                 android:textColor="#FF075985"
                 android:textSize="10sp"
                 android:textStyle="bold" />

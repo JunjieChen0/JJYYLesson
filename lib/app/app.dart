@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../data/course_color_sets.dart';
+import '../l10n/l10n.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import '../widgets/liquid_glass.dart';
@@ -33,19 +34,26 @@ class NjustScheduleApp extends StatelessWidget {
           final isAuthenticated = controller.loginViewModel.isAuthenticated;
 
           return MaterialApp(
-            title: 'JJYY课表',
+            onGenerateTitle: (context) => context.l10n.appTitle,
+            builder: (context, child) {
+              appL10n = context.l10n;
+              return child ?? const SizedBox.shrink();
+            },
             debugShowCheckedModeBanner: false,
             navigatorObservers: [controller.routeObserver],
             themeMode: settings.themeMode,
             scrollBehavior: settings.liquidGlass
                 ? const LiquidGlassScrollBehavior()
                 : null,
-            locale: const Locale('zh', 'CN'),
+            locale: settings.language.locale,
+            localeResolutionCallback: (deviceLocale, _) =>
+                resolveSystemLocale(deviceLocale),
             supportedLocales: const [
               Locale('zh', 'CN'),
               Locale('en', 'US'),
             ],
             localizationsDelegates: const [
+              AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,

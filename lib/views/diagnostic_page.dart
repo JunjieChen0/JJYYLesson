@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
 import '../services/diagnostic_log.dart' as diag;
 
 class DiagnosticPage extends StatelessWidget {
@@ -13,22 +14,22 @@ class DiagnosticPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('诊断日志（已脱敏）'),
+        title: Text(context.l10n.diag0),
         actions: [
           IconButton(
-            tooltip: '复制全部日志',
+            tooltip: context.l10n.diag1,
             icon: const Icon(Icons.copy_all_outlined),
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: log.exportText()));
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('已复制脱敏日志到剪贴板')),
+                  SnackBar(content: Text(context.l10n.diag2)),
                 );
               }
             },
           ),
           IconButton(
-            tooltip: '清空',
+            tooltip: context.l10n.diag3,
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: log.clear,
           ),
@@ -39,7 +40,7 @@ class DiagnosticPage extends StatelessWidget {
         builder: (context, _) {
           final entries = log.entries.reversed.toList();
           if (entries.isEmpty) {
-            return const Center(child: Text('暂无诊断记录'));
+            return Center(child: Text(context.l10n.diag4));
           }
           return ListView.separated(
             padding: const EdgeInsets.all(12),

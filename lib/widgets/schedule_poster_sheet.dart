@@ -10,13 +10,16 @@ import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../services/gallery_saver_service.dart';
+import '../l10n/l10n.dart';
 
 enum SchedulePosterMode {
-  shareCard('标准分享图'),
-  lockWallpaper('锁屏壁纸 (9:20)');
+  shareCard,
+  lockWallpaper;
 
-  const SchedulePosterMode(this.label);
-  final String label;
+  String get label => switch (this) {
+        SchedulePosterMode.shareCard => appL10n.posterModeShareCard,
+        SchedulePosterMode.lockWallpaper => appL10n.posterModeWallpaper,
+      };
 }
 
 class SchedulePosterSheet extends StatefulWidget {
@@ -62,12 +65,12 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
       final boundary = _posterKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) {
-        throw StateError('无法捕获课表画布');
+        throw StateError(context.l10n.schedulePoster2);
       }
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) {
-        throw StateError('生成 PNG 图片数据失败');
+        throw StateError(context.l10n.schedulePoster3);
       }
       final bytes = byteData.buffer.asUint8List();
       final prefix = _mode == SchedulePosterMode.lockWallpaper
@@ -90,7 +93,7 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('导出图片失败: $e')),
+          SnackBar(content: Text(context.l10n.schedulePoster4(e))),
         );
       }
     } finally {
@@ -124,7 +127,7 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      '导出课表图片 / 壁纸',
+                      context.l10n.schedulePoster5,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -140,7 +143,7 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.save_alt_rounded, size: 18),
-                    label: Text(_saving ? '导出中...' : '保存到相册'),
+                    label: Text(_saving ? context.l10n.schedulePoster6 : context.l10n.schedulePoster7),
                   ),
                 ],
               ),
@@ -166,19 +169,19 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
                 runSpacing: 4,
                 children: [
                   FilterChip(
-                    label: const Text('显示教室'),
+                    label: Text(context.l10n.schedulePoster8),
                     selected: _showClassroom,
                     visualDensity: VisualDensity.compact,
                     onSelected: (v) => setState(() => _showClassroom = v),
                   ),
                   FilterChip(
-                    label: const Text('显示周末'),
+                    label: Text(context.l10n.schedulePoster9),
                     selected: _showWeekend,
                     visualDensity: VisualDensity.compact,
                     onSelected: (v) => setState(() => _showWeekend = v),
                   ),
                   FilterChip(
-                    label: const Text('深色壁纸'),
+                    label: Text(context.l10n.schedulePoster10),
                     selected: _darkPoster,
                     visualDensity: VisualDensity.compact,
                     onSelected: (v) => setState(() => _darkPoster = v),
@@ -283,7 +286,6 @@ class _SchedulePosterCanvas extends StatelessWidget {
         DateTime(monday.year, monday.month, monday.day + (week - 1) * 7);
     final weekEnd =
         DateTime(weekStart.year, weekStart.month, weekStart.day + 6);
-    const dayLabels = ['一', '二', '三', '四', '五', '六', '日'];
 
     final topSpacer = isWallpaper ? 156.0 : 18.0;
     const axisWidth = 28.0;
@@ -315,7 +317,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '第 $week 周课表${semester.isNotEmpty ? ' · $semester' : ''}',
+                  context.l10n.schedulePoster18(week, semester.isNotEmpty ? ' · $semester' : ''),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
@@ -343,7 +345,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        '周${dayLabels[d]}',
+                        context.l10n.weekdayShort(d + 1),
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -486,7 +488,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'JJYY课表 · 南京理工大学',
+                  context.l10n.schedulePoster20,
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w600,
@@ -494,7 +496,7 @@ class _SchedulePosterCanvas extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '共 ${visibleCourses.length} 个时段',
+                  context.l10n.schedulePoster21(visibleCourses.length),
                   style: TextStyle(fontSize: 10.5, color: mutedFg),
                 ),
               ],

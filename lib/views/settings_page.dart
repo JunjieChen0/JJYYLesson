@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../data/release_notes.dart';
+import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
@@ -48,7 +49,7 @@ class SettingsPage extends StatelessWidget {
             flexibleSpace: s.liquidGlass
                 ? const LiquidGlassAppBarBackground()
                 : null,
-            title: const Text('设置与外观'),
+            title: Text(context.l10n.settingsTitle),
             actions: const [
               AppAboutActionButton(key: ValueKey('about_action_settings')),
             ],
@@ -56,7 +57,7 @@ class SettingsPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              Text('账号与同步', style: Theme.of(context).textTheme.titleSmall),
+              Text(context.l10n.settingsSectionAccount, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
@@ -68,7 +69,7 @@ class SettingsPage extends StatelessWidget {
                         vertical: 6,
                       ),
                       leading: Tooltip(
-                        message: avatarBytes != null ? '更换头像' : '上传头像',
+                        message: avatarBytes != null ? context.l10n.settingsChangeAvatar : context.l10n.settingsUploadAvatar,
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: () => _onAvatarTap(
@@ -123,18 +124,18 @@ class SettingsPage extends StatelessWidget {
                           alignment: Alignment.centerLeft,
                           child: Text(
                             loginVm.isDemoMode
-                                ? '演示体验模式（示例数据）'
+                                ? context.l10n.settingsDemoModeTitle
                                 : (loginVm.lastStudentId.isNotEmpty
-                                    ? '学号：${loginVm.lastStudentId}'
-                                    : '已登录教务账号'),
+                                    ? context.l10n.settingsStudentId(loginVm.lastStudentId)
+                                    : context.l10n.settingsLoggedIn),
                             maxLines: 1,
                           ),
                         ),
                       ),
                       subtitle: Text(
                         loginVm.isDemoMode
-                            ? '当前数据仅供体验预览，退出后将自动清空示例缓存'
-                            : (avatarBytes != null ? '点击更换或恢复默认头像' : '点击上传自定义头像'),
+                            ? context.l10n.settingsDemoModeSubtitle
+                            : (avatarBytes != null ? context.l10n.settingsAvatarTapToChange : context.l10n.settingsAvatarTapToUpload),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -161,7 +162,7 @@ class SettingsPage extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          loginVm.isDemoMode ? '退出演示' : '退出登录',
+                          loginVm.isDemoMode ? context.l10n.settingsExitDemo : context.l10n.settingsLogout,
                           style: TextStyle(
                             color: Theme.of(context).colorScheme.error,
                           ),
@@ -171,9 +172,9 @@ class SettingsPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.sync_rounded),
-                      title: const Text('教务同步与本地备份'),
-                      subtitle: const Text(
-                        '同步教务数据、导入导出备份',
+                      title: Text(context.l10n.settingsSyncBackup),
+                      subtitle: Text(
+                        context.l10n.settingsSyncBackupSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -190,9 +191,9 @@ class SettingsPage extends StatelessWidget {
                       key: controller.tourAnchors.settingsWidgetsTileKey,
                       child: ListTile(
                         leading: const Icon(Icons.widgets_outlined),
-                        title: const Text('桌面小组件与上课提醒'),
-                        subtitle: const Text(
-                          '桌面课程卡片、课前与考前提醒',
+                        title: Text(context.l10n.settingsWidgetsReminders),
+                        subtitle: Text(
+                          context.l10n.settingsWidgetsRemindersSubtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -209,7 +210,7 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('学期配置', style: Theme.of(context).textTheme.titleSmall),
+              Text(context.l10n.settingsSectionSemester, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
@@ -217,10 +218,10 @@ class SettingsPage extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.today_outlined),
-                      title: const Text('开学第一周周一'),
+                      title: Text(context.l10n.settingsSemesterStart),
                       subtitle: Text(
                         '${dateFmt.format(effectiveStart)} '
-                        '(${s.semesterStartDate != null ? '手动设置' : '自动匹配校历'})',
+                        '(${s.semesterStartDate != null ? context.l10n.settingsManualSet : context.l10n.settingsAutoMatched})',
                       ),
                       trailing: s.semesterStartDate != null
                           ? TextButton(
@@ -233,7 +234,7 @@ class SettingsPage extends StatelessWidget {
                                   totalWeeks: s.totalWeeks,
                                 );
                               },
-                              child: const Text('恢复自动'),
+                              child: Text(context.l10n.settingsRestoreAuto),
                             )
                           : null,
                       onTap: () async {
@@ -258,13 +259,13 @@ class SettingsPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.view_week_outlined),
-                      title: Text('学期总周数 (${s.totalWeeks} 周)'),
+                      title: Text(context.l10n.settingsTotalWeeks(s.totalWeeks)),
                       subtitle: Slider(
                         value: s.totalWeeks.toDouble(),
                         min: 12,
                         max: 25,
                         divisions: 13,
-                        label: '${s.totalWeeks}周',
+                        label: context.l10n.settingsWeeksShort(s.totalWeeks),
                         onChanged: (v) {
                           settingsVm.update(s.copyWith(totalWeeks: v.round()));
                         },
@@ -274,7 +275,43 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('主题与配色', style: Theme.of(context).textTheme.titleSmall),
+              Text(
+                context.l10n.settingsSectionLanguage,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              LiquidGlassCard(
+                enabled: s.liquidGlass,
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<AppLanguage>(
+                      key: const ValueKey('language_selector'),
+                      showSelectedIcon: false,
+                      style: SegmentedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: [
+                        for (final (lang, label) in [
+                          (AppLanguage.system, context.l10n.languageSystem),
+                          (AppLanguage.zh, context.l10n.languageZh),
+                          (AppLanguage.en, context.l10n.languageEn),
+                        ])
+                          ButtonSegment(
+                            value: lang,
+                            label: Text(label, maxLines: 1, softWrap: false),
+                          ),
+                      ],
+                      selected: {s.language},
+                      onSelectionChanged: (v) => settingsVm.setLanguage(v.first),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(context.l10n.settingsSectionTheme, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
@@ -291,11 +328,11 @@ class SettingsPage extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(horizontal: 6),
                             visualDensity: VisualDensity.compact,
                           ),
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: ThemeMode.system,
                               label: Text(
-                                '跟随系统',
+                                context.l10n.themeSystem,
                                 maxLines: 1,
                                 softWrap: false,
                               ),
@@ -303,7 +340,7 @@ class SettingsPage extends StatelessWidget {
                             ButtonSegment(
                               value: ThemeMode.light,
                               label: Text(
-                                '浅色',
+                                context.l10n.themeLight,
                                 maxLines: 1,
                                 softWrap: false,
                               ),
@@ -311,7 +348,7 @@ class SettingsPage extends StatelessWidget {
                             ButtonSegment(
                               value: ThemeMode.dark,
                               label: Text(
-                                '深色',
+                                context.l10n.themeDark,
                                 maxLines: 1,
                                 softWrap: false,
                               ),
@@ -324,7 +361,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        '课程配色方案',
+                        context.l10n.settingsCourseColorScheme,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                               fontWeight: FontWeight.w600,
                             ),
@@ -332,7 +369,7 @@ class SettingsPage extends StatelessWidget {
                       const SizedBox(height: 8),
                       PopupMenuButton<String>(
                         key: const ValueKey('color_set_dropdown'),
-                        tooltip: '切换课程配色方案',
+                        tooltip: context.l10n.settingsSwitchColorScheme,
                         position: PopupMenuPosition.under,
                         offset: const Offset(0, 6),
                         constraints: const BoxConstraints(
@@ -487,7 +524,7 @@ class SettingsPage extends StatelessWidget {
                           Icons.blur_on_rounded,
                           color: scheme.primary,
                         ),
-                        title: const Text('液态玻璃效果'),
+                        title: Text(context.l10n.settingsLiquidGlass),
                         value: s.liquidGlass,
                         onChanged: (v) => settingsVm.update(
                           s.copyWith(liquidGlass: v),
@@ -498,7 +535,7 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('课表背景图', style: Theme.of(context).textTheme.titleSmall),
+              Text(context.l10n.settingsSectionBackground, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
@@ -506,9 +543,9 @@ class SettingsPage extends StatelessWidget {
                   children: [
                     ListTile(
                       leading: const Icon(Icons.wallpaper_outlined),
-                      title: const Text('选择背景图片'),
+                      title: Text(context.l10n.settingsChooseBackground),
                       subtitle: Text(
-                        s.backgroundImagePath ?? '未设置',
+                        s.backgroundImagePath ?? context.l10n.settingsNotSet,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -535,7 +572,7 @@ class SettingsPage extends StatelessWidget {
                     if (s.backgroundImagePath != null)
                       ListTile(
                         title: Text(
-                          '背景不透明度 (${(s.backgroundOpacity * 100).round()}%)',
+                          context.l10n.settingsBackgroundOpacity((s.backgroundOpacity * 100).round()),
                         ),
                         subtitle: Slider(
                           value: s.backgroundOpacity,
@@ -550,7 +587,7 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              Text('应用与更新', style: Theme.of(context).textTheme.titleSmall),
+              Text(context.l10n.settingsSectionApp, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
                 enabled: s.liquidGlass,
@@ -561,9 +598,9 @@ class SettingsPage extends StatelessWidget {
                         'settings_start_interactive_tour_tile',
                       ),
                       leading: const Icon(Icons.touch_app_outlined),
-                      title: const Text('实操交互引导'),
-                      subtitle: const Text(
-                        '跟随高亮提示点击体验各项功能',
+                      title: Text(context.l10n.settingsInteractiveTour),
+                      subtitle: Text(
+                        context.l10n.settingsInteractiveTourSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -574,9 +611,9 @@ class SettingsPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.auto_awesome_outlined),
-                      title: const Text('图文功能导览'),
-                      subtitle: const Text(
-                        '浏览六大模块完整说明与操作技巧',
+                      title: Text(context.l10n.settingsFeatureGuide),
+                      subtitle: Text(
+                        context.l10n.settingsFeatureGuideSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -593,9 +630,9 @@ class SettingsPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.system_update_outlined),
-                      title: const Text('检查更新'),
-                      subtitle: const Text(
-                        '当前版本 v${AppUpdateService.fallbackVersionName}',
+                      title: Text(context.l10n.settingsCheckUpdate),
+                      subtitle: Text(
+                        context.l10n.settingsCurrentVersion(AppUpdateService.fallbackVersionName),
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _checkForUpdates(context),
@@ -604,9 +641,9 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       key: const ValueKey('settings_whats_new_tile'),
                       leading: const Icon(Icons.new_releases_outlined),
-                      title: const Text('更新日志'),
-                      subtitle: const Text(
-                        '查看 v${AppUpdateService.fallbackVersionName} 更新内容',
+                      title: Text(context.l10n.settingsChangelog),
+                      subtitle: Text(
+                        context.l10n.settingsChangelogSubtitle(AppUpdateService.fallbackVersionName),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -619,8 +656,8 @@ class SettingsPage extends StatelessWidget {
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.feedback_outlined),
-                      title: const Text('意见反馈'),
-                      subtitle: const Text('提建议或反馈问题'),
+                      title: Text(context.l10n.settingsFeedback),
+                      subtitle: Text(context.l10n.settingsFeedbackSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _openFeedback(context),
                     ),
@@ -628,9 +665,9 @@ class SettingsPage extends StatelessWidget {
                     ListTile(
                       key: const ValueKey('settings_about_app_tile'),
                       leading: const Icon(Icons.info_outline_rounded),
-                      title: const Text('关于应用'),
-                      subtitle: const Text(
-                        '开发者与开源仓库信息',
+                      title: Text(context.l10n.settingsAbout),
+                      subtitle: Text(
+                        context.l10n.settingsAboutSubtitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -666,7 +703,7 @@ class SettingsPage extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('从相册更换头像'),
+              title: Text(context.l10n.settingsAvatarFromGallery),
               onTap: () async {
                 Navigator.pop(ctx);
                 await _pickAndSaveAvatar(context, settingsVm, current);
@@ -675,7 +712,7 @@ class SettingsPage extends StatelessWidget {
             ListTile(
               leading: Icon(Icons.delete_outline_rounded, color: scheme.error),
               title: Text(
-                '恢复默认头像',
+                context.l10n.settingsResetAvatar,
                 style: TextStyle(color: scheme.error),
               ),
               onTap: () async {
@@ -683,7 +720,7 @@ class SettingsPage extends StatelessWidget {
                 await settingsVm.update(current.copyWith(clearAvatar: true));
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('已恢复默认头像')),
+                    SnackBar(content: Text(context.l10n.settingsAvatarResetDone)),
                   );
                 }
               },
@@ -713,7 +750,7 @@ class SettingsPage extends StatelessWidget {
       if (bytes.length > 2 * 1024 * 1024) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('头像图片过大，请选择小于 2MB 的图片')),
+            SnackBar(content: Text(context.l10n.settingsAvatarTooLarge)),
           );
         }
         return;
@@ -723,13 +760,13 @@ class SettingsPage extends StatelessWidget {
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('头像已更新')),
+          SnackBar(content: Text(context.l10n.settingsAvatarUpdated)),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('上传头像失败: $e')),
+          SnackBar(content: Text(context.l10n.settingsAvatarUploadFailed('$e'))),
         );
       }
     }
@@ -742,29 +779,29 @@ class SettingsPage extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: const Text('退出登录'),
+          title: Text(context.l10n.settingsLogout),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('确定退出当前账号并返回登录页面吗？'),
+              Text(context.l10n.settingsLogoutConfirm),
               const SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
                 value: clearData,
                 onChanged: (v) => setState(() => clearData = v ?? false),
-                title: const Text('同时清空本地缓存的课表、成绩与考试'),
+                title: Text(context.l10n.settingsLogoutClearCache),
               ),
             ],
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认退出'),
+              child: Text(context.l10n.settingsConfirmLogout),
             ),
           ],
         ),
@@ -780,9 +817,9 @@ class SettingsPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text('正在检查最新版本...'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(context.l10n.settingsCheckingUpdate),
+        duration: const Duration(seconds: 2),
       ),
     );
     final result = await service.checkForUpdate(force: true);
@@ -801,7 +838,7 @@ class SettingsPage extends StatelessWidget {
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            '当前已是最新版本 (v${result.currentVersion.displayName})，仓库暂未发布新版本',
+            context.l10n.settingsUpToDateNoRelease(result.currentVersion.displayName),
           ),
         ),
       );
@@ -809,13 +846,13 @@ class SettingsPage extends StatelessWidget {
     }
     if (result.errorMessage != null) {
       messenger.showSnackBar(
-        SnackBar(content: Text('检查更新失败：${result.errorMessage}')),
+        SnackBar(content: Text(context.l10n.settingsUpdateCheckFailed('${result.errorMessage}'))),
       );
       return;
     }
     messenger.showSnackBar(
       SnackBar(
-        content: Text('当前已是最新版本 (v${result.currentVersion.displayName})'),
+        content: Text(context.l10n.settingsUpToDate(result.currentVersion.displayName)),
       ),
     );
   }
@@ -838,7 +875,7 @@ class SettingsPage extends StatelessWidget {
 
     if (sent == true && context.mounted) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('反馈已发送，感谢你的建议！')),
+        SnackBar(content: Text(context.l10n.settingsFeedbackSent)),
       );
     }
   }

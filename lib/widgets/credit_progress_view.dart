@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/curriculum_progress.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 /// Displays 7-category graduation credit completion and editable target plan on ScoresPage.
 class CreditProgressView extends StatelessWidget {
@@ -58,7 +59,7 @@ class CreditProgressView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '学分完成度与毕业进度',
+                            context.l10n.creditProgressView7,
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                             ),
@@ -66,8 +67,8 @@ class CreditProgressView extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             summary.config.syncedFromJwc
-                                ? '已结合教务培养方案学分要求统计'
-                                : '基于本地培养方案模板统计（可随时微调）',
+                                ? context.l10n.creditProgressView8
+                                : context.l10n.creditProgressView9,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: scheme.onSurfaceVariant,
                             ),
@@ -125,18 +126,18 @@ class CreditProgressView extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     _MetricChip(
-                      label: '已修获学分',
+                      label: context.l10n.creditProgressView10,
                       value:
                           '${_fmt(summary.completedTotalCredits)} / ${_fmt(summary.config.totalRequiredCredits)}',
                       color: scheme.primary,
                     ),
                     _MetricChip(
-                      label: '本学期在修',
+                      label: context.l10n.creditProgressView11,
                       value: '+${_fmt(summary.inProgressTotalCredits)}',
                       color: scheme.tertiary,
                     ),
                     _MetricChip(
-                      label: '距毕业还差',
+                      label: context.l10n.creditProgressView12,
                       value: _fmt(summary.remainingCredits),
                       color: summary.remainingCredits <= 0
                           ? const Color(0xFF16A34A)
@@ -149,7 +150,7 @@ class CreditProgressView extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _NatureBar(
-                        title: '必修 / 实践',
+                        title: context.l10n.creditProgressView13,
                         done: summary.completedRequiredCredits,
                         target: summary.config.requiredCourseCredits,
                         color: scheme.primary,
@@ -158,7 +159,7 @@ class CreditProgressView extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: _NatureBar(
-                        title: '选修学分',
+                        title: context.l10n.creditProgressView14,
                         done: summary.completedElectiveCredits,
                         target: summary.config.electiveCourseCredits,
                         color: scheme.secondary,
@@ -180,12 +181,12 @@ class CreditProgressView extends StatelessWidget {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.cloud_download_outlined, size: 17),
-                      label: const Text('从教务培养方案更新'),
+                      label: Text(context.l10n.creditProgressView15),
                     ),
                     FilledButton.tonalIcon(
                       onPressed: onEditTargets,
                       icon: const Icon(Icons.tune_rounded, size: 17),
-                      label: const Text('编辑学分目标'),
+                      label: Text(context.l10n.creditProgressView16),
                     ),
                   ],
                 ),
@@ -197,7 +198,7 @@ class CreditProgressView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 6),
           child: Text(
-            '七大课程类别进度（已去重重修学分 · 已修 ${summary.uniquePassedCourseCount} 门，在修 ${summary.inProgressCourseCount} 门）',
+            context.l10n.creditProgressView17(summary.uniquePassedCourseCount, summary.inProgressCourseCount),
             style: theme.textTheme.labelMedium?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -222,7 +223,7 @@ class CreditProgressView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6),
           child: Text(
-            '说明：各专业培养方案对各类别最低学分要求不同，默认目标按工科 165 学分模板估算，可点击上方“从教务培养方案更新”或手动调整以匹配你的年级专业。',
+            context.l10n.creditProgressView18,
             style: theme.textTheme.bodySmall?.copyWith(
               color: scheme.onSurfaceVariant,
             ),
@@ -354,7 +355,7 @@ class _CategoryTile extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  item.category,
+                  context.l10n.courseCategory(item.category),
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -362,8 +363,8 @@ class _CategoryTile extends StatelessWidget {
               ),
               Text(
                 item.inProgressCredits > 0
-                    ? '已修 ${fmt(item.completedCredits)} (+在修 ${fmt(item.inProgressCredits)}) / ${fmt(item.targetCredits)}'
-                    : '已修 ${fmt(item.completedCredits)} / ${fmt(item.targetCredits)} 学分',
+                    ? context.l10n.creditProgressView19(fmt(item.completedCredits), fmt(item.inProgressCredits), fmt(item.targetCredits))
+                    : context.l10n.creditProgressView20(fmt(item.completedCredits), fmt(item.targetCredits)),
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: scheme.onSurface,
@@ -399,15 +400,17 @@ class _CategoryTile extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                '${item.completedCount} 门已通过${item.inProgressCount > 0 ? ' · ${item.inProgressCount} 门在修' : ''}',
+                item.inProgressCount > 0
+                    ? context.l10n.creditCoursesPassedInProgress(item.completedCount, item.inProgressCount)
+                    : context.l10n.creditCoursesPassed(item.completedCount),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               ),
               Text(
                 item.remainingCredits <= 0
-                    ? '已达标'
-                    : '还差 ${fmt(item.remainingCredits)} 学分',
+                    ? context.l10n.creditProgressView22
+                    : context.l10n.creditProgressView23(fmt(item.remainingCredits)),
                 style: theme.textTheme.labelSmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: item.remainingCredits <= 0

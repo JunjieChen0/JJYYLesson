@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/release_notes.dart';
+import '../l10n/l10n.dart';
 
 /// Concise summary dialog shown once after updating to a new release, and replayable from Settings.
 class WhatsNewDialog extends StatelessWidget {
@@ -44,7 +45,7 @@ class WhatsNewDialog extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              '已更新至 v${entry.versionName}',
+              context.l10n.whatsNew0(entry.versionName),
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
@@ -60,14 +61,14 @@ class WhatsNewDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                entry.title,
+                entry.localizedTitle,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.primary,
                   fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 12),
-              for (var i = 0; i < entry.highlights.length; i++) ...[
+              for (var i = 0; i < entry.localizedHighlights.length; i++) ...[
                 if (i > 0) const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -86,7 +87,7 @@ class WhatsNewDialog extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        entry.highlights[i],
+                        entry.localizedHighlights[i],
                         style: theme.textTheme.bodyMedium?.copyWith(
                           height: 1.4,
                         ),
@@ -103,7 +104,7 @@ class WhatsNewDialog extends StatelessWidget {
         FilledButton(
           key: const ValueKey('whats_new_confirm_btn'),
           onPressed: () => Navigator.pop(context),
-          child: const Text('知道了'),
+          child: Text(context.l10n.whatsNew1),
         ),
       ],
     );

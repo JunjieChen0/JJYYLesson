@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
+
 import '../models/cet_score_entry.dart';
 import '../models/score_entry.dart';
 import '../repositories/scores_repository.dart';
@@ -14,10 +16,10 @@ enum ScoreAttributeFilter {
 
 extension ScoreAttributeFilterX on ScoreAttributeFilter {
   String get label => switch (this) {
-        ScoreAttributeFilter.all => '全部',
-        ScoreAttributeFilter.requiredCourse => '必修',
-        ScoreAttributeFilter.electiveCourse => '选修',
-        ScoreAttributeFilter.failed => '未通过',
+        ScoreAttributeFilter.all => appL10n.scoreFilterAll,
+        ScoreAttributeFilter.requiredCourse => appL10n.scoreFilterRequired,
+        ScoreAttributeFilter.electiveCourse => appL10n.scoreFilterElective,
+        ScoreAttributeFilter.failed => appL10n.scoreFilterFailed,
       };
 }
 
@@ -30,17 +32,17 @@ enum ScoreSortMode {
 
 extension ScoreSortModeX on ScoreSortMode {
   String get label => switch (this) {
-        ScoreSortMode.defaultOrder => '默认顺序',
-        ScoreSortMode.scoreDesc => '成绩从高到低',
-        ScoreSortMode.scoreAsc => '成绩从低到高',
-        ScoreSortMode.creditDesc => '学分从高到低',
+        ScoreSortMode.defaultOrder => appL10n.scoreSortDefault,
+        ScoreSortMode.scoreDesc => appL10n.scoreSortScoreDesc,
+        ScoreSortMode.scoreAsc => appL10n.scoreSortScoreAsc,
+        ScoreSortMode.creditDesc => appL10n.scoreSortCreditDesc,
       };
 
   String get shortLabel => switch (this) {
-        ScoreSortMode.defaultOrder => '默认',
-        ScoreSortMode.scoreDesc => '高分优先',
-        ScoreSortMode.scoreAsc => '低分优先',
-        ScoreSortMode.creditDesc => '学分优先',
+        ScoreSortMode.defaultOrder => appL10n.scoreSortDefaultShort,
+        ScoreSortMode.scoreDesc => appL10n.scoreSortScoreDescShort,
+        ScoreSortMode.scoreAsc => appL10n.scoreSortScoreAscShort,
+        ScoreSortMode.creditDesc => appL10n.scoreSortCreditDescShort,
       };
 }
 
@@ -314,7 +316,7 @@ class ScoresViewModel extends ChangeNotifier {
   Future<List<ScoreEntry>> importFromHtml(String html) async {
     final parsed = NjustJwcService.parseScoresHtml(html);
     if (parsed.isEmpty) {
-      throw const FormatException('HTML 中未解析到成绩记录');
+      throw FormatException(appL10n.vmScores17);
     }
     await setScores(parsed);
     return parsed;
@@ -323,7 +325,7 @@ class ScoresViewModel extends ChangeNotifier {
   Future<List<CetScoreEntry>> importCetFromHtml(String html) async {
     final parsed = NjustJwcService.parseCetScoresHtml(html);
     if (parsed.isEmpty) {
-      throw const FormatException('HTML 中未解析到四六级/等级考试成绩');
+      throw FormatException(appL10n.vmScores18);
     }
     await setCetScores(parsed);
     return parsed;

@@ -10,6 +10,8 @@ import '../models/library_models.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 
+import '../l10n/l10n.dart';
+
 class WidgetCourseOccurrence {
   const WidgetCourseOccurrence({
     required this.course,
@@ -271,7 +273,7 @@ class WidgetScheduleEvaluator {
           final triggerUtc = ScheduleTimeFormat.beijingToUtc(trigger);
           final roomPart = course.classroom.isNotEmpty
               ? course.classroom
-              : '教室待定';
+              : appL10n.remindRoomTbd;
           final id =
               'course_${date.year}${date.month.toString().padLeft(2, '0')}${date.day.toString().padLeft(2, '0')}_${course.startSection}_${course.name.hashCode}';
           queue.add(
@@ -279,9 +281,13 @@ class WidgetScheduleEvaluator {
               id: id,
               kind: 'course',
               triggerAtEpochMs: triggerUtc.millisecondsSinceEpoch,
-              title: '即将上课：${course.name}',
-              body:
-                  '${reminderSettings.courseLeadMinutes}分钟后 (${occ.startLabel}-${occ.endLabel}) · $roomPart',
+              title: appL10n.remindCourseTitle(course.name),
+              body: appL10n.remindCourseBody(
+                reminderSettings.courseLeadMinutes,
+                occ.startLabel,
+                occ.endLabel,
+                roomPart,
+              ),
               launchRoute: 'schedule_day',
             ),
           );
@@ -306,8 +312,8 @@ class WidgetScheduleEvaluator {
                 kind: 'exam',
                 triggerAtEpochMs: ScheduleTimeFormat.beijingToUtc(eve)
                     .millisecondsSinceEpoch,
-                title: '明日考试提醒：${exam.courseName}',
-                body: '明天 ${exam.clockRangeText} · $roomPart',
+                title: appL10n.remindExamEveTitle(exam.courseName),
+                body: appL10n.remindExamEveBody(exam.clockRangeText, roomPart),
                 launchRoute: 'exams',
               ),
             );
@@ -322,9 +328,12 @@ class WidgetScheduleEvaluator {
               kind: 'exam',
               triggerAtEpochMs: ScheduleTimeFormat.beijingToUtc(preTrigger)
                   .millisecondsSinceEpoch,
-              title: '即将开考：${exam.courseName}',
-              body:
-                  '${reminderSettings.examLeadMinutes}分钟后 (${exam.clockRangeText}) · $roomPart',
+              title: appL10n.remindExamSoonTitle(exam.courseName),
+              body: appL10n.remindExamSoonBody(
+                reminderSettings.examLeadMinutes,
+                exam.clockRangeText,
+                roomPart,
+              ),
               launchRoute: 'exams',
             ),
           );
@@ -350,9 +359,9 @@ class WidgetScheduleEvaluator {
               triggerAtEpochMs: ScheduleTimeFormat.beijingToUtc(triggerLocal)
                   .millisecondsSinceEpoch,
               title: offsetDays == 1
-                  ? '图书明天到期：${loan.title}'
-                  : '图书即将到期（剩3天）：${loan.title}',
-              body: '记得及时在南理工图书馆续借或归还',
+                  ? appL10n.remindLoanTomorrow(loan.title)
+                  : appL10n.remindLoanThreeDays(loan.title),
+              body: appL10n.remindLoanBody,
               launchRoute: 'library',
             ),
           );
@@ -514,6 +523,7 @@ class WidgetScheduleEvaluator {
       'semesterStartIso': startIso,
       'totalWeeks': totalWeeks,
       'themeMode': settings.themeMode.name,
+      'appLanguage': settings.language.id,
       'seedColorArgb': palette.seedColor.toARGB32(),
       'followTheme': reminderSettings.widgetFollowTheme,
       'courses': coursesJson,

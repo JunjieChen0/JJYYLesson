@@ -8,6 +8,7 @@ import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
+import '../l10n/l10n.dart';
 
 class EmptyClassroomPage extends StatefulWidget {
   const EmptyClassroomPage({
@@ -29,15 +30,8 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
   static const String _prefCampusKey = 'empty_classroom_last_campus';
   static const String _prefBuildingKey = 'empty_classroom_last_building';
 
-  static const List<String> _weekdays = [
-    '周一',
-    '周二',
-    '周三',
-    '周四',
-    '周五',
-    '周六',
-    '周日',
-  ];
+  List<String> get _weekdays =>
+      [for (var d = 1; d <= 7; d++) context.l10n.weekdayShort(d)];
 
   final _keywordCtrl = TextEditingController();
 
@@ -170,7 +164,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       if (!mounted) return;
       setState(() {
         _loadingMeta = false;
-        _errorMessage = '加载校区与教学楼信息失败: $e';
+        _errorMessage = context.l10n.emptyRoom7(e);
       });
     }
   }
@@ -208,7 +202,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       if (!mounted) return;
       setState(() {
         _loadingMeta = false;
-        _errorMessage = '切换校区获取教学楼失败: $e';
+        _errorMessage = context.l10n.emptyRoom8(e);
       });
     }
   }
@@ -279,7 +273,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       if (!mounted) return;
       setState(() {
         _loadingRooms = false;
-        _errorMessage = '查询空教室失败: $e';
+        _errorMessage = context.l10n.emptyRoom10(e);
       });
     }
   }
@@ -385,10 +379,10 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('空教室查询'),
+                title: Text(context.l10n.emptyRoom11),
                 actions: [
                   IconButton(
-                    tooltip: '刷新教室列表',
+                    tooltip: context.l10n.emptyRoom12,
                     icon: const Icon(Icons.refresh_rounded),
                     onPressed: (_loadingMeta || _loadingRooms)
                         ? null
@@ -414,7 +408,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                         Row(
                           children: [
                             Text(
-                              '校区',
+                              context.l10n.emptyRoom13,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodyMedium
@@ -445,9 +439,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                               ? _selectedBuildingId
                               : '',
                           isExpanded: true,
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             isDense: true,
-                            labelText: '教学楼',
+                            labelText: context.l10n.emptyRoom14,
                             border: OutlineInputBorder(),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 12,
@@ -455,9 +449,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                             ),
                           ),
                           items: [
-                            const DropdownMenuItem<String>(
+                            DropdownMenuItem<String>(
                               value: '',
-                              child: Text('全部教学楼'),
+                              child: Text(context.l10n.emptyRoom15),
                             ),
                             for (final b in _buildings)
                               DropdownMenuItem<String>(
@@ -476,10 +470,12 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           },
                         ),
                         const SizedBox(height: 10),
-                        Row(
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 4,
                           children: [
                             Text(
-                              '快捷',
+                              context.l10n.emptyRoom16,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -492,19 +488,19 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                             ActionChip(
                               visualDensity: VisualDensity.compact,
                               avatar: const Icon(Icons.bolt_rounded, size: 16),
-                              label: const Text('现在'),
+                              label: Text(context.l10n.emptyRoom17),
                               onPressed: () => _applyQuickPreset(isNow: true),
                             ),
                             const SizedBox(width: 6),
                             ActionChip(
                               visualDensity: VisualDensity.compact,
-                              label: const Text('今天'),
+                              label: Text(context.l10n.emptyRoom18),
                               onPressed: () => _applyQuickPreset(isNow: false),
                             ),
                             const SizedBox(width: 6),
                             ActionChip(
                               visualDensity: VisualDensity.compact,
-                              label: const Text('明天'),
+                              label: Text(context.l10n.emptyRoom19),
                               onPressed: () => _applyQuickPreset(
                                 isNow: false,
                                 tomorrow: true,
@@ -519,9 +515,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                               child: DropdownButtonFormField<int>(
                                 initialValue: _selectedWeek.clamp(1, totalWeeks),
                                 isExpanded: true,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   isDense: true,
-                                  labelText: '周次',
+                                  labelText: context.l10n.emptyRoom20,
                                   border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -532,7 +528,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                   for (var w = 1; w <= totalWeeks; w++)
                                     DropdownMenuItem<int>(
                                       value: w,
-                                      child: Text('第 $w 周'),
+                                      child: Text(context.l10n.emptyRoom21(w)),
                                     ),
                                 ],
                                 onChanged: (w) {
@@ -547,9 +543,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                               child: DropdownButtonFormField<int>(
                                 initialValue: _selectedWeekday,
                                 isExpanded: true,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   isDense: true,
-                                  labelText: '星期',
+                                  labelText: context.l10n.emptyRoom22,
                                   border: OutlineInputBorder(),
                                   contentPadding: EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -578,7 +574,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           child: Row(
                             children: [
                               FilterChip(
-                                label: const Text('有空闲时段'),
+                                label: Text(context.l10n.emptyRoom23),
                                 selected: _periodFilterIndex == -1,
                                 onSelected: (_) {
                                   final changed = _periodFilterIndex != -1;
@@ -618,7 +614,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                 onChanged: (_) => setState(() {}),
                                 decoration: InputDecoration(
                                   isDense: true,
-                                  hintText: '筛选教室号（如 A301 / 格物）',
+                                  hintText: context.l10n.emptyRoom24,
                                   prefixIcon: const Icon(Icons.search, size: 19),
                                   suffixIcon: _keywordCtrl.text.isNotEmpty
                                       ? IconButton(
@@ -644,7 +640,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                                   ? null
                                   : _queryClassrooms,
                               icon: const Icon(Icons.search_rounded, size: 18),
-                              label: const Text('查询'),
+                              label: Text(context.l10n.emptyRoom25),
                             ),
                           ],
                         ),
@@ -656,11 +652,11 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                               onChanged: (v) => setState(() => _onlyFree = v),
                             ),
                             const SizedBox(width: 4),
-                            const Text('仅看空闲教室'),
+                            Text(context.l10n.emptyRoom26),
                             const Spacer(),
                             if (_rooms != null)
                               Text(
-                                '匹配 ${filtered.length} / ${_rooms!.length} 间',
+                                context.l10n.emptyRoom27(filtered.length, _rooms!.length),
                                 style: Theme.of(context)
                                     .textTheme
                                     .bodySmall
@@ -692,7 +688,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           const SizedBox(height: 10),
                           OutlinedButton(
                             onPressed: _loadMetaAndBuildings,
-                            child: const Text('重试'),
+                            child: Text(context.l10n.emptyRoom28),
                           ),
                         ],
                       ),
@@ -703,7 +699,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       padding: const EdgeInsets.all(24),
                       child: Center(
                         child: Text(
-                          '选择校区、周次与星期后点击「查询」',
+                          context.l10n.emptyRoom29,
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       ),
@@ -714,7 +710,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       padding: const EdgeInsets.all(28),
                       child: Center(
                         child: Text(
-                          '当前筛选条件下暂无符合的教室',
+                          context.l10n.emptyRoom30,
                           style: TextStyle(color: scheme.onSurfaceVariant),
                         ),
                       ),
@@ -749,7 +745,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
           Icon(Icons.lock_outline_rounded, size: 42, color: scheme.primary),
           const SizedBox(height: 10),
           Text(
-            _errorMessage ?? '需登录教务会话后实时查询全校空教室',
+            _errorMessage ?? context.l10n.emptyRoom31,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
@@ -757,7 +753,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
           FilledButton.icon(
             onPressed: _openLogin,
             icon: const Icon(Icons.login_rounded),
-            label: const Text('前往登录教务'),
+            label: Text(context.l10n.emptyRoom32),
           ),
         ],
       ),
@@ -817,7 +813,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${room.capacity}座',
+                        context.l10n.emptyRoom33('${room.capacity}'),
                         style: TextStyle(
                           fontSize: 11,
                           color: scheme.onSurfaceVariant,
@@ -837,7 +833,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      freeSelected ? '空闲' : '部分空闲',
+                      freeSelected ? context.l10n.emptyRoom34 : context.l10n.emptyRoom35,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -861,7 +857,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                         decoration: BoxDecoration(
                           color: slot.isFree
                               ? Colors.green.withValues(alpha: 0.15)
-                              : (slot.occupiedText == '未查该时段'
+                              : (slot.occupiedText == context.l10n.emptyRoom36
                                   ? scheme.surfaceContainerHighest
                                       .withValues(alpha: 0.65)
                                   : scheme.errorContainer
@@ -869,13 +865,13 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          slot.label.replaceAll('节', ''),
+                          slot.label.replaceAll(context.l10n.emptyRoom37, ''),
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
                             color: slot.isFree
                                 ? Colors.green.shade800
-                                : (slot.occupiedText == '未查该时段'
+                                : (slot.occupiedText == context.l10n.emptyRoom38
                                     ? scheme.onSurfaceVariant
                                     : scheme.onErrorContainer),
                           ),
@@ -904,7 +900,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${room.name}${room.capacity != null ? ' (${room.capacity}座)' : ''}',
+                room.capacity != null ? context.l10n.emptyRoomNameWithSeats(room.name, room.capacity!) : room.name,
                 style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                     ),
@@ -952,11 +948,11 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       ),
                       Expanded(
                         child: Text(
-                          slot.isFree ? '空闲' : slot.occupiedText,
+                          slot.isFree ? context.l10n.emptyRoom40 : slot.occupiedText,
                           style: TextStyle(
                             color: slot.isFree
                                 ? Colors.green.shade700
-                                : (slot.occupiedText == '未查该时段'
+                                : (slot.occupiedText == context.l10n.emptyRoom41
                                     ? scheme.onSurfaceVariant
                                     : scheme.error),
                           ),

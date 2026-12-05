@@ -5,6 +5,7 @@ import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/schedule_grid.dart';
+import '../l10n/l10n.dart';
 
 class ScheduleFullscreenPage extends StatelessWidget {
   const ScheduleFullscreenPage({super.key});
@@ -37,7 +38,7 @@ class ScheduleFullscreenPage extends StatelessWidget {
                     ? const LiquidGlassAppBarBackground()
                     : null,
                 title: Text(
-                  scheduleVm.isSemesterView ? '学期全屏课表' : '第 $week 周全屏课表',
+                  scheduleVm.isSemesterView ? context.l10n.fullscr0 : context.l10n.fullscr1(week),
                 ),
                 actions: [
                   if (!scheduleVm.isSemesterView) ...[

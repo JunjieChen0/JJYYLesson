@@ -1,11 +1,17 @@
-enum LostFoundPostType {
-  found('zl', '招领'),
-  lost('sw', '失物');
+import '../l10n/l10n.dart';
 
-  const LostFoundPostType(this.apiValue, this.label);
+enum LostFoundPostType {
+  found('zl'),
+  lost('sw');
+
+  const LostFoundPostType(this.apiValue);
 
   final String apiValue;
-  final String label;
+
+  String get label => switch (this) {
+        LostFoundPostType.found => appL10n.lostFoundTypeFound,
+        LostFoundPostType.lost => appL10n.lostFoundTypeLost,
+      };
 }
 
 class LostFoundCategory {
@@ -80,13 +86,13 @@ class LostFoundItem {
   static String contactTypeLabelForCode(String code) {
     switch (code.trim().toUpperCase()) {
       case 'LXFS_SJ':
-        return '手机';
+        return appL10n.contactPhone;
       case 'LXFS_WX':
-        return '微信';
+        return appL10n.contactWechat;
       case 'LXFS_QQ':
         return 'QQ';
       case 'LXFS_YX':
-        return '邮箱';
+        return appL10n.contactEmail;
       default:
         return '';
     }

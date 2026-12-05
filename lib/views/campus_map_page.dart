@@ -13,6 +13,7 @@ import '../services/gallery_saver_service.dart';
 import '../widgets/campus_vector_map_canvas.dart';
 import '../widgets/liquid_glass.dart';
 import 'empty_classroom_page.dart';
+import '../l10n/l10n.dart';
 
 class CampusMapPage extends StatefulWidget {
   const CampusMapPage({super.key, this.initialBundle});
@@ -29,19 +30,19 @@ class _CampusMapPageState extends State<CampusMapPage>
   static const String _vectorAssetPath = 'assets/maps/campus_vector_data.json';
   static CampusVectorBundle? _cachedBundle;
 
-  static const List<({String name, String fileName, String asset, String subtitle})>
-      _rasterFallbacks = [
+  List<({String name, String fileName, String asset, String subtitle})>
+      get _rasterFallbacks => [
     (
-      name: '南京校区',
+      name: context.l10n.campusMap0,
       fileName: 'njust_campus_nanjing_2023.jpg',
       asset: 'assets/maps/campus_nanjing.jpg',
-      subtitle: '孝陵卫校区 · 2023年版原版导览图',
+      subtitle: context.l10n.campusMap1,
     ),
     (
-      name: '江阴校区',
+      name: context.l10n.campusMap2,
       fileName: 'njust_campus_jiangyin.jpg',
       asset: 'assets/maps/campus_jiangyin.jpg',
-      subtitle: '江阴临港校区 · 原版导览图',
+      subtitle: context.l10n.campusMap3,
     ),
   ];
 
@@ -323,13 +324,13 @@ class _CampusMapPageState extends State<CampusMapPage>
         final boundary = _repaintBoundaryKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
         if (boundary == null) {
-          throw StateError('矢量画布尚未完成渲染');
+          throw StateError(context.l10n.campusMap4);
         }
         final image = await boundary.toImage(pixelRatio: 3.0);
         final byteData =
             await image.toByteData(format: ui.ImageByteFormat.png);
         if (byteData == null) {
-          throw StateError('无法编码高清 PNG 图像');
+          throw StateError(context.l10n.campusMap5);
         }
         bytes = byteData.buffer.asUint8List();
         fileName = 'njust_${_currentVectorMap!.id}_vector.png';
@@ -352,7 +353,7 @@ class _CampusMapPageState extends State<CampusMapPage>
       messenger.showSnackBar(SnackBar(content: Text(res.message)));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('保存地图失败: $e')));
+      messenger.showSnackBar(SnackBar(content: Text(context.l10n.campusMap6(e))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -409,12 +410,12 @@ class _CampusMapPageState extends State<CampusMapPage>
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('校园地图'),
+                title: Text(context.l10n.campusMap7),
                 actions: [
                   if (_bundle != null)
                     IconButton(
                       key: const ValueKey('campus_map_mode_btn'),
-                      tooltip: _vectorMode ? '查看原版导览图' : '切换矢量 GIS 地图',
+                      tooltip: _vectorMode ? context.l10n.campusMap8 : context.l10n.campusMap9,
                       icon: Icon(
                         _vectorMode
                             ? Icons.image_outlined
@@ -429,7 +430,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                       },
                     ),
                   IconButton(
-                    tooltip: _vectorMode ? '导出高清矢量 PNG' : '保存原图到相册',
+                    tooltip: _vectorMode ? context.l10n.campusMap10 : context.l10n.campusMap11,
                     icon: _saving
                         ? const SizedBox(
                             width: 18,
@@ -440,7 +441,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                     onPressed: _saving ? null : _saveCurrentMap,
                   ),
                   IconButton(
-                    tooltip: '重置视图',
+                    tooltip: context.l10n.campusMap12,
                     icon: const Icon(Icons.fit_screen_outlined),
                     onPressed: _resetView,
                   ),
@@ -449,23 +450,23 @@ class _CampusMapPageState extends State<CampusMapPage>
               body: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+                    padding: EdgeInsets.fromLTRB(16, 6, 16, 4),
                     child: Column(
                       children: [
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<int>(
                             showSelectedIcon: false,
-                            segments: const [
+                            segments: [
                               ButtonSegment<int>(
                                 value: 0,
                                 icon: Icon(Icons.location_city_outlined),
-                                label: Text('南京校区'),
+                                label: Text(context.l10n.campusMap13),
                               ),
                               ButtonSegment<int>(
                                 value: 1,
                                 icon: Icon(Icons.apartment_outlined),
-                                label: Text('江阴校区'),
+                                label: Text(context.l10n.campusMap14),
                               ),
                             ],
                             selected: {_campusIndex},
@@ -486,7 +487,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                             textInputAction: TextInputAction.search,
                             decoration: InputDecoration(
                               isDense: true,
-                              hintText: '搜索教学楼/简称/食堂/校门（如 四工、图书馆、格物）',
+                              hintText: context.l10n.campusMap15,
                               prefixIcon: const Icon(Icons.search, size: 19),
                               suffixIcon: _searchQuery.isNotEmpty
                                   ? IconButton(
@@ -516,7 +517,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                               scrollDirection: Axis.horizontal,
                               children: [
                                 FilterChip(
-                                  label: const Text('全部'),
+                                  label: Text(context.l10n.campusMap16),
                                   selected: _selectedCategory == null &&
                                       !_onlyMyClassrooms,
                                   visualDensity: VisualDensity.compact,
@@ -532,7 +533,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                                       Icons.menu_book_rounded,
                                       size: 15,
                                     ),
-                                    label: Text('我的教室 (${myClassPoiIds.length})'),
+                                    label: Text(context.l10n.campusMap17(myClassPoiIds.length)),
                                     selected: _onlyMyClassrooms,
                                     visualDensity: VisualDensity.compact,
                                     onSelected: (v) => setState(() {
@@ -602,7 +603,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                         ] else ...[
                           const SizedBox(height: 6),
                           Text(
-                            '${fallback.subtitle} · 双指或双击放大细节',
+                            context.l10n.campusMap18(fallback.subtitle),
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
@@ -633,7 +634,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                                     ),
                                     const SizedBox(height: 10),
                                     Text(
-                                      '正在加载校园矢量地图…',
+                                      context.l10n.campusMap19,
                                       style: Theme.of(context)
                                           .textTheme
                                           .bodyMedium
@@ -868,7 +869,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                                         ? Padding(
                                             padding: const EdgeInsets.all(16),
                                             child: Text(
-                                              '未找到匹配「$_searchQuery」的建筑或地标',
+                                              context.l10n.campusMap20(_searchQuery),
                                               style: TextStyle(
                                                 color: scheme.onSurfaceVariant,
                                               ),
@@ -901,7 +902,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                                                 ),
                                                 subtitle: poi.aliases.isNotEmpty
                                                     ? Text(
-                                                        '常见简称: ${poi.aliases.join(' / ')}',
+                                                        context.l10n.campusMap21(poi.aliases.join(' / ')),
                                                         maxLines: 1,
                                                         overflow: TextOverflow
                                                             .ellipsis,
@@ -992,7 +993,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                       ),
                       if (poi.aliases.isNotEmpty)
                         Text(
-                          '简称：${poi.aliases.take(4).join(' / ')}',
+                          context.l10n.campusMap22(poi.aliases.take(4).join(' / ')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context)
@@ -1022,7 +1023,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                   ),
                 ),
                 IconButton(
-                  tooltip: '关闭详情',
+                  tooltip: context.l10n.campusMap23,
                   visualDensity: VisualDensity.compact,
                   icon: const Icon(Icons.close_rounded, size: 18),
                   onPressed: () => setState(() => _selectedPoiId = null),
@@ -1052,7 +1053,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  '本学期在此上课：${courses.map((c) => '${c.name} (${c.classroom})').join('、')}',
+                  context.l10n.campusMap24(courses.map((c) => '${c.name} (${c.classroom})').join('、')),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -1069,7 +1070,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                 OutlinedButton.icon(
                   onPressed: () => _focusOnPoi(poi, targetRelZoom: 3.6),
                   icon: const Icon(Icons.center_focus_strong_outlined, size: 16),
-                  label: const Text('居中放大'),
+                  label: Text(context.l10n.campusMap25),
                   style: OutlinedButton.styleFrom(
                     visualDensity: VisualDensity.compact,
                   ),
@@ -1084,7 +1085,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                       ),
                     ),
                     icon: const Icon(Icons.meeting_room_outlined, size: 16),
-                    label: const Text('查空教室'),
+                    label: Text(context.l10n.campusMap26),
                     style: FilledButton.styleFrom(
                       visualDensity: VisualDensity.compact,
                     ),
@@ -1105,7 +1106,7 @@ class _CampusMapPageState extends State<CampusMapPage>
         if (_vectorMode)
           IconButton(
             key: const ValueKey('campus_map_font_btn'),
-            tooltip: _largeLabels ? '标准字号' : '大字标注',
+            tooltip: _largeLabels ? context.l10n.campusMap27 : context.l10n.campusMap28,
             visualDensity: VisualDensity.compact,
             icon: Icon(
               Icons.format_size_rounded,
@@ -1115,19 +1116,19 @@ class _CampusMapPageState extends State<CampusMapPage>
             onPressed: () => setState(() => _largeLabels = !_largeLabels),
           ),
         IconButton(
-          tooltip: '缩小',
+          tooltip: context.l10n.campusMap29,
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.zoom_out_rounded),
           onPressed: () => _zoomBy(0.75),
         ),
         IconButton(
-          tooltip: '复位',
+          tooltip: context.l10n.campusMap30,
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.my_location_rounded, size: 19),
           onPressed: _resetView,
         ),
         IconButton(
-          tooltip: '放大',
+          tooltip: context.l10n.campusMap31,
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.zoom_in_rounded),
           onPressed: () => _zoomBy(1.45),

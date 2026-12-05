@@ -19,6 +19,7 @@ import '../models/week_spec.dart';
 import 'njust_public_query_service.dart';
 import 'njust_session.dart';
 import 'schedule_xls_parser.dart';
+import '../l10n/l10n.dart';
 
 /// Client and HTML parser for NJUST QiangZhi undergraduate academic portal (bkjw).
 class NjustJwcService {
@@ -85,7 +86,7 @@ class NjustJwcService {
         'JWC',
         '课表页缺少 #kbtable (len=${html.length}, title=$title, hasDataList=$hasDataList)',
       );
-      throw FormatException('未能从教务页面解析到课表表格（页面标题: $title）');
+      throw FormatException(appL10n.svcJwc2(title));
     }
 
     final initialSemester = _extractSelectedSemester(doc);
@@ -316,7 +317,7 @@ class NjustJwcService {
         'JWC',
         '成绩页缺少成绩表格 (len=${html.length}, title=$title)',
       );
-      throw FormatException('未能从教务页面解析到成绩表格（页面标题: $title）');
+      throw FormatException(appL10n.svcJwc13(title));
     }
 
     final entries = parseScoresHtml(html);
@@ -1167,14 +1168,14 @@ class NjustJwcService {
         html.contains('id="casLoginForm"') ||
         html.contains('<title>统一身份认证') ||
         (html.contains('authserver') && html.contains('pwdEncryptSalt'))) {
-      throw const IdsLoginException('教务登录态已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcJwc75);
     }
     if (NjustSession.isUnauthenticatedBkjwHtml(html)) {
-      throw const IdsLoginException('教务系统返回登录页（未建立有效教务会话），请重新登录或切换 WebVPN');
+      throw IdsLoginException(appL10n.svcJwc76);
     }
     if (html.contains('wengine-auth') ||
         (html.contains('webvpn.njust.edu.cn') && html.contains('cas_login'))) {
-      throw const IdsLoginException('WebVPN 会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcJwc77);
     }
     final hasValidContent = html.contains('kbtable') ||
         html.contains('dataList') ||
@@ -1190,7 +1191,7 @@ class NjustJwcService {
         html.contains('请先完成教学评价') ||
         html.contains('需要先进行教学评价');
     if (isEvalBlocked && !hasValidContent) {
-      throw FormatException('教务系统提示需先完成教学评价，暂时无法拉取$pageLabel');
+      throw FormatException(appL10n.svcJwc83(pageLabel));
     }
   }
 

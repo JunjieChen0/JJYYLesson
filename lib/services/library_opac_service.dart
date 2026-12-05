@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/library_models.dart';
 import 'njust_session.dart';
+import '../l10n/l10n.dart';
 
 /// NJUST Huiwen OPAC catalog search & reader loan tracker (`202.119.83.14:8080`).
 class LibraryOpacService {
@@ -111,8 +112,8 @@ class LibraryOpacService {
         html.contains('redr_verify') ||
         html.contains('请输入密码') ||
         html.contains('统一身份认证')) {
-      throw const FormatException(
-        '需先在校园网或 WebVPN 登录我的图书馆（若无法直连可使用下方“手动登记借阅”追踪到期提醒）',
+      throw FormatException(
+        appL10n.svcLib2,
       );
     }
     return parseReaderLoanListHtml(html);

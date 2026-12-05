@@ -11,6 +11,7 @@ import 'package:pointycastle/export.dart';
 import 'diagnostic_log.dart';
 import 'session_cookie_jar.dart';
 import 'webvpn_service.dart';
+import '../l10n/l10n.dart';
 
 class IdsLoginException implements Exception {
   const IdsLoginException(this.message, {this.needsCaptcha = false});
@@ -241,7 +242,7 @@ class NjustSession {
   }) async {
     final user = username.trim();
     if (user.isEmpty || password.isEmpty) {
-      throw const IdsLoginException('请输入学号和密码');
+      throw IdsLoginException(appL10n.svcIds2);
     }
 
     log.info('IDS', '开始统一身份认证登录 (webvpn=$useWebVpn, force=$forceIdsLogin)');
@@ -295,7 +296,7 @@ class NjustSession {
           loginUri = fallbackRes.finalUri;
           form = parseIdsForm(fallbackHtml, loginUri);
         } else {
-          throw const IdsLoginException('未能打开统一身份认证登录页，请重试');
+          throw IdsLoginException(appL10n.svcIds6);
         }
       }
 
@@ -326,7 +327,7 @@ class NjustSession {
             loginUri = vpnBkjw.finalUri;
             form = parseIdsForm(vpnHtml, loginUri);
           } else {
-            throw const IdsLoginException('WebVPN 会话存在但教务会话建立失败，请重试');
+            throw IdsLoginException(appL10n.svcIds8);
           }
         } else if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
             _isCasLoginHtml(entryHtml, entry.finalUri)) {
@@ -392,8 +393,8 @@ class NjustSession {
     final trimmedCaptcha = captcha?.trim() ?? '';
     final needsCaptcha = form.captchaVisible || await checkNeedCaptcha(user);
     if (needsCaptcha && trimmedCaptcha.isEmpty) {
-      throw const IdsLoginException(
-        '需要输入图形验证码',
+      throw IdsLoginException(
+        appL10n.svcIds10,
         needsCaptcha: true,
       );
     }
@@ -442,7 +443,7 @@ class NjustSession {
 
     if (stillOnCasPage) {
       final doc = html_parser.parse(body);
-      final msg = _extractCasError(doc) ?? '统一身份认证失败，请检查学号、密码或验证码';
+      final msg = _extractCasError(doc) ?? appL10n.svcIds14;
 
       if (doc.querySelector('#pwdFromId, #casLoginForm, input[name="execution"]') !=
           null) {
@@ -467,7 +468,7 @@ class NjustSession {
         'IDS',
         '认证未跳转到目标服务 (status=${postResult.response.statusCode}, uri=${postResult.finalUri}, title=$title)',
       );
-      throw const IdsLoginException('统一身份认证未跳转到目标系统，请稍后重试');
+      throw IdsLoginException(appL10n.svcIds17);
     }
 
     resetPendingLogin();
@@ -494,8 +495,8 @@ class NjustSession {
         'IDS',
         'SSO 回跳后仍停留在登录页 (status=${finalBkjwResult.response.statusCode}, uri=${finalBkjwResult.finalUri}, title=$finalTitle, cookies=$finalCookies)',
       );
-      throw const IdsLoginException(
-        '统一身份认证已通过，但未能建立教务系统会话，请重试或切换校外 WebVPN',
+      throw IdsLoginException(
+        appL10n.svcIds19,
       );
     }
 
@@ -844,7 +845,7 @@ class NjustSession {
       );
     }
 
-    throw const IdsLoginException('重定向次数过多，请检查网络或代理设置');
+    throw IdsLoginException(appL10n.svcIds23);
   }
 
   Uri _resolveRedirectUri(

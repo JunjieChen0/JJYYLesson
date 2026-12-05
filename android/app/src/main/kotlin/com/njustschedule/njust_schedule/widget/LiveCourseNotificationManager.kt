@@ -53,14 +53,21 @@ object LiveCourseNotificationManager {
         val elapsed = (nowMs - ongoing.startEpochMs).coerceIn(0L, duration)
         val progress = ((elapsed * 100.0) / duration).toInt().coerceIn(0, 100)
         val remainMin = max(1, ((ongoing.endEpochMs - nowMs) / 60_000L).toInt())
-        val roomPart = ongoing.course.classroom.ifBlank { "教室待定" }
+        val lc = AppLocale.localized(context)
+        val roomPart = ongoing.course.classroom.ifBlank { lc.getString(R.string.room_tbd) }
 
         postProgressNotification(
             context = context,
             nm = nm,
-            title = "正在上课 · ${ongoing.course.name}",
-            body = "$roomPart · ${ongoing.startTimeText}-${ongoing.endTimeText}（还剩 $remainMin 分钟）",
-            shortChip = "剩${remainMin}分",
+            title = lc.getString(R.string.live_title, ongoing.course.name),
+            body = lc.getString(
+                R.string.live_body,
+                roomPart,
+                ongoing.startTimeText,
+                ongoing.endTimeText,
+                remainMin,
+            ),
+            shortChip = lc.getString(R.string.live_chip, remainMin),
             progress = progress,
         )
     }
@@ -70,12 +77,19 @@ object LiveCourseNotificationManager {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
         return try {
+            val lc = AppLocale.localized(context)
             postProgressNotification(
                 context = context,
                 nm = nm,
-                title = "实况预览 · 操作系统",
-                body = "四工A203 · 08:00-09:35（还剩 28 分钟）",
-                shortChip = "剩28分",
+                title = lc.getString(R.string.live_title, lc.getString(R.string.live_preview_course)),
+                body = lc.getString(
+                    R.string.live_body,
+                    lc.getString(R.string.live_preview_room),
+                    "08:00",
+                    "09:35",
+                    28,
+                ),
+                shortChip = lc.getString(R.string.live_chip, 28),
                 progress = 68,
             )
             true
@@ -84,20 +98,20 @@ object LiveCourseNotificationManager {
         }
     }
 
-    private fun ensureChannel(nm: NotificationManager) {
+    /** Creates the channel, or renames an existing one to the current app language. */
+    fun ensureChannel(context: Context, nm: NotificationManager) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        if (nm.getNotificationChannel(CHANNEL_LIVE_COURSE) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_LIVE_COURSE,
-                    "实况课程进度（Live Updates）",
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = "上课期间在状态栏与通知中心常驻展示当前课程实时进度"
-                    setShowBadge(false)
-                },
-            )
-        }
+        val lc = AppLocale.localized(context)
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_LIVE_COURSE,
+                lc.getString(R.string.ch_live_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = lc.getString(R.string.ch_live_desc)
+                setShowBadge(false)
+            },
+        )
     }
 
     private fun postProgressNotification(
@@ -108,7 +122,7 @@ object LiveCourseNotificationManager {
         shortChip: String,
         progress: Int,
     ) {
-        ensureChannel(nm)
+        ensureChannel(context, nm)
         val launchIntent = WidgetUpdater.buildLaunchAppIntent(
             context = context,
             route = "schedule_day",

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// NJUST section schedule times, 5 big-section groups, and Beijing Time (UTC+8) utilities.
 class SectionTime {
   const SectionTime({
@@ -18,27 +20,34 @@ class SectionTime {
 class BigSectionPeriod {
   const BigSectionPeriod({
     required this.index,
-    required this.label,
     required this.startSection,
     required this.endSection,
   });
 
   final int index;
-  final String label;
   final int startSection;
   final int endSection;
+
+  String get label => switch (index) {
+        1 => appL10n.bigSection1,
+        2 => appL10n.bigSection2,
+        3 => appL10n.bigSection3,
+        4 => appL10n.bigSection4,
+        _ => appL10n.bigSection5,
+      };
 }
 
 class ScheduleBreakBand {
   const ScheduleBreakBand({
     required this.afterSection,
-    required this.label,
     required this.timeRange,
   });
 
   final int afterSection;
-  final String label;
   final String timeRange;
+
+  String get label =>
+      afterSection <= 5 ? appL10n.breakNoon : appL10n.breakEvening;
 }
 
 class ScheduleTimeFormat {
@@ -60,11 +69,11 @@ class ScheduleTimeFormat {
   );
 
   static const List<BigSectionPeriod> bigSections = [
-    BigSectionPeriod(index: 1, label: '第一大节', startSection: 1, endSection: 3),
-    BigSectionPeriod(index: 2, label: '第二大节', startSection: 4, endSection: 5),
-    BigSectionPeriod(index: 3, label: '第三大节', startSection: 6, endSection: 7),
-    BigSectionPeriod(index: 4, label: '第四大节', startSection: 8, endSection: 10),
-    BigSectionPeriod(index: 5, label: '第五大节', startSection: 11, endSection: 13),
+    BigSectionPeriod(index: 1, startSection: 1, endSection: 3),
+    BigSectionPeriod(index: 2, startSection: 4, endSection: 5),
+    BigSectionPeriod(index: 3, startSection: 6, endSection: 7),
+    BigSectionPeriod(index: 4, startSection: 8, endSection: 10),
+    BigSectionPeriod(index: 5, startSection: 11, endSection: 13),
   ];
 
   static const List<SectionTime> sections = [
@@ -84,8 +93,8 @@ class ScheduleTimeFormat {
   ];
 
   static const List<ScheduleBreakBand> breakBands = [
-    ScheduleBreakBand(afterSection: 5, label: '中午', timeRange: '12:15 - 14:00'),
-    ScheduleBreakBand(afterSection: 10, label: '晚休', timeRange: '18:15 - 19:00'),
+    ScheduleBreakBand(afterSection: 5, timeRange: '12:15 - 14:00'),
+    ScheduleBreakBand(afterSection: 10, timeRange: '18:15 - 19:00'),
   ];
 
   static SectionTime sectionAt(int section) {
@@ -105,7 +114,7 @@ class ScheduleTimeFormat {
 
   static String? bigSectionLabelForRange(int startSection, int endSection) {
     if (isNoonSection(startSection) && isNoonSection(endSection)) {
-      return '中午';
+      return appL10n.breakNoon;
     }
     final startGroup = sectionAt(startSection).bigSection;
     final endGroup = sectionAt(endSection).bigSection;
@@ -115,11 +124,11 @@ class ScheduleTimeFormat {
 
   static String formatSectionSummary(int startSection, int endSection) {
     if (isNoonSection(startSection) && isNoonSection(endSection)) {
-      return '中午 第$noonSection节';
+      return appL10n.sectionNoon(noonSection);
     }
     final secPart = startSection == endSection
-        ? '第$startSection节'
-        : '第$startSection-$endSection节';
+        ? appL10n.sectionSingle(startSection)
+        : appL10n.sectionRange(startSection, endSection);
     final bigLabel = bigSectionLabelForRange(startSection, endSection);
     return bigLabel != null ? '$bigLabel $secPart' : secPart;
   }

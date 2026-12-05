@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/campus_vector_map.dart';
+import '../l10n/l10n.dart';
 
 /// Pre-compiled [ui.Path] geometry cache for 60-120fps vector map pan/zoom.
 class CampusCompiledMap {
@@ -560,7 +561,7 @@ class CampusVectorMapPainter extends CustomPainter {
       final shortTitle = _shortLabel(poi.name);
       placedNames.add(shortTitle);
       final displayText = courseCount > 0
-          ? '$shortTitle · $courseCount课'
+          ? appL10n.vectorMap0(shortTitle, courseCount)
           : shortTitle;
 
       final catColor = isSelected

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
 import '../services/feedback_service.dart';
+import '../l10n/l10n.dart';
 
 class FeedbackDialog extends StatefulWidget {
   const FeedbackDialog({
@@ -146,7 +147,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      '意见反馈',
+                      context.l10n.feedback0,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
@@ -156,7 +157,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               ),
               const SizedBox(height: 4),
               Text(
-                '意见将直接推送给开发者，感谢帮助改进 JJYY课表',
+                context.l10n.feedback1,
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -189,7 +190,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                   _copiedRepoNotice = false;
                 }),
                 decoration: InputDecoration(
-                  hintText: '请描述你遇到的问题或功能建议（至少 4 个字）',
+                  hintText: context.l10n.feedback2,
                   alignLabelWithHint: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -202,8 +203,8 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                 enabled: !_submitting,
                 maxLength: 80,
                 decoration: InputDecoration(
-                  labelText: '联系方式（选填）',
-                  hintText: 'QQ / 微信 / 邮箱，方便开发者回复你',
+                  labelText: context.l10n.feedback3,
+                  hintText: context.l10n.feedback4,
                   counterText: '',
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -212,7 +213,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               ),
               const SizedBox(height: 8),
               Text(
-                '自动附带版本号（${widget.appVersion}）与设备平台，不会上传账号密码或个人隐私',
+                context.l10n.feedback5(widget.appVersion),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       fontSize: 11.5,
                       color: scheme.onSurfaceVariant,
@@ -245,7 +246,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
-                              '项目开源仓库 (CNB)',
+                              context.l10n.feedback6,
                               style: Theme.of(context)
                                   .textTheme
                                   .bodySmall
@@ -266,7 +267,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       ),
                     ),
                     IconButton(
-                      tooltip: '复制仓库地址',
+                      tooltip: context.l10n.feedback7,
                       visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.copy_rounded, size: 17),
                       onPressed: _copyRepoUrl,
@@ -277,7 +278,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               if (_copiedRepoNotice) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '已复制仓库地址到剪贴板',
+                  context.l10n.feedback8,
                   style: TextStyle(
                     fontSize: 12,
                     color: scheme.primary,
@@ -317,7 +318,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                       TextButton(
                         onPressed: _copyDraft,
                         child: Text(
-                          '复制',
+                          context.l10n.feedback9,
                           style: TextStyle(color: scheme.onErrorContainer),
                         ),
                       ),
@@ -328,7 +329,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
               if (_copiedNotice) ...[
                 const SizedBox(height: 8),
                 Text(
-                  '已复制反馈内容到剪贴板',
+                  context.l10n.feedback10,
                   style: TextStyle(
                     fontSize: 12.5,
                     color: scheme.primary,
@@ -344,7 +345,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                         ? null
                         : _copyDraft,
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: const Text('复制内容'),
+                    label: Text(context.l10n.feedback11),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -360,7 +361,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                               ),
                             )
                           : const Icon(Icons.send_rounded, size: 18),
-                      label: Text(_submitting ? '正在发送...' : '发送反馈'),
+                      label: Text(_submitting ? context.l10n.feedback12 : context.l10n.feedback13),
                     ),
                   ),
                 ],

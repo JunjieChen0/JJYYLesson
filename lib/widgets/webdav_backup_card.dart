@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../app/app_scope.dart';
 import '../services/webdav_backup_service.dart';
 import 'liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 /// Card inside BackupPage allowing one-tap Jianguoyun / standard WebDAV upload & restore.
 class WebDavBackupCard extends StatefulWidget {
@@ -93,7 +94,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
     if (_urlCtrl.text.trim().isEmpty ||
         _userCtrl.text.trim().isEmpty ||
         _passCtrl.text.isEmpty) {
-      setState(() => _statusMessage = '请先填写 WebDAV 地址、账号和第三方应用密码');
+      setState(() => _statusMessage = context.l10n.webdavBackupCard0);
       return false;
     }
     return true;
@@ -103,7 +104,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
     if (!_validateInputs()) return;
     setState(() {
       _busy = true;
-      _statusMessage = '正在连接 WebDAV 服务器...';
+      _statusMessage = context.l10n.webdavBackupCard1;
     });
     try {
       final cfg = _readFormConfig();
@@ -113,7 +114,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
       if (mounted) {
         setState(() {
           _remoteFiles = files;
-          _statusMessage = '连接成功，云端共有 ${files.length} 个 .jjyybackup 备份';
+          _statusMessage = context.l10n.webdavBackupCard2(files.length);
         });
       }
     } catch (e) {
@@ -127,7 +128,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
     if (!_validateInputs()) return;
     setState(() {
       _busy = true;
-      _statusMessage = '正在打包并上传备份到 WebDAV...';
+      _statusMessage = context.l10n.webdavBackupCard3;
     });
     try {
       final cfg = _readFormConfig().copyWith(
@@ -147,7 +148,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
       if (mounted) {
         setState(() {
           _remoteFiles = files;
-          _statusMessage = '云端备份成功：$name';
+          _statusMessage = context.l10n.webdavBackupCard4(name);
         });
       }
     } catch (e) {
@@ -161,16 +162,16 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('确认从云端恢复备份'),
-        content: Text('将使用云端文件 ${file.name} 覆盖本地课表、成绩、考试、设置与笔记，是否继续？'),
+        title: Text(context.l10n.webdavBackupCard5),
+        content: Text(context.l10n.webdavBackupCard6(file.name)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.l10n.webdavBackupCard7),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('确认恢复'),
+            child: Text(context.l10n.webdavBackupCard8),
           ),
         ],
       ),
@@ -179,7 +180,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
 
     setState(() {
       _busy = true;
-      _statusMessage = '正在下载并恢复 ${file.name}...';
+      _statusMessage = context.l10n.webdavBackupCard9(file.name);
     });
     try {
       final cfg = _readFormConfig();
@@ -190,7 +191,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
       );
       await widget.onRestoreBackupBytes(bytes);
       if (mounted) {
-        setState(() => _statusMessage = '已从云端恢复 ${file.name}');
+        setState(() => _statusMessage = context.l10n.webdavBackupCard10(file.name));
       }
     } catch (e) {
       if (mounted) setState(() => _statusMessage = e.toString());
@@ -212,7 +213,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
       if (mounted) {
         setState(() {
           _remoteFiles = files;
-          _statusMessage = '已删除云端备份 ${file.name}';
+          _statusMessage = context.l10n.webdavBackupCard11(file.name);
         });
       }
     } catch (e) {
@@ -233,11 +234,11 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
         children: [
           ListTile(
             leading: Icon(Icons.cloud_sync_outlined, color: scheme.primary),
-            title: const Text('WebDAV 云端备份（坚果云 / Nextcloud）'),
+            title: Text(context.l10n.webdavBackupCard12),
             subtitle: Text(
               _config.isConfigured
-                  ? '已配置 ${_config.username} · 目录 ${_config.normalizedRemoteDir}'
-                  : '换手机不丢课表、笔记与调课记录',
+                  ? context.l10n.webdavBackupCard13(_config.username, _config.normalizedRemoteDir)
+                  : context.l10n.webdavBackupCard14,
             ),
             trailing: Icon(
               _expanded ? Icons.expand_less : Icons.expand_more,
@@ -259,7 +260,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                     children: [
                       ActionChip(
                         avatar: const Icon(Icons.bolt_rounded, size: 16),
-                        label: const Text('填入坚果云预设'),
+                        label: Text(context.l10n.webdavBackupCard15),
                         onPressed: () {
                           _urlCtrl.text = WebDavConfig.jianguoyunUrl;
                           if (_dirCtrl.text.trim().isEmpty) {
@@ -268,7 +269,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                         },
                       ),
                       Text(
-                        '坚果云需在安全选项生成第三方应用密码',
+                        context.l10n.webdavBackupCard16,
                         style: theme.textTheme.labelSmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -278,8 +279,8 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                   const SizedBox(height: 10),
                   TextField(
                     controller: _urlCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'WebDAV 服务器地址',
+                    decoration: InputDecoration(
+                      labelText: context.l10n.webdavBackupCard17,
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
@@ -291,8 +292,8 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                         flex: 3,
                         child: TextField(
                           controller: _userCtrl,
-                          decoration: const InputDecoration(
-                            labelText: '账号 / 邮箱',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.webdavBackupCard18,
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -303,8 +304,8 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                         flex: 2,
                         child: TextField(
                           controller: _dirCtrl,
-                          decoration: const InputDecoration(
-                            labelText: '远端目录',
+                          decoration: InputDecoration(
+                            labelText: context.l10n.webdavBackupCard19,
                             border: OutlineInputBorder(),
                             isDense: true,
                           ),
@@ -317,7 +318,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                     controller: _passCtrl,
                     obscureText: _obscurePass,
                     decoration: InputDecoration(
-                      labelText: '应用密码（Android Keystore 加密存储）',
+                      labelText: context.l10n.webdavBackupCard20,
                       border: const OutlineInputBorder(),
                       isDense: true,
                       suffixIcon: IconButton(
@@ -347,7 +348,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                         child: OutlinedButton.icon(
                           onPressed: _busy ? null : _testAndList,
                           icon: const Icon(Icons.cloud_queue_rounded, size: 17),
-                          label: const Text('测试与刷新列表'),
+                          label: Text(context.l10n.webdavBackupCard21),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -362,7 +363,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                                       CircularProgressIndicator(strokeWidth: 2),
                                 )
                               : const Icon(Icons.cloud_upload_outlined, size: 17),
-                          label: const Text('上传云备份'),
+                          label: Text(context.l10n.webdavBackupCard22),
                         ),
                       ),
                     ],
@@ -370,7 +371,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                   if (_remoteFiles.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Text(
-                      '云端备份记录（点击可恢复）',
+                      context.l10n.webdavBackupCard23,
                       style: theme.textTheme.labelMedium?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -393,7 +394,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             IconButton(
-                              tooltip: '从此备份恢复',
+                              tooltip: context.l10n.webdavBackupCard24,
                               icon: Icon(
                                 Icons.cloud_download_outlined,
                                 color: scheme.primary,
@@ -401,7 +402,7 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
                               onPressed: _busy ? null : () => _restoreFile(f),
                             ),
                             IconButton(
-                              tooltip: '删除远端文件',
+                              tooltip: context.l10n.webdavBackupCard25,
                               icon: Icon(
                                 Icons.delete_outline,
                                 color: scheme.error,

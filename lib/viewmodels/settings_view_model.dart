@@ -35,4 +35,7 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       update(_settings.copyWith(themeMode: mode));
+
+  Future<void> setLanguage(AppLanguage language) =>
+      update(_settings.copyWith(language: language));
 }

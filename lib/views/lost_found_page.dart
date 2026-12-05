@@ -11,6 +11,7 @@ import '../services/njust_ehall_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
+import '../l10n/l10n.dart';
 
 class LostFoundPage extends StatefulWidget {
   const LostFoundPage({super.key});
@@ -102,7 +103,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _errorMessage = '拉取失物招领失败: $e';
+        _errorMessage = context.l10n.lostFound0(e);
       });
     }
   }
@@ -148,7 +149,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
       setState(() {
         _loading = false;
         _loadingMore = false;
-        _errorMessage = '加载失物招领失败: $e';
+        _errorMessage = context.l10n.lostFound1(e);
       });
     }
   }
@@ -189,15 +190,15 @@ class _LostFoundPageState extends State<LostFoundPage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: const Text('失物招领'),
+                title: Text(context.l10n.lostFound2),
                 actions: [
                   IconButton(
-                    tooltip: '网页发布 / 查看原站',
+                    tooltip: context.l10n.lostFound3,
                     icon: const Icon(Icons.open_in_new_rounded),
                     onPressed: _openWebPortal,
                   ),
                   IconButton(
-                    tooltip: '刷新',
+                    tooltip: context.l10n.lostFound4,
                     icon: const Icon(Icons.refresh_rounded),
                     onPressed: _loading ? null : _loadInitial,
                   ),
@@ -206,23 +207,23 @@ class _LostFoundPageState extends State<LostFoundPage> {
               body: Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 6),
                     child: Column(
                       children: [
                         SizedBox(
                           width: double.infinity,
                           child: SegmentedButton<LostFoundPostType>(
                             showSelectedIcon: false,
-                            segments: const [
+                            segments: [
                               ButtonSegment(
                                 value: LostFoundPostType.found,
                                 icon: Icon(Icons.volunteer_activism_outlined),
-                                label: Text('招领（捡到）'),
+                                label: Text(context.l10n.lostFound5),
                               ),
                               ButtonSegment(
                                 value: LostFoundPostType.lost,
                                 icon: Icon(Icons.search_off_outlined),
-                                label: Text('失物（寻物）'),
+                                label: Text(context.l10n.lostFound6),
                               ),
                             ],
                             selected: {_postType},
@@ -241,7 +242,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
                           },
                           decoration: InputDecoration(
                             isDense: true,
-                            hintText: '搜索关键词（如 一卡通 / 耳机 / 水杯）',
+                            hintText: context.l10n.lostFound7,
                             prefixIcon: const Icon(Icons.search, size: 19),
                             suffixIcon: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -259,7 +260,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
                                   onPressed: _loading || _needsLogin
                                       ? null
                                       : () => _fetchPage(page: 1),
-                                  child: const Text('搜索'),
+                                  child: Text(context.l10n.lostFound8),
                                 ),
                               ],
                             ),
@@ -282,7 +283,11 @@ class _LostFoundPageState extends State<LostFoundPage> {
                       itemBuilder: (context, idx) {
                         final cat = _categories[idx];
                         return ChoiceChip(
-                          label: Text(cat.name),
+                          label: Text(
+                            cat.id == 'all'
+                                ? context.l10n.lostFoundAllTypes
+                                : cat.name,
+                          ),
                           selected: cat.id == _selectedCategoryId,
                           visualDensity: VisualDensity.compact,
                           onSelected: (_) {
@@ -330,14 +335,14 @@ class _LostFoundPageState extends State<LostFoundPage> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  _errorMessage ?? '需登录统一身份认证后查看智慧理工失物招领',
+                  _errorMessage ?? context.l10n.lostFound9,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 14),
                 FilledButton.icon(
                   onPressed: _openLogin,
                   icon: const Icon(Icons.login_rounded),
-                  label: const Text('前往登录统一身份认证'),
+                  label: Text(context.l10n.lostFound10),
                 ),
               ],
             ),
@@ -364,12 +369,12 @@ class _LostFoundPageState extends State<LostFoundPage> {
                     OutlinedButton.icon(
                       onPressed: _loadInitial,
                       icon: const Icon(Icons.refresh_rounded, size: 18),
-                      label: const Text('重试'),
+                      label: Text(context.l10n.lostFound11),
                     ),
                     FilledButton.tonalIcon(
                       onPressed: _openWebPortal,
                       icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                      label: const Text('打开官方页面'),
+                      label: Text(context.l10n.lostFound12),
                     ),
                   ],
                 ),
@@ -387,7 +392,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
           children: [
             Center(
               child: Text(
-                '暂无匹配的${_postType.label}信息',
+                context.l10n.lostFound13(_postType.label),
                 style: TextStyle(color: scheme.onSurfaceVariant),
               ),
             ),
@@ -417,7 +422,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : Text('加载更多（已显示 ${_items.length} / $_total）'),
+                        : Text(context.l10n.lostFound14(_items.length, _total)),
                   ),
                 ),
               );
@@ -426,7 +431,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Center(
                 child: Text(
-                  '共 $_total 条${_postType.label}信息 · 数据来自智慧理工失物招领',
+                  context.l10n.lostFound15(_total, _postType.label),
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -669,7 +674,7 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton.filledTonal(
-                      tooltip: '保存到相册',
+                      tooltip: context.l10n.lostFound16,
                       icon: const Icon(Icons.download_rounded),
                       onPressed: () async {
                         final res = await GallerySaverService.saveImage(
@@ -686,7 +691,7 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
                     ),
                     const SizedBox(width: 8),
                     IconButton.filledTonal(
-                      tooltip: '关闭',
+                      tooltip: context.l10n.lostFound17,
                       icon: const Icon(Icons.close_rounded),
                       onPressed: () => Navigator.of(dialogCtx).pop(),
                     ),
@@ -867,7 +872,7 @@ class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
               ),
               const SizedBox(height: 6),
               Text(
-                '发布时间：${_detail.publishTime}',
+                context.l10n.lostFound18(_detail.publishTime),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,
                     ),
@@ -892,31 +897,31 @@ class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
               ],
               if (_detail.description.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                Text('物品描述', style: Theme.of(context).textTheme.titleSmall),
+                Text(context.l10n.lostFound19, style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(_detail.description),
               ],
               const SizedBox(height: 12),
               if (_detail.pickupLocation.isNotEmpty)
-                _infoRow('领取地点', _detail.pickupLocation),
-              if (_detail.place.isNotEmpty) _infoRow('发现/丢失地', _detail.place),
+                _infoRow(context.l10n.lostFound20, _detail.pickupLocation),
+              if (_detail.place.isNotEmpty) _infoRow(context.l10n.lostFound21, _detail.place),
               if (_detail.cardName.isNotEmpty)
-                _infoRow('证件姓名', _detail.cardName),
+                _infoRow(context.l10n.lostFound22, _detail.cardName),
               if (_detail.cardNumber.isNotEmpty)
-                _infoRow('卡号/学号', _detail.cardNumber),
+                _infoRow(context.l10n.lostFound23, _detail.cardNumber),
               if (_detail.contactName.isNotEmpty)
-                _infoRow('联系人', _detail.contactName),
+                _infoRow(context.l10n.lostFound24, _detail.contactName),
               if (_detail.contactInfo.isNotEmpty)
                 _infoRow(
                   _detail.contactType.isNotEmpty
                       ? _detail.contactType
-                      : '联系方式',
+                      : context.l10n.lostFound25,
                   _detail.contactInfo,
                 ),
               if (_copied) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '已复制联系方式到剪贴板',
+                  context.l10n.lostFound26,
                   style: TextStyle(fontSize: 12.5, color: scheme.primary),
                 ),
               ],
@@ -932,7 +937,7 @@ class _LostFoundDetailSheetState extends State<_LostFoundDetailSheet> {
                       if (mounted) setState(() => _copied = true);
                     },
                     icon: const Icon(Icons.copy_rounded, size: 18),
-                    label: Text('复制联系方式 (${_detail.contactInfo})'),
+                    label: Text(context.l10n.lostFound27(_detail.contactInfo)),
                   ),
                 ),
             ],

@@ -4,6 +4,7 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/week_spec.dart';
+import '../l10n/l10n.dart';
 
 class CustomCoursesPage extends StatefulWidget {
   const CustomCoursesPage({super.key, this.initialEditCourse});
@@ -35,18 +36,18 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('自定义课程与调课'),
-          bottom: const TabBar(
+          title: Text(context.l10n.custom0),
+          bottom: TabBar(
             tabs: [
-              Tab(text: '自定义课程'),
-              Tab(text: '调课 / 停课记录'),
+              Tab(text: context.l10n.custom1),
+              Tab(text: context.l10n.custom2),
             ],
           ),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openCourseEditor(),
           icon: const Icon(Icons.add),
-          label: const Text('添加课程'),
+          label: Text(context.l10n.custom3),
         ),
         body: ListenableBuilder(
           listenable: vm,
@@ -66,11 +67,11 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
   Widget _buildCustomCoursesTab(dynamic vm) {
     final list = vm.customCourses as List<CourseBlockData>;
     if (list.isEmpty) {
-      return const Center(
-        child: Text('暂无自定义课程，点击右下角添加'),
+      return Center(
+        child: Text(context.l10n.custom4),
       );
     }
-    const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    final weekdays = [for (var d = 1; d <= 7; d++) context.l10n.weekdayShort(d)];
     return ListView.builder(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
       itemCount: list.length,
@@ -100,8 +101,8 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
   Widget _buildAdjustmentsTab(dynamic vm) {
     final adjustments = vm.adjustments;
     if (adjustments.isEmpty) {
-      return const Center(
-        child: Text('暂无停课或调课记录\n可在课表点击任意课程卡片发起调课'),
+      return Center(
+        child: Text(context.l10n.custom12),
       );
     }
     return ListView.builder(
@@ -115,8 +116,8 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
             title: Text(adj.courseName),
             subtitle: Text(
               adj.toWeek != null
-                  ? '第${adj.fromWeek}周 -> 第${adj.toWeek}周 ${adj.reason}'
-                  : '第${adj.fromWeek}周 ${adj.reason}',
+                  ? context.l10n.custom13(adj.fromWeek, adj.toWeek, adj.reason)
+                  : context.l10n.custom14(adj.fromWeek, adj.reason),
             ),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
@@ -151,45 +152,43 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(existing == null ? '新增自定义课程' : '编辑自定义课程'),
+          title: Text(existing == null ? context.l10n.custom16 : context.l10n.custom17),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: '课程名称 *'),
+                  decoration: InputDecoration(labelText: context.l10n.custom18),
                 ),
                 TextField(
                   controller: roomCtrl,
-                  decoration: const InputDecoration(labelText: '上课教室'),
+                  decoration: InputDecoration(labelText: context.l10n.custom19),
                 ),
                 TextField(
                   controller: teacherCtrl,
-                  decoration: const InputDecoration(labelText: '任课教师'),
+                  decoration: InputDecoration(labelText: context.l10n.custom20),
                 ),
                 TextField(
                   controller: weeksCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '上课周次',
-                    hintText: '例如：1-16(周) 或 1-15单',
+                  decoration: InputDecoration(
+                    labelText: context.l10n.custom21,
+                    hintText: context.l10n.custom22,
                   ),
                 ),
                 TextField(
                   controller: codeCtrl,
-                  decoration: const InputDecoration(labelText: '课程编号（用于自动分类）'),
+                  decoration: InputDecoration(labelText: context.l10n.custom23),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: weekday,
-                  decoration: const InputDecoration(labelText: '星期'),
-                  items: const [
-                    DropdownMenuItem(value: 1, child: Text('周一')),
-                    DropdownMenuItem(value: 2, child: Text('周二')),
-                    DropdownMenuItem(value: 3, child: Text('周三')),
-                    DropdownMenuItem(value: 4, child: Text('周四')),
-                    DropdownMenuItem(value: 5, child: Text('周五')),
-                    DropdownMenuItem(value: 6, child: Text('周六')),
-                    DropdownMenuItem(value: 7, child: Text('周日')),
+                  decoration: InputDecoration(labelText: context.l10n.custom24),
+                  items: [
+                    for (var d = 1; d <= 7; d++)
+                      DropdownMenuItem(
+                        value: d,
+                        child: Text(context.l10n.weekdayShort(d)),
+                      ),
                   ],
                   onChanged: (v) => setState(() => weekday = v ?? weekday),
                 ),
@@ -198,7 +197,7 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: startSec,
-                        decoration: const InputDecoration(labelText: '开始节'),
+                        decoration: InputDecoration(labelText: context.l10n.custom32),
                         items: [
                           for (var s = 1;
                               s <= ScheduleTimeFormat.totalSections;
@@ -206,13 +205,13 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                             DropdownMenuItem(
                               value: s,
                               child: Text(
-                                '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
+                                context.l10n.custom33(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
                               ),
                             ),
                           DropdownMenuItem(
                             value: ScheduleTimeFormat.noonSection,
                             child: Text(
-                              '中午 (${ScheduleTimeFormat.noonSectionTime.start}-${ScheduleTimeFormat.noonSectionTime.end})',
+                              context.l10n.custom34(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
                             ),
                           ),
                         ],
@@ -231,13 +230,13 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: endSec,
-                        decoration: const InputDecoration(labelText: '结束节'),
+                        decoration: InputDecoration(labelText: context.l10n.custom35),
                         items: ScheduleTimeFormat.isNoonSection(startSec)
                             ? [
                                 DropdownMenuItem(
                                   value: ScheduleTimeFormat.noonSection,
                                   child: Text(
-                                    '中午 (${ScheduleTimeFormat.noonSectionTime.start}-${ScheduleTimeFormat.noonSectionTime.end})',
+                                    context.l10n.custom36(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
                                   ),
                                 ),
                               ]
@@ -248,7 +247,7 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                                   DropdownMenuItem(
                                     value: s,
                                     child: Text(
-                                      '第$s节 (${ScheduleTimeFormat.sectionAt(s).start}-${ScheduleTimeFormat.sectionAt(s).end})',
+                                      context.l10n.custom37(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
                                     ),
                                   ),
                               ],
@@ -263,7 +262,7 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(context.l10n.custom38),
             ),
             FilledButton(
               onPressed: () {
@@ -288,7 +287,7 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
                   ),
                 );
               },
-              child: const Text('保存'),
+              child: Text(context.l10n.custom39),
             ),
           ],
         ),

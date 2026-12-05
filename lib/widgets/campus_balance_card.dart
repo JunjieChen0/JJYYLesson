@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../services/campus_balance_service.dart';
 import '../services/njust_session.dart';
 import 'liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 /// 功能页顶部的一卡通 / 校园网余额卡片。
 ///
@@ -159,13 +160,13 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
       if (mounted) {
         setState(() {
           _authExpired = true;
-          _error = '登录已失效，重新登录后可查看';
+          _error = context.l10n.campusBalance2;
         });
       }
     } on FormatException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
-      if (mounted) setState(() => _error = '网络异常，点击刷新重试');
+      if (mounted) setState(() => _error = context.l10n.campusBalance3);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -180,7 +181,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
 
     String? hint;
     if (!widget.isAuthenticated) {
-      hint = '登录后查看';
+      hint = context.l10n.campusBalance4;
     } else if (_error != null && data == null) {
       hint = _error;
     }
@@ -207,7 +208,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                     child: _BalanceTile(
                       key: const ValueKey('balance_card_tile'),
                       icon: Icons.credit_card_rounded,
-                      label: '一卡通余额',
+                      label: context.l10n.campusBalance5,
                       item: data?.card,
                       hint: hint,
                       loading: _loading && data == null,
@@ -224,7 +225,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                     child: _BalanceTile(
                       key: const ValueKey('balance_network_tile'),
                       icon: Icons.wifi_rounded,
-                      label: '校园网余额',
+                      label: context.l10n.campusBalance6,
                       item: data?.network,
                       hint: hint,
                       loading: _loading && data == null,
@@ -242,7 +243,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                           )
                         : IconButton(
                             key: const ValueKey('balance_refresh_btn'),
-                            tooltip: '刷新余额',
+                            tooltip: context.l10n.campusBalance7,
                             visualDensity: VisualDensity.compact,
                             icon: Icon(
                               Icons.refresh_rounded,
@@ -269,7 +270,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                   ),
                   onPressed: widget.onRelogin,
                   icon: const Icon(Icons.login_rounded, size: 15),
-                  label: const Text('去重新登录'),
+                  label: Text(context.l10n.campusBalance8),
                 ),
               ),
             if (_error != null && data != null)
@@ -279,7 +280,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                   children: [
                     Expanded(
                       child: Text(
-                        showRelogin ? '登录已失效，请重新登录' : '刷新失败：$_error',
+                        showRelogin ? context.l10n.campusBalance9 : context.l10n.campusBalance10(_error ?? ""),
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                               color: scheme.error,
                             ),
@@ -295,7 +296,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         onPressed: widget.onRelogin,
-                        child: const Text('重新登录'),
+                        child: Text(context.l10n.campusBalance11),
                       ),
                   ],
                 ),
@@ -356,7 +357,7 @@ class _BalanceTile extends StatelessWidget {
       );
     } else {
       value = Text(
-        loading ? '查询中…' : (hint ?? '暂无数据'),
+        loading ? context.l10n.campusBalance12 : (hint ?? context.l10n.campusBalance13),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: textTheme.bodyMedium?.copyWith(

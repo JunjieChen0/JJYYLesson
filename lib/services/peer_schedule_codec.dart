@@ -6,6 +6,7 @@ import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/week_spec.dart';
+import '../l10n/l10n.dart';
 
 /// Represents one recurring busy or course slot shared by a classmate.
 class PeerBusySlot {
@@ -268,14 +269,14 @@ class PeerScheduleCodec {
     required bool privacyOnly,
   }) {
     final cleanName = nickname.trim().isEmpty ? '好友' : nickname.trim();
-    final kindLabel = privacyOnly ? '忙闲时段（已隐藏课名）' : '课表';
-    return '【JJYY课表】$cleanName 的$kindLabel对比口令，复制整段打开「功能 → 好友空闲对比」即可导入：\n$token';
+    final kindLabel = privacyOnly ? appL10n.svcPeer5 : appL10n.svcPeer6;
+    return appL10n.svcPeer7(cleanName, kindLabel, token);
   }
 
   /// Extracts and decodes either `JJYY-PEER-v2:` (QR compact) or `JJYY-PEER-v1:` token.
   static PeerScheduleProfile decode(String rawInput) {
     if (rawInput.length > maxTokenInputLength) {
-      throw const FormatException('口令文本过长，已拒绝解析');
+      throw FormatException(appL10n.svcPeer8);
     }
     final v2Match =
         RegExp(r'JJYY-PEER-v2:([A-Za-z0-9_\-=]+)').firstMatch(rawInput);
@@ -286,7 +287,7 @@ class PeerScheduleCodec {
     final match =
         RegExp(r'JJYY-PEER-v1:([A-Za-z0-9_\-=]+)').firstMatch(rawInput);
     if (match == null) {
-      throw const FormatException('未识别到有效的 JJYY-PEER-v1 / v2 课表口令');
+      throw FormatException(appL10n.svcPeer9);
     }
     var b64 = match.group(1)!;
     final rem = b64.length % 4;
@@ -298,36 +299,36 @@ class PeerScheduleCodec {
     try {
       rawBytes = base64Url.decode(b64);
     } catch (_) {
-      throw const FormatException('口令编码损坏，请重新完整复制');
+      throw FormatException(appL10n.svcPeer10);
     }
     if (rawBytes.length > maxCompressedBytes) {
-      throw const FormatException('口令数据体积异常，已拒绝解压');
+      throw FormatException(appL10n.svcPeer11);
     }
 
     final List<int> decodedBytes;
     try {
       decodedBytes = GZipDecoder().decodeBytes(rawBytes);
     } catch (_) {
-      throw const FormatException('口令解压失败，请确认粘贴完整');
+      throw FormatException(appL10n.svcPeer12);
     }
     if (decodedBytes.length > maxDecompressedBytes) {
-      throw const FormatException('口令解压后体积超限，已拒绝解析');
+      throw FormatException(appL10n.svcPeer13);
     }
 
     final dynamic parsed;
     try {
       parsed = jsonDecode(utf8.decode(decodedBytes));
     } catch (_) {
-      throw const FormatException('口令内容格式异常');
+      throw FormatException(appL10n.svcPeer14);
     }
     if (parsed is! Map) {
-      throw const FormatException('口令结构无效');
+      throw FormatException(appL10n.svcPeer15);
     }
 
     final map = Map<String, dynamic>.from(parsed);
     final version = (map['v'] as num?)?.toInt() ?? 0;
     if (version != 1) {
-      throw FormatException('不支持的口令版本 v$version');
+      throw FormatException(appL10n.svcPeer16(version));
     }
 
     final nickname = (map['nn'] ?? '').toString().trim();
@@ -335,7 +336,7 @@ class PeerScheduleCodec {
     final privacyOnly = map['priv'] == 1 || map['priv'] == true;
     final rawSlots = map['slots'];
     if (rawSlots is! List) {
-      throw const FormatException('口令缺少时段列表');
+      throw FormatException(appL10n.svcPeer17);
     }
 
     final slots = <PeerBusySlot>[];
@@ -377,28 +378,28 @@ class PeerScheduleCodec {
     try {
       rawBytes = base64Url.decode(b64);
     } catch (_) {
-      throw const FormatException('v2 二维码编码损坏，请重新扫码');
+      throw FormatException(appL10n.svcPeer19);
     }
     if (rawBytes.length > maxCompressedBytes) {
-      throw const FormatException('v2 二维码体积异常，已拒绝解压');
+      throw FormatException(appL10n.svcPeer20);
     }
     final List<int> decodedBytes;
     try {
       decodedBytes = ZLibDecoder().decodeBytes(rawBytes);
     } catch (_) {
-      throw const FormatException('v2 口令解压失败');
+      throw FormatException(appL10n.svcPeer21);
     }
     if (decodedBytes.length > maxDecompressedBytes) {
-      throw const FormatException('v2 口令解压后体积超限，已拒绝解析');
+      throw FormatException(appL10n.svcPeer22);
     }
     final dynamic parsed;
     try {
       parsed = jsonDecode(utf8.decode(decodedBytes));
     } catch (_) {
-      throw const FormatException('v2 口令格式异常');
+      throw FormatException(appL10n.svcPeer23);
     }
     if (parsed is! Map) {
-      throw const FormatException('v2 口令结构无效');
+      throw FormatException(appL10n.svcPeer24);
     }
     final map = Map<String, dynamic>.from(parsed);
     final nickname = (map['n'] ?? '').toString().trim();
@@ -406,7 +407,7 @@ class PeerScheduleCodec {
     final privacyOnly = map['p'] == 1 || map['p'] == true;
     final rawSlots = map['a'];
     if (rawSlots is! List) {
-      throw const FormatException('v2 口令缺少时段数组');
+      throw FormatException(appL10n.svcPeer25);
     }
 
     final slots = <PeerBusySlot>[];

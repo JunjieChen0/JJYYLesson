@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
 import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
 import '../widgets/app_about_dialog.dart';
@@ -42,72 +43,72 @@ class FeaturesPage extends StatelessWidget {
           _FeatureToolSpec(
             key: const ValueKey('feature_card_map'),
             icon: Icons.map_outlined,
-            title: '校园地图',
-            subtitle: '南京 / 江阴双校区矢量导览',
-            badge: '双校区',
+            title: context.l10n.featureMapTitle,
+            subtitle: context.l10n.featureMapSubtitle,
+            badge: context.l10n.featureMapBadge,
             tint: scheme.primary,
             onTap: () => _openPage(context, const CampusMapPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_calendar'),
             icon: Icons.calendar_month_outlined,
-            title: '校历查询',
-            subtitle: '月历周历与教务校历同步',
-            badge: '教务同步',
+            title: context.l10n.featureCalendarTitle,
+            subtitle: context.l10n.featureCalendarSubtitle,
+            badge: context.l10n.featureCalendarBadge,
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const SchoolCalendarPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_classroom'),
             icon: Icons.meeting_room_outlined,
-            title: '空教室查询',
-            subtitle: '按校区教学楼查实时空教室',
-            badge: '实时查询',
+            title: context.l10n.featureClassroomTitle,
+            subtitle: context.l10n.featureClassroomSubtitle,
+            badge: context.l10n.featureClassroomBadge,
             tint: scheme.secondary,
             onTap: () => _openPage(context, const EmptyClassroomPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_lost_found'),
             icon: Icons.find_in_page_outlined,
-            title: '失物招领',
-            subtitle: '智慧理工招领与寻物实时查',
-            badge: '智慧理工',
+            title: context.l10n.featureLostFoundTitle,
+            subtitle: context.l10n.featureLostFoundSubtitle,
+            badge: context.l10n.featureLostFoundBadge,
             tint: scheme.primary,
             onTap: () => _openPage(context, const LostFoundPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_peer_schedule'),
             icon: Icons.groups_outlined,
-            title: '好友空闲对比',
-            subtitle: '二维码扫码或口令查共同空闲',
-            badge: '约课自习',
+            title: context.l10n.featurePeerTitle,
+            subtitle: context.l10n.featurePeerSubtitle,
+            badge: context.l10n.featurePeerBadge,
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const PeerSchedulePage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_teacher_course'),
             icon: Icons.person_search_outlined,
-            title: '教师/开课查询',
-            subtitle: '查全校任课教师与课程安排',
-            badge: '选课助手',
+            title: context.l10n.featureTeacherTitle,
+            subtitle: context.l10n.featureTeacherSubtitle,
+            badge: context.l10n.featureTeacherBadge,
             tint: scheme.primary,
             onTap: () => _openPage(context, const TeacherCourseQueryPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_library'),
             icon: Icons.local_library_outlined,
-            title: '图书馆与借阅',
-            subtitle: '汇文 OPAC 查书与到期提醒',
-            badge: '到期通知',
+            title: context.l10n.featureLibraryTitle,
+            subtitle: context.l10n.featureLibrarySubtitle,
+            badge: context.l10n.featureLibraryBadge,
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const LibraryPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_campus_portal'),
             icon: Icons.travel_explore_outlined,
-            title: '服务导航黄页',
-            subtitle: 'WebVPN链接转换与双校区黄页',
-            badge: '校外直连',
+            title: context.l10n.featurePortalTitle,
+            subtitle: context.l10n.featurePortalSubtitle,
+            badge: context.l10n.featurePortalBadge,
             tint: scheme.secondary,
             onTap: () => _openPage(context, const CampusPortalPage()),
           ),
@@ -118,10 +119,10 @@ class FeaturesPage extends StatelessWidget {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('校园功能'),
+            title: Text(context.l10n.featuresTitle),
             actions: [
               IconButton(
-                tooltip: '功能引导',
+                tooltip: context.l10n.featuresGuideTooltip,
                 icon: const Icon(Icons.help_outline_rounded),
                 onPressed: () => _openPage(
                   context,
@@ -172,7 +173,7 @@ class FeaturesPage extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(left: 4, bottom: 8),
                 child: Text(
-                  '常用服务',
+                  context.l10n.featuresCommonServices,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -211,8 +212,8 @@ class FeaturesPage extends StatelessWidget {
                 enabled: liquidGlass,
                 child: ListTile(
                   leading: Icon(Icons.lightbulb_outline, color: scheme.primary),
-                  title: const Text('想要什么新功能？'),
-                  subtitle: const Text('前往意见反馈告诉开发者'),
+                  title: Text(context.l10n.featuresWantNew),
+                  subtitle: Text(context.l10n.featuresWantNewSubtitle),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _openFeedback(context),
                 ),
@@ -249,7 +250,7 @@ class FeaturesPage extends StatelessWidget {
 
     if (sent == true && context.mounted) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('反馈已发送，感谢你的建议！')),
+        SnackBar(content: Text(context.l10n.featuresFeedbackSent)),
       );
     }
   }
@@ -328,22 +329,29 @@ class _FeatureToolCard extends StatelessWidget {
                       foregroundColor: tint,
                       child: Icon(icon, size: 19),
                     ),
-                    const Spacer(),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: tint.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        badge,
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: tint,
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: tint.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            badge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                              color: tint,
+                            ),
+                          ),
                         ),
                       ),
                     ),

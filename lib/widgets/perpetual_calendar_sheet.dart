@@ -5,10 +5,10 @@ import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../services/chinese_calendar_service.dart';
 import 'calendar_day_cell.dart';
+import '../l10n/l10n.dart';
 
 const int kPerpetualMinYear = 1901;
 const int kPerpetualMaxYear = 2099;
-const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
 const double _monthSwipeVelocity = 250;
 
 /// 年月跳转对话框，返回所选月份的 1 号；取消返回 null。
@@ -22,14 +22,14 @@ Future<DateTime?> showYearMonthPickerDialog(
     context: context,
     builder: (context) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: const Text('跳转到年月'),
+        title: Text(context.l10n.perpetualCalendarSheet7),
         content: Row(
           children: [
             Expanded(
               child: DropdownButtonFormField<int>(
                 initialValue: year,
                 menuMaxHeight: 320,
-                decoration: const InputDecoration(labelText: '年'),
+                decoration: InputDecoration(labelText: context.l10n.perpetualCalendarSheet8),
                 items: [
                   for (var y = kPerpetualMinYear; y <= kPerpetualMaxYear; y++)
                     DropdownMenuItem(value: y, child: Text('$y')),
@@ -42,7 +42,7 @@ Future<DateTime?> showYearMonthPickerDialog(
               child: DropdownButtonFormField<int>(
                 initialValue: month,
                 menuMaxHeight: 320,
-                decoration: const InputDecoration(labelText: '月'),
+                decoration: InputDecoration(labelText: context.l10n.perpetualCalendarSheet9),
                 items: [
                   for (var m = 1; m <= 12; m++)
                     DropdownMenuItem(value: m, child: Text('$m')),
@@ -55,11 +55,11 @@ Future<DateTime?> showYearMonthPickerDialog(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('取消'),
+            child: Text(context.l10n.perpetualCalendarSheet10),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, DateTime(year, month, 1)),
-            child: const Text('跳转'),
+            child: Text(context.l10n.perpetualCalendarSheet11),
           ),
         ],
       ),
@@ -75,13 +75,13 @@ List<({String text, Color color})> calendarDayTags(
 }) {
   return [
     if (info.dayStatus == HolidayDayStatus.rest)
-      (text: '${info.holidayName} 放假', color: CalendarDayCell.restColor),
+      (text: appL10n.perpetualCalendarSheet12(info.holidayName), color: CalendarDayCell.restColor),
     if (info.dayStatus == HolidayDayStatus.work)
-      (text: '${info.holidayName} 调休上班', color: CalendarDayCell.workColor),
+      (text: appL10n.perpetualCalendarSheet13(info.holidayName), color: CalendarDayCell.workColor),
     if (info.solarTerm.isNotEmpty)
-      (text: '节气 · ${info.solarTerm}', color: scheme.primary),
+      (text: appL10n.perpetualCalendarSheet14(info.solarTerm), color: scheme.primary),
     for (final f in info.festivals) (text: f, color: scheme.tertiary),
-    if (examCount > 0) (text: '$examCount 场考试', color: scheme.error),
+    if (examCount > 0) (text: appL10n.perpetualCalendarSheet15(examCount), color: scheme.error),
   ];
 }
 
@@ -221,7 +221,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
     return Row(
       children: [
         IconButton(
-          tooltip: '上个月',
+          tooltip: context.l10n.perpetualCalendarSheet16,
           icon: const Icon(Icons.chevron_left_rounded),
           onPressed: () => _shiftMonth(-1),
         ),
@@ -236,7 +236,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      '${_visibleMonth.year}年 ${_visibleMonth.month}月',
+                      context.l10n.perpetualCalendarSheet17(_visibleMonth.year, _visibleMonth.month),
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
@@ -250,7 +250,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
           ),
         ),
         IconButton(
-          tooltip: '下个月',
+          tooltip: context.l10n.perpetualCalendarSheet18,
           icon: const Icon(Icons.chevron_right_rounded),
           onPressed: () => _shiftMonth(1),
         ),
@@ -261,7 +261,9 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
   Widget _buildWeekdayRow(ColorScheme scheme) {
     return Row(
       children: [
-        for (final w in _weekdays)
+        for (final w in [
+          for (var d = 1; d <= 7; d++) context.l10n.weekdayChip(d),
+        ])
           Expanded(
             child: Center(
               child: Text(
@@ -330,9 +332,16 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${DateFormat('yyyy-MM-dd').format(_selected)} '
-          '周${_weekdays[_selected.weekday - 1]} · '
-          '${week != null ? '第 $week 周' : '不在本学期'}',
+          week != null
+              ? context.l10n.perpetualDayInSemester(
+                  DateFormat('yyyy-MM-dd').format(_selected),
+                  context.l10n.weekdayShort(_selected.weekday),
+                  week,
+                )
+              : context.l10n.perpetualDayOutside(
+                  DateFormat('yyyy-MM-dd').format(_selected),
+                  context.l10n.weekdayShort(_selected.weekday),
+                ),
           style: Theme.of(context)
               .textTheme
               .titleSmall
@@ -340,7 +349,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
         ),
         const SizedBox(height: 4),
         Text(
-          '农历 ${info.fullLunarText}',
+          context.l10n.perpetualCalendarSheet20(info.fullLunarText),
           style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
         ),
         if (tags.isNotEmpty) ...[
@@ -356,7 +365,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
           children: [
             TextButton.icon(
               icon: const Icon(Icons.today_rounded, size: 18),
-              label: const Text('今天'),
+              label: Text(context.l10n.perpetualCalendarSheet21),
               onPressed: () => _select(widget.today),
             ),
             const Spacer(),
@@ -364,7 +373,7 @@ class _PerpetualCalendarSheetState extends State<PerpetualCalendarSheet> {
               onPressed: week == null
                   ? null
                   : () => Navigator.pop(context, _selected),
-              child: const Text('查看当天课表'),
+              child: Text(context.l10n.perpetualCalendarSheet22),
             ),
           ],
         ),

@@ -1,0 +1,3717 @@
+{
+  "@@locale": "zh",
+  "appTitle": "JJYY课表",
+  "commonCancel": "取消",
+  "commonDelete": "删除",
+  "commonSave": "保存",
+  "navSchedule": "课表",
+  "navScores": "成绩",
+  "navExams": "考试",
+  "navFeatures": "功能",
+  "navSettings": "设置",
+  "weekdayShort1": "周一",
+  "weekdayShort2": "周二",
+  "weekdayShort3": "周三",
+  "weekdayShort4": "周四",
+  "weekdayShort5": "周五",
+  "weekdayShort6": "周六",
+  "weekdayShort7": "周日",
+  "weekdayChip1": "一",
+  "weekdayChip2": "二",
+  "weekdayChip3": "三",
+  "weekdayChip4": "四",
+  "weekdayChip5": "五",
+  "weekdayChip6": "六",
+  "weekdayChip7": "日",
+  "monthDay": "{month}月{day}日",
+  "@monthDay": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "day": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleToday": "今天",
+  "scheduleTodayShort": "今日",
+  "scheduleWeekNumber": "第 {week} 周",
+  "@scheduleWeekNumber": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleTapToReturnToday": "点击回今天",
+  "scheduleWeekRangeCurrent": "{range} · 本周第{current}周",
+  "@scheduleWeekRangeCurrent": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "current": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleSemesterView": "学期课表",
+  "scheduleSlotCount": "{count} 个时段",
+  "@scheduleSlotCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleCourseCount": "{count} 门课程",
+  "@scheduleCourseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleExamCount": "{count} 场考试",
+  "@scheduleExamCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scheduleBackToToday": "回到今天",
+  "scheduleViewByDate": "按日期查看",
+  "scheduleSwitchViewTooltip": "点击切换课表视图，长按选择",
+  "scheduleMoreActions": "更多操作",
+  "scheduleMenuCustom": "自定义课程与调课",
+  "scheduleMenuFullscreen": "全屏课表",
+  "scheduleMenuPoster": "导出课表图片 / 壁纸",
+  "scheduleMenuSemesterReport": "本学期总结海报",
+  "scheduleMenuDiffHistory": "课表与教务变动记录",
+  "scheduleMenuSync": "教务同步",
+  "scheduleDaySummary": "{day}共 {parts}",
+  "@scheduleDaySummary": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "parts": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleNoCoursesToday": "今日暂无课程",
+  "scheduleNoCoursesOnDay": "第{week}周 {weekday}暂无课程",
+  "@scheduleNoCoursesOnDay": {
+    "placeholders": {
+      "week": {
+        "type": "int"
+      },
+      "weekday": {
+        "type": "String"
+      }
+    }
+  },
+  "scheduleViewThisWeek": "查看本周课表",
+  "schedulePrevDay": "前一天",
+  "scheduleNextDay": "后一天",
+  "scheduleWeekViewButton": "周课表",
+  "scheduleLocationTbd": "地点待定",
+  "scheduleTodoCount": "待办 {count}",
+  "@scheduleTodoCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusClassSoon": "即将上课",
+  "statusClassPending": "待上课",
+  "statusClassActive": "上课中",
+  "statusExamSoon": "即将开考",
+  "statusExamPending": "待考试",
+  "statusExamActive": "进行中",
+  "statusEnded": "已结束",
+  "statusMinutesLater": "{minutes}分钟后",
+  "@statusMinutesLater": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "examsTitle": "考试倒计时",
+  "examsAdd": "新增考试",
+  "examsEmpty": "暂无考试安排",
+  "examsTimeTbd": "时间待定",
+  "examsRoomTbd": "考场待定",
+  "examsSeat": "座位 {seat}",
+  "@examsSeat": {
+    "placeholders": {
+      "seat": {
+        "type": "String"
+      }
+    }
+  },
+  "examsCustomTag": "[自定义]",
+  "examsDeleteTitle": "删除考试记录",
+  "examsDeleteConfirm": "确定删除「{name}」吗？",
+  "@examsDeleteConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "featuresTitle": "校园功能",
+  "featuresGuideTooltip": "功能引导",
+  "featuresCommonServices": "常用服务",
+  "featuresWantNew": "想要什么新功能？",
+  "featuresWantNewSubtitle": "前往意见反馈告诉开发者",
+  "featuresFeedbackSent": "反馈已发送，感谢你的建议！",
+  "featureMapTitle": "校园地图",
+  "featureMapSubtitle": "南京 / 江阴双校区矢量导览",
+  "featureMapBadge": "双校区",
+  "featureCalendarTitle": "校历查询",
+  "featureCalendarSubtitle": "月历周历与教务校历同步",
+  "featureCalendarBadge": "教务同步",
+  "featureClassroomTitle": "空教室查询",
+  "featureClassroomSubtitle": "按校区教学楼查实时空教室",
+  "featureClassroomBadge": "实时查询",
+  "featureLostFoundTitle": "失物招领",
+  "featureLostFoundSubtitle": "智慧理工招领与寻物实时查",
+  "featureLostFoundBadge": "智慧理工",
+  "featurePeerTitle": "好友空闲对比",
+  "featurePeerSubtitle": "二维码扫码或口令查共同空闲",
+  "featurePeerBadge": "约课自习",
+  "featureTeacherTitle": "教师/开课查询",
+  "featureTeacherSubtitle": "查全校任课教师与课程安排",
+  "featureTeacherBadge": "选课助手",
+  "featureLibraryTitle": "图书馆与借阅",
+  "featureLibrarySubtitle": "汇文 OPAC 查书与到期提醒",
+  "featureLibraryBadge": "到期通知",
+  "featurePortalTitle": "服务导航黄页",
+  "featurePortalSubtitle": "WebVPN链接转换与双校区黄页",
+  "featurePortalBadge": "校外直连",
+  "settingsTitle": "设置与外观",
+  "settingsSectionAccount": "账号与同步",
+  "settingsChangeAvatar": "更换头像",
+  "settingsUploadAvatar": "上传头像",
+  "settingsDemoModeTitle": "演示体验模式（示例数据）",
+  "settingsStudentId": "学号：{id}",
+  "@settingsStudentId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLoggedIn": "已登录教务账号",
+  "settingsDemoModeSubtitle": "当前数据仅供体验预览，退出后将自动清空示例缓存",
+  "settingsAvatarTapToChange": "点击更换或恢复默认头像",
+  "settingsAvatarTapToUpload": "点击上传自定义头像",
+  "settingsExitDemo": "退出演示",
+  "settingsLogout": "退出登录",
+  "settingsSyncBackup": "教务同步与本地备份",
+  "settingsSyncBackupSubtitle": "同步教务数据、导入导出备份",
+  "settingsWidgetsReminders": "桌面小组件与上课提醒",
+  "settingsWidgetsRemindersSubtitle": "桌面课程卡片、课前与考前提醒",
+  "settingsSectionSemester": "学期配置",
+  "settingsSemesterStart": "开学第一周周一",
+  "settingsManualSet": "手动设置",
+  "settingsAutoMatched": "自动匹配校历",
+  "settingsRestoreAuto": "恢复自动",
+  "settingsTotalWeeks": "学期总周数 ({weeks} 周)",
+  "@settingsTotalWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsWeeksShort": "{weeks}周",
+  "@settingsWeeksShort": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSectionLanguage": "语言 / Language",
+  "languageSystem": "跟随系统",
+  "languageZh": "简体中文",
+  "languageEn": "English",
+  "settingsSectionTheme": "主题与配色",
+  "themeSystem": "跟随系统",
+  "themeLight": "浅色",
+  "themeDark": "深色",
+  "settingsCourseColorScheme": "课程配色方案",
+  "settingsSwitchColorScheme": "切换课程配色方案",
+  "settingsLiquidGlass": "液态玻璃效果",
+  "settingsSectionBackground": "课表背景图",
+  "settingsChooseBackground": "选择背景图片",
+  "settingsNotSet": "未设置",
+  "settingsBackgroundOpacity": "背景不透明度 ({percent}%)",
+  "@settingsBackgroundOpacity": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSectionApp": "应用与更新",
+  "settingsInteractiveTour": "实操交互引导",
+  "settingsInteractiveTourSubtitle": "跟随高亮提示点击体验各项功能",
+  "settingsFeatureGuide": "图文功能导览",
+  "settingsFeatureGuideSubtitle": "浏览六大模块完整说明与操作技巧",
+  "settingsCheckUpdate": "检查更新",
+  "settingsCurrentVersion": "当前版本 v{version}",
+  "@settingsCurrentVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsChangelog": "更新日志",
+  "settingsChangelogSubtitle": "查看 v{version} 更新内容",
+  "@settingsChangelogSubtitle": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFeedback": "意见反馈",
+  "settingsFeedbackSubtitle": "提建议或反馈问题",
+  "settingsAbout": "关于应用",
+  "settingsAboutSubtitle": "开发者与开源仓库信息",
+  "settingsAvatarFromGallery": "从相册更换头像",
+  "settingsResetAvatar": "恢复默认头像",
+  "settingsAvatarResetDone": "已恢复默认头像",
+  "settingsAvatarTooLarge": "头像图片过大，请选择小于 2MB 的图片",
+  "settingsAvatarUpdated": "头像已更新",
+  "settingsAvatarUploadFailed": "上传头像失败: {error}",
+  "@settingsAvatarUploadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsLogoutConfirm": "确定退出当前账号并返回登录页面吗？",
+  "settingsLogoutClearCache": "同时清空本地缓存的课表、成绩与考试",
+  "settingsConfirmLogout": "确认退出",
+  "settingsCheckingUpdate": "正在检查最新版本...",
+  "settingsUpToDateNoRelease": "当前已是最新版本 (v{version})，仓库暂未发布新版本",
+  "@settingsUpToDateNoRelease": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUpdateCheckFailed": "检查更新失败：{error}",
+  "@settingsUpdateCheckFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsUpToDate": "当前已是最新版本 (v{version})",
+  "@settingsUpToDate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsFeedbackSent": "反馈已发送，感谢你的建议！",
+  "scoresDemoNoImport": "演示模式下不可从教务导入培养方案",
+  "scoresPlanImported": "已导入教务培养方案学分要求（毕业总目标 {total} 学分）",
+  "@scoresPlanImported": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresPlanNotParsed": "教务页面暂未解析到学分汇总表，已保留当前目标设置",
+  "scoresSessionUnauthorized": "会话未授权或需登录：{message}",
+  "@scoresSessionUnauthorized": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresPlanFetchFailed": "拉取培养方案失败：{error}",
+  "@scoresPlanFetchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresTitle": "成绩与绩点模拟",
+  "scoresPosterTooltip": "生成学期总结海报",
+  "scoresRulesTooltip": "南理工成绩换算规则",
+  "scoresResetSimulation": "重置模拟",
+  "scoresSimulate": "模拟",
+  "scoresAddSimulatedCourse": "模拟加课",
+  "scoresTabCourses": "课程成绩",
+  "scoresTabCet": "四六级 / 考级",
+  "scoresTabCetCount": "四六级 / 考级 ({count})",
+  "@scoresTabCetCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresTabProgress": "学分进度",
+  "scoresSimulationHint": "模拟模式：点击课程修改分数，取消勾选可暂不计入统计，右下角可新增课程",
+  "scoresListSummary": "共 {count} 门课程 · {sort}",
+  "@scoresListSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "sort": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresCetEmpty": "暂无四六级 / 等级考试成绩",
+  "scoresCetEmptyHint": "登录或刷新教务数据后将自动拉取",
+  "scoresOverall": "总学业表现",
+  "scoresSemesterLabel": "{semester} 学期",
+  "@scoresSemesterLabel": {
+    "placeholders": {
+      "semester": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresTagSimulating": "模拟中",
+  "scoresTagFiltered": "已筛选",
+  "scoresConversionTable": "换算表",
+  "scoresGpaOutOf4": "绩点 (满4.00)",
+  "scoresWeightedAverage": "加权均分",
+  "scoresEarnedCredits": "已获学分",
+  "scoresTotalOf": "共{total}",
+  "@scoresTotalOf": {
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresPassedCount": "通过门数",
+  "scoresFailedCount": "{count}门未过",
+  "@scoresFailedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresLevelConversion": "等级折算：{standard}",
+  "@scoresLevelConversion": {
+    "placeholders": {
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresSwitch": "切换",
+  "scoresSearchHint": "搜索课程名、代码或成绩",
+  "scoresClearSearch": "清空搜索",
+  "scoresSortTooltip": "排序方式",
+  "scoresResetFilters": "重置筛选",
+  "scoresEmptyNoRecords": "暂无成绩记录",
+  "scoresEmptyNoMatch": "没有符合当前筛选条件的课程",
+  "scoresEmptyImportHint": "可在「设置 -> 教务同步与本地备份」中登录教务导入成绩",
+  "scoresEmptyAdjustHint": "可以尝试调整关键词、学期或课程属性筛选",
+  "scoresClearFilters": "清除筛选条件",
+  "scoresAverageShort": "均分 {value}",
+  "@scoresAverageShort": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresCreditsValue": "{value}学分",
+  "@scoresCreditsValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresCourseCountShort": "{count}门",
+  "@scoresCourseCountShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoresGpaValue": "绩点 {value}",
+  "@scoresGpaValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresGpaDash": "绩点 -",
+  "scoresNoGpa": "不计绩点",
+  "scoresGpaNone": "无绩点",
+  "scoresDeferred": "缓考",
+  "scoresDeleteSimulated": "删除模拟课程",
+  "scoresCetTitle": "四六级与等级考试",
+  "scoresCet4Best": "四级最高",
+  "scoresCet6Best": "六级最高",
+  "scoresCetRecords": "考级记录",
+  "scoresWritten": "笔试 {score}",
+  "@scoresWritten": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresMachine": "机试 {score}",
+  "@scoresMachine": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresTicket": "准考证 {number}",
+  "@scoresTicket": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresCourseCode": "课程号 {code}",
+  "@scoresCourseCode": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresTwoLevelPass": "二级制通过",
+  "scoresDetailCredits": "学分",
+  "scoresCreditsWithUnit": "{value} 学分",
+  "@scoresCreditsWithUnit": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresDetailEquivScore": "等级折合百分制",
+  "scoresEquivScoreValue": "{score} 分（{standard}）",
+  "@scoresEquivScoreValue": {
+    "placeholders": {
+      "score": {
+        "type": "String"
+      },
+      "standard": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresDetailGpa": "课程绩点 (4.00)",
+  "scoresGpaFromJwc": "（教务原始绩点）",
+  "scoresGpaConverted": "（按南理工标准折算）",
+  "scoresGpaNotCounted": "不计入绩点（计入已获学分）",
+  "scoresDetailCreditPoints": "课程学分绩点",
+  "scoresCreditPointsValue": "{value}（学分 × 绩点）",
+  "@scoresCreditPointsValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresDetailAttribute": "课程属性",
+  "scoresDetailNature": "课程性质",
+  "scoresDetailExamType": "考试性质",
+  "scoresDetailStatus": "当前统计状态",
+  "scoresIncluded": "已计入统计",
+  "scoresExcluded": "已在模拟中排除",
+  "scoresViewRules": "查看南理工换算标准",
+  "scoresRulesTitle": "南理工成绩等级与绩点换算",
+  "scoresRulesSource": "依据《南京理工大学本科学生管理规定（修订）》4.00 满绩点标准与各学院加权折算规范",
+  "scoresTenLevel": "十级制 (优90/良80)",
+  "scoresFiveLevel": "五级中位 (优95/良85)",
+  "scoresTableGrade": "等级",
+  "scoresTableRange": "百分制区间",
+  "scoresTableGpa": "4.0 绩点",
+  "scoresTableEquiv": "折合均分",
+  "scoresCalcNotes": "计算说明",
+  "scoresCalcNotesBody": "• 十级制/五级制折算仅影响「加权均分」，4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n• 十级制口径（优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60）为电光/计算机等学院综测常用折算分；五级制（优95、良85、中75、及格65）为部分学院及奖学金评测中位分口径，可在上方随时切换。\n• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。",
+  "scoresPoints": "{value} 分",
+  "@scoresPoints": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "scoresTargetsTitle": "设置毕业要求学分",
+  "scoresTargetTotal": "总学分要求",
+  "scoresTargetRequired": "必修要求",
+  "scoresTargetElective": "选修要求",
+  "scoresTargetCategories": "7 大课程类别目标学分",
+  "login46": "解析失败: {p0}",
+  "@login46": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "login45": "已解析考试 {p0} 场",
+  "@login45": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "login44": "已解析四六级/等级成绩 {p0} 条",
+  "@login44": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "login43": "已解析成绩 {p0} 条",
+  "@login43": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "login42": "已解析课表 {p0} 个时段",
+  "@login42": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "login41": "解析导入",
+  "login40": "取消",
+  "login39": "粘贴完整 HTML 源码...",
+  "login38": "考试 (xsksap_list)",
+  "login37": "四六级/等级成绩 (djkscj_list)",
+  "login36": "成绩 (cjcx_list)",
+  "login35": "课表 (xskb_list.do)",
+  "login34": "粘贴教务页面 HTML",
+  "login33": "导入",
+  "login32": "取消",
+  "login31": "导入抓包 Cookie",
+  "login30": "清除 Cookie",
+  "login29": "粘贴教务 HTML 联调",
+  "login28": "导入抓包 Cookie",
+  "login27": "联调辅助（Cookie / HTML 离线导入）",
+  "login26": "可选反代地址（留空则直连学校服务）",
+  "login25": "高级选项",
+  "login24": "复用已有 Cookie 直接刷新",
+  "login23": "免登录体验演示模式（全功能示例数据）",
+  "login22": "已进入演示模式，可在“设置 → 退出演示模式”随时切换真实登录",
+  "login21": "重新登录并同步",
+  "login20": "登录并进入课表",
+  "login19": "正在验证并同步...",
+  "login18": "考试",
+  "login17": "成绩",
+  "login16": "课表",
+  "login15": "仅保存在本机硬件安全区，触发验证码时立即暂停并通知手动确认",
+  "login14": "启用后台自动同步（Keystore 硬件加密）",
+  "login13": "通过 webvpn.njust.edu.cn (AES-CFB) 接入",
+  "login12": "校外使用 WebVPN 访问",
+  "login11": "点击左侧图片可刷新验证码",
+  "login10": "图形验证码",
+  "login9": "获取验证码",
+  "login8": "点击图片刷新验证码",
+  "login7": "密码（仅本地 AES 加密提交至学校服务器）",
+  "login6": "学号 (统一身份认证)",
+  "login5": "研究生系统",
+  "login4": "本科教务 (bkjw)",
+  "login3": "请使用南京理工大学统一身份认证登录后同步课表",
+  "login2": "欢迎使用 JJYY课表",
+  "login1": "教务账号同步",
+  "login0": "JJYY课表 · 账号登录",
+  "backup33": "导出 ICS 失败: {p0}",
+  "@backup33": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup32": "ICS 日历文件已保存",
+  "backup31": "导出 ICS 日历",
+  "backup30": "恢复备份失败: {p0}",
+  "@backup30": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup29": "导出备份失败: {p0}",
+  "@backup29": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup28": "备份文件已保存",
+  "backup27": "导出 JJYY课表 备份",
+  "backup26": "已从备份恢复所有数据",
+  "backup25": "导入失败: {p0}",
+  "@backup25": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup24": "导入成功：共 {p0} 个课程时段",
+  "@backup24": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup23": "从本地备份还原",
+  "backup22": "恢复备份",
+  "backup21": "保存全部本地数据",
+  "backup20": "导出备份",
+  "backup19": "ICS 含课程与考试",
+  "backup18": "导出日历",
+  "backup17": "教务 XLS / HTML",
+  "backup16": "导入课表",
+  "backup15": "数据管理与迁移",
+  "backup14": "快速刷新",
+  "backup13": "去登录",
+  "backup12": "重新登录",
+  "backup11": "失效",
+  "backup10": "刷新失败",
+  "backup9": "同步教务数据",
+  "backup8": "考试",
+  "backup7": "成绩",
+  "backup6": "课程",
+  "backup5": "南理工教务同步",
+  "backup4": "演示模式下不可导入、恢复或上传备份，以免演示数据覆盖你的真实数据。登录真实账号或退出演示后即可使用。",
+  "backup3": "教务同步与本地备份",
+  "backup2": "上次同步 {p0}",
+  "@backup2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "backup1": "统一身份认证 · 课表 / 成绩 / 考试",
+  "backup0": "学号: {p0}",
+  "@backup0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "diag4": "暂无诊断记录",
+  "diag3": "清空",
+  "diag2": "已复制脱敏日志到剪贴板",
+  "diag1": "复制全部日志",
+  "diag0": "诊断日志（已脱敏）",
+  "custom39": "保存",
+  "custom38": "取消",
+  "custom37": "第{p0}节 ({p1}-{p2})",
+  "@custom37": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom36": "中午 ({p0}-{p1})",
+  "@custom36": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom35": "结束节",
+  "custom34": "中午 ({p0}-{p1})",
+  "@custom34": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom33": "第{p0}节 ({p1}-{p2})",
+  "@custom33": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom32": "开始节",
+  "custom24": "星期",
+  "custom23": "课程编号（用于自动分类）",
+  "custom22": "例如：1-16(周) 或 1-15单",
+  "custom21": "上课周次",
+  "custom20": "任课教师",
+  "custom19": "上课教室",
+  "custom18": "课程名称 *",
+  "custom17": "编辑自定义课程",
+  "custom16": "新增自定义课程",
+  "custom14": "第{p0}周 {p1}",
+  "@custom14": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom13": "第{p0}周 -> 第{p1}周 {p2}",
+  "@custom13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "custom12": "暂无停课或调课记录\n可在课表点击任意课程卡片发起调课",
+  "custom4": "暂无自定义课程，点击右下角添加",
+  "custom3": "添加课程",
+  "custom2": "调课 / 停课记录",
+  "custom1": "自定义课程",
+  "custom0": "自定义课程与调课",
+  "fullscr1": "第 {p0} 周全屏课表",
+  "@fullscr1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "fullscr0": "学期全屏课表",
+  "remind96": "添加到桌面",
+  "remind95": "再添加",
+  "remind94": "已在桌面添加 {p0} 个",
+  "@remind94": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind93": "打开电池优化设置",
+  "remind92": "打开应用权限页",
+  "remind91": "• 系统通用：将「JJYY课表」设为“不限制/无限制”电池策略。\n• 小米澎湃/MIUI：应用信息 → 省电策略 → 无限制；开启自启动。\n• 华为鸿蒙/OPPO/vivo：电池/耗电管理 → 允许完全后台行为与关联启动。",
+  "remind90": "系统后台运行优化指南",
+  "remind89": "仅 Android 真机支持实况进度通知",
+  "remind88": "已发送实况课程进度通知预览",
+  "remind87": "立即展示一条实时课程进度条通知检验效果",
+  "remind86": "发送实况课程进度预览",
+  "remind85": "上课期间在状态栏与通知栏常驻显示当前课程进度与剩余时间（Android 7-15 自动兼容进度条样式）",
+  "remind84": "Android 16 实况课程进度通知",
+  "remind83": "小米/OPPO/vivo/华为后台限制关闭说明与快捷入口",
+  "remind82": "忽略电池优化与国产 ROM 保活指南",
+  "remind81": "仅 Android 真机支持 WorkManager 调度",
+  "remind80": "已触发后台同步任务，稍后下拉刷新状态即可查看结果",
+  "remind79": "提交 WorkManager 一次性联网任务检验后台同步",
+  "remind78": "立即触发一次后台同步任务",
+  "remind77": "清除凭据",
+  "remind76": "已清除 Keystore 中的后台凭据",
+  "remind75": "在“教务同步”页面登录时勾选即可安全托管",
+  "remind74": "最近后台同步：{p0} · {p1}",
+  "@remind74": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind73": "未保存后台重登密码（仅复用 Cookie）",
+  "remind72": "Keystore 硬件加密凭据已保存",
+  "remind71": "调停课、换教室或周次变动时通知并写入变动记录",
+  "remind70": "课表变动推送通知",
+  "remind69": "教务系统新增考场与座位安排后立即提醒",
+  "remind68": "新排考试推送通知",
+  "remind67": "教务录入新课程成绩后立即推送高优先级提醒",
+  "remind66": "新出成绩推送通知",
+  "remind65": "每{p0}小时",
+  "@remind65": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind64": "后台同步周期（联网时执行）",
+  "remind63": "利用 WorkManager 后台静默同步；若触发验证码会立即暂停并推送通知，绝不死循环重试",
+  "remind62": "演示模式下无法启用教务后台同步，请退出并使用真实学号登录",
+  "remind61": "定时后台拉取成绩与考试",
+  "remind60": "后台自动同步与新成绩/考试通知",
+  "remind59": "提前{p0}分钟",
+  "@remind59": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind58": "开考前提醒（提前 {p0} 分钟）",
+  "@remind58": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind57": "提前核对证件、文具与考场",
+  "remind56": "考前一天晚上 20:00 预提醒",
+  "remind55": "推送考试时间、考场地点与座位号",
+  "remind54": "开启考试提醒",
+  "remind53": "考试倒计时提醒",
+  "remind52": "勾选不想接收课前提醒的课程",
+  "remind50": "提前{p0}分钟",
+  "@remind50": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind49": "提前提醒时间（当前：提前 {p0} 分钟）",
+  "@remind49": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind48": "自动跳过无课周次与手动停课周次",
+  "remind47": "开启课前提醒",
+  "remind46": "上课前本地提醒",
+  "remind45": "发送失败，请先允许通知权限（仅支持 Android 端）",
+  "remind44": "测试通知已发送，请查看系统通知栏",
+  "remind43": "立即检验当前通知栏与点击跳转是否正常",
+  "remind42": "发送测试提醒通知",
+  "remind41": "去设置",
+  "remind40": "查看",
+  "remind39": "未授予时将自动降级为非精确省电调度",
+  "remind38": "已授权准点闹钟调度",
+  "remind37": "精确闹钟权限（准点触发）",
+  "remind36": "去开启",
+  "remind35": "未开启通知权限，点击授权",
+  "remind34": "已允许发送上课与考试提醒",
+  "remind33": "检查中...",
+  "remind32": "系统通知权限",
+  "remind31": "系统通知与闹钟权限",
+  "remind30": "请在 Android 真机上添加桌面小组件",
+  "remind29": "已刷新桌面小组件快照",
+  "remind28": "同步最新课表、调课与近期考试倒计时",
+  "remind27": "立即刷新全部桌面小组件",
+  "remind26": "同步应用的深浅色模式与当前课表强调色",
+  "remind25": "小组件跟随主题配色",
+  "remind24": "开启“桌面快捷方式”权限与各品牌手机桌面入口指引",
+  "remind23": "无法添加或找不到小组件？查看解决指南",
+  "remind22": "找不到小组件？",
+  "remind21": "Android 桌面小组件",
+  "remind20": "桌面小组件与上课提醒",
+  "remind19": "方法二：从{p0}手动添加",
+  "@remind19": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind18": "去开启“桌面快捷方式”权限",
+  "remind17": "在打开的权限管理页中，找到「桌面快捷方式 / 创建桌面快捷方式」并设为「始终允许」，返回后再次点击「添加到桌面」。",
+  "remind16": "方法一：一键开启「桌面快捷方式」权限",
+  "remind14": "桌面小组件添加指引",
+  "remind13": "未弹出系统添加框？2 步解决",
+  "remind12": "1. 若应用内添加被系统拦截，请先点击下方按钮在应用权限中允许「桌面快捷方式」；\n2. 也可回到桌面双指捏合或长按空白处 → 选择「小组件 / 窗口小工具 / 安卓小组件」→ 搜索或下滑找到「JJYY课表」拖入桌面；\n3. 若提示桌面空间不足，请先切换到有空位的桌面页。",
+  "remind11": "当前手机桌面",
+  "remind10": "1. 回到手机桌面双指捏合，点底部「窗口小工具」（部分机型需在「服务卡片」页最底部点「经典小工具 / 安卓小组件」）；\n2. 找到「JJYY课表」并选择样式添加。",
+  "remind9": "华为鸿蒙 / 荣耀 MagicOS",
+  "remind8": "1. 回到手机桌面双指捏合，点击左上角「+」；\n2. 下滑到系统卡片底部的「其他 / 安卓小组件」；\n3. 找到「JJYY课表」并点击或拖到桌面。",
+  "remind7": "OPPO / 一加 / 真我 ColorOS",
+  "remind6": "1. 回到手机桌面双指捏合或长按空白处，打开「原子组件」；\n2. 一直滑到底部，进入「传统小组件 / 安卓小组件」；\n3. 找到「JJYY课表」并拖放至桌面。",
+  "remind5": "1. 回到手机桌面双指捏合，点击「添加小部件」；\n2. 右上角直接搜索「JJYY」，或滑到最底部点「支持小部件的应用 / 安卓小部件」；\n3. 找到「JJYY课表」并选择对应尺寸拖到桌面。",
+  "remind4": "小米 HyperOS / MIUI",
+  "remind3": "已将「{p0}」添加到桌面！",
+  "@remind3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remind2": "查看帮助",
+  "remind1": "暂未检测到小组件添加到桌面，可查看权限与手动添加指引",
+  "remind0": "已将「{p0}」添加到桌面！",
+  "@remind0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "onboard85": "CNB 极速更新",
+  "onboard84": "10 套主题配色",
+  "onboard83": "液态玻璃材质",
+  "onboard82": "万年历校历 · 失物招领",
+  "onboard81": "双校区地图",
+  "onboard80": "实时空教室",
+  "onboard79": "4×3 本周网格",
+  "onboard78": "2×2 课程与考试迷你卡",
+  "onboard77": "4×2 今日课程与考试",
+  "onboard76": "四六级考级",
+  "onboard75": "虚拟成绩模拟",
+  "onboard74": "4.00 满绩换算",
+  "onboard73": "左右滑动切页",
+  "onboard72": "万年历 · 节气假期",
+  "onboard71": "日 / 周 / 学期三视图",
+  "onboard70": "WebVPN 校外直连",
+  "onboard69": "统一身份认证",
+  "onboard68": "下一步",
+  "onboard67": "开始使用",
+  "onboard66": "完成查看",
+  "onboard65": "上一页",
+  "onboard64": "跳过",
+  "onboard63": "关闭",
+  "onboard62": "全功能导览 · {p0}/{p1}",
+  "@onboard62": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "onboard61": "本导览只在首次安装时出现。之后可在「设置 → 图文功能导览」重看，或用「实操交互引导」跟着高亮一步步操作。",
+  "onboard60": "随时在「设置」里重温",
+  "onboard59": "优先从 CNB 国内源下载，并有多条 GitHub 镜像备用；自动选择匹配 CPU 架构的安装包，校验 SHA-256 后安装。",
+  "onboard58": "CNB 国内源更新",
+  "onboard57": "可开关液态玻璃效果、跟随系统深浅色，有 10 套课程配色，还能自定义背景壁纸和头像。",
+  "onboard56": "液态玻璃与 10 套课程配色",
+  "onboard55": "按自己的喜好调整界面，新版本从国内源快速下载",
+  "onboard54": "液态玻璃外观与快速更新",
+  "onboard53": "第六步 · 个性与更新",
+  "onboard52": "个性外观",
+  "onboard51": "校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打，接入智慧理工失物招领。",
+  "onboard50": "服务导航与失物招领",
+  "onboard49": "生成分享口令（可隐藏课程名），导入多位好友后用热力图找出大家都有空的时间。",
+  "onboard48": "好友共同空闲",
+  "onboard47": "双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选。",
+  "onboard46": "校区地图、万年历校历与空教室",
+  "onboard45": "地图、空教室、好友约课、服务导航、万年历校历和失物招领，一页直达",
+  "onboard44": "南理工专属校园工具箱",
+  "onboard43": "第五步 · 实用服务",
+  "onboard42": "校园工具",
+  "onboard41": "课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位。",
+  "onboard40": "课前与考前提醒",
+  "onboard39": "针对小米澎湃 OS / MIUI、vivo OriginOS、OPPO ColorOS 和鸿蒙，提供「桌面快捷方式」权限的跳转入口与手动设置说明。",
+  "onboard38": "国产系统授权指引",
+  "onboard37": "今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表（4×3，可在桌面切周），跟随深浅色主题。",
+  "onboard36": "3 款原生桌面小组件",
+  "onboard35": "不打开 App 也能看到下节课，上课和考试前准时提醒",
+  "onboard34": "桌面小组件与准点本地提醒",
+  "onboard33": "第四步 · 桌面触达",
+  "onboard32": "桌面提醒",
+  "onboard31": "按学期汇总学分和绩点，可搜索、排序课程，查看单科明细；四六级与等级考试单独展示。",
+  "onboard30": "按学期统计与四六级",
+  "onboard29": "试改已有分数或加入预计成绩，实时对比模拟前后的绩点，方便规划保研和奖学金目标。",
+  "onboard28": "绩点模拟",
+  "onboard27": "支持十级制（优 90 / 良 80）与五级制换算，「通过 / 合格 / 免修」不计入均分，也支持缓考标记。",
+  "onboard26": "南理工 4.00 绩点规则",
+  "onboard25": "按南理工 4.00 满绩口径计算，随时推算目标绩点",
+  "onboard24": "成绩分析与交互式绩点模拟",
+  "onboard23": "第三步 · 学业分析",
+  "onboard22": "成绩模拟",
+  "onboard21": "点开课程可记下老师邮箱、复制群号、添加作业截止提醒；还能把课表导出成分享长图或 9:20 锁屏壁纸。",
+  "onboard20": "课程备忘、作业 DDL 与导出",
+  "onboard19": "可手动添课、切换同一时段的课程，也能针对某一周停课、调课或加课，节假日补课也好处理。",
+  "onboard18": "自定义添课与单周调课",
+  "onboard17": "课表页的日历按钮和「功能 → 校历」都是万年历，可翻到 1901–2099 任意月份，显示农历、二十四节气、传统节日、法定放假与调休，有考试的日子会标出来；点学期内任意一天即可查看当天课表。",
+  "onboard16": "万年历：农历、节气与假期",
+  "onboard15": "点顶栏按钮在日 / 周 / 学期课表间轮换，长按直接选择，点标题回到今天。成绩、考试等页面左右滑动即可切页；课表页的横滑用来翻周，需先长按再左右拖动才切页，底栏也可以滑动选择。",
+  "onboard14": "三种视图与滑动切页",
+  "onboard13": "日 / 周 / 学期三种视图，配合万年历和滑动切页，查课更顺手",
+  "onboard12": "课表、万年历与调课",
+  "onboard11": "第二步 · 核心课表",
+  "onboard10": "多维课表",
+  "onboard9": "可导出 / 恢复 JSON 全量备份，也能导出教务 .xls 课表，或导出 .ics 文件导入系统日历。",
+  "onboard8": "本地备份与导出",
+  "onboard7": "不用另装 VPN 客户端，在校外切到 WebVPN 模式就能查空教室、校历和失物招领。",
+  "onboard6": "校外直接走 WebVPN",
+  "onboard5": "用统一身份认证登录本科教务或研究生系统，自动同步课表、成绩、四六级和考试安排，口令加密保存。",
+  "onboard4": "本科与研究生系统都能用",
+  "onboard3": "登录一次就能同步整学期的教务数据，断网或在校外也能查看",
+  "onboard2": "教务同步与校外直连",
+  "onboard1": "第一步 · 一键同步",
+  "onboard0": "同步登录",
+  "remindBlockedHint": "国产安卓系统默认会静默拦截应用内「{p0}」请求。请先允许「桌面快捷方式」权限，或从手机桌面小组件抽屉添加。",
+  "@remindBlockedHint": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remindAddKind": "添加{p0}",
+  "@remindAddKind": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "remindMuteTitle": "单科免打扰",
+  "remindMutedCount": "（已静音 {p0} 门）",
+  "@remindMutedCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "portal116": "拨打电话",
+  "portal115": "复制号码",
+  "portal110": "未找到匹配的校内电话条目",
+  "portal106": "搜索部门、急诊、保卫、水电、网络…",
+  "portal105": "复制地址",
+  "portal104": "收藏",
+  "portal103": "暂无匹配的常用服务入口",
+  "portal102": "收藏 ({p0})",
+  "@portal102": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "portal101": "全部",
+  "portal100": "校园网直连原地址（校外可随时开启）",
+  "portal99": "打开内网系统时自动转为 webvpn.njust.edu.cn",
+  "portal98": "校外 WebVPN 直连模式",
+  "portal97": "请输入有效域名或 IPv4 地址",
+  "portal96": "浏览器打开",
+  "portal95": "复制链接",
+  "portal94": "转换后网址",
+  "portal93": "输入校内域名或IP（如 bkjw.njust.edu.cn / 202.119.81.66）",
+  "portal92": "校内网址 ↔ WebVPN 双向转换器",
+  "portal91": "双校区电话黄页",
+  "portal90": "系统直达 & WebVPN",
+  "portal89": "服务导航黄页",
+  "portal87": "当前环境无法直接打开，已复制：{p0}",
+  "@portal87": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "portal86": "未能唤起系统应用打开，已复制：{p0}",
+  "@portal86": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "portal85": "已复制{p0}：{p1}",
+  "@portal85": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "portal82": "江阴学院排课、考试与教学运行咨询",
+  "portal80": "江阴校区教学教务办",
+  "portal79": "江阴校区总机、值班与后勤保修协调",
+  "portal77": "江阴校区总值班 / 后勤事务办",
+  "portal75": "江阴临港校区一站式综合事务办理",
+  "portal73": "江阴校区师生服务大厅",
+  "portal72": "校内其他部门与学院办公号码转查",
+  "portal70": "南京校区查号台",
+  "portal69": "宿舍电费补贴与水电账单咨询",
+  "portal67": "后勤水电收费查询",
+  "portal66": "宿舍供水、电路跳闸及设施维修",
+  "portal64": "后勤水电故障报修",
+  "portal63": "统一身份认证、VPN 及线上流程协助",
+  "portal61": "智慧理工综合服务咨询",
+  "portal60": "实体卡补办、门禁权限与圈存异常",
+  "portal58": "校园一卡通服务",
+  "portal57": "寝室网口故障、认证账号异常排查",
+  "portal55": "校园网充值与故障报修",
+  "portal54": "心理咨询预约与心理健康支持",
+  "portal52": "心理健康教育中心预约",
+  "portal51": "数据库使用、查收查引与文献传递",
+  "portal49": "图书馆信息咨询",
+  "portal48": "开闭馆时间、借阅权限与馆藏事务",
+  "portal46": "图书馆总服务台 / 办公室",
+  "portal45": "选课、成绩单、学籍与考试安排咨询",
+  "portal43": "教务处综合咨询",
+  "portal42": "校级应急值班与综合协调",
+  "portal40": "学校总值班室",
+  "portal39": "日常门诊咨询与转诊流程咨询",
+  "portal37": "校医院总值班 / 门诊",
+  "portal35": "夜间急诊与突发伤病处理",
+  "portal33": "校医院急诊室",
+  "portal31": "校园治安求助、突发事件处置与交通协助",
+  "portal29": "保卫处 24小时校园报警",
+  "portal28": "就医指引、体检通知与公费医疗说明",
+  "portal27": "校医院健康服务",
+  "portal26": "江阴临港校区新闻公告与校园信息",
+  "portal25": "江阴校区官网",
+  "portal24": "综合测评、资助评优与学工系统",
+  "portal23": "奥蓝学生管理",
+  "portal22": "@njust.edu.cn 校内师生电子邮箱",
+  "portal21": "南理工官方邮箱",
+  "portal20": "校园正版 Office / MATLAB / WPS 激活",
+  "portal19": "正版软件管理中心",
+  "portal18": "学费、住宿费缴纳与科研报销查询",
+  "portal17": "财务综合缴费平台",
+  "portal16": "套餐办理、设备下线与校园网账号管理",
+  "portal15": "校园网自助计费",
+  "portal14": "选课通知、重修安排与考试教务公告",
+  "portal13": "教务处通知官网",
+  "portal12": "馆藏书目、电子资源与座位预约入口",
+  "portal11": "图书馆馆藏检索",
+  "portal10": "研究生培养计划、选课与成绩管理",
+  "portal9": "研究生教育系统",
+  "portal8": "强智教务选课、成绩、培养方案与评教",
+  "portal7": "本科生教务系统",
+  "portal6": "请假、成绩证明、失物招领与综合办事",
+  "portal5": "智慧理工服务大厅",
+  "portal4": "已生成校外免客户端 WebVPN 链接",
+  "portal3": "已从 WebVPN 还原校内原址",
+  "peer60": "导入对比",
+  "peer59": "取消",
+  "peer58": "从剪贴板粘贴",
+  "peer57": "在此粘贴 JJYY-PEER-v2:... 或 v1 口令",
+  "peer56": "支持直接粘贴整段带 JJYY-PEER-v2: 或 v1: 的分享口令，或使用右上角扫码图标识别好友二维码。",
+  "peer55": "导入好友课表口令",
+  "peer54": "复制口令 ({p0}字)",
+  "@peer54": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer53": "保存二维码",
+  "peer52": "隐藏课程名称与教室，二维码更简洁易扫",
+  "peer51": "仅分享忙闲时段（极简二维码）",
+  "peer50": "我的显示昵称",
+  "peer48": "采用 JJYY-PEER-v2 紧凑压缩编码，面对面扫码或微信发图即可导入共同空闲对比。",
+  "peer47": "生成我的课表二维码与口令",
+  "peer46": "满",
+  "peer45": "全空",
+  "peer44": "空",
+  "peer43": "午",
+  "peer42": "节",
+  "peer41": "请至少勾选「我」或导入一位好友的课表口令",
+  "peer40": "推荐全员空闲大节（点格子查详情 · 点胶囊查空教室）：",
+  "peer39": "第{p0}周暂无全员空闲整大节（点下方格子查详情）",
+  "@peer39": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer38": "回本周",
+  "peer37": "本周",
+  "peer36": "第 {p0} 周",
+  "@peer36": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer35": "导入好友",
+  "peer34": "{p0} · 隐私",
+  "@peer34": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer33": "我 ({p0})",
+  "@peer33": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer32": "可导入 1~6 位好友口令",
+  "peer31": "对比成员 ({p0}人已参与)",
+  "@peer31": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer30": "粘贴口令导入",
+  "peer29": "扫码导入好友二维码",
+  "peer28": "生成课表二维码与口令",
+  "peer27": "好友空闲对比",
+  "peer26": "查询该时段可用空教室",
+  "peer25": "已排课程",
+  "peer24": "有课（对方开启了隐私隐藏）",
+  "peer23": "本节全员无课，可直接约课自习！",
+  "peer22": "有课成员 ({p0}/{p1})",
+  "@peer22": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer21": "该节次暂无空闲成员",
+  "peer20": "空闲成员 ({p0}/{p1})",
+  "@peer20": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer19": "第{p0}周 · {p1} {p2} ({p3}-{p4})",
+  "@peer19": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      },
+      "p4": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer18": "第{p0}节",
+  "@peer18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer17": "中午第14节",
+  "peer16": "二维码解析失败：{p0}",
+  "@peer16": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer15": "已导入 {p0}（{p1} 个时段）",
+  "@peer15": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer14": "覆盖更新",
+  "peer13": "取消",
+  "peer12": "列表中已存在好友「{p0}」，是否覆盖更新其课表？",
+  "@peer12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer11": "发现同名好友课表",
+  "peer10": "已复制分享口令，直接发给好友即可导入",
+  "peer9": "我",
+  "peer8": "同学({p0})",
+  "@peer8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "peer7": "当前暂无课表数据，请先同步或导入课表",
+  "emptyRoom41": "未查该时段",
+  "emptyRoom40": "空闲",
+  "emptyRoom38": "未查该时段",
+  "emptyRoom37": "节",
+  "emptyRoom36": "未查该时段",
+  "emptyRoom35": "部分空闲",
+  "emptyRoom34": "空闲",
+  "emptyRoom33": "{p0}座",
+  "@emptyRoom33": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoom32": "前往登录教务",
+  "emptyRoom31": "需登录教务会话后实时查询全校空教室",
+  "emptyRoom30": "当前筛选条件下暂无符合的教室",
+  "emptyRoom29": "选择校区、周次与星期后点击「查询」",
+  "emptyRoom28": "重试",
+  "emptyRoom27": "匹配 {p0} / {p1} 间",
+  "@emptyRoom27": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoom26": "仅看空闲教室",
+  "emptyRoom25": "查询",
+  "emptyRoom24": "筛选教室号（如 A301 / 格物）",
+  "emptyRoom23": "有空闲时段",
+  "emptyRoom22": "星期",
+  "emptyRoom21": "第 {p0} 周",
+  "@emptyRoom21": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoom20": "周次",
+  "emptyRoom19": "明天",
+  "emptyRoom18": "今天",
+  "emptyRoom17": "现在",
+  "emptyRoom16": "快捷",
+  "emptyRoom15": "全部教学楼",
+  "emptyRoom14": "教学楼",
+  "emptyRoom13": "校区",
+  "emptyRoom12": "刷新教室列表",
+  "emptyRoom11": "空教室查询",
+  "emptyRoom10": "查询空教室失败: {p0}",
+  "@emptyRoom10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoom8": "切换校区获取教学楼失败: {p0}",
+  "@emptyRoom8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoom7": "加载校区与教学楼信息失败: {p0}",
+  "@emptyRoom7": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal43": "{p0} 场考试",
+  "@schoolCal43": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal42": "本周",
+  "schoolCal41": "第 {p0} 周",
+  "@schoolCal41": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal40": "[考试] {p0} · {p1} ({p2})",
+  "@schoolCal40": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal39": "当日暂无课程或考试安排",
+  "schoolCal38": "校历备注：{p0}",
+  "@schoolCal38": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal37": "农历 {p0}",
+  "@schoolCal37": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal36": "{p0} 节课 · {p1} 场考",
+  "@schoolCal36": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal34": "今天",
+  "schoolCal33": "班",
+  "schoolCal32": "休",
+  "schoolCal31": "考试",
+  "schoolCal30": "有课",
+  "schoolCal29": "周",
+  "schoolCal28": "下个月",
+  "schoolCal27": "{p0}年 {p1}月",
+  "@schoolCal27": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal26": "上个月",
+  "schoolCal25": "学期周历",
+  "schoolCal24": "月历视图",
+  "schoolCal23": "切换教务校历学期",
+  "schoolCal22": "还剩 {p0} 周",
+  "@schoolCal22": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal21": "学期进度 {p0} / {p1} 周",
+  "@schoolCal21": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal20": "今天 {p0} 周{p1} · 开学第一周周一 {p2}",
+  "@schoolCal20": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal19": "已同步教务",
+  "schoolCal18": "{p0} · 第 {p1} 周",
+  "@schoolCal18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal17": "同步教务校历",
+  "schoolCal16": "回到今天",
+  "schoolCal15": "校历查询",
+  "schoolCal14": "当前学期",
+  "schoolCal13": "去登录",
+  "schoolCal12": "请先登录统一身份认证后同步教务校历",
+  "schoolCal11": "校历同步失败: {p0}",
+  "@schoolCal11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal10": "去登录",
+  "schoolCal9": "已刷新教学周历（{p0} 周）",
+  "@schoolCal9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCal8": "应用开学日期",
+  "portalCampusAll": "全部",
+  "portalNanjing": "南京校区",
+  "portalJiangyin": "江阴校区",
+  "portalBadge24h": "24h紧急",
+  "portalBadgeEr": "急诊",
+  "portalBadgeJiangyin": "江阴",
+  "portalCatAcademic": "教务学业",
+  "portalCatLife": "生活财务",
+  "portalCatResearch": "图书科研",
+  "portalLinkLabel": "链接",
+  "peerClassmate": "同学",
+  "peerCompareCode": "{p0} · JJYY课表对比码",
+  "@peerCompareCode": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "emptyRoomNameWithSeats": "{p0} ({p1}座)",
+  "@emptyRoomNameWithSeats": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCalSynced": "已同步 {p0} 校历（开学周一 {p1}）",
+  "@schoolCalSynced": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCalDayInSemester": "{p0} 周{p1} · 第 {p2} 周",
+  "@schoolCalDayInSemester": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "schoolCalDayOutside": "{p0} 周{p1} · 非本学期教学周",
+  "@schoolCalDayOutside": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap31": "放大",
+  "campusMap30": "复位",
+  "campusMap29": "缩小",
+  "campusMap28": "大字标注",
+  "campusMap27": "标准字号",
+  "campusMap26": "查空教室",
+  "campusMap25": "居中放大",
+  "campusMap24": "本学期在此上课：{p0}",
+  "@campusMap24": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap23": "关闭详情",
+  "campusMap22": "简称：{p0}",
+  "@campusMap22": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap21": "常见简称: {p0}",
+  "@campusMap21": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap20": "未找到匹配「{p0}」的建筑或地标",
+  "@campusMap20": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap19": "正在加载校园矢量地图…",
+  "campusMap18": "{p0} · 双指或双击放大细节",
+  "@campusMap18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap17": "我的教室 ({p0})",
+  "@campusMap17": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap16": "全部",
+  "campusMap15": "搜索教学楼/简称/食堂/校门（如 四工、图书馆、格物）",
+  "campusMap14": "江阴校区",
+  "campusMap13": "南京校区",
+  "campusMap12": "重置视图",
+  "campusMap11": "保存原图到相册",
+  "campusMap10": "导出高清矢量 PNG",
+  "campusMap9": "切换矢量 GIS 地图",
+  "campusMap8": "查看原版导览图",
+  "campusMap7": "校园地图",
+  "campusMap6": "保存地图失败: {p0}",
+  "@campusMap6": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusMap5": "无法编码高清 PNG 图像",
+  "campusMap4": "矢量画布尚未完成渲染",
+  "campusMap3": "江阴临港校区 · 原版导览图",
+  "campusMap2": "江阴校区",
+  "campusMap1": "孝陵卫校区 · 2023年版原版导览图",
+  "campusMap0": "南京校区",
+  "lostFound27": "复制联系方式 ({p0})",
+  "@lostFound27": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound26": "已复制联系方式到剪贴板",
+  "lostFound25": "联系方式",
+  "lostFound24": "联系人",
+  "lostFound23": "卡号/学号",
+  "lostFound22": "证件姓名",
+  "lostFound21": "发现/丢失地",
+  "lostFound20": "领取地点",
+  "lostFound19": "物品描述",
+  "lostFound18": "发布时间：{p0}",
+  "@lostFound18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound17": "关闭",
+  "lostFound16": "保存到相册",
+  "lostFound15": "共 {p0} 条{p1}信息 · 数据来自智慧理工失物招领",
+  "@lostFound15": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound14": "加载更多（已显示 {p0} / {p1}）",
+  "@lostFound14": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound13": "暂无匹配的{p0}信息",
+  "@lostFound13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound12": "打开官方页面",
+  "lostFound11": "重试",
+  "lostFound10": "前往登录统一身份认证",
+  "lostFound9": "需登录统一身份认证后查看智慧理工失物招领",
+  "lostFound8": "搜索",
+  "lostFound7": "搜索关键词（如 一卡通 / 耳机 / 水杯）",
+  "lostFound6": "失物（寻物）",
+  "lostFound5": "招领（捡到）",
+  "lostFound4": "刷新",
+  "lostFound3": "网页发布 / 查看原站",
+  "lostFound2": "失物招领",
+  "lostFound1": "加载失物招领失败: {p0}",
+  "@lostFound1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "lostFound0": "拉取失物招领失败: {p0}",
+  "@lostFound0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "library25": "保存",
+  "library24": "取消",
+  "library23": "应还日期",
+  "library22": "馆藏地 / 备注（可选）",
+  "library21": "书名",
+  "library20": "手动记录借阅",
+  "library19": "已还书 / 移除",
+  "library17": "暂无正在追踪的借阅图书，可点击顶部“同步我的图书馆”或右下角“登记到期图书”。",
+  "library16": "网页版续借",
+  "library15": "同步我的图书馆",
+  "library14": "借阅到期通知（自动提前 3 天与前 1 天上午 9:00 提醒）",
+  "library13": "查看馆藏详情",
+  "library12": "索书号 {p0}",
+  "@library12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "library11": "检索",
+  "library10": "搜索馆藏图书（支持书名 / 关键词）",
+  "library9": "借阅与到期",
+  "library8": "借阅与到期 ({p0})",
+  "@library8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "library7": "馆藏书目检索",
+  "library6": "登记到期图书",
+  "library5": "打开汇文图书馆网页版",
+  "library4": "南理工图书馆 OPAC",
+  "library3": "已同步 {p0} 本在借图书，已自动调度到期前 3 天 / 1 天通知",
+  "@library3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "library2": "检索失败：{p0}",
+  "@library2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "library1": "未找到匹配馆藏书目（校园网直连或开启 WebVPN 可检索完整库）",
+  "library0": "请输入书名、作者或关键词",
+  "semReport23": "南京理工大学 · NJUST",
+  "semReport22": "南京理工大学 · {p0}",
+  "@semReport22": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport21": "{p0} {p1}门",
+  "@semReport21": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport19": "课程分布与学业成果",
+  "semReport18": "{p0} ({p1}次)",
+  "@semReport18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport17": "本学期暂无教室统计",
+  "semReport16": "高频打卡教学楼",
+  "semReport15": "全学期共 {p0} 节次",
+  "@semReport15": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport14": "最忙的一天",
+  "semReport13": "暂无晚课记录",
+  "semReport12": "第 {p0} 节披星而归",
+  "@semReport12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport11": "最晚下课",
+  "semReport10": "08:00 准点开课",
+  "semReport9": "{p0} 次",
+  "@semReport9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport8": "早八奔赴",
+  "semReport7": "{p0} 门课程 · {p1} 小时",
+  "@semReport7": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport6": "{p0} 次",
+  "@semReport6": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReport5": "总上课次数",
+  "semReport4": "这一学期，\n你在课堂留下的时光",
+  "semReport3": "JJYY课表 · 学期足迹",
+  "semReport2": "保存高清 9:16 分享长图",
+  "semReport1": "切换渐变主题",
+  "semReport0": "学期总结报告海报",
+  "teacherQ22": "周{p0}",
+  "@teacherQ22": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ21": "节次",
+  "teacherQ20": "加入本地旁听课表",
+  "teacherQ19": "周{p0} 第{p1}-{p2}节{p3}{p4}{p5}",
+  "@teacherQ19": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      },
+      "p4": {
+        "type": "Object"
+      },
+      "p5": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ18": "共查到 {p0} 条排课（{p1}）",
+  "@teacherQ18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ17": "选课前快速了解任课教师排课规律与全校开课时间，支持一键加入自定义旁听课表。",
+  "teacherQ16": "查询",
+  "teacherQ15": "切换周课表视图",
+  "teacherQ14": "切换列表视图",
+  "teacherQ13": "教师 / 全校课表查询",
+  "teacherQ12": "已将「{p0}」加入本地旁听课表",
+  "@teacherQ12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ10": "查询失败：{p0}",
+  "@teacherQ10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ9": "教务会话未登录或已过期：{p0}",
+  "@teacherQ9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQ8": "未查询到相关排课，请检查关键词或确认当前已登录教务系统",
+  "teacherQ7": "请输入关键词后再查询",
+  "libraryDueDate": "应还日期：{p0}",
+  "@libraryDueDate": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "libraryRenewed": " · 已续借{p0}次",
+  "@libraryRenewed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReportGpaSemester": "本学期 GPA {p0}",
+  "@semReportGpaSemester": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "semReportGpaCumulative": "累计 GPA {p0}",
+  "@semReportGpaCumulative": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQAuditNoteTeacher": "来自全校教师查询旁听",
+  "teacherQAuditNoteCourse": "来自全校课程查询旁听",
+  "courseDetailSheet69": "添加",
+  "courseDetailSheet68": "取消",
+  "courseDetailSheet67": "选择日期",
+  "courseDetailSheet66": "修改日期",
+  "courseDetailSheet65": "截止日期：未设置",
+  "courseDetailSheet64": "截止日期：{p0}",
+  "@courseDetailSheet64": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet63": "例如：提交第三章课后作业 / 实验二报告",
+  "courseDetailSheet62": "任务名称",
+  "courseDetailSheet61": "新增作业 / DDL：{p0}",
+  "@courseDetailSheet61": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet60": "保存",
+  "courseDetailSheet59": "取消",
+  "courseDetailSheet58": "例如：平时30%+期末70%，实验需交纸质报告",
+  "courseDetailSheet57": "课堂要求 / 考核方式备忘",
+  "courseDetailSheet56": "例如：teacher@njust.edu.cn",
+  "courseDetailSheet55": "教师邮箱 / 办公室",
+  "courseDetailSheet54": "可选，方便一键复制",
+  "courseDetailSheet53": "课程 QQ/微信群号",
+  "courseDetailSheet52": "课程备注：{p0}",
+  "@courseDetailSheet52": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet51": "手动调课",
+  "courseDetailSheet50": "确认调课",
+  "courseDetailSheet49": "取消",
+  "courseDetailSheet48": "新教室（可选）",
+  "courseDetailSheet47": "第{p0}节",
+  "@courseDetailSheet47": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet46": "中午 (第14节)",
+  "courseDetailSheet45": "结束节",
+  "courseDetailSheet44": "中午 (第14节)",
+  "courseDetailSheet43": "第{p0}节",
+  "@courseDetailSheet43": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet42": "开始节",
+  "courseDetailSheet34": "星期",
+  "courseDetailSheet33": "第{p0}周",
+  "@courseDetailSheet33": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet32": "目标周次",
+  "courseDetailSheet31": "将第{p0}周课程调整到：",
+  "@courseDetailSheet31": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet30": "调课：{p0}",
+  "@courseDetailSheet30": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet29": "新增作业 / DDL",
+  "courseDetailSheet28": "{p0} 截止",
+  "@courseDetailSheet28": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet27": "教师联系：{p0}",
+  "@courseDetailSheet27": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet26": "复制",
+  "courseDetailSheet25": "已复制课程群号：{p0}",
+  "@courseDetailSheet25": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet24": "课程群：{p0}",
+  "@courseDetailSheet24": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet23": "编辑备注",
+  "courseDetailSheet22": "添备注",
+  "courseDetailSheet21": "课堂备忘与作业 DDL",
+  "courseDetailSheet20": "编辑",
+  "courseDetailSheet19": "单周调课",
+  "courseDetailSheet18": "单周停课",
+  "courseDetailSheet17": "第{p0}周停课",
+  "@courseDetailSheet17": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet16": "默认",
+  "courseDetailSheet15": "卡片专属配色",
+  "courseDetailSheet14": "备注: {p0}",
+  "@courseDetailSheet14": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet13": "分组: {p0}",
+  "@courseDetailSheet13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet12": "学分: {p0}",
+  "@courseDetailSheet12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet11": "课程编号: {p0}",
+  "@courseDetailSheet11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet10": "教师: {p0}",
+  "@courseDetailSheet10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet9": "教室: {p0}",
+  "@courseDetailSheet9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet8": "周次: {p0}",
+  "@courseDetailSheet8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "courseDetailSheet7": "{p0} {p1} ({p2} 北京时间)",
+  "@courseDetailSheet7": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "scoreEditDialog38": "提示：当前输入未匹配标准数值或等级",
+  "scoreEditDialog37": "预览：4.00 绩点 {p0}",
+  "@scoreEditDialog37": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "scoreEditDialog36": "预览：4.00 绩点 {p0} · {p1}",
+  "@scoreEditDialog36": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "scoreEditDialog35": "缓考：暂不计入通过/挂科、均分与绩点",
+  "scoreEditDialog34": "二级制通过：计入已获学分，不计入均分与 4.00 绩点",
+  "scoreEditDialog33": "请输入百分制分数或南理工等级",
+  "scoreEditDialog32": "添加",
+  "scoreEditDialog30": "取消",
+  "scoreEditDialog27": "选修",
+  "scoreEditDialog24": "必修",
+  "scoreEditDialog23": "学期标签",
+  "scoreEditDialog22": "学分",
+  "scoreEditDialog21": "成绩 (0-100 或 优/良/中/及格/通过)",
+  "scoreEditDialog20": "课程名称",
+  "scoreEditDialog19": "新增模拟课程成绩",
+  "scoreEditDialog16": "确定",
+  "scoreEditDialog15": "取消",
+  "scoreEditDialog14": "常用等级快捷输入",
+  "scoreEditDialog13": "例如：90 或 优 / 良+ / 通过",
+  "scoreEditDialog12": "分数或等级",
+  "scoreEditDialog11": "修改模拟成绩：{p0}",
+  "@scoreEditDialog11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "interactiveFeatureTour35": "跳过引导",
+  "interactiveFeatureTour34": "实操引导 {p0}/{p1}",
+  "@interactiveFeatureTour34": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "interactiveFeatureTour33": "跳过此步",
+  "interactiveFeatureTour32": "下一步",
+  "interactiveFeatureTour31": "完成引导",
+  "interactiveFeatureTour30": "✓ 已体验效果，可继续点击试试，或点右侧下一步",
+  "interactiveFeatureTour29": "点进去看看，返回即完成引导 →",
+  "interactiveFeatureTour28": "进入后可添加 3 款桌面小组件并设置课前 / 考前提醒；设置页下方还能开启液态玻璃，或随时重温本引导。",
+  "interactiveFeatureTour27": "桌面小组件与上课提醒",
+  "interactiveFeatureTour26": "点击高亮的「设置」→",
+  "interactiveFeatureTour25": "点击底部「设置」，在这里配置桌面小组件、上课提醒、液态玻璃、配色、壁纸和版本更新。",
+  "interactiveFeatureTour24": "进入设置与外观中心",
+  "interactiveFeatureTour23": "点开任一工具（或点右侧跳过）→",
+  "interactiveFeatureTour22": "点开任意工具试试，返回后自动进入下一步。校历现在是万年历：农历、节气、法定放假与调休一目了然，可跳转任意年月。",
+  "interactiveFeatureTour21": "体验六项校园工具",
+  "interactiveFeatureTour20": "点击高亮的「功能」→",
+  "interactiveFeatureTour19": "点击底部「功能」，这里有空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。",
+  "interactiveFeatureTour18": "打开南理工校园工具箱",
+  "interactiveFeatureTour17": "点击「新增考试」→",
+  "interactiveFeatureTour16": "右下角「新增考试」可手动添加随堂测验或考级日程，它们同样会收到考前提醒，也会标在万年历上。",
+  "interactiveFeatureTour15": "新增自定义考试日程",
+  "interactiveFeatureTour14": "点击高亮的「考试」→",
+  "interactiveFeatureTour13": "点击底部「考试」（或在成绩页向左滑），查看考场座位、开考时间和倒计时。",
+  "interactiveFeatureTour12": "查看考试倒计时",
+  "interactiveFeatureTour11": "打开「模拟」开关 →",
+  "interactiveFeatureTour10": "打开右上角「模拟」开关后，点任意课程可试改分数，右下角「模拟加课」可加入预计成绩，绩点实时重算，不影响真实数据。",
+  "interactiveFeatureTour9": "开启交互式绩点模拟",
+  "interactiveFeatureTour8": "点击高亮的「成绩」→",
+  "interactiveFeatureTour7": "点击底部「成绩」进入成绩页。以后也可以直接左右滑动切换页面；课表页的横滑用来翻周，要先长按再左右拖动才会切页。",
+  "interactiveFeatureTour6": "进入成绩与绩点模拟",
+  "interactiveFeatureTour5": "点开菜单看看 →",
+  "interactiveFeatureTour4": "右上角「更多」里有自定义添课、单周停课 / 调课 / 加课、全屏课表、教务同步，以及课表图片和锁屏壁纸导出。",
+  "interactiveFeatureTour3": "调课、全屏与锁屏壁纸",
+  "interactiveFeatureTour2": "多点几次，看看视图变化 →",
+  "interactiveFeatureTour1": "点击高亮按钮在「日 / 周 / 学期」课表间轮换，长按可直接选择；旁边的日历按钮会打开万年历，带农历、节气、节假日和考试标记，点任意一天即可跳到当天课表。",
+  "interactiveFeatureTour0": "切换日 / 周 / 学期课表",
+  "webdavBackupCard25": "删除远端文件",
+  "webdavBackupCard24": "从此备份恢复",
+  "webdavBackupCard23": "云端备份记录（点击可恢复）",
+  "webdavBackupCard22": "上传云备份",
+  "webdavBackupCard21": "测试与刷新列表",
+  "webdavBackupCard20": "应用密码（Android Keystore 加密存储）",
+  "webdavBackupCard19": "远端目录",
+  "webdavBackupCard18": "账号 / 邮箱",
+  "webdavBackupCard17": "WebDAV 服务器地址",
+  "webdavBackupCard16": "坚果云需在安全选项生成第三方应用密码",
+  "webdavBackupCard15": "填入坚果云预设",
+  "webdavBackupCard14": "换手机不丢课表、笔记与调课记录",
+  "webdavBackupCard13": "已配置 {p0} · 目录 {p1}",
+  "@webdavBackupCard13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard12": "WebDAV 云端备份（坚果云 / Nextcloud）",
+  "webdavBackupCard11": "已删除云端备份 {p0}",
+  "@webdavBackupCard11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard10": "已从云端恢复 {p0}",
+  "@webdavBackupCard10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard9": "正在下载并恢复 {p0}...",
+  "@webdavBackupCard9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard8": "确认恢复",
+  "webdavBackupCard7": "取消",
+  "webdavBackupCard6": "将使用云端文件 {p0} 覆盖本地课表、成绩、考试、设置与笔记，是否继续？",
+  "@webdavBackupCard6": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard5": "确认从云端恢复备份",
+  "webdavBackupCard4": "云端备份成功：{p0}",
+  "@webdavBackupCard4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard3": "正在打包并上传备份到 WebDAV...",
+  "webdavBackupCard2": "连接成功，云端共有 {p0} 个 .jjyybackup 备份",
+  "@webdavBackupCard2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "webdavBackupCard1": "正在连接 WebDAV 服务器...",
+  "webdavBackupCard0": "请先填写 WebDAV 地址、账号和第三方应用密码",
+  "appAboutDialog24": "在浏览器打开",
+  "appAboutDialog23": "复制地址",
+  "appAboutDialog22": "关闭",
+  "appAboutDialog21": "GitHub 仓库地址",
+  "appAboutDialog20": "GitHub 仓库地址",
+  "appAboutDialog19": "GitHub 开源仓库",
+  "appAboutDialog18": "CNB 仓库地址",
+  "appAboutDialog17": "CNB 仓库地址",
+  "appAboutDialog16": "CNB 国内仓库",
+  "appAboutDialog15": "代码与发布仓库",
+  "appAboutDialog14": "邮箱",
+  "appAboutDialog13": "发送邮件",
+  "appAboutDialog12": "邮箱",
+  "appAboutDialog11": "复制邮箱",
+  "appAboutDialog10": "邮箱",
+  "appAboutDialog9": "单位",
+  "appAboutDialog8": "开发者",
+  "appAboutDialog7": "开发者",
+  "appAboutDialog6": "南京理工大学课表与校园学业助手",
+  "appAboutDialog5": "JJYY课表",
+  "appAboutDialog4": "已复制{p0}：{p1}",
+  "@appAboutDialog4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "appAboutDialog3": "南京理工大学",
+  "appAboutDialog2": "计算机科学与工程学院",
+  "appAboutDialog0": "关于",
+  "creditProgressView23": "还差 {p0} 学分",
+  "@creditProgressView23": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditProgressView22": "已达标",
+  "creditProgressView20": "已修 {p0} / {p1} 学分",
+  "@creditProgressView20": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditProgressView19": "已修 {p0} (+在修 {p1}) / {p2}",
+  "@creditProgressView19": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditProgressView18": "说明：各专业培养方案对各类别最低学分要求不同，默认目标按工科 165 学分模板估算，可点击上方“从教务培养方案更新”或手动调整以匹配你的年级专业。",
+  "creditProgressView17": "七大课程类别进度（已去重重修学分 · 已修 {p0} 门，在修 {p1} 门）",
+  "@creditProgressView17": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "creditProgressView16": "编辑学分目标",
+  "creditProgressView15": "从教务培养方案更新",
+  "creditProgressView14": "选修学分",
+  "creditProgressView13": "必修 / 实践",
+  "creditProgressView12": "距毕业还差",
+  "creditProgressView11": "本学期在修",
+  "creditProgressView10": "已修获学分",
+  "creditProgressView9": "基于本地培养方案模板统计（可随时微调）",
+  "creditProgressView8": "已结合教务培养方案学分要求统计",
+  "creditProgressView7": "学分完成度与毕业进度",
+  "perpetualCalendarSheet22": "查看当天课表",
+  "perpetualCalendarSheet21": "今天",
+  "perpetualCalendarSheet20": "农历 {p0}",
+  "@perpetualCalendarSheet20": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet18": "下个月",
+  "perpetualCalendarSheet17": "{p0}年 {p1}月",
+  "@perpetualCalendarSheet17": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet16": "上个月",
+  "perpetualCalendarSheet15": "{p0} 场考试",
+  "@perpetualCalendarSheet15": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet14": "节气 · {p0}",
+  "@perpetualCalendarSheet14": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet13": "{p0} 调休上班",
+  "@perpetualCalendarSheet13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet12": "{p0} 放假",
+  "@perpetualCalendarSheet12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "perpetualCalendarSheet11": "跳转",
+  "perpetualCalendarSheet10": "取消",
+  "perpetualCalendarSheet9": "月",
+  "perpetualCalendarSheet8": "年",
+  "perpetualCalendarSheet7": "跳转到年月",
+  "updateDialog16": "前往下载",
+  "updateDialog15": "立即更新",
+  "updateDialog14": "重试下载",
+  "updateDialog13": "立即安装",
+  "updateDialog12": "去授权安装",
+  "updateDialog11": "浏览器打开",
+  "updateDialog10": "稍后再说",
+  "updateDialog9": "忽略此版本",
+  "updateDialog8": "取消下载",
+  "updateDialog7": "安装包已下载完毕，系统安装器正在打开。如未自动弹出，可点击「立即安装」。",
+  "updateDialog6": "安装包已下载就绪。请点击下方「去授权安装」，开启「允许安装来自此来源的应用」后返回，再点「立即安装」。",
+  "updateDialog5": "正在下载 {p0}...",
+  "@updateDialog5": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "updateDialog4": "正在下载 {p0} / {p1} ({p2}%)",
+  "@updateDialog4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "updateDialog3": "修复已知问题并优化使用体验。",
+  "updateDialog2": "发现新版本",
+  "updateDialog1": "拉起安装器失败: {p0}",
+  "@updateDialog1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "updateDialog0": "未知大小",
+  "perpetualDayInSemester": "{p0} {p1} · 第 {p2} 周",
+  "@perpetualDayInSemester": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "perpetualDayOutside": "{p0} {p1} · 不在本学期",
+  "@perpetualDayOutside": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "creditCoursesPassed": "{p0} 门已通过",
+  "@creditCoursesPassed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "creditCoursesPassedInProgress": "{p0} 门已通过 · {p1} 门在修",
+  "@creditCoursesPassedInProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "schedulePoster21": "共 {p0} 个时段",
+  "@schedulePoster21": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schedulePoster20": "JJYY课表 · 南京理工大学",
+  "schedulePoster19": "周{p0}",
+  "@schedulePoster19": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schedulePoster18": "第 {p0} 周课表{p1}",
+  "@schedulePoster18": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "schedulePoster10": "深色壁纸",
+  "schedulePoster9": "显示周末",
+  "schedulePoster8": "显示教室",
+  "schedulePoster7": "保存到相册",
+  "schedulePoster6": "导出中...",
+  "schedulePoster5": "导出课表图片 / 壁纸",
+  "schedulePoster4": "导出图片失败: {p0}",
+  "@schedulePoster4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "schedulePoster3": "生成 PNG 图片数据失败",
+  "schedulePoster2": "无法捕获课表画布",
+  "feedback13": "发送反馈",
+  "feedback12": "正在发送...",
+  "feedback11": "复制内容",
+  "feedback10": "已复制反馈内容到剪贴板",
+  "feedback9": "复制",
+  "feedback8": "已复制仓库地址到剪贴板",
+  "feedback7": "复制仓库地址",
+  "feedback6": "项目开源仓库 (CNB)",
+  "feedback5": "自动附带版本号（{p0}）与设备平台，不会上传账号密码或个人隐私",
+  "@feedback5": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "feedback4": "QQ / 微信 / 邮箱，方便开发者回复你",
+  "feedback3": "联系方式（选填）",
+  "feedback2": "请描述你遇到的问题或功能建议（至少 4 个字）",
+  "feedback1": "意见将直接推送给开发者，感谢帮助改进 JJYY课表",
+  "feedback0": "意见反馈",
+  "examEditor13": "保存",
+  "examEditor11": "取消",
+  "examEditor10": "备注",
+  "examEditor9": "结束 {p0}",
+  "@examEditor9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examEditor8": "开始 {p0}",
+  "@examEditor8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examEditor7": "考试日期",
+  "examEditor6": "考试类型",
+  "examEditor5": "座位号",
+  "examEditor4": "考场/地点",
+  "examEditor3": "科目名称 *",
+  "examEditor2": "编辑考试",
+  "examEditor1": "新增自定义考试",
+  "scheduleGrid11": "[考试] {p0}",
+  "@scheduleGrid11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleGrid10": "[非本周] {p0}",
+  "@scheduleGrid10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleGrid9": "周{p0}",
+  "@scheduleGrid9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleGrid8": "{p0}月",
+  "@scheduleGrid8": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleGrid7": "全学期",
+  "campusBalance13": "暂无数据",
+  "campusBalance12": "查询中…",
+  "campusBalance11": "重新登录",
+  "campusBalance10": "刷新失败：{p0}",
+  "@campusBalance10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "campusBalance9": "登录已失效，请重新登录",
+  "campusBalance8": "去重新登录",
+  "campusBalance7": "刷新余额",
+  "campusBalance6": "校园网余额",
+  "campusBalance5": "一卡通余额",
+  "campusBalance4": "登录后查看",
+  "campusBalance3": "网络异常，点击刷新重试",
+  "campusBalance2": "登录已失效，重新登录后可查看",
+  "academicUpdates10": "M月d日 HH:mm",
+  "academicUpdates9": "查看成绩",
+  "academicUpdates8": "查看考试",
+  "academicUpdates7": "查看考试",
+  "academicUpdates6": "知道了",
+  "academicUpdates5": "课表另有 {p0} 项变动，可在课表页「更多 → 课表与教务变动记录」查看。",
+  "@academicUpdates5": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "academicUpdates4": "还有 {p0} 场",
+  "@academicUpdates4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "academicUpdates3": "新考试 {p0} 场",
+  "@academicUpdates3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "academicUpdates2": "还有 {p0} 门",
+  "@academicUpdates2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "academicUpdates1": "新成绩 {p0} 门",
+  "@academicUpdates1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "academicUpdates0": "教务有新动态",
+  "syncDiff12": "新排考试",
+  "syncDiff11": "{p0} ({p1}学分)",
+  "@syncDiff11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncDiff10": "新出成绩",
+  "syncDiff9": "学期 {p0}",
+  "@syncDiff9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncDiff8": "手动同步",
+  "syncDiff7": "后台自动同步",
+  "syncDiff6": "下次同步发现课程增删、换教室、改周次或新成绩时，将自动在此汇总提醒。",
+  "syncDiff5": "暂无课表或成绩变动记录",
+  "syncDiff4": "清空",
+  "syncDiff3": "最近保留 {p0} 条变动记录",
+  "@syncDiff3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "syncDiff2": "每次同步自动对比新增、删除、换教室与调周次",
+  "syncDiff1": "课表与教务变动记录",
+  "syncDiff0": "检测到教务更新",
+  "examDetail5": "备注: {p0}",
+  "@examDetail5": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examDetail4": "课程编号: {p0}",
+  "@examDetail4": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examDetail3": "校区: {p0}",
+  "@examDetail3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examDetail2": "座位号: {p0}",
+  "@examDetail2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examDetail1": "考场: {p0}",
+  "@examDetail1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "examDetail0": "时间: {p0}",
+  "@examDetail0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "whatsNew1": "知道了",
+  "whatsNew0": "已更新至 v{p0}",
+  "@whatsNew0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "vectorMap0": "{p0} · {p1}课",
+  "@vectorMap0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "dayCell2": "考",
+  "dayCell1": "班",
+  "dayCell0": "休",
+  "weekSelector1": "第{p0}周",
+  "@weekSelector1": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "weekSelector0": "第{p0}周·本周",
+  "@weekSelector0": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "posterModeShareCard": "标准分享图",
+  "posterModeWallpaper": "锁屏壁纸 (9:20)",
+  "gridExamSeat": "{p0}座",
+  "@gridExamSeat": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "scoreFilterAll": "全部",
+  "scoreFilterRequired": "必修",
+  "scoreFilterElective": "选修",
+  "scoreFilterFailed": "未通过",
+  "scoreSortDefault": "默认顺序",
+  "scoreSortScoreDesc": "成绩从高到低",
+  "scoreSortScoreAsc": "成绩从低到高",
+  "scoreSortCreditDesc": "学分从高到低",
+  "scoreSortDefaultShort": "默认",
+  "scoreSortScoreDescShort": "高分优先",
+  "scoreSortScoreAscShort": "低分优先",
+  "scoreSortCreditDescShort": "学分优先",
+  "scheduleModeDay": "当日课程",
+  "scheduleModeWeek": "周课表",
+  "scheduleModeSemester": "学期课表",
+  "loginVmCookieImported": "已导入会话 Cookie，可直接点击同步按钮测试教务拉取",
+  "loginVmDemoMode": "已进入免登录演示模式（仅内存展示，不会覆盖本地数据）",
+  "loginVmCookieCleared": "已清除本地会话 Cookie",
+  "loginVmGraduateUnsupported": "研究生系统 (yjs.njust.edu.cn) 适配将在后续完善，当前请使用本科生教务登录。",
+  "loginVmConnecting": "正在连接统一身份认证...",
+  "loginVmLoginSynced": "登录并同步成功",
+  "loginVmSyncFailed": "同步失败: {p0}",
+  "@loginVmSyncFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loginVmReusingSession": "正在复用现有会话拉取数据...",
+  "loginVmSessionSynced": "会话同步完成",
+  "loginVmAutoRefreshed": "自动刷新完成",
+  "loginVmFetchingSchedule": "正在拉取个人课表...",
+  "loginVmPrintExportTag": "·打印导出",
+  "loginVmScheduleFetchFailed": "课表抓取失败: {p0}",
+  "@loginVmScheduleFetchFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loginVmFetchingScores": "正在拉取成绩单...",
+  "loginVmScoresFetchFailed": "成绩抓取失败: {p0}",
+  "@loginVmScoresFetchFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loginVmFetchingCet": "正在拉取四六级与等级考试成绩...",
+  "loginVmCetNotSynced": "四六级成绩暂未同步",
+  "loginVmFetchingExams": "正在拉取考试安排...",
+  "loginVmExamsNotSynced": "考试安排暂未同步: {p0}",
+  "@loginVmExamsNotSynced": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loginVmSeparator": "；",
+  "loginVmCetPart": "，四六级/考级 {p0} 条",
+  "@loginVmCetPart": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loginVmSyncSummary": "{p0}（课表 {p1} 门{p2}，成绩 {p3} 条{p4}）{p5}",
+  "@loginVmSyncSummary": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {},
+      "p4": {},
+      "p5": {}
+    }
+  },
+  "diffKindAdded": "新增课程",
+  "diffKindRemoved": "删除课程",
+  "diffKindRoom": "更换教室",
+  "diffKindWeeks": "调整周次",
+  "diffKindSlot": "调时段 / 教师",
+  "diffTagAdded": "新增",
+  "diffTagRemoved": "删除",
+  "diffTagRoom": "换教室",
+  "diffTagWeeks": "改周次",
+  "diffTagSlot": "调时段",
+  "diffSlotSingle": "{p0} 第{p1}节",
+  "@diffSlotSingle": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "diffSlotRange": "{p0} 第{p1}-{p2}节",
+  "@diffSlotRange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "diffRemovedDetail": "原 {p0}",
+  "@diffRemovedDetail": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "diffTbd": "待定",
+  "diffUnspecified": "未注明",
+  "diffRoomChange": "教室：{p0} → {p1}",
+  "@diffRoomChange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "diffWeeksChange": "周次：{p0} → {p1}",
+  "@diffWeeksChange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "diffTimeChange": "时间：{p0} → {p1}",
+  "@diffTimeChange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "diffTeacherChange": "教师：{p0} → {p1}",
+  "@diffTeacherChange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "diffSummarySchedule": "课表变动 {p0} 项",
+  "@diffSummarySchedule": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "diffSummaryScores": "新成绩 {p0} 门",
+  "@diffSummaryScores": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "diffSummaryExams": "新排考 {p0} 场",
+  "@diffSummaryExams": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "diffSummaryNone": "暂无变动",
+  "examCountdownOngoing": "进行中",
+  "examCountdownFinished": "已结束",
+  "examCountdownTbd": "待定",
+  "examCountdownToday": "今天",
+  "examCountdownTomorrow": "明天",
+  "examCountdownDays": "{p0} 天后",
+  "@examCountdownDays": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "examRoomTbd": "考场待定",
+  "examRoomSeat": "{p0} · {p1}座",
+  "@examRoomSeat": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "loanOverdue": "已逾期 {p0} 天",
+  "@loanOverdue": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "loanDueToday": "今天到期",
+  "loanDueTomorrow": "明天到期",
+  "loanDaysLeft": "剩 {p0} 天",
+  "@loanDaysLeft": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "rowHeightCompact": "紧凑",
+  "rowHeightStandard": "标准",
+  "rowHeightComfortable": "宽松",
+  "accountUndergraduate": "本科生教务 (bkjw)",
+  "accountGraduate": "研究生系统",
+  "cetBadgeCet4Oral": "CET-4口",
+  "cetBadgeCet6Oral": "CET-6口",
+  "cetBadgeOther": "考级",
+  "cetPassed425": "已通过 (≥425)",
+  "cetFailed425": "未通过 (<425)",
+  "cetPassed": "合格",
+  "cetFailed": "未通过",
+  "lostFoundTypeFound": "招领",
+  "lostFoundTypeLost": "失物",
+  "contactPhone": "手机",
+  "contactWechat": "微信",
+  "contactEmail": "邮箱",
+  "adjustCancel": "停课",
+  "adjustMove": "调课",
+  "adjustAdd": "补课",
+  "bigSection1": "第一大节",
+  "bigSection2": "第二大节",
+  "bigSection3": "第三大节",
+  "bigSection4": "第四大节",
+  "bigSection5": "第五大节",
+  "breakNoon": "中午",
+  "breakEvening": "晚休",
+  "sectionNoon": "中午 第{p0}节",
+  "@sectionNoon": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "sectionSingle": "第{p0}节",
+  "@sectionSingle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "sectionRange": "第{p0}-{p1}节",
+  "@sectionRange": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "colorSetPearFresh": "梨香清新",
+  "colorSetPearFreshDesc": "柔和通透的校园浅色系",
+  "colorSetMorandi": "莫兰迪灰调",
+  "colorSetMorandiDesc": "低饱和度护眼学术风",
+  "colorSetVivid": "活力多彩",
+  "colorSetVividDesc": "高对比明快课程区分",
+  "colorSetOceanInk": "墨蓝清雅",
+  "colorSetOceanInkDesc": "青蓝紫冷色调组合",
+  "colorSetSakuraMist": "樱花粉雾",
+  "colorSetSakuraMistDesc": "柔和樱粉与丁香淡彩",
+  "colorSetSunsetAmber": "日落琥珀",
+  "colorSetSunsetAmberDesc": "暖阳橘金与焦糖暖调",
+  "colorSetMintSea": "薄荷海盐",
+  "colorSetMintSeaDesc": "冰蓝海盐与薄荷清凉系",
+  "colorSetWisteriaDusk": "紫藤暮色",
+  "colorSetWisteriaDuskDesc": "浪漫紫藤与蓝莓雾紫",
+  "colorSetMatchaForest": "抹茶松林",
+  "colorSetMatchaForestDesc": "森林绿意与抹茶青苔",
+  "colorSetLatteCream": "燕麦拿铁",
+  "colorSetLatteCreamDesc": "温和奶茶与复古纸张风",
+  "categoryMajor": "专业课",
+  "categoryMathScience": "数理基础",
+  "categoryLab": "实验实践",
+  "categoryForeignLanguage": "外语",
+  "categoryPolitics": "思政",
+  "categoryGeneral": "通识素质",
+  "categoryPe": "体育",
+  "remindRoomTbd": "教室待定",
+  "remindCourseTitle": "即将上课：{p0}",
+  "@remindCourseTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindCourseBody": "{p0}分钟后 ({p1}-{p2}) · {p3}",
+  "@remindCourseBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {}
+    }
+  },
+  "remindExamEveTitle": "明日考试提醒：{p0}",
+  "@remindExamEveTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindExamEveBody": "明天 {p0} · {p1}",
+  "@remindExamEveBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "remindExamSoonTitle": "即将开考：{p0}",
+  "@remindExamSoonTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindExamSoonBody": "{p0}分钟后 ({p1}) · {p2}",
+  "@remindExamSoonBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "remindLoanTomorrow": "图书明天到期：{p0}",
+  "@remindLoanTomorrow": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindLoanThreeDays": "图书即将到期（剩3天）：{p0}",
+  "@remindLoanThreeDays": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindLoanBody": "记得及时在南理工图书馆续借或归还",
+  "bgNotLoggedIn": "尚未登录教务系统，跳过本次后台同步",
+  "bgCaptchaTitle": "后台同步需要图形验证码",
+  "bgCaptchaBody": "统一身份认证触发验证码检查，已自动暂停后台重试，请点击进入应用手动登录一次。",
+  "bgCaptchaSummary": "触发图形验证码，已暂停并通知用户手动校验",
+  "bgSessionExpiredTitle": "教务会话已过期",
+  "bgSessionExpiredBody": "后台刷新失败：{p0}，请打开应用重新登录。",
+  "@bgSessionExpiredBody": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgSessionInvalidSummary": "会话失效：{p0}",
+  "@bgSessionInvalidSummary": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgNetworkError": "网络或解析异常：{p0}",
+  "@bgNetworkError": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgSyncSummary": "完成同步：成绩 {p0} 条(新{p1})，考试 {p2} 场(新{p3})，课表变动 {p4} 项",
+  "@bgSyncSummary": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {},
+      "p4": {}
+    }
+  },
+  "bgNameSeparator": "、",
+  "bgScoresMore": " 等 {p0} 门",
+  "@bgScoresMore": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgNewScoresTitle": "教务发布新成绩 ({p0}门)",
+  "@bgNewScoresTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgNewScoresBody": "{p0}{p1} 已出分，点击进入应用查看详情",
+  "@bgNewScoresBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "bgExamsMore": " 等 {p0} 场",
+  "@bgExamsMore": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgNewExamsTitle": "新增考试安排 ({p0}场)",
+  "@bgNewExamsTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgNewExamsBody": "{p0}{p1} 已排考，点击查看考场与座位",
+  "@bgNewExamsBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "bgDiffTitle": "检测到课表变动 ({p0}项)",
+  "@bgDiffTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "bgDiffBody": "{p0}：{p1}",
+  "@bgDiffBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "bgEntryError": "后台入口异常：{p0}",
+  "@bgEntryError": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "widgetKindTodayTitle": "今日课程与考试 (4×2)",
+  "widgetKindTodaySubtitle": "展示当日课程与考试时间地点及近期考试预告",
+  "widgetKindNextTitle": "课程与考试迷你卡 (2×2)",
+  "widgetKindNextSubtitle": "紧凑显示当前或下一节课程与考试倒计时",
+  "widgetKindWeekTitle": "本周课表概览 (4×3)",
+  "widgetKindWeekSubtitle": "整周彩色格子总览，支持小组件内前后切周",
+  "svcUpdIo1": "安装包校验失败 (SHA-256 不匹配)",
+  "svcUpdIo0": "下载内容不是有效的 APK 安装包",
+  "svcUpdStub0": "仅 Android 客户端支持应用内安装 APK",
+  "svcUpd6": "下载更新包失败: {p0}",
+  "@svcUpd6": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcUpd5": "该版本缺少有效的安装包下载地址",
+  "svcUpd4": "该版本暂未提供 APK 安装包",
+  "svcUpd3": "网络请求失败",
+  "svcUpd2": "更新源返回 HTTP {p0}",
+  "@svcUpd2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcUpd1": "版本响应缺少有效版本号",
+  "svcUpd0": "版本响应格式无效",
+  "svcBackup0": "备份文件格式无效：根节点必须是 JSON 对象",
+  "svcXlsStub0": "当前平台不支持二进制 .xls 解析，请使用教务同步或导出 HTML 表格",
+  "svcBal13": "余额查询失败：{p0}",
+  "@svcBal13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcBal12": "办事大厅登录已失效，请重新登录",
+  "svcBal11": "余额接口返回格式异常",
+  "svcBal10": "余额查询失败（HTTP {p0}）",
+  "@svcBal10": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcBal9": "统一身份认证会话已失效，请重新登录",
+  "svcBal8": "办事大厅登录已失效，请重新登录",
+  "svcBal7": "门户首页没有「个人数据」卡片，暂时无法查询余额",
+  "svcBal4": "统一身份认证会话已失效，请重新登录",
+  "svcBal3": "余额查询失败（HTTP {p0}）",
+  "@svcBal3": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcBal2": "门户页面属性初始化失败，请稍后重试",
+  "svcEhall18": "未命名物品",
+  "svcEhall17": "失物招领返回格式异常",
+  "svcEhall15": "失物招领移动端返回格式未识别",
+  "svcEhall14": "统一身份认证会话已失效，请重新登录",
+  "svcEhall12": "失物招领返回了非 JSON 页面（HTTP {p0}）",
+  "@svcEhall12": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcEhall11": "失物招领请求失败（HTTP {p0}）",
+  "@svcEhall11": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcEhall10": "统一身份认证会话已失效，请重新登录",
+  "svcEhall9": "失物招领接口返回了异常图片响应（HTTP {p0}）",
+  "@svcEhall9": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcEhall6": "统一身份认证会话已失效，请重新登录",
+  "svcEhall5": "失物招领服务暂时不可用（HTTP {p0}）",
+  "@svcEhall5": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcEhall4": "统一身份认证会话已失效，请重新登录",
+  "svcEhall3": "统一身份认证会话已失效，请重新登录",
+  "svcPeer25": "v2 口令缺少时段数组",
+  "svcPeer24": "v2 口令结构无效",
+  "svcPeer23": "v2 口令格式异常",
+  "svcPeer22": "v2 口令解压后体积超限，已拒绝解析",
+  "svcPeer21": "v2 口令解压失败",
+  "svcPeer20": "v2 二维码体积异常，已拒绝解压",
+  "svcPeer19": "v2 二维码编码损坏，请重新扫码",
+  "svcPeer17": "口令缺少时段列表",
+  "svcPeer16": "不支持的口令版本 v{p0}",
+  "@svcPeer16": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcPeer15": "口令结构无效",
+  "svcPeer14": "口令内容格式异常",
+  "svcPeer13": "口令解压后体积超限，已拒绝解析",
+  "svcPeer12": "口令解压失败，请确认粘贴完整",
+  "svcPeer11": "口令数据体积异常，已拒绝解压",
+  "svcPeer10": "口令编码损坏，请重新完整复制",
+  "svcPeer9": "未识别到有效的 JJYY-PEER-v1 / v2 课表口令",
+  "svcPeer8": "口令文本过长，已拒绝解析",
+  "svcPeer7": "【JJYY课表】{p0} 的{p1}对比口令，复制整段打开「功能 → 好友空闲对比」即可导入：\n{p2}",
+  "@svcPeer7": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcPeer6": "课表",
+  "svcPeer5": "忙闲时段（已隐藏课名）",
+  "svcDav9": "删除云端备份失败",
+  "svcDav8": "下载云端备份失败",
+  "svcDav7": "上传云端备份失败",
+  "svcDav6": "获取云端备份列表失败",
+  "svcDav5": "创建远端备份目录失败",
+  "svcDav4": "服务器返回异常状态码",
+  "svcDav3": "认证失败，请检查账号与应用专用密码（坚果云需使用第三方应用密码）",
+  "svcDav2": "安全拦截：拒绝向非同源或不安全的 WebDAV 主机发送认证凭据",
+  "svcDav1": "远端目录路径非法",
+  "svcDav0": "安全限制：WebDAV 仅支持 https:// 加密地址，拒绝以明文传输账号与应用密码",
+  "svcLib2": "需先在校园网或 WebVPN 登录我的图书馆（若无法直连可使用下方“手动登记借阅”追踪到期提醒）",
+  "svcXls0": "未能识别该 .xls 文件格式。支持教务处导出的 BIFF8 .xls、HTML 表格型 .xls 或 CSV 课表文件。",
+  "vmExams0": "HTML 中未解析到考试安排",
+  "vmSched0": "HTML 中未解析到课程数据",
+  "vmScores18": "HTML 中未解析到四六级/等级考试成绩",
+  "vmScores17": "HTML 中未解析到成绩记录",
+  "svcJwc83": "教务系统提示需先完成教学评价，暂时无法拉取{p0}",
+  "@svcJwc83": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcJwc77": "WebVPN 会话已失效，请重新登录",
+  "svcJwc76": "教务系统返回登录页（未建立有效教务会话），请重新登录或切换 WebVPN",
+  "svcJwc75": "教务登录态已失效，请重新登录",
+  "svcJwc13": "未能从教务页面解析到成绩表格（页面标题: {p0}）",
+  "@svcJwc13": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcJwc2": "未能从教务页面解析到课表表格（页面标题: {p0}）",
+  "@svcJwc2": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "svcIds23": "重定向次数过多，请检查网络或代理设置",
+  "svcIds19": "统一身份认证已通过，但未能建立教务系统会话，请重试或切换校外 WebVPN",
+  "svcIds17": "统一身份认证未跳转到目标系统，请稍后重试",
+  "svcIds14": "统一身份认证失败，请检查学号、密码或验证码",
+  "svcIds10": "需要输入图形验证码",
+  "svcIds8": "WebVPN 会话存在但教务会话建立失败，请重试",
+  "svcIds6": "未能打开统一身份认证登录页，请重试",
+  "svcIds2": "请输入学号和密码",
+  "gallerySaveEmpty": "图片数据为空",
+  "gallerySaveAndroidOnly": "仅 Android 端支持保存到系统相册",
+  "gallerySavedTo": "已保存到 {p0}",
+  "@gallerySavedTo": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "gallerySaved": "已保存到系统相册",
+  "gallerySaveFailed": "保存图片失败",
+  "gallerySaveFailedDetail": "保存图片失败: {p0}",
+  "@gallerySaveFailedDetail": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsWeekSection": "第{p0}周 {p1}",
+  "@icsWeekSection": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "icsTeacher": "教师: {p0}",
+  "@icsTeacher": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsCourseCode": "课程号: {p0}",
+  "@icsCourseCode": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsSeatShort": "{p0}座",
+  "@icsSeatShort": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsCampus": "校区: {p0}",
+  "@icsCampus": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsSeat": "座位号: {p0}",
+  "@icsSeat": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "icsExamSummary": "[考试] {p0}",
+  "@icsExamSummary": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "reportThisSemester": "本学期",
+  "lostFoundAllTypes": "全部类型",
+  "remindPinButton": "添加到桌面"
+}

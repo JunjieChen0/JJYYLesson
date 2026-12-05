@@ -7,6 +7,7 @@ import '../models/public_course_query.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
+import '../l10n/l10n.dart';
 
 /// Queries QiangZhi public teacher (`kbxx_teacher`) or course (`kbxx_kc`) schedules.
 class TeacherCourseQueryPage extends StatefulWidget {
@@ -24,15 +25,8 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
   String? _error;
   PublicScheduleQueryResult? _result;
 
-  static const List<String> _dayLabels = [
-    '一',
-    '二',
-    '三',
-    '四',
-    '五',
-    '六',
-    '日',
-  ];
+  List<String> get _dayLabels =>
+      [for (var d = 1; d <= 7; d++) context.l10n.weekdayChip(d)];
 
   @override
   void dispose() {
@@ -43,7 +37,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
   Future<void> _search() async {
     final kw = _keywordCtrl.text.trim();
     if (kw.isEmpty) {
-      setState(() => _error = '请输入关键词后再查询');
+      setState(() => _error = context.l10n.teacherQ7);
       return;
     }
     final controller = AppScope.of(context);
@@ -63,16 +57,16 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
       setState(() {
         _result = res;
         if (res.courses.isEmpty) {
-          _error = '未查询到相关排课，请检查关键词或确认当前已登录教务系统';
+          _error = context.l10n.teacherQ8;
         }
       });
     } on IdsLoginException catch (e) {
       if (mounted) {
-        setState(() => _error = '教务会话未登录或已过期：${e.message}');
+        setState(() => _error = context.l10n.teacherQ9(e.message));
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _error = '查询失败：$e');
+        setState(() => _error = context.l10n.teacherQ10(e));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -84,12 +78,14 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
     final customCourse = course.copyWith(
       id: 'pub_custom_${DateTime.now().microsecondsSinceEpoch}',
       isCustom: true,
-      note: '来自全校${_mode == PublicScheduleQueryMode.teacher ? '教师' : '课程'}查询旁听',
+      note: _mode == PublicScheduleQueryMode.teacher
+          ? context.l10n.teacherQAuditNoteTeacher
+          : context.l10n.teacherQAuditNoteCourse,
     );
     await controller.scheduleViewModel.addCustomCourse(customCourse);
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已将「${course.name}」加入本地旁听课表')),
+        SnackBar(content: Text(context.l10n.teacherQ12(course.name))),
       );
     }
   }
@@ -111,11 +107,11 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('教师 / 全校课表查询'),
+            title: Text(context.l10n.teacherQ13),
             actions: [
               if (courses.isNotEmpty)
                 IconButton(
-                  tooltip: _gridView ? '切换列表视图' : '切换周课表视图',
+                  tooltip: _gridView ? context.l10n.teacherQ14 : context.l10n.teacherQ15,
                   icon: Icon(
                     _gridView
                         ? Icons.view_list_rounded
@@ -171,13 +167,13 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('查询'),
+                        : Text(context.l10n.teacherQ16),
                   ),
                 ],
               ),
               const SizedBox(height: 8),
               Text(
-                '选课前快速了解任课教师排课规律与全校开课时间，支持一键加入自定义旁听课表。',
+                context.l10n.teacherQ17,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -200,7 +196,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                 Row(
                   children: [
                     Text(
-                      '共查到 ${courses.length} 条排课（${_result!.semester}）',
+                      context.l10n.teacherQ18(courses.length, _result!.semester),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: scheme.primary,
                         fontWeight: FontWeight.w700,
@@ -221,14 +217,10 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         subtitle: Text(
-                          '周${_dayLabels[(c.weekday - 1).clamp(0, 6)]} '
-                          '第${c.startSection}-${c.endSection}节'
-                          '${c.weekSpec.rawText.isNotEmpty ? ' · ${c.weekSpec.rawText}' : ''}'
-                          '${c.classroom.isNotEmpty ? ' · ${c.classroom}' : ''}'
-                          '${c.teacher.isNotEmpty ? ' · ${c.teacher}' : ''}',
+                          context.l10n.teacherQ19(_dayLabels[(c.weekday - 1).clamp(0, 6)], c.startSection, c.endSection, c.weekSpec.rawText.isNotEmpty ? ' · ${c.weekSpec.rawText}' : '', c.classroom.isNotEmpty ? ' · ${c.classroom}' : '', c.teacher.isNotEmpty ? ' · ${c.teacher}' : ''),
                         ),
                         trailing: IconButton(
-                          tooltip: '加入本地旁听课表',
+                          tooltip: context.l10n.teacherQ20,
                           icon: Icon(
                             Icons.add_circle_outline_rounded,
                             color: scheme.primary,
@@ -262,9 +254,9 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
             dataRowMinHeight: 54,
             dataRowMaxHeight: 92,
             columns: [
-              const DataColumn(label: Text('节次')),
+              DataColumn(label: Text(context.l10n.teacherQ21)),
               for (var d = 1; d <= 7; d++)
-                DataColumn(label: Text('周${_dayLabels[d - 1]}')),
+                DataColumn(label: Text(context.l10n.teacherQ22(_dayLabels[d - 1]))),
             ],
             rows: [
               for (final period in ScheduleTimeFormat.bigSections)

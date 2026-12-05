@@ -35,7 +35,7 @@
             android:ellipsize="end"
             android:gravity="center"
             android:maxLines="1"
-            android:text="本周课表概览"
+            android:text="@string/w_week_title"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -57,6 +57,6 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:contentDescription="本周课表网格概览"
+        android:contentDescription="@string/w_week_grid_desc"
         android:scaleType="fitXY" />
 </LinearLayout>

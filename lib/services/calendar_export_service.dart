@@ -3,6 +3,8 @@ import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
 
+import '../l10n/l10n.dart';
+
 /// Generates RFC 5545 `.ics` calendar exports in `Asia/Shanghai`.
 class CalendarExportService {
   const CalendarExportService._();
@@ -76,9 +78,16 @@ class CalendarExportService {
         final uid =
             'jjyy-${course.id.hashCode}-w$week-d${course.weekday}-s${course.startSection}@jjyylesson';
         final descParts = <String>[
-          '第$week周 ${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)}',
-          if (course.teacher.isNotEmpty) '教师: ${course.teacher}',
-          if (course.courseCode.isNotEmpty) '课程号: ${course.courseCode}',
+          appL10n.icsWeekSection(
+            week,
+            ScheduleTimeFormat.formatSectionSummary(
+              course.startSection,
+              course.endSection,
+            ),
+          ),
+          if (course.teacher.isNotEmpty) appL10n.icsTeacher(course.teacher),
+          if (course.courseCode.isNotEmpty)
+            appL10n.icsCourseCode(course.courseCode),
           if (course.note != null && course.note!.isNotEmpty) course.note!,
         ];
 
@@ -102,12 +111,12 @@ class CalendarExportService {
       final endDt = exam.endDateTime ?? startDt.add(const Duration(hours: 2));
       final location = [
         if (exam.room.isNotEmpty) exam.room,
-        if (exam.seat.isNotEmpty) '${exam.seat}座',
+        if (exam.seat.isNotEmpty) appL10n.icsSeatShort(exam.seat),
       ].join(' ');
       final descParts = <String>[
         exam.examType,
-        if (exam.campus.isNotEmpty) '校区: ${exam.campus}',
-        if (exam.seat.isNotEmpty) '座位号: ${exam.seat}',
+        if (exam.campus.isNotEmpty) appL10n.icsCampus(exam.campus),
+        if (exam.seat.isNotEmpty) appL10n.icsSeat(exam.seat),
         if (exam.note.isNotEmpty) exam.note,
       ];
 
@@ -116,7 +125,9 @@ class CalendarExportService {
       buf.writeln('DTSTAMP:$stamp');
       buf.writeln('DTSTART;TZID=Asia/Shanghai:${_formatLocal(startDt)}');
       buf.writeln('DTEND;TZID=Asia/Shanghai:${_formatLocal(endDt)}');
-      buf.writeln('SUMMARY:${_escape('[考试] ${exam.courseName}')}');
+      buf.writeln(
+        'SUMMARY:${_escape(appL10n.icsExamSummary(exam.courseName))}',
+      );
       if (location.isNotEmpty) {
         buf.writeln('LOCATION:${_escape(location)}');
       }

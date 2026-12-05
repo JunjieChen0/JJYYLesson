@@ -10,6 +10,7 @@ import '../models/schedule_result.dart';
 import '../models/week_spec.dart';
 import 'biff_xls_reader.dart';
 import 'njust_jwc_service.dart';
+import '../l10n/l10n.dart';
 
 /// Parses `.xls` (BIFF8 or HTML-wrapped) / `.html` / `.csv` timetable files from NJUST JWC.
 class ScheduleXlsParser {
@@ -69,8 +70,8 @@ class ScheduleXlsParser {
       return csvParsed;
     }
 
-    throw const FormatException(
-      '未能识别该 .xls 文件格式。支持教务处导出的 BIFF8 .xls、HTML 表格型 .xls 或 CSV 课表文件。',
+    throw FormatException(
+      appL10n.svcXls0,
     );
   }
 

@@ -9,6 +9,7 @@ import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/course_note.dart';
 import '../viewmodels/course_notes_view_model.dart';
+import '../l10n/l10n.dart';
 
 class CourseDetailSheet extends StatelessWidget {
   const CourseDetailSheet({
@@ -45,7 +46,9 @@ class CourseDetailSheet extends StatelessWidget {
     final controller = AppScope.of(context);
     final notesVm = controller.courseNotesViewModel;
     final settingsVm = controller.settingsViewModel;
-    const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    final weekdays = [
+      for (var d = 1; d <= 7; d++) context.l10n.weekdayShort(d),
+    ];
 
     return ListenableBuilder(
       listenable: Listenable.merge([notesVm, settingsVm]),
@@ -98,39 +101,37 @@ class CourseDetailSheet extends StatelessWidget {
                     const SizedBox(height: 10),
                     _detailRow(
                       Icons.access_time_rounded,
-                      '${weekdays[(course.weekday - 1).clamp(0, 6)]} '
-                      '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} '
-                      '($timeRange 北京时间)',
+                      context.l10n.courseDetailSheet7(weekdays[(course.weekday - 1).clamp(0, 6)], ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection), timeRange),
                     ),
                     _detailRow(
                       Icons.date_range_rounded,
-                      '周次: ${course.weekSpec.rawText.isNotEmpty ? course.weekSpec.rawText : course.weekSpec.formatCompact()}',
+                      context.l10n.courseDetailSheet8(course.weekSpec.rawText.isNotEmpty ? course.weekSpec.rawText : course.weekSpec.formatCompact()),
                     ),
                     if (course.classroom.isNotEmpty)
                       _detailRow(
                         Icons.location_on_outlined,
-                        '教室: ${course.classroom}',
+                        context.l10n.courseDetailSheet9(course.classroom),
                       ),
                     if (course.teacher.isNotEmpty)
-                      _detailRow(Icons.person_outline, '教师: ${course.teacher}'),
+                      _detailRow(Icons.person_outline, context.l10n.courseDetailSheet10(course.teacher)),
                     if (course.courseCode.isNotEmpty)
                       _detailRow(
                         Icons.tag_rounded,
-                        '课程编号: ${course.courseCode}',
+                        context.l10n.courseDetailSheet11(course.courseCode),
                       ),
                     if (course.credits != null)
                       _detailRow(
                         Icons.school_outlined,
-                        '学分: ${course.credits}',
+                        context.l10n.courseDetailSheet12(course.credits!),
                       ),
                     if (course.groupName != null &&
                         course.groupName!.isNotEmpty)
                       _detailRow(
                         Icons.group_outlined,
-                        '分组: ${course.groupName}',
+                        context.l10n.courseDetailSheet13(course.groupName!),
                       ),
                     if (course.note != null && course.note!.isNotEmpty)
-                      _detailRow(Icons.notes_rounded, '备注: ${course.note}'),
+                      _detailRow(Icons.notes_rounded, context.l10n.courseDetailSheet14(course.note!)),
                     const SizedBox(height: 14),
                     _buildNotesAndTodosCard(
                       context,
@@ -140,7 +141,7 @@ class CourseDetailSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      '卡片专属配色',
+                      context.l10n.courseDetailSheet15,
                       style: Theme.of(context).textTheme.labelMedium,
                     ),
                     const SizedBox(height: 6),
@@ -149,7 +150,7 @@ class CourseDetailSheet extends StatelessWidget {
                       runSpacing: 8,
                       children: [
                         ActionChip(
-                          label: const Text('默认'),
+                          label: Text(context.l10n.courseDetailSheet16),
                           onPressed: () {
                             controller.settingsViewModel
                                 .setCourseColorOverride(course.name, null);
@@ -195,7 +196,7 @@ class CourseDetailSheet extends StatelessWidget {
                             Icons.event_busy_outlined,
                             size: 18,
                           ),
-                          label: Text('第$selectedWeek周停课'),
+                          label: Text(context.l10n.courseDetailSheet17(selectedWeek)),
                           onPressed: () async {
                             await controller.scheduleViewModel.addAdjustment(
                               CourseAdjustment(
@@ -204,7 +205,7 @@ class CourseDetailSheet extends StatelessWidget {
                                 courseName: course.name,
                                 kind: CourseAdjustmentKind.cancel,
                                 fromWeek: selectedWeek,
-                                reason: '单周停课',
+                                reason: context.l10n.courseDetailSheet18,
                               ),
                             );
                             if (context.mounted) Navigator.pop(context);
@@ -212,7 +213,7 @@ class CourseDetailSheet extends StatelessWidget {
                         ),
                         OutlinedButton.icon(
                           icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                          label: const Text('单周调课'),
+                          label: Text(context.l10n.courseDetailSheet19),
                           onPressed: () async {
                             await _promptQuickMove(context, course);
                           },
@@ -220,7 +221,7 @@ class CourseDetailSheet extends StatelessWidget {
                         if (course.isCustom && onEditCustom != null)
                           FilledButton.tonalIcon(
                             icon: const Icon(Icons.edit_outlined, size: 18),
-                            label: const Text('编辑'),
+                            label: Text(context.l10n.courseDetailSheet20),
                             onPressed: () {
                               Navigator.pop(context);
                               onEditCustom!(course);
@@ -266,7 +267,7 @@ class CourseDetailSheet extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '课堂备忘与作业 DDL',
+                  context.l10n.courseDetailSheet21,
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -284,8 +285,8 @@ class CourseDetailSheet extends StatelessWidget {
                   noteData.noteText.isEmpty &&
                           noteData.groupNumber.isEmpty &&
                           noteData.teacherContact.isEmpty
-                      ? '添备注'
-                      : '编辑备注',
+                      ? context.l10n.courseDetailSheet22
+                      : context.l10n.courseDetailSheet23,
                 ),
               ),
             ],
@@ -299,7 +300,7 @@ class CourseDetailSheet extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '课程群：${noteData.groupNumber}',
+                      context.l10n.courseDetailSheet24(noteData.groupNumber),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),
@@ -310,7 +311,7 @@ class CourseDetailSheet extends StatelessWidget {
                       );
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('已复制课程群号：${noteData.groupNumber}'),
+                          content: Text(context.l10n.courseDetailSheet25(noteData.groupNumber)),
                         ),
                       );
                     },
@@ -320,7 +321,7 @@ class CourseDetailSheet extends StatelessWidget {
                         vertical: 2,
                       ),
                       child: Text(
-                        '复制',
+                        context.l10n.courseDetailSheet26,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -335,7 +336,7 @@ class CourseDetailSheet extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 3),
                 child: Text(
-                  '教师联系：${noteData.teacherContact}',
+                  context.l10n.courseDetailSheet27(noteData.teacherContact),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -397,7 +398,7 @@ class CourseDetailSheet extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${dateFmt.format(todo.dueDate!)} 截止',
+                          context.l10n.courseDetailSheet28(dateFmt.format(todo.dueDate!)),
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -426,7 +427,7 @@ class CourseDetailSheet extends StatelessWidget {
             child: ActionChip(
               key: const ValueKey('course_add_todo_btn'),
               avatar: const Icon(Icons.add_task_rounded, size: 15),
-              label: const Text('新增作业 / DDL'),
+              label: Text(context.l10n.courseDetailSheet29),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
               labelStyle: const TextStyle(fontSize: 12),
               onPressed: () => _promptAddTodo(context, course.name, notesVm),
@@ -495,33 +496,28 @@ class CourseDetailSheet extends StatelessWidget {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text('调课：${course.name}'),
+          title: Text(context.l10n.courseDetailSheet30(course.name)),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('将第$selectedWeek周课程调整到：'),
+                Text(context.l10n.courseDetailSheet31(selectedWeek)),
                 const SizedBox(height: 8),
                 DropdownButtonFormField<int>(
                   initialValue: toWeek,
-                  decoration: const InputDecoration(labelText: '目标周次'),
+                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet32),
                   items: [
                     for (var w = 1; w <= 20; w++)
-                      DropdownMenuItem(value: w, child: Text('第$w周')),
+                      DropdownMenuItem(value: w, child: Text(context.l10n.courseDetailSheet33(w))),
                   ],
                   onChanged: (v) => setState(() => toWeek = v ?? toWeek),
                 ),
                 DropdownButtonFormField<int>(
                   initialValue: weekday,
-                  decoration: const InputDecoration(labelText: '星期'),
-                  items: const [
-                    DropdownMenuItem(value: 1, child: Text('周一')),
-                    DropdownMenuItem(value: 2, child: Text('周二')),
-                    DropdownMenuItem(value: 3, child: Text('周三')),
-                    DropdownMenuItem(value: 4, child: Text('周四')),
-                    DropdownMenuItem(value: 5, child: Text('周五')),
-                    DropdownMenuItem(value: 6, child: Text('周六')),
-                    DropdownMenuItem(value: 7, child: Text('周日')),
+                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet34),
+                  items: [
+                    for (var d = 1; d <= 7; d++)
+                      DropdownMenuItem(value: d, child: Text(context.l10n.weekdayShort(d))),
                   ],
                   onChanged: (v) => setState(() => weekday = v ?? weekday),
                 ),
@@ -530,15 +526,15 @@ class CourseDetailSheet extends StatelessWidget {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: startSec,
-                        decoration: const InputDecoration(labelText: '开始节'),
+                        decoration: InputDecoration(labelText: context.l10n.courseDetailSheet42),
                         items: [
                           for (var s = 1;
                               s <= ScheduleTimeFormat.totalSections;
                               s++)
-                            DropdownMenuItem(value: s, child: Text('第$s节')),
-                          const DropdownMenuItem(
+                            DropdownMenuItem(value: s, child: Text(context.l10n.courseDetailSheet43(s))),
+                          DropdownMenuItem(
                             value: ScheduleTimeFormat.noonSection,
-                            child: Text('中午 (第14节)'),
+                            child: Text(context.l10n.courseDetailSheet44),
                           ),
                         ],
                         onChanged: (v) => setState(() {
@@ -556,12 +552,12 @@ class CourseDetailSheet extends StatelessWidget {
                     Expanded(
                       child: DropdownButtonFormField<int>(
                         initialValue: endSec,
-                        decoration: const InputDecoration(labelText: '结束节'),
+                        decoration: InputDecoration(labelText: context.l10n.courseDetailSheet45),
                         items: ScheduleTimeFormat.isNoonSection(startSec)
-                            ? const [
+                            ? [
                                 DropdownMenuItem(
                                   value: ScheduleTimeFormat.noonSection,
-                                  child: Text('中午 (第14节)'),
+                                  child: Text(context.l10n.courseDetailSheet46),
                                 ),
                               ]
                             : [
@@ -570,7 +566,7 @@ class CourseDetailSheet extends StatelessWidget {
                                     s++)
                                   DropdownMenuItem(
                                     value: s,
-                                    child: Text('第$s节'),
+                                    child: Text(context.l10n.courseDetailSheet47(s)),
                                   ),
                               ],
                         onChanged: (v) => setState(() => endSec = v ?? endSec),
@@ -580,7 +576,7 @@ class CourseDetailSheet extends StatelessWidget {
                 ),
                 TextField(
                   controller: roomCtrl,
-                  decoration: const InputDecoration(labelText: '新教室（可选）'),
+                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet48),
                 ),
               ],
             ),
@@ -588,11 +584,11 @@ class CourseDetailSheet extends StatelessWidget {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('取消'),
+              child: Text(context.l10n.courseDetailSheet49),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('确认调课'),
+              child: Text(context.l10n.courseDetailSheet50),
             ),
           ],
         ),
@@ -612,7 +608,7 @@ class CourseDetailSheet extends StatelessWidget {
           newStartSection: startSec,
           newEndSection: endSec,
           newClassroom: roomCtrl.text.trim(),
-          reason: '手动调课',
+          reason: context.l10n.courseDetailSheet51,
         ),
       );
       if (context.mounted) Navigator.pop(context);
@@ -672,24 +668,24 @@ class _CourseMetadataDialogState extends State<_CourseMetadataDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('课程备注：${widget.courseName}'),
+      title: Text(context.l10n.courseDetailSheet52(widget.courseName)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: _groupCtrl,
-              decoration: const InputDecoration(
-                labelText: '课程 QQ/微信群号',
-                hintText: '可选，方便一键复制',
+              decoration: InputDecoration(
+                labelText: context.l10n.courseDetailSheet53,
+                hintText: context.l10n.courseDetailSheet54,
               ),
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _contactCtrl,
-              decoration: const InputDecoration(
-                labelText: '教师邮箱 / 办公室',
-                hintText: '例如：teacher@njust.edu.cn',
+              decoration: InputDecoration(
+                labelText: context.l10n.courseDetailSheet55,
+                hintText: context.l10n.courseDetailSheet56,
               ),
             ),
             const SizedBox(height: 8),
@@ -697,9 +693,9 @@ class _CourseMetadataDialogState extends State<_CourseMetadataDialog> {
               controller: _noteCtrl,
               minLines: 2,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: '课堂要求 / 考核方式备忘',
-                hintText: '例如：平时30%+期末70%，实验需交纸质报告',
+              decoration: InputDecoration(
+                labelText: context.l10n.courseDetailSheet57,
+                hintText: context.l10n.courseDetailSheet58,
               ),
             ),
           ],
@@ -708,7 +704,7 @@ class _CourseMetadataDialogState extends State<_CourseMetadataDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.courseDetailSheet59),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(
@@ -719,7 +715,7 @@ class _CourseMetadataDialogState extends State<_CourseMetadataDialog> {
               note: _noteCtrl.text,
             ),
           ),
-          child: const Text('保存'),
+          child: Text(context.l10n.courseDetailSheet60),
         ),
       ],
     );
@@ -748,7 +744,7 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text('新增作业 / DDL：${widget.courseName}'),
+      title: Text(context.l10n.courseDetailSheet61(widget.courseName)),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -758,9 +754,9 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
               key: const ValueKey('todo_title_input'),
               controller: _titleCtrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                labelText: '任务名称',
-                hintText: '例如：提交第三章课后作业 / 实验二报告',
+              decoration: InputDecoration(
+                labelText: context.l10n.courseDetailSheet62,
+                hintText: context.l10n.courseDetailSheet63,
               ),
             ),
             const SizedBox(height: 12),
@@ -769,8 +765,8 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
                 Expanded(
                   child: Text(
                     _dueDate != null
-                        ? '截止日期：${DateFormat('yyyy-MM-dd').format(_dueDate!)}'
-                        : '截止日期：未设置',
+                        ? context.l10n.courseDetailSheet64(DateFormat('yyyy-MM-dd').format(_dueDate!))
+                        : context.l10n.courseDetailSheet65,
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -787,7 +783,7 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
                       setState(() => _dueDate = picked);
                     }
                   },
-                  child: Text(_dueDate != null ? '修改日期' : '选择日期'),
+                  child: Text(_dueDate != null ? context.l10n.courseDetailSheet66 : context.l10n.courseDetailSheet67),
                 ),
               ],
             ),
@@ -797,7 +793,7 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.courseDetailSheet68),
         ),
         FilledButton(
           onPressed: () {
@@ -805,7 +801,7 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
             if (title.isEmpty) return;
             Navigator.pop(context, (title: title, dueDate: _dueDate));
           },
-          child: const Text('添加'),
+          child: Text(context.l10n.courseDetailSheet69),
         ),
       ],
     );

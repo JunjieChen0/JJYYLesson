@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../l10n/l10n.dart';
 
 Future<String> downloadApkFileImpl({
   required http.Client client,
@@ -90,7 +91,7 @@ Future<String> downloadApkFileImpl({
     try {
       await partFile.delete();
     } catch (_) {}
-    throw const FormatException('下载内容不是有效的 APK 安装包');
+    throw FormatException(appL10n.svcUpdIo0);
   }
 
   final actualHash = digestSink.digest.toString().toLowerCase();
@@ -99,7 +100,7 @@ Future<String> downloadApkFileImpl({
     try {
       await partFile.delete();
     } catch (_) {}
-    throw const FormatException('安装包校验失败 (SHA-256 不匹配)');
+    throw FormatException(appL10n.svcUpdIo1);
   }
 
   if (await finalFile.exists()) {

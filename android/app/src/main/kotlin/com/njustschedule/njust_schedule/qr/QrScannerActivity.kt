@@ -2,6 +2,7 @@ package com.njustschedule.njust_schedule.qr
 
 import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -25,6 +26,8 @@ import androidx.camera.core.Preview
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import com.njustschedule.njust_schedule.R
+import com.njustschedule.njust_schedule.widget.AppLocale
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
@@ -40,6 +43,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * preview and background-decoded gallery QR image selection.
  */
 class QrScannerActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.localized(newBase))
+    }
+
     private lateinit var previewView: PreviewView
     private lateinit var statusLabel: TextView
     private val decodeExecutor = Executors.newSingleThreadExecutor()
@@ -55,14 +62,14 @@ class QrScannerActivity : ComponentActivity() {
             if (granted) {
                 startCamera()
             } else {
-                statusLabel.text = "未授予相机权限，可使用下方“从相册选择二维码图片”"
+                statusLabel.text = getString(R.string.qr_no_camera_perm)
             }
         }
 
     private val galleryLauncher =
         registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
             if (uri != null) {
-                statusLabel.text = "正在解析所选图片中的二维码..."
+                statusLabel.text = getString(R.string.qr_parsing)
                 decodeExecutor.execute {
                     decodeFromGalleryUri(uri)
                 }
@@ -98,7 +105,7 @@ class QrScannerActivity : ComponentActivity() {
             )
         }
         val backBtn = Button(this).apply {
-            text = "关闭"
+            text = getString(R.string.qr_close)
             setTextColor(Color.WHITE)
             setBackgroundColor(0x33FFFFFF)
             setOnClickListener {
@@ -107,7 +114,7 @@ class QrScannerActivity : ComponentActivity() {
             }
         }
         val titleView = TextView(this).apply {
-            text = "扫描好友课表二维码"
+            text = getString(R.string.qr_title)
             setTextColor(Color.WHITE)
             textSize = 17f
             setPadding(28, 0, 0, 0)
@@ -128,14 +135,14 @@ class QrScannerActivity : ComponentActivity() {
             )
         }
         statusLabel = TextView(this).apply {
-            text = "将 JJYY-PEER 课表二维码放入框内自动识别"
+            text = getString(R.string.qr_hint)
             setTextColor(0xFFE5E7EB.toInt())
             textSize = 13f
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 18)
         }
         val galleryBtn = Button(this).apply {
-            text = "从相册选择二维码图片"
+            text = getString(R.string.qr_pick)
             setOnClickListener {
                 galleryLauncher.launch("image/*")
             }
@@ -213,7 +220,7 @@ class QrScannerActivity : ComponentActivity() {
                     )
                 } catch (_: Throwable) {
                     runOnUiThread {
-                        statusLabel.text = "无法打开相机，请使用下方“从相册选择二维码图片”"
+                        statusLabel.text = getString(R.string.qr_camera_failed)
                     }
                 }
             },
@@ -242,7 +249,7 @@ class QrScannerActivity : ComponentActivity() {
                 BitmapFactory.decodeStream(stream, null, boundsOpts)
             }
             if (boundsOpts.outWidth <= 0 || boundsOpts.outHeight <= 0) {
-                updateStatusOnUi("未能读取所选图片")
+                updateStatusOnUi(getString(R.string.qr_read_failed))
                 return
             }
 
@@ -255,7 +262,7 @@ class QrScannerActivity : ComponentActivity() {
             }
             val loaded = bitmap
             if (loaded == null) {
-                updateStatusOnUi("未能读取所选图片")
+                updateStatusOnUi(getString(R.string.qr_read_failed))
                 return
             }
 
@@ -270,10 +277,10 @@ class QrScannerActivity : ComponentActivity() {
             if (text.isNotEmpty()) {
                 deliverResult(text)
             } else {
-                updateStatusOnUi("图片中未识别到有效二维码")
+                updateStatusOnUi(getString(R.string.qr_no_valid))
             }
         } catch (_: Throwable) {
-            updateStatusOnUi("未能从图片识别到二维码，请确保二维码清晰完整")
+            updateStatusOnUi(getString(R.string.qr_not_found))
         } finally {
             galleryReader.reset()
             try {

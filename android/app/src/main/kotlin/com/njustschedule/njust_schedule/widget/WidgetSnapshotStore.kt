@@ -2,6 +2,7 @@ package com.njustschedule.njust_schedule.widget
 
 import android.content.Context
 import android.content.res.Configuration
+import com.njustschedule.njust_schedule.R
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Calendar
@@ -96,6 +97,10 @@ object WidgetSnapshotStore {
     )
 
     fun savePayloadJson(context: Context, payloadJson: String) {
+        try {
+            AppLocale.save(context, JSONObject(payloadJson).optString("appLanguage", "system"))
+        } catch (_: Exception) {
+        }
         context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
@@ -218,15 +223,17 @@ object WidgetSnapshotStore {
 
     fun beijingCalendarNow(): Calendar = Calendar.getInstance(BEIJING_TZ, Locale.CHINA)
 
-    fun weekdayChar(weekday: Int): String = when (weekday) {
-        1 -> "一"
-        2 -> "二"
-        3 -> "三"
-        4 -> "四"
-        5 -> "五"
-        6 -> "六"
-        else -> "日"
-    }
+    fun weekdayChar(context: Context, weekday: Int): String = context.getString(
+        when (weekday) {
+            1 -> R.string.weekday_1
+            2 -> R.string.weekday_2
+            3 -> R.string.weekday_3
+            4 -> R.string.weekday_4
+            5 -> R.string.weekday_5
+            6 -> R.string.weekday_6
+            else -> R.string.weekday_7
+        },
+    )
 
     fun currentWeekAndDay(payload: SnapshotPayload, cal: Calendar = beijingCalendarNow()): Pair<Int, Int> {
         val startCal = Calendar.getInstance(BEIJING_TZ, Locale.CHINA).apply {
@@ -392,19 +399,15 @@ object WidgetSnapshotStore {
         prefs.edit().putStringSet(KEY_FIRED_IDS, existing).apply()
     }
 
-    fun formatExamLocation(room: String, seat: String): String {
+    fun formatExamLocation(context: Context, room: String, seat: String): String {
         val cleanRoom = room.trim()
-        val rawSeat = seat.trim()
-        val cleanSeat = when {
-            rawSeat.isEmpty() -> ""
-            rawSeat.endsWith("座") -> rawSeat
-            else -> "${rawSeat}座"
-        }
+        val rawSeat = seat.trim().removeSuffix("座").trim()
+        val cleanSeat = if (rawSeat.isEmpty()) "" else context.getString(R.string.exam_seat, rawSeat)
         return when {
             cleanRoom.isNotEmpty() && cleanSeat.isNotEmpty() -> "$cleanRoom · $cleanSeat"
             cleanRoom.isNotEmpty() -> cleanRoom
             cleanSeat.isNotEmpty() -> cleanSeat
-            else -> "考场待定"
+            else -> context.getString(R.string.exam_room_tbd)
         }
     }
 
@@ -426,18 +429,18 @@ object WidgetSnapshotStore {
      * "明天 09:00" or "6月15日 14:00". Day labels compare calendar dates, not
      * 24-hour spans, so an exam at 09:00 tomorrow reads "明天" even at 20:00 today.
      */
-    fun examWhenText(exam: SnapshotExam, todayMidnight: Calendar, nowMs: Long): String {
-        val startMs = exam.startEpochMs ?: return exam.timeText.ifBlank { "时间待定" }
+    fun examWhenText(context: Context, exam: SnapshotExam, todayMidnight: Calendar, nowMs: Long): String {
+        val startMs = exam.startEpochMs ?: return exam.timeText.ifBlank { context.getString(R.string.exam_time_tbd) }
         val endMs = exam.endEpochMs
-        if (startMs <= nowMs && (endMs == null || endMs > nowMs)) return "考试进行中"
+        if (startMs <= nowMs && (endMs == null || endMs > nowMs)) return context.getString(R.string.exam_in_progress)
 
         val startCal = (todayMidnight.clone() as Calendar).apply { timeInMillis = startMs }
         val clock = formatClock(startMs)
         val day = when (examDayDiff(startMs, todayMidnight)) {
-            0 -> "今天"
-            1 -> "明天"
-            2 -> "后天"
-            else -> "${startCal.get(Calendar.MONTH) + 1}月${startCal.get(Calendar.DAY_OF_MONTH)}日"
+            0 -> context.getString(R.string.day_today)
+            1 -> context.getString(R.string.day_tomorrow)
+            2 -> context.getString(R.string.day_after_tomorrow)
+            else -> context.getString(R.string.day_month_date, startCal.get(Calendar.MONTH) + 1, startCal.get(Calendar.DAY_OF_MONTH))
         }
         return "$day $clock"
     }

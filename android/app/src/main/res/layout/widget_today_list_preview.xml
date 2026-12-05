@@ -19,7 +19,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="今日课程与考试 · 周一 第3周"
+            android:text="@string/preview_today_header"
             android:textColor="#FF0F172A"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -32,7 +32,7 @@
             android:paddingTop="2dp"
             android:paddingRight="8dp"
             android:paddingBottom="2dp"
-            android:text="2课 · 1考"
+            android:text="@string/preview_today_badge"
             android:textColor="#FF1D4ED8"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -63,7 +63,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:maxLines="1"
-            android:text="高等数学 (一)"
+            android:text="@string/preview_calculus"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -72,7 +72,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="四工 A201"
+            android:text="@string/preview_room_a201"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
     </LinearLayout>
@@ -102,7 +102,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:maxLines="1"
-            android:text="大学物理实验"
+            android:text="@string/preview_physics_lab"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -111,7 +111,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="二工 103"
+            android:text="@string/preview_room_103"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
     </LinearLayout>
@@ -140,7 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:maxLines="1"
-            android:text="[考] 数据结构与算法"
+            android:text="@string/preview_exam_ds"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -149,7 +149,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="一工 305 · 12座"
+            android:text="@string/preview_exam_room"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
     </LinearLayout>

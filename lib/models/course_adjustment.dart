@@ -1,16 +1,22 @@
 import '../data/schedule_time_format.dart';
 import 'course_block_data.dart';
 import 'week_spec.dart';
+import '../l10n/l10n.dart';
 
 enum CourseAdjustmentKind {
-  cancel('cancel', '停课'),
-  move('move', '调课'),
-  add('add', '补课');
+  cancel('cancel'),
+  move('move'),
+  add('add');
 
-  const CourseAdjustmentKind(this.id, this.label);
+  const CourseAdjustmentKind(this.id);
 
   final String id;
-  final String label;
+
+  String get label => switch (this) {
+        CourseAdjustmentKind.cancel => appL10n.adjustCancel,
+        CourseAdjustmentKind.move => appL10n.adjustMove,
+        CourseAdjustmentKind.add => appL10n.adjustAdd,
+      };
 
   static CourseAdjustmentKind fromId(String? id) {
     for (final value in values) {

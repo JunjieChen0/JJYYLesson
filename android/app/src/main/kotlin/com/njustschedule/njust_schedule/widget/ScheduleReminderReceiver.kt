@@ -20,7 +20,8 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             ACTION_FIRE_REMINDER -> {
                 val reminderId = intent.getStringExtra(EXTRA_REMINDER_ID) ?: ""
                 val kind = intent.getStringExtra(EXTRA_KIND) ?: "course"
-                val title = intent.getStringExtra(EXTRA_TITLE) ?: "上课提醒"
+                val title = intent.getStringExtra(EXTRA_TITLE)
+                    ?: AppLocale.localized(context).getString(R.string.reminder_default_title)
                 val body = intent.getStringExtra(EXTRA_BODY) ?: ""
                 val route = intent.getStringExtra(EXTRA_ROUTE) ?: "schedule_day"
                 if (reminderId.isBlank() || !WidgetSnapshotStore.wasReminderFired(context, reminderId)) {
@@ -131,11 +132,12 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
         }
 
         fun sendTestNotification(context: Context): Boolean {
+            val lc = AppLocale.localized(context)
             return showNotification(
                 context = context,
                 kind = "course",
-                title = "JJYY课表提醒测试",
-                body = "通知通道正常！上课与考试前将按你的配置准点提醒",
+                title = lc.getString(R.string.test_notif_title),
+                body = lc.getString(R.string.test_notif_body),
                 route = "schedule_day",
                 notificationId = 9001,
             )
@@ -186,7 +188,7 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             if (!canPostNotifications(context)) return false
             val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
                 ?: return false
-            ensureChannels(nm)
+            ensureChannels(context, nm)
 
             val channelId = when (kind) {
                 "exam" -> CHANNEL_EXAM
@@ -213,8 +215,8 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             if (kind == "score") {
                 val publicNotif = NotificationCompat.Builder(context, channelId)
                     .setSmallIcon(R.drawable.ic_stat_schedule)
-                    .setContentTitle("JJYY课表 · 教务提醒")
-                    .setContentText("教务发布了新成绩，解锁屏幕后查看详情")
+                    .setContentTitle(AppLocale.localized(context).getString(R.string.score_public_title))
+                    .setContentText(AppLocale.localized(context).getString(R.string.score_public_body))
                     .setAutoCancel(true)
                     .build()
                 builder
@@ -226,74 +228,64 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             return true
         }
 
-        private fun ensureChannels(nm: NotificationManager) {
+        /** Creates the channels, or renames existing ones to the current app language. */
+        fun ensureChannels(context: Context, nm: NotificationManager) {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-            if (nm.getNotificationChannel(CHANNEL_COURSE) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_COURSE,
-                        "上课前提醒",
-                        NotificationManager.IMPORTANCE_HIGH,
-                    ).apply {
-                        description = "在每节课开始前准点推送教室与时间提醒"
-                    },
-                )
-            }
-            if (nm.getNotificationChannel(CHANNEL_EXAM) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_EXAM,
-                        "考试倒计时提醒",
-                        NotificationManager.IMPORTANCE_HIGH,
-                    ).apply {
-                        description = "在考试前一天与开考前推送考场和座位提醒"
-                    },
-                )
-            }
-            if (nm.getNotificationChannel(CHANNEL_SCORE_ALERT) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_SCORE_ALERT,
-                        "新出成绩提醒",
-                        NotificationManager.IMPORTANCE_HIGH,
-                    ).apply {
-                        description = "后台检测到教务新公布成绩时立即通知"
-                    },
-                )
-            }
-            if (nm.getNotificationChannel(CHANNEL_DIFF_ALERT) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_DIFF_ALERT,
-                        "课表变动提醒",
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    ).apply {
-                        description = "后台检测到课程增删、换教室或调周次时推送提醒"
-                    },
-                )
-            }
-            if (nm.getNotificationChannel(CHANNEL_SYNC_STATUS) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_SYNC_STATUS,
-                        "后台同步状态提醒",
-                        NotificationManager.IMPORTANCE_HIGH,
-                    ).apply {
-                        description = "遇到验证码或登录过期需要手动确认时提醒"
-                    },
-                )
-            }
-            if (nm.getNotificationChannel(CHANNEL_LIBRARY_ALERT) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_LIBRARY_ALERT,
-                        "图书馆借阅到期提醒",
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    ).apply {
-                        description = "在图书即将到期前提醒续借或归还"
-                    },
-                )
-            }
+            val lc = AppLocale.localized(context)
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_COURSE,
+                    lc.getString(R.string.ch_course_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = lc.getString(R.string.ch_course_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_EXAM,
+                    lc.getString(R.string.ch_exam_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = lc.getString(R.string.ch_exam_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_SCORE_ALERT,
+                    lc.getString(R.string.ch_score_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = lc.getString(R.string.ch_score_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_DIFF_ALERT,
+                    lc.getString(R.string.ch_diff_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = lc.getString(R.string.ch_diff_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_SYNC_STATUS,
+                    lc.getString(R.string.ch_sync_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = lc.getString(R.string.ch_sync_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_LIBRARY_ALERT,
+                    lc.getString(R.string.ch_library_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = lc.getString(R.string.ch_library_desc)
+                },
+            )
         }
     }
 }

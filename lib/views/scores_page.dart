@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
 import '../models/cet_score_entry.dart';
 import '../models/curriculum_progress.dart';
 import '../models/score_entry.dart';
@@ -47,7 +48,7 @@ class _ScoresPageState extends State<ScoresPage> {
     final controller = AppScope.of(context);
     if (controller.loginViewModel.isDemoMode) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('演示模式下不可从教务导入培养方案')),
+        SnackBar(content: Text(context.l10n.scoresDemoNoImport)),
       );
       return;
     }
@@ -64,26 +65,26 @@ class _ScoresPageState extends State<ScoresPage> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                '已导入教务培养方案学分要求（毕业总目标 ${parsed.totalRequiredCredits.toStringAsFixed(0)} 学分）',
+                context.l10n.scoresPlanImported(parsed.totalRequiredCredits.toStringAsFixed(0)),
               ),
             ),
           );
         }
       } else if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('教务页面暂未解析到学分汇总表，已保留当前目标设置')),
+          SnackBar(content: Text(context.l10n.scoresPlanNotParsed)),
         );
       }
     } on IdsLoginException catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('会话未授权或需登录：${e.message}')),
+          SnackBar(content: Text(context.l10n.scoresSessionUnauthorized(e.message))),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('拉取培养方案失败：$e')),
+          SnackBar(content: Text(context.l10n.scoresPlanFetchFailed('$e'))),
         );
       }
     } finally {
@@ -140,15 +141,15 @@ class _ScoresPageState extends State<ScoresPage> {
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
             titleSpacing: 14,
-            title: const FittedBox(
+            title: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Text('成绩与绩点模拟'),
+              child: Text(context.l10n.scoresTitle),
             ),
             actions: [
               if (_tabIndex == 0) ...[
                 IconButton(
-                  tooltip: '生成学期总结海报',
+                  tooltip: context.l10n.scoresPosterTooltip,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   constraints: const BoxConstraints(
@@ -165,7 +166,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 ),
                 IconButton(
                   key: const ValueKey('scores_scale_info_btn'),
-                  tooltip: '南理工成绩换算规则',
+                  tooltip: context.l10n.scoresRulesTooltip,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   constraints: const BoxConstraints(
@@ -177,7 +178,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 ),
                 if (vm.simulationMode)
                   IconButton(
-                    tooltip: '重置模拟',
+                    tooltip: context.l10n.scoresResetSimulation,
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(horizontal: 5),
                     constraints: const BoxConstraints(
@@ -197,7 +198,7 @@ class _ScoresPageState extends State<ScoresPage> {
                         GestureDetector(
                           onTap: () =>
                               vm.toggleSimulationMode(!vm.simulationMode),
-                          child: const Text('模拟', style: TextStyle(fontSize: 13)),
+                          child: Text(context.l10n.scoresSimulate, style: const TextStyle(fontSize: 13)),
                         ),
                         Transform.scale(
                           scale: 0.85,
@@ -230,7 +231,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     }
                   },
                   icon: const Icon(Icons.add),
-                  label: const Text('模拟加课'),
+                  label: Text(context.l10n.scoresAddSimulatedCourse),
                 )
               : null,
           body: ListView(
@@ -244,11 +245,11 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
                 ),
                 segments: [
-                  const ButtonSegment<int>(
+                  ButtonSegment<int>(
                     value: 0,
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('课程成绩'),
+                      child: Text(context.l10n.scoresTabCourses),
                     ),
                   ),
                   ButtonSegment<int>(
@@ -257,16 +258,16 @@ class _ScoresPageState extends State<ScoresPage> {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         cetScores.isNotEmpty
-                            ? '四六级 / 考级 (${cetScores.length})'
-                            : '四六级 / 考级',
+                            ? context.l10n.scoresTabCetCount(cetScores.length)
+                            : context.l10n.scoresTabCet,
                       ),
                     ),
                   ),
-                  const ButtonSegment<int>(
+                  ButtonSegment<int>(
                     value: 2,
                     label: FittedBox(
                       fit: BoxFit.scaleDown,
-                      child: Text('学分进度'),
+                      child: Text(context.l10n.scoresTabProgress),
                     ),
                   ),
                 ],
@@ -303,7 +304,7 @@ class _ScoresPageState extends State<ScoresPage> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '模拟模式：点击课程修改分数，取消勾选可暂不计入统计，右下角可新增课程',
+                            context.l10n.scoresSimulationHint,
                             style:
                                 Theme.of(context).textTheme.bodySmall?.copyWith(
                                       color: scheme.onTertiaryContainer,
@@ -347,7 +348,7 @@ class _ScoresPageState extends State<ScoresPage> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 6, left: 2),
                     child: Text(
-                      '共 ${scores.length} 门课程 · ${vm.sortMode.label}',
+                      context.l10n.scoresListSummary(scores.length, vm.sortMode.label),
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -385,12 +386,12 @@ class _ScoresPageState extends State<ScoresPage> {
                         ),
                         const SizedBox(height: 10),
                         Text(
-                          '暂无四六级 / 等级考试成绩',
+                          context.l10n.scoresCetEmpty,
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          '登录或刷新教务数据后将自动拉取',
+                          context.l10n.scoresCetEmptyHint,
                           style:
                               Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: scheme.onSurfaceVariant,
@@ -459,8 +460,8 @@ class _ScoresPageState extends State<ScoresPage> {
                     children: [
                       Text(
                         vm.selectedSemester == '全部'
-                            ? '总学业表现'
-                            : '${vm.selectedSemester} 学期',
+                            ? context.l10n.scoresOverall
+                            : context.l10n.scoresSemesterLabel(vm.selectedSemester),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: fg,
                               fontWeight: FontWeight.bold,
@@ -469,14 +470,14 @@ class _ScoresPageState extends State<ScoresPage> {
                       if (vm.simulationMode)
                         _heroTag(
                           context,
-                          label: '模拟中',
+                          label: context.l10n.scoresTagSimulating,
                           bg: scheme.tertiary.withValues(alpha: 0.18),
                           fg: fg,
                         ),
                       if (vm.hasActiveSubFilter)
                         _heroTag(
                           context,
-                          label: '已筛选',
+                          label: context.l10n.scoresTagFiltered,
                           bg: fg.withValues(alpha: 0.12),
                           fg: fg,
                         ),
@@ -500,7 +501,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          '换算表',
+                          context.l10n.scoresConversionTable,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -529,7 +530,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '绩点 (满4.00)',
+                        context.l10n.scoresGpaOutOf4,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -579,25 +580,25 @@ class _ScoresPageState extends State<ScoresPage> {
                   child: Row(
                     children: [
                       _heroSubStat(
-                        label: '加权均分',
+                        label: context.l10n.scoresWeightedAverage,
                         value: hasAvg
                             ? summary.weightedAverage.toStringAsFixed(1)
                             : '--',
                         fg: fg,
                       ),
                       _heroSubStat(
-                        label: '已获学分',
+                        label: context.l10n.scoresEarnedCredits,
                         value: _formatCredit(summary.passedCredits),
                         sub: summary.totalCredits > summary.passedCredits
-                            ? '共${_formatCredit(summary.totalCredits)}'
+                            ? context.l10n.scoresTotalOf(_formatCredit(summary.totalCredits))
                             : null,
                         fg: fg,
                       ),
                       _heroSubStat(
-                        label: '通过门数',
+                        label: context.l10n.scoresPassedCount,
                         value: '${summary.passedCount}/${summary.courseCount}',
                         sub: summary.failedCount > 0
-                            ? '${summary.failedCount}门未过'
+                            ? context.l10n.scoresFailedCount(summary.failedCount)
                             : null,
                         subColor: scheme.error,
                         fg: fg,
@@ -623,7 +624,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     const SizedBox(width: 5),
                     Expanded(
                       child: Text(
-                        '等级折算：${vm.levelStandard.shortLabel}',
+                        context.l10n.scoresLevelConversion(vm.levelStandard.shortLabel),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -633,7 +634,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       ),
                     ),
                     Text(
-                      '切换',
+                      context.l10n.scoresSwitch,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -758,7 +759,7 @@ class _ScoresPageState extends State<ScoresPage> {
               textInputAction: TextInputAction.search,
               style: const TextStyle(fontSize: 13),
               decoration: InputDecoration(
-                hintText: '搜索课程名、代码或成绩',
+                hintText: context.l10n.scoresSearchHint,
                 hintStyle: TextStyle(
                   fontSize: 13,
                   color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
@@ -766,7 +767,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 prefixIcon: const Icon(Icons.search_rounded, size: 18),
                 suffixIcon: vm.searchQuery.isNotEmpty
                     ? IconButton(
-                        tooltip: '清空搜索',
+                        tooltip: context.l10n.scoresClearSearch,
                         icon: const Icon(Icons.close_rounded, size: 16),
                         onPressed: () {
                           _searchController.clear();
@@ -792,7 +793,7 @@ class _ScoresPageState extends State<ScoresPage> {
         const SizedBox(width: 8),
         PopupMenuButton<ScoreSortMode>(
           key: const ValueKey('scores_sort_btn'),
-          tooltip: '排序方式',
+          tooltip: context.l10n.scoresSortTooltip,
           initialValue: vm.sortMode,
           onSelected: vm.setSortMode,
           itemBuilder: (_) => [
@@ -888,7 +889,7 @@ class _ScoresPageState extends State<ScoresPage> {
           if (vm.hasActiveSubFilter)
             ActionChip(
               avatar: const Icon(Icons.filter_alt_off_rounded, size: 15),
-              label: const Text('重置筛选'),
+              label: Text(context.l10n.scoresResetFilters),
               visualDensity: const VisualDensity(horizontal: -2, vertical: -3),
               labelStyle: const TextStyle(fontSize: 12),
               onPressed: () {
@@ -920,14 +921,14 @@ class _ScoresPageState extends State<ScoresPage> {
           ),
           const SizedBox(height: 10),
           Text(
-            isTotallyEmpty ? '暂无成绩记录' : '没有符合当前筛选条件的课程',
+            isTotallyEmpty ? context.l10n.scoresEmptyNoRecords : context.l10n.scoresEmptyNoMatch,
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
           Text(
             isTotallyEmpty
-                ? '可在「设置 -> 教务同步与本地备份」中登录教务导入成绩'
-                : '可以尝试调整关键词、学期或课程属性筛选',
+                ? context.l10n.scoresEmptyImportHint
+                : context.l10n.scoresEmptyAdjustHint,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
                   color: scheme.onSurfaceVariant,
@@ -941,7 +942,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 vm.clearSubFilters();
               },
               icon: const Icon(Icons.filter_alt_off_rounded, size: 16),
-              label: const Text('清除筛选条件'),
+              label: Text(context.l10n.scoresClearFilters),
             ),
           ],
         ],
@@ -964,8 +965,8 @@ class _ScoresPageState extends State<ScoresPage> {
       if (semSummary.gpaCredits > 0)
         'GPA ${semSummary.gpa4Scale.toStringAsFixed(2)}',
       if (semSummary.scoreCredits > 0)
-        '均分 ${semSummary.weightedAverage.toStringAsFixed(1)}',
-      '${_formatCredit(semSummary.passedCredits)}学分',
+        context.l10n.scoresAverageShort(semSummary.weightedAverage.toStringAsFixed(1)),
+      context.l10n.scoresCreditsValue(_formatCredit(semSummary.passedCredits)),
     ].join(' · ');
 
     return Padding(
@@ -1007,7 +1008,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '${entries.length}门',
+                    context.l10n.scoresCourseCountShort(entries.length),
                     style: TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -1053,12 +1054,12 @@ class _ScoresPageState extends State<ScoresPage> {
     );
     final isTwoLevel = GpaCalculator.isTwoLevelPass(entry.scoreText);
     final gpaSubLabel = gpa != null
-        ? '绩点 ${gpa.toStringAsFixed(2)}'
+        ? context.l10n.scoresGpaValue(gpa.toStringAsFixed(2))
         : isTwoLevel
-            ? '不计绩点'
+            ? context.l10n.scoresNoGpa
             : entry.isDeferred
-                ? '缓考'
-                : '绩点 -';
+                ? context.l10n.scoresDeferred
+                : context.l10n.scoresGpaDash;
 
     final scoreLen = entry.scoreText.trim().length;
     final scoreFontSize = scoreLen >= 4
@@ -1138,7 +1139,7 @@ class _ScoresPageState extends State<ScoresPage> {
                           children: [
                             _metaPill(
                               context,
-                              '${_formatCredit(entry.credit)}学分',
+                              context.l10n.scoresCreditsValue(_formatCredit(entry.credit)),
                               bg: scheme.surfaceContainerHighest
                                   .withValues(alpha: 0.7),
                               fg: scheme.onSurfaceVariant,
@@ -1183,7 +1184,7 @@ class _ScoresPageState extends State<ScoresPage> {
                             if (entry.isSimulated)
                               _metaPill(
                                 context,
-                                '模拟',
+                                context.l10n.scoresSimulate,
                                 bg: scheme.tertiaryContainer,
                                 fg: scheme.onTertiaryContainer,
                               ),
@@ -1225,7 +1226,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 if (vm.simulationMode && entry.isSimulated) ...[
                   const SizedBox(width: 2),
                   IconButton(
-                    tooltip: '删除模拟课程',
+                    tooltip: context.l10n.scoresDeleteSimulated,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.delete_outline_rounded, size: 19),
                     onPressed: () => vm.deleteSimulatedScore(entry.id),
@@ -1283,7 +1284,7 @@ class _ScoresPageState extends State<ScoresPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '四六级与等级考试',
+              context.l10n.scoresCetTitle,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: fg,
                     fontWeight: FontWeight.bold,
@@ -1293,17 +1294,17 @@ class _ScoresPageState extends State<ScoresPage> {
             Row(
               children: [
                 _heroSubStat(
-                  label: '四级最高',
+                  label: context.l10n.scoresCet4Best,
                   value: cetSummary.bestCet4?.scoreText ?? '--',
                   fg: fg,
                 ),
                 _heroSubStat(
-                  label: '六级最高',
+                  label: context.l10n.scoresCet6Best,
                   value: cetSummary.bestCet6?.scoreText ?? '--',
                   fg: fg,
                 ),
                 _heroSubStat(
-                  label: '考级记录',
+                  label: context.l10n.scoresCetRecords,
                   value: '${cetSummary.totalCount}',
                   fg: fg,
                 ),
@@ -1330,10 +1331,10 @@ class _ScoresPageState extends State<ScoresPage> {
     final subtitleParts = <String>[
       if (entry.examDate.isNotEmpty) entry.examDate,
       if (entry.writtenScore.isNotEmpty && entry.writtenScore != entry.scoreText)
-        '笔试 ${entry.writtenScore}',
+        context.l10n.scoresWritten(entry.writtenScore),
       if (entry.machineScore.isNotEmpty && entry.machineScore != '0')
-        '机试 ${entry.machineScore}',
-      if (entry.ticketNumber.isNotEmpty) '准考证 ${entry.ticketNumber}',
+        context.l10n.scoresMachine(entry.machineScore),
+      if (entry.ticketNumber.isNotEmpty) context.l10n.scoresTicket(entry.ticketNumber),
     ];
 
     return LiquidGlassCard(
@@ -1478,7 +1479,7 @@ class _ScoresPageState extends State<ScoresPage> {
                           [
                             if (entry.semester.isNotEmpty) entry.semester,
                             if (entry.courseCode.isNotEmpty)
-                              '课程号 ${entry.courseCode}',
+                              context.l10n.scoresCourseCode(entry.courseCode),
                           ].join(' · '),
                           style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
@@ -1513,10 +1514,10 @@ class _ScoresPageState extends State<ScoresPage> {
                           gpa != null
                               ? 'GPA ${gpa.toStringAsFixed(2)}'
                               : GpaCalculator.isTwoLevelPass(entry.scoreText)
-                                  ? '二级制通过'
+                                  ? context.l10n.scoresTwoLevelPass
                                   : entry.isDeferred
-                                      ? '缓考'
-                                      : '无绩点',
+                                      ? context.l10n.scoresDeferred
+                                      : context.l10n.scoresGpaNone,
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
@@ -1531,34 +1532,34 @@ class _ScoresPageState extends State<ScoresPage> {
               const SizedBox(height: 14),
               const Divider(height: 1),
               const SizedBox(height: 10),
-              _detailRow(ctx, '学分', '${_formatCredit(entry.credit)} 学分'),
+              _detailRow(ctx, context.l10n.scoresDetailCredits, context.l10n.scoresCreditsWithUnit(_formatCredit(entry.credit))),
               if (equivScore != null)
                 _detailRow(
                   ctx,
-                  '等级折合百分制',
-                  '${equivScore.toStringAsFixed(0)} 分（${vm.levelStandard.label}）',
+                  context.l10n.scoresDetailEquivScore,
+                  context.l10n.scoresEquivScoreValue(equivScore.toStringAsFixed(0), vm.levelStandard.label),
                 ),
               _detailRow(
                 ctx,
-                '课程绩点 (4.00)',
+                context.l10n.scoresDetailGpa,
                 gpa != null
-                    ? '${gpa.toStringAsFixed(2)}${entry.gpa != null ? '（教务原始绩点）' : '（按南理工标准折算）'}'
+                    ? '${gpa.toStringAsFixed(2)}${entry.gpa != null ? context.l10n.scoresGpaFromJwc : context.l10n.scoresGpaConverted}'
                     : GpaCalculator.isTwoLevelPass(entry.scoreText)
-                        ? '不计入绩点（计入已获学分）'
+                        ? context.l10n.scoresGpaNotCounted
                         : '-',
               ),
               if (creditPoints != null)
-                _detailRow(ctx, '课程学分绩点', '$creditPoints（学分 × 绩点）'),
+                _detailRow(ctx, context.l10n.scoresDetailCreditPoints, context.l10n.scoresCreditPointsValue(creditPoints)),
               if (entry.courseAttribute.isNotEmpty)
-                _detailRow(ctx, '课程属性', entry.courseAttribute),
+                _detailRow(ctx, context.l10n.scoresDetailAttribute, entry.courseAttribute),
               if (entry.courseNature.isNotEmpty)
-                _detailRow(ctx, '课程性质', entry.courseNature),
+                _detailRow(ctx, context.l10n.scoresDetailNature, entry.courseNature),
               if (entry.examType.isNotEmpty)
-                _detailRow(ctx, '考试性质', entry.examType),
+                _detailRow(ctx, context.l10n.scoresDetailExamType, entry.examType),
               _detailRow(
                 ctx,
-                '当前统计状态',
-                entry.included ? '已计入统计' : '已在模拟中排除',
+                context.l10n.scoresDetailStatus,
+                entry.included ? context.l10n.scoresIncluded : context.l10n.scoresExcluded,
               ),
               const SizedBox(height: 12),
               Align(
@@ -1569,7 +1570,7 @@ class _ScoresPageState extends State<ScoresPage> {
                     _showGradeScaleSheet(context, vm);
                   },
                   icon: const Icon(Icons.rule_rounded, size: 16),
-                  label: const Text('查看南理工换算标准'),
+                  label: Text(context.l10n.scoresViewRules),
                 ),
               ),
             ],
@@ -1629,14 +1630,14 @@ class _ScoresPageState extends State<ScoresPage> {
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: [
                   Text(
-                    '南理工成绩等级与绩点换算',
+                    context.l10n.scoresRulesTitle,
                     style: Theme.of(ctx).textTheme.titleMedium?.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    '依据《南京理工大学本科学生管理规定（修订）》4.00 满绩点标准与各学院加权折算规范',
+                    context.l10n.scoresRulesSource,
                     style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
@@ -1644,14 +1645,14 @@ class _ScoresPageState extends State<ScoresPage> {
                   const SizedBox(height: 12),
                   SegmentedButton<LevelScoreStandard>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment<LevelScoreStandard>(
                         value: LevelScoreStandard.njustTenLevel,
-                        label: Text('十级制 (优90/良80)'),
+                        label: Text(context.l10n.scoresTenLevel),
                       ),
                       ButtonSegment<LevelScoreStandard>(
                         value: LevelScoreStandard.fiveLevelMidpoint,
-                        label: Text('五级中位 (优95/良85)'),
+                        label: Text(context.l10n.scoresFiveLevel),
                       ),
                     ],
                     selected: {activeStd},
@@ -1676,10 +1677,10 @@ class _ScoresPageState extends State<ScoresPage> {
                           ),
                           child: Row(
                             children: [
-                              _tableHeaderCell(ctx, '等级', flex: 26),
-                              _tableHeaderCell(ctx, '百分制区间', flex: 26),
-                              _tableHeaderCell(ctx, '4.0 绩点', flex: 22),
-                              _tableHeaderCell(ctx, '折合均分', flex: 24),
+                              _tableHeaderCell(ctx, context.l10n.scoresTableGrade, flex: 26),
+                              _tableHeaderCell(ctx, context.l10n.scoresTableRange, flex: 26),
+                              _tableHeaderCell(ctx, context.l10n.scoresTableGpa, flex: 22),
+                              _tableHeaderCell(ctx, context.l10n.scoresTableEquiv, flex: 24),
                             ],
                           ),
                         ),
@@ -1708,17 +1709,14 @@ class _ScoresPageState extends State<ScoresPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '计算说明',
+                          context.l10n.scoresCalcNotes,
                           style: Theme.of(ctx).textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '• 十级制/五级制折算仅影响「加权均分」，4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n'
-                          '• 十级制口径（优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60）为电光/计算机等学院综测常用折算分；五级制（优95、良85、中75、及格65）为部分学院及奖学金评测中位分口径，可在上方随时切换。\n'
-                          '• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n'
-                          '• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。',
+                          context.l10n.scoresCalcNotesBody,
                           style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                                 height: 1.5,
                                 color: scheme.onSurfaceVariant,
@@ -1805,7 +1803,7 @@ class _ScoresPageState extends State<ScoresPage> {
           Expanded(
             flex: 24,
             child: Text(
-              '$converted 分',
+              context.l10n.scoresPoints(converted),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -1908,7 +1906,7 @@ class _CurriculumTargetEditDialogState
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('设置毕业要求学分'),
+      title: Text(context.l10n.scoresTargetsTitle),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -1916,9 +1914,9 @@ class _CurriculumTargetEditDialogState
             TextField(
               controller: _totalCtrl,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: '总学分要求',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.l10n.scoresTargetTotal,
+                border: const OutlineInputBorder(),
                 isDense: true,
               ),
             ),
@@ -1930,9 +1928,9 @@ class _CurriculumTargetEditDialogState
                     controller: _reqCtrl,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: '必修要求',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scoresTargetRequired,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1943,9 +1941,9 @@ class _CurriculumTargetEditDialogState
                     controller: _elecCtrl,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                      labelText: '选修要求',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.l10n.scoresTargetElective,
+                      border: const OutlineInputBorder(),
                       isDense: true,
                     ),
                   ),
@@ -1953,10 +1951,10 @@ class _CurriculumTargetEditDialogState
               ],
             ),
             const SizedBox(height: 12),
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
-                '7 大课程类别目标学分',
+                context.l10n.scoresTargetCategories,
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
               ),
             ),
@@ -1982,7 +1980,7 @@ class _CurriculumTargetEditDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('取消'),
+          child: Text(context.l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () {
@@ -2011,7 +2009,7 @@ class _CurriculumTargetEditDialogState
               ),
             );
           },
-          child: const Text('保存'),
+          child: Text(context.l10n.commonSave),
         ),
       ],
     );

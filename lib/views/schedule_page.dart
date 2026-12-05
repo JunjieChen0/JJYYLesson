@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app/app_scope.dart';
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
+import '../l10n/l10n.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
 import '../viewmodels/schedule_view_model.dart';
@@ -32,8 +33,6 @@ class SchedulePage extends StatefulWidget {
 class _SchedulePageState extends State<SchedulePage> {
   PageController? _pageController;
   String? _presentedDiffId;
-
-  static const List<String> _weekdayChars = ['一', '二', '三', '四', '五', '六', '日'];
 
   @override
   void dispose() {
@@ -187,7 +186,7 @@ class _SchedulePageState extends State<SchedulePage> {
         final showJumpTodayAction =
             (scheduleVm.isDayView && !isViewingToday) ||
                 (scheduleVm.isWeekView && selectedWeek != currentWeek);
-        final weekdayChar = _weekdayChars[scheduleVm.selectedWeekday - 1];
+        final weekdayChar = context.l10n.weekdayShort(scheduleVm.selectedWeekday);
         final scheme = Theme.of(context).colorScheme;
         final allExams = examsVm.allExams;
         final semesterCourseCount =
@@ -215,7 +214,7 @@ class _SchedulePageState extends State<SchedulePage> {
                         children: [
                           Flexible(
                             child: Text(
-                              '${selectedDate.month}月${selectedDate.day}日 周$weekdayChar',
+                              '${context.l10n.monthDay(selectedDate.month, selectedDate.day)} $weekdayChar',
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -231,7 +230,7 @@ class _SchedulePageState extends State<SchedulePage> {
                                 borderRadius: BorderRadius.circular(8),
                               ),
                               child: Text(
-                                '今天',
+                                context.l10n.scheduleToday,
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -243,9 +242,9 @@ class _SchedulePageState extends State<SchedulePage> {
                         ],
                       ),
                       Text(
-                        '第 $selectedWeek 周'
+                        '${context.l10n.scheduleWeekNumber(selectedWeek)}'
                         '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
-                        '${isViewingToday ? '' : ' · 点击回今天'}',
+                        '${isViewingToday ? '' : ' · ${context.l10n.scheduleTapToReturnToday}'}',
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -255,9 +254,9 @@ class _SchedulePageState extends State<SchedulePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('第 $selectedWeek 周'),
+                      Text(context.l10n.scheduleWeekNumber(selectedWeek)),
                       Text(
-                        '${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day} · 本周第$currentWeek周',
+                        context.l10n.scheduleWeekRangeCurrent('${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day}', currentWeek),
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -267,10 +266,10 @@ class _SchedulePageState extends State<SchedulePage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text('学期课表'),
+                      Text(context.l10n.scheduleSemesterView),
                       Text(
                         '${scheduleVm.schedule.semester.isNotEmpty ? '${scheduleVm.schedule.semester} · ' : ''}'
-                        '$semesterCourseCount 门课程 · ${scheduleVm.allBaseCourses.length} 个时段',
+                        '${context.l10n.scheduleCourseCount(semesterCourseCount)} · ${context.l10n.scheduleSlotCount(scheduleVm.allBaseCourses.length)}',
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
@@ -281,7 +280,7 @@ class _SchedulePageState extends State<SchedulePage> {
             actions: [
               if (showJumpTodayAction)
                 IconButton(
-                  tooltip: '回到今天',
+                  tooltip: context.l10n.scheduleBackToToday,
                   visualDensity: VisualDensity.compact,
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   constraints: const BoxConstraints(
@@ -295,7 +294,7 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 ),
               IconButton(
-                tooltip: '按日期查看',
+                tooltip: context.l10n.scheduleViewByDate,
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 6),
                 constraints: const BoxConstraints(
@@ -314,7 +313,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 key: controller.tourAnchors.scheduleViewSwitchKey,
                 child: Builder(
                   builder: (btnContext) => Tooltip(
-                    message: '点击切换课表视图，长按选择',
+                    message: context.l10n.scheduleSwitchViewTooltip,
                     child: Material(
                       type: MaterialType.transparency,
                       child: InkWell(
@@ -368,7 +367,7 @@ class _SchedulePageState extends State<SchedulePage> {
               KeyedSubtree(
                 key: controller.tourAnchors.scheduleMoreMenuKey,
                 child: PopupMenuButton<String>(
-                  tooltip: '更多操作',
+                  tooltip: context.l10n.scheduleMoreActions,
                   padding: const EdgeInsets.symmetric(horizontal: 5),
                   constraints: const BoxConstraints(
                     minWidth: 34,
@@ -424,38 +423,38 @@ class _SchedulePageState extends State<SchedulePage> {
                   }
                 },
                 itemBuilder: (_) => [
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'custom',
                     child: ListTile(
                       leading: Icon(Icons.edit_calendar_outlined),
-                      title: Text('自定义课程与调课'),
+                      title: Text(context.l10n.scheduleMenuCustom),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'fullscreen',
                     child: ListTile(
                       leading: Icon(Icons.fullscreen_rounded),
-                      title: Text('全屏课表'),
+                      title: Text(context.l10n.scheduleMenuFullscreen),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'poster',
                     child: ListTile(
                       leading: Icon(Icons.image_outlined),
-                      title: Text('导出课表图片 / 壁纸'),
+                      title: Text(context.l10n.scheduleMenuPoster),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'semester_report',
                     child: ListTile(
                       leading: Icon(Icons.auto_graph_rounded),
-                      title: Text('本学期总结海报'),
+                      title: Text(context.l10n.scheduleMenuSemesterReport),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
@@ -464,7 +463,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     value: 'diff_history',
                     child: ListTile(
                       leading: const Icon(Icons.notifications_active_outlined),
-                      title: const Text('课表与教务变动记录'),
+                      title: Text(context.l10n.scheduleMenuDiffHistory),
                       trailing: loginVm.diffHistory.isNotEmpty
                           ? Text(
                               '${loginVm.diffHistory.length}',
@@ -475,11 +474,11 @@ class _SchedulePageState extends State<SchedulePage> {
                       dense: true,
                     ),
                   ),
-                  const PopupMenuItem(
+                  PopupMenuItem(
                     value: 'sync',
                     child: ListTile(
                       leading: Icon(Icons.school_outlined),
-                      title: Text('教务同步'),
+                      title: Text(context.l10n.scheduleMenuSync),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
@@ -716,7 +715,7 @@ class _SchedulePageState extends State<SchedulePage> {
         return 0;
       });
 
-    final weekdayChar = _weekdayChars[day - 1];
+    final weekdayChar = context.l10n.weekdayShort(day);
     final nextUpcomingId = isViewingToday
         ? _findFirstUpcomingCourseId(
             [...dayCourses]..sort(
@@ -737,11 +736,11 @@ class _SchedulePageState extends State<SchedulePage> {
         : null;
 
     final summaryParts = <String>[
-      if (dayCourses.isNotEmpty || dayExams.isEmpty) '${dayCourses.length} 门课程',
-      if (dayExams.isNotEmpty) '${dayExams.length} 场考试',
+      if (dayCourses.isNotEmpty || dayExams.isEmpty) context.l10n.scheduleCourseCount(dayCourses.length),
+      if (dayExams.isNotEmpty) context.l10n.scheduleExamCount(dayExams.length),
     ];
     final summaryText =
-        '${isViewingToday ? '今日' : '${selectedDate.month}月${selectedDate.day}日'}共 ${summaryParts.join(' · ')}';
+        context.l10n.scheduleDaySummary(isViewingToday ? context.l10n.scheduleTodayShort : context.l10n.monthDay(selectedDate.month, selectedDate.day), summaryParts.join(' · '));
 
     return Column(
       children: [
@@ -782,7 +781,7 @@ class _SchedulePageState extends State<SchedulePage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _weekdayChars[i],
+                            context.l10n.weekdayChip(i + 1),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -890,7 +889,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 ),
               ),
               IconButton(
-                tooltip: '前一天',
+                tooltip: context.l10n.schedulePrevDay,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.chevron_left_rounded),
                 onPressed: (selectedWeek == 1 && day == 1)
@@ -898,7 +897,7 @@ class _SchedulePageState extends State<SchedulePage> {
                     : () => scheduleVm.stepDay(-1, totalWeeks: totalWeeks),
               ),
               IconButton(
-                tooltip: '后一天',
+                tooltip: context.l10n.scheduleNextDay,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.chevron_right_rounded),
                 onPressed: (selectedWeek == totalWeeks && day == 7)
@@ -907,7 +906,7 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
               TextButton(
                 onPressed: () => scheduleVm.toggleDayView(false),
-                child: const Text('周课表'),
+                child: Text(context.l10n.scheduleWeekViewButton),
               ),
             ],
           ),
@@ -930,14 +929,14 @@ class _SchedulePageState extends State<SchedulePage> {
                           ),
                           const SizedBox(height: 10),
                           Text(
-                            '${isViewingToday ? '今日' : '第$selectedWeek周 周$weekdayChar'}暂无课程',
+                            isViewingToday ? context.l10n.scheduleNoCoursesToday : context.l10n.scheduleNoCoursesOnDay(selectedWeek, weekdayChar),
                             style: Theme.of(context).textTheme.bodyLarge,
                           ),
                           const SizedBox(height: 12),
                           OutlinedButton.icon(
                             onPressed: () => scheduleVm.toggleDayView(false),
                             icon: const Icon(Icons.calendar_view_week_rounded),
-                            label: const Text('查看本周课表'),
+                            label: Text(context.l10n.scheduleViewThisWeek),
                           ),
                         ],
                       ),
@@ -1035,7 +1034,7 @@ class _SchedulePageState extends State<SchedulePage> {
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             '${ScheduleTimeFormat.formatSectionSummary(course.startSection, course.endSection)} · $range\n'
-                            '${course.classroom.isNotEmpty ? course.classroom : '地点待定'}'
+                            '${course.classroom.isNotEmpty ? course.classroom : context.l10n.scheduleLocationTbd}'
                             '${course.teacher.isNotEmpty ? ' · ${course.teacher}' : ''}',
                             style:
                                 TextStyle(color: fg.withValues(alpha: 0.85)),
@@ -1056,7 +1055,7 @@ class _SchedulePageState extends State<SchedulePage> {
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: Text(
-                                  '待办 ${notesVm.pendingCountFor(course.name)}',
+                                  context.l10n.scheduleTodoCount(notesVm.pendingCountFor(course.name)),
                                   style: TextStyle(
                                     fontSize: 10.5,
                                     fontWeight: FontWeight.w700,
@@ -1267,9 +1266,9 @@ class _SchedulePageState extends State<SchedulePage> {
       end,
       now,
       isNextUpcoming: isNextUpcoming,
-      upcomingLabel: '即将上课',
-      pendingLabel: '待上课',
-      activeLabel: '上课中',
+      upcomingLabel: context.l10n.statusClassSoon,
+      pendingLabel: context.l10n.statusClassPending,
+      activeLabel: context.l10n.statusClassActive,
     );
   }
 
@@ -1285,9 +1284,9 @@ class _SchedulePageState extends State<SchedulePage> {
       end,
       now,
       isNextUpcoming: isNextUpcoming,
-      upcomingLabel: '即将开考',
-      pendingLabel: '待考试',
-      activeLabel: '进行中',
+      upcomingLabel: context.l10n.statusExamSoon,
+      pendingLabel: context.l10n.statusExamPending,
+      activeLabel: context.l10n.statusExamActive,
     );
   }
 
@@ -1304,11 +1303,11 @@ class _SchedulePageState extends State<SchedulePage> {
       return (label: activeLabel, inProgress: true, ended: false);
     }
     if (!now.isBefore(end)) {
-      return (label: '已结束', inProgress: false, ended: true);
+      return (label: context.l10n.statusEnded, inProgress: false, ended: true);
     }
     if (isNextUpcoming) {
       final diffMin = ScheduleTimeFormat.beijingDifference(start, now).inMinutes;
-      final label = diffMin <= 90 ? '${diffMin.clamp(1, 90)}分钟后' : upcomingLabel;
+      final label = diffMin <= 90 ? context.l10n.statusMinutesLater(diffMin.clamp(1, 90).toInt()) : upcomingLabel;
       return (label: label, inProgress: false, ended: false);
     }
     return (label: pendingLabel, inProgress: false, ended: false);

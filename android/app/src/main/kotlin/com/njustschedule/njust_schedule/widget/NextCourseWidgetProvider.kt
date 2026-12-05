@@ -49,9 +49,9 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
         ) {
             for (appWidgetId in appWidgetIds) {
                 val views = try {
-                    buildRemoteViews(context)
+                    buildRemoteViews(AppLocale.localized(context))
                 } catch (_: Throwable) {
-                    buildFallbackViews(context)
+                    buildFallbackViews(AppLocale.localized(context))
                 }
                 try {
                     appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -62,9 +62,9 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
 
         private fun buildFallbackViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_next_course)
-            views.setTextViewText(R.id.tv_next_badge, "JJYY课表")
-            views.setTextViewText(R.id.tv_next_title, "点击同步课表与考试")
-            views.setTextViewText(R.id.tv_next_meta, "登录后自动显示下一节课程与考试")
+            views.setTextViewText(R.id.tv_next_badge, context.getString(R.string.app_name))
+            views.setTextViewText(R.id.tv_next_title, context.getString(R.string.w_tap_to_sync))
+            views.setTextViewText(R.id.tv_next_meta, context.getString(R.string.w_login_hint))
             views.setTextViewText(R.id.tv_next_countdown, "")
             views.setOnClickPendingIntent(
                 R.id.widget_next_root,
@@ -117,9 +117,9 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
             applyEventStyle(isExam = false)
 
             if (payload == null) {
-                views.setTextViewText(R.id.tv_next_badge, "JJYY课表")
-                views.setTextViewText(R.id.tv_next_title, "点击同步课表与考试")
-                views.setTextViewText(R.id.tv_next_meta, "登录后自动显示下一节课程与考试")
+                views.setTextViewText(R.id.tv_next_badge, context.getString(R.string.app_name))
+                views.setTextViewText(R.id.tv_next_title, context.getString(R.string.w_tap_to_sync))
+                views.setTextViewText(R.id.tv_next_meta, context.getString(R.string.w_login_hint))
                 views.setTextViewText(R.id.tv_next_countdown, "")
                 return views
             }
@@ -141,7 +141,7 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                         isExam = false,
                         title = occ.course.name,
                         timeRange = "${occ.startTimeText}-${occ.endTimeText}",
-                        location = occ.course.classroom.ifBlank { "教室待定" },
+                        location = occ.course.classroom.ifBlank { context.getString(R.string.room_tbd) },
                         startEpochMs = occ.startEpochMs,
                         endEpochMs = occ.endEpochMs,
                         startTimeText = occ.startTimeText,
@@ -156,7 +156,7 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                         isExam = true,
                         title = occ.exam.courseName,
                         timeRange = range,
-                        location = WidgetSnapshotStore.formatExamLocation(occ.exam.room, occ.exam.seat),
+                        location = WidgetSnapshotStore.formatExamLocation(context, occ.exam.room, occ.exam.seat),
                         startEpochMs = occ.startEpochMs,
                         endEpochMs = occ.endEpochMs,
                         startTimeText = occ.startTimeText,
@@ -180,27 +180,27 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                 applyEventStyle(isExam = ongoing.isExam)
                 views.setTextViewText(
                     R.id.tv_next_badge,
-                    if (ongoing.isExam) "考试中" else "上课中",
+                    if (ongoing.isExam) context.getString(R.string.w_in_exam) else context.getString(R.string.w_in_class),
                 )
                 views.setTextViewText(R.id.tv_next_title, ongoing.title)
                 views.setTextViewText(R.id.tv_next_meta, "${ongoing.timeRange}\n${ongoing.location}")
                 views.setTextViewText(
                     R.id.tv_next_countdown,
-                    if (ongoing.isExam) "距离交卷约 ${remainMin} 分钟" else "距离下课约 ${remainMin} 分钟",
+                    if (ongoing.isExam) context.getString(R.string.w_exam_remain, remainMin) else context.getString(R.string.w_class_remain, remainMin),
                 )
             } else if (nextToday != null) {
                 val waitMin = max(1L, (nextToday.startEpochMs - nowMs) / 60_000L)
-                val waitText = formatWaitMinutes(waitMin)
+                val waitText = formatWaitMinutes(context, waitMin)
                 applyEventStyle(isExam = nextToday.isExam)
                 views.setTextViewText(
                     R.id.tv_next_badge,
-                    if (nextToday.isExam) "下一场考试" else "下一节课",
+                    if (nextToday.isExam) context.getString(R.string.w_next_exam) else context.getString(R.string.w_next_class),
                 )
                 views.setTextViewText(R.id.tv_next_title, nextToday.title)
                 views.setTextViewText(R.id.tv_next_meta, "${nextToday.timeRange}\n${nextToday.location}")
                 views.setTextViewText(
                     R.id.tv_next_countdown,
-                    if (nextToday.isExam) "${waitText}后开考" else "${waitText}后上课",
+                    if (nextToday.isExam) context.getString(R.string.w_exam_starts_in, waitText) else context.getString(R.string.w_class_starts_in, waitText),
                 )
             } else {
                 val tomorrowMidnight = (todayMidnight.clone() as Calendar).apply {
@@ -216,30 +216,30 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
 
                 if (pickTomorrowExam && tomorrowFirstExam != null) {
                     applyEventStyle(isExam = true)
-                    views.setTextViewText(R.id.tv_next_badge, "明日考试")
+                    views.setTextViewText(R.id.tv_next_badge, context.getString(R.string.w_tomorrow_exam_badge))
                     views.setTextViewText(R.id.tv_next_title, tomorrowFirstExam.exam.courseName)
-                    val loc = WidgetSnapshotStore.formatExamLocation(
+                    val loc = WidgetSnapshotStore.formatExamLocation(context, 
                         tomorrowFirstExam.exam.room,
                         tomorrowFirstExam.exam.seat,
                     )
                     views.setTextViewText(
                         R.id.tv_next_meta,
-                        "明日 ${tomorrowFirstExam.startTimeText}\n$loc",
+                        context.getString(R.string.w_tomorrow_at, tomorrowFirstExam.startTimeText) + "\n$loc",
                     )
-                    views.setTextViewText(R.id.tv_next_countdown, "明日首场考试预告")
+                    views.setTextViewText(R.id.tv_next_countdown, context.getString(R.string.w_tomorrow_first_exam))
                 } else if (tomorrowFirstCourse != null) {
                     applyEventStyle(isExam = false)
                     views.setTextViewText(
                         R.id.tv_next_badge,
-                        endedBadgeText(todayCourses.size, todayExams.size),
+                        endedBadgeText(context, todayCourses.size, todayExams.size),
                     )
                     views.setTextViewText(R.id.tv_next_title, tomorrowFirstCourse.course.name)
-                    val room = tomorrowFirstCourse.course.classroom.ifBlank { "教室待定" }
+                    val room = tomorrowFirstCourse.course.classroom.ifBlank { context.getString(R.string.room_tbd) }
                     views.setTextViewText(
                         R.id.tv_next_meta,
-                        "明日 ${tomorrowFirstCourse.startTimeText}\n$room",
+                        context.getString(R.string.w_tomorrow_at, tomorrowFirstCourse.startTimeText) + "\n$room",
                     )
-                    views.setTextViewText(R.id.tv_next_countdown, "明日首节预告")
+                    views.setTextViewText(R.id.tv_next_countdown, context.getString(R.string.w_tomorrow_first_class))
                 } else {
                     val nearestExam = payload.exams
                         .filter { exam ->
@@ -249,43 +249,43 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                         .minByOrNull { it.startEpochMs ?: Long.MAX_VALUE }
                     if (nearestExam != null) {
                         applyEventStyle(isExam = true)
-                        views.setTextViewText(R.id.tv_next_badge, "近期考试")
+                        views.setTextViewText(R.id.tv_next_badge, context.getString(R.string.w_upcoming_exam))
                         views.setTextViewText(R.id.tv_next_title, nearestExam.courseName)
-                        val whenText = WidgetSnapshotStore.examWhenText(nearestExam, todayMidnight, nowMs)
-                        val loc = WidgetSnapshotStore.formatExamLocation(nearestExam.room, nearestExam.seat)
+                        val whenText = WidgetSnapshotStore.examWhenText(context, nearestExam, todayMidnight, nowMs)
+                        val loc = WidgetSnapshotStore.formatExamLocation(context, nearestExam.room, nearestExam.seat)
                         views.setTextViewText(R.id.tv_next_meta, "$whenText\n$loc")
                         val countdown = nearestExam.startEpochMs?.let { startMs ->
                             val dayDiff = WidgetSnapshotStore.examDayDiff(startMs, todayMidnight)
-                            if (dayDiff > 0) "距离开考还有 ${dayDiff} 天" else null
-                        } ?: "考试时间待定"
+                            if (dayDiff > 0) context.getString(R.string.w_exam_in_days, dayDiff) else null
+                        } ?: context.getString(R.string.w_exam_time_tbd)
                         views.setTextViewText(R.id.tv_next_countdown, countdown)
                     } else {
                         applyEventStyle(isExam = false)
                         views.setTextViewText(
                             R.id.tv_next_badge,
-                            endedBadgeText(todayCourses.size, todayExams.size),
+                            endedBadgeText(context, todayCourses.size, todayExams.size),
                         )
-                        views.setTextViewText(R.id.tv_next_title, "好好休息吧")
-                        views.setTextViewText(R.id.tv_next_meta, "今明两日暂无课程与考试")
-                        views.setTextViewText(R.id.tv_next_countdown, "点击查看完整周表")
+                        views.setTextViewText(R.id.tv_next_title, context.getString(R.string.w_rest))
+                        views.setTextViewText(R.id.tv_next_meta, context.getString(R.string.w_nothing_two_days))
+                        views.setTextViewText(R.id.tv_next_countdown, context.getString(R.string.w_tap_week))
                     }
                 }
             }
             return views
         }
 
-        private fun endedBadgeText(courseCount: Int, examCount: Int): String = when {
-            courseCount > 0 && examCount > 0 -> "今日已结束"
-            examCount > 0 -> "今日已考完"
-            courseCount > 0 -> "今日已结课"
-            else -> "今日无安排"
+        private fun endedBadgeText(context: Context, courseCount: Int, examCount: Int): String = when {
+            courseCount > 0 && examCount > 0 -> context.getString(R.string.w_day_ended)
+            examCount > 0 -> context.getString(R.string.w_exams_done)
+            courseCount > 0 -> context.getString(R.string.w_classes_done)
+            else -> context.getString(R.string.w_no_plan_today)
         }
 
-        private fun formatWaitMinutes(waitMin: Long): String {
-            if (waitMin < 60) return "${waitMin}分钟"
+        private fun formatWaitMinutes(context: Context, waitMin: Long): String {
+            if (waitMin < 60) return context.getString(R.string.wait_min, waitMin)
             val h = waitMin / 60
             val m = waitMin % 60
-            return if (m > 0) "${h}小时${m}分钟" else "${h}小时"
+            return if (m > 0) context.getString(R.string.wait_h_min, h, m) else context.getString(R.string.wait_h, h)
         }
     }
 }

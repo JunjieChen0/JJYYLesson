@@ -214,6 +214,7 @@ class MainActivity : FlutterActivity() {
                     "syncSnapshot" -> {
                         val payloadJson = call.argument<String>("payloadJson") ?: ""
                         WidgetSnapshotStore.savePayloadJson(applicationContext, payloadJson)
+                        refreshNotificationChannelNames()
                         WidgetUpdater.refreshAll(applicationContext)
                         ScheduleReminderReceiver.scheduleNextReminder(applicationContext)
                         result.success(true)
@@ -461,6 +462,16 @@ class MainActivity : FlutterActivity() {
                 return
             } catch (_: Throwable) {
             }
+        }
+    }
+
+    /** Renames notification channels after an in-app language change. */
+    private fun refreshNotificationChannelNames() {
+        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        try {
+            ScheduleReminderReceiver.ensureChannels(applicationContext, nm)
+            LiveCourseNotificationManager.ensureChannel(applicationContext, nm)
+        } catch (_: Throwable) {
         }
     }
 

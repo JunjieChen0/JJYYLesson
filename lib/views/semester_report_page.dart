@@ -7,6 +7,7 @@ import '../services/app_update_service.dart';
 import '../services/gallery_saver_service.dart';
 import '../services/semester_report_service.dart';
 import '../widgets/peer_qr_sheet.dart';
+import '../l10n/l10n.dart';
 
 /// Displays an aesthetic 9:16 semester summary card and exports a 3.0x PNG poster.
 class SemesterReportPage extends StatefulWidget {
@@ -67,13 +68,13 @@ class _SemesterReportPageState extends State<SemesterReportPage> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const FittedBox(
+        title: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text('学期总结报告海报'),
+          child: Text(context.l10n.semReport0),
         ),
         actions: [
           IconButton(
-            tooltip: '切换渐变主题',
+            tooltip: context.l10n.semReport1,
             icon: const Icon(Icons.palette_outlined),
             onPressed: () =>
                 setState(() => _paletteIndex = (_paletteIndex + 1) % _themes.length),
@@ -88,12 +89,21 @@ class _SemesterReportPageState extends State<SemesterReportPage> {
               constraints: const BoxConstraints(maxWidth: 360),
               child: AspectRatio(
                 aspectRatio: 9 / 16,
-                child: RepaintBoundary(
-                  key: _posterKey,
-                  child: _PosterCanvas(
-                    report: report,
-                    colors: gradient,
-                    studentId: controller.loginViewModel.lastStudentId,
+                // Lay the poster out at one fixed design size and scale it to
+                // fit, so narrow phones and longer English copy keep the same
+                // composition (and the exported image the same size).
+                child: FittedBox(
+                  child: SizedBox(
+                    width: 360,
+                    height: 640,
+                    child: RepaintBoundary(
+                      key: _posterKey,
+                      child: _PosterCanvas(
+                        report: report,
+                        colors: gradient,
+                        studentId: controller.loginViewModel.lastStudentId,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -109,7 +119,7 @@ class _SemesterReportPageState extends State<SemesterReportPage> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.download_rounded),
-            label: const Text('保存高清 9:16 分享长图'),
+            label: Text(context.l10n.semReport2),
           ),
         ],
       ),
@@ -174,20 +184,23 @@ class _PosterCanvas extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const Text(
-                'JJYY课表 · 学期足迹',
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+              Flexible(
+                child: Text(
+                  context.l10n.semReport3,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
-            '这一学期，\n你在课堂留下的时光',
+          Text(
+            context.l10n.semReport4,
             style: TextStyle(
               color: Colors.white,
               fontSize: 21,
@@ -205,26 +218,26 @@ class _PosterCanvas extends StatelessWidget {
             childAspectRatio: 1.45,
             children: [
               _StatBox(
-                title: '总上课次数',
-                value: '${report.totalSessions} 次',
-                sub: '${report.uniqueCourseCount} 门课程 · ${report.totalHours.toStringAsFixed(0)} 小时',
+                title: context.l10n.semReport5,
+                value: context.l10n.semReport6(report.totalSessions),
+                sub: context.l10n.semReport7(report.uniqueCourseCount, report.totalHours.toStringAsFixed(0)),
               ),
               _StatBox(
-                title: '早八奔赴',
-                value: '${report.earlyEightCount} 次',
-                sub: '08:00 准点开课',
+                title: context.l10n.semReport8,
+                value: context.l10n.semReport9(report.earlyEightCount),
+                sub: context.l10n.semReport10,
               ),
               _StatBox(
-                title: '最晚下课',
+                title: context.l10n.semReport11,
                 value: report.latestEndTimeText,
                 sub: report.latestEndSection > 0
-                    ? '第 ${report.latestEndSection} 节披星而归'
-                    : '暂无晚课记录',
+                    ? context.l10n.semReport12(report.latestEndSection)
+                    : context.l10n.semReport13,
               ),
               _StatBox(
-                title: '最忙的一天',
+                title: context.l10n.semReport14,
                 value: report.busiestWeekdayLabel,
-                sub: '全学期共 ${report.busiestWeekdaySessions} 节次',
+                sub: context.l10n.semReport15(report.busiestWeekdaySessions),
               ),
             ],
           ),
@@ -239,8 +252,8 @@ class _PosterCanvas extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '高频打卡教学楼',
+                Text(
+                  context.l10n.semReport16,
                   style: TextStyle(
                     color: Colors.white70,
                     fontSize: 11,
@@ -250,9 +263,9 @@ class _PosterCanvas extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   report.topBuildings.isEmpty
-                      ? '本学期暂无教室统计'
+                      ? context.l10n.semReport17
                       : report.topBuildings
-                          .map((e) => '${e.key} (${e.value}次)')
+                          .map((e) => context.l10n.semReport18(e.key, e.value))
                           .join(' · '),
                   style: const TextStyle(
                     color: Colors.white,
@@ -276,9 +289,9 @@ class _PosterCanvas extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        '课程分布与学业成果',
+                        context.l10n.semReport19,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: Colors.white70,
@@ -289,7 +302,9 @@ class _PosterCanvas extends StatelessWidget {
                     ),
                     if (report.gpaSummary.gpaCredits > 0)
                       Text(
-                        '${report.isSemesterGpa ? '本学期' : '累计'} GPA ${report.gpaSummary.gpa4Scale.toStringAsFixed(2)}',
+                        report.isSemesterGpa
+                            ? context.l10n.semReportGpaSemester(report.gpaSummary.gpa4Scale.toStringAsFixed(2))
+                            : context.l10n.semReportGpaCumulative(report.gpaSummary.gpa4Scale.toStringAsFixed(2)),
                         style: const TextStyle(
                           color: Colors.amberAccent,
                           fontSize: 12,
@@ -314,7 +329,10 @@ class _PosterCanvas extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${entry.key} ${entry.value}门',
+                          context.l10n.semReport21(
+                            context.l10n.courseCategory(entry.key),
+                            entry.value,
+                          ),
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
@@ -333,8 +351,8 @@ class _PosterCanvas extends StatelessWidget {
               Expanded(
                 child: Text(
                   studentId.isNotEmpty
-                      ? '南京理工大学 · $studentId'
-                      : '南京理工大学 · NJUST',
+                      ? context.l10n.semReport22(studentId)
+                      : context.l10n.semReport23,
                   style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 11,
@@ -382,6 +400,8 @@ class _StatBox extends StatelessWidget {
         children: [
           Text(
             title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: Colors.white70,
               fontSize: 10.5,

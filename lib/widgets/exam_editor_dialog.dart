@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
+import '../l10n/l10n.dart';
 
 class ExamEditorDialog {
   const ExamEditorDialog._();
@@ -31,31 +32,31 @@ class ExamEditorDialog {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(existing == null ? '新增自定义考试' : '编辑考试'),
+          title: Text(existing == null ? context.l10n.examEditor1 : context.l10n.examEditor2),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: nameCtrl,
-                  decoration: const InputDecoration(labelText: '科目名称 *'),
+                  decoration: InputDecoration(labelText: context.l10n.examEditor3),
                 ),
                 TextField(
                   controller: roomCtrl,
-                  decoration: const InputDecoration(labelText: '考场/地点'),
+                  decoration: InputDecoration(labelText: context.l10n.examEditor4),
                 ),
                 TextField(
                   controller: seatCtrl,
-                  decoration: const InputDecoration(labelText: '座位号'),
+                  decoration: InputDecoration(labelText: context.l10n.examEditor5),
                 ),
                 TextField(
                   controller: typeCtrl,
-                  decoration: const InputDecoration(labelText: '考试类型'),
+                  decoration: InputDecoration(labelText: context.l10n.examEditor6),
                 ),
                 const SizedBox(height: 8),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('考试日期'),
+                  title: Text(context.l10n.examEditor7),
                   subtitle: Text('${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}'),
                   trailing: const Icon(Icons.calendar_today_outlined),
                   onTap: () async {
@@ -79,7 +80,7 @@ class ExamEditorDialog {
                           );
                           if (t != null) setState(() => startTime = t);
                         },
-                        child: Text('开始 ${startTime.format(ctx)}'),
+                        child: Text(context.l10n.examEditor8(startTime.format(ctx))),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -92,14 +93,14 @@ class ExamEditorDialog {
                           );
                           if (t != null) setState(() => endTime = t);
                         },
-                        child: Text('结束 ${endTime.format(ctx)}'),
+                        child: Text(context.l10n.examEditor9(endTime.format(ctx))),
                       ),
                     ),
                   ],
                 ),
                 TextField(
                   controller: noteCtrl,
-                  decoration: const InputDecoration(labelText: '备注'),
+                  decoration: InputDecoration(labelText: context.l10n.examEditor10),
                 ),
               ],
             ),
@@ -107,7 +108,7 @@ class ExamEditorDialog {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('取消'),
+              child: Text(context.l10n.examEditor11),
             ),
             FilledButton(
               onPressed: () {
@@ -147,7 +148,7 @@ class ExamEditorDialog {
                   ),
                 );
               },
-              child: const Text('保存'),
+              child: Text(context.l10n.examEditor13),
             ),
           ],
         ),

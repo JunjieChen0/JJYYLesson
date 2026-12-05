@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
+
 import '../models/account_type.dart';
 import '../models/exam_entry.dart';
 import '../models/score_entry.dart';
@@ -152,7 +154,7 @@ class LoginViewModel extends ChangeNotifier {
       _session.cookieJar.toJsonString(),
     );
     _sessionEpoch++;
-    _statusMessage = '已导入会话 Cookie，可直接点击同步按钮测试教务拉取';
+    _statusMessage = appL10n.loginVmCookieImported;
     _errorMessage = null;
     notifyListeners();
   }
@@ -221,7 +223,7 @@ class LoginViewModel extends ChangeNotifier {
       _isAuthenticated = true;
       _needsCaptcha = false;
       _captchaBytes = null;
-      _statusMessage = '已进入免登录演示模式（仅内存展示，不会覆盖本地数据）';
+      _statusMessage = appL10n.loginVmDemoMode;
     } finally {
       _isBusy = false;
       notifyListeners();
@@ -249,7 +251,7 @@ class LoginViewModel extends ChangeNotifier {
     _session.resetPendingLogin();
     await _settingsRepository.saveSessionCookies('');
     _sessionEpoch++;
-    _statusMessage = '已清除本地会话 Cookie';
+    _statusMessage = appL10n.loginVmCookieCleared;
     _errorMessage = null;
     notifyListeners();
   }
@@ -310,14 +312,14 @@ class LoginViewModel extends ChangeNotifier {
     bool forceIdsLogin = false,
   }) async {
     if (_accountType == AccountType.graduate) {
-      _errorMessage = '研究生系统 (yjs.njust.edu.cn) 适配将在后续完善，当前请使用本科生教务登录。';
+      _errorMessage = appL10n.loginVmGraduateUnsupported;
       notifyListeners();
       return false;
     }
 
     _isBusy = true;
     _errorMessage = null;
-    _statusMessage = '正在连接统一身份认证...';
+    _statusMessage = appL10n.loginVmConnecting;
     notifyListeners();
 
     try {
@@ -348,7 +350,7 @@ class LoginViewModel extends ChangeNotifier {
         syncSchedule: syncSchedule,
         syncScores: syncScores,
         syncExams: syncExams,
-        successPrefix: '登录并同步成功',
+        successPrefix: appL10n.loginVmLoginSynced,
         allowScheduleDiff: sameAccount && !_isDemoMode,
       );
       if (!syncOk) {
@@ -371,7 +373,7 @@ class LoginViewModel extends ChangeNotifier {
       return false;
     } catch (e) {
       _session.log.error('SYNC', '同步异常: $e');
-      _errorMessage = '同步失败: $e';
+      _errorMessage = appL10n.loginVmSyncFailed('$e');
       return false;
     } finally {
       _isBusy = false;
@@ -386,7 +388,7 @@ class LoginViewModel extends ChangeNotifier {
   }) async {
     _isBusy = true;
     _errorMessage = null;
-    _statusMessage = '正在复用现有会话拉取数据...';
+    _statusMessage = appL10n.loginVmReusingSession;
     notifyListeners();
     try {
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
@@ -395,7 +397,7 @@ class LoginViewModel extends ChangeNotifier {
         syncSchedule: syncSchedule,
         syncScores: syncScores,
         syncExams: syncExams,
-        successPrefix: '会话同步完成',
+        successPrefix: appL10n.loginVmSessionSynced,
       );
     } on IdsLoginException catch (e) {
       _errorMessage = e.message;
@@ -440,7 +442,7 @@ class LoginViewModel extends ChangeNotifier {
         syncSchedule: false,
         syncScores: true,
         syncExams: true,
-        successPrefix: '自动刷新完成',
+        successPrefix: appL10n.loginVmAutoRefreshed,
         keepExistingOnEmpty: true,
       );
     } catch (e) {
@@ -486,7 +488,7 @@ class LoginViewModel extends ChangeNotifier {
     var detectedNewExams = const <ExamEntry>[];
 
     if (syncSchedule) {
-      _statusMessage = '正在拉取个人课表...';
+      _statusMessage = appL10n.loginVmFetchingSchedule;
       notifyListeners();
       try {
         var schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
@@ -512,18 +514,18 @@ class LoginViewModel extends ChangeNotifier {
         fetchedSchedule = true;
         scheduleCoursesCount = schedule.courses.length;
         if (schedule.source.contains('print')) {
-          scheduleSourceTag = '·打印导出';
+          scheduleSourceTag = appL10n.loginVmPrintExportTag;
         }
       } on IdsLoginException {
         rethrow;
       } catch (e) {
         _session.log.error('SYNC', '课表抓取失败: $e');
-        errors.add('课表抓取失败: $e');
+        errors.add(appL10n.loginVmScheduleFetchFailed('$e'));
       }
     }
 
     if (syncScores) {
-      _statusMessage = '正在拉取成绩单...';
+      _statusMessage = appL10n.loginVmFetchingScores;
       notifyListeners();
       try {
         final scores = await jwc.fetchScores();
@@ -541,10 +543,10 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.error('SYNC', '成绩抓取失败: $e');
-        errors.add('成绩抓取失败: $e');
+        errors.add(appL10n.loginVmScoresFetchFailed('$e'));
       }
 
-      _statusMessage = '正在拉取四六级与等级考试成绩...';
+      _statusMessage = appL10n.loginVmFetchingCet;
       notifyListeners();
       try {
         final cetScores = await jwc.fetchCetScores();
@@ -556,12 +558,12 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.warn('SYNC', '四六级/等级成绩抓取警告: $e');
-        warnings.add('四六级成绩暂未同步');
+        warnings.add(appL10n.loginVmCetNotSynced);
       }
     }
 
     if (syncExams) {
-      _statusMessage = '正在拉取考试安排...';
+      _statusMessage = appL10n.loginVmFetchingExams;
       notifyListeners();
       try {
         final examSemester = _scheduleVm.schedule.semester;
@@ -580,7 +582,7 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.warn('SYNC', '考试安排抓取警告: $e');
-        warnings.add('考试安排暂未同步: $e');
+        warnings.add(appL10n.loginVmExamsNotSynced('$e'));
       }
     }
 
@@ -608,16 +610,24 @@ class LoginViewModel extends ChangeNotifier {
     final succeededPrimaryCount = (fetchedSchedule ? 1 : 0) + (fetchedScores ? 1 : 0);
 
     if (requestedPrimaryCount > 0 && succeededPrimaryCount == 0) {
-      _errorMessage = errors.join('；');
+      _errorMessage = errors.join(appL10n.loginVmSeparator);
       return false;
     }
 
     final details = <String>[...errors, ...warnings];
-    _errorMessage = errors.isEmpty ? null : errors.join('；');
-    final suffix = details.isEmpty ? '' : '；${details.join('；')}';
-    final cetPart = cetScoresCount > 0 ? '，四六级/考级 $cetScoresCount 条' : '';
-    _statusMessage =
-        '$successPrefix（课表 $scheduleCoursesCount 门$scheduleSourceTag，成绩 $scoresCount 条$cetPart）$suffix';
+    final sep = appL10n.loginVmSeparator;
+    _errorMessage = errors.isEmpty ? null : errors.join(sep);
+    final suffix = details.isEmpty ? '' : '$sep${details.join(sep)}';
+    final cetPart =
+        cetScoresCount > 0 ? appL10n.loginVmCetPart(cetScoresCount) : '';
+    _statusMessage = appL10n.loginVmSyncSummary(
+      successPrefix,
+      scheduleCoursesCount,
+      scheduleSourceTag,
+      scoresCount,
+      cetPart,
+      suffix,
+    );
     return true;
   }
 }

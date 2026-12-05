@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../l10n/l10n.dart';
+
 import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
@@ -10,13 +12,15 @@ import '../services/njust_jwc_service.dart';
 import '../services/schedule_xls_parser.dart';
 
 enum ScheduleViewMode {
-  day('当日课程'),
-  week('周课表'),
-  semester('学期课表');
+  day,
+  week,
+  semester;
 
-  const ScheduleViewMode(this.label);
-
-  final String label;
+  String get label => switch (this) {
+        ScheduleViewMode.day => appL10n.scheduleModeDay,
+        ScheduleViewMode.week => appL10n.scheduleModeWeek,
+        ScheduleViewMode.semester => appL10n.scheduleModeSemester,
+      };
 }
 
 class ScheduleViewModel extends ChangeNotifier {
@@ -231,7 +235,7 @@ class ScheduleViewModel extends ChangeNotifier {
       source: 'html-import',
     );
     if (parsed.courses.isEmpty) {
-      throw const FormatException('HTML 中未解析到课程数据');
+      throw FormatException(appL10n.vmSched0);
     }
     await setSchedule(parsed);
     return parsed;

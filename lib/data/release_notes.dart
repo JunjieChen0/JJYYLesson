@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Structured release notes shown once on first launch after an app update.
 class ReleaseNoteEntry {
   const ReleaseNoteEntry({
@@ -5,12 +7,26 @@ class ReleaseNoteEntry {
     required this.versionCode,
     required this.title,
     required this.highlights,
+    this.titleEn,
+    this.highlightsEn,
   });
 
   final String versionName;
   final int versionCode;
   final String title;
   final List<String> highlights;
+
+  /// Optional English copy; falls back to the Chinese text when absent.
+  final String? titleEn;
+  final List<String>? highlightsEn;
+
+  bool get _useEnglish => appL10n.localeName.startsWith('en');
+
+  String get localizedTitle =>
+      _useEnglish && titleEn != null ? titleEn! : title;
+
+  List<String> get localizedHighlights =>
+      _useEnglish && highlightsEn != null ? highlightsEn! : highlights;
 }
 
 /// Curated in-app release notes registry paired with [AppUpdateService.fallbackVersionCode].
@@ -31,6 +47,11 @@ class ReleaseNotes {
       highlights: [
         '液态玻璃外观改为默认开启，新装即可体验通透玻璃卡片与悬浮底栏（已手动关闭的用户保持原设置）',
         '修复桌面小组件添加提示及其他带操作按钮的底部提醒条无法自动消失的问题，超时后自动收起且退出页面自动清理',
+      ],
+      titleEn: 'Liquid Glass on by default & snackbar fix',
+      highlightsEn: [
+        'Liquid Glass is now on by default: new installs get translucent glass cards and a floating bottom bar (if you turned it off, your setting is kept)',
+        'Fixed the widget-add hint and other bottom snackbars with action buttons not dismissing; they now hide after a timeout and are cleared when you leave the page',
       ],
     ),
     ReleaseNoteEntry(

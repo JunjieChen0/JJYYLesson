@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../models/exam_entry.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
+import '../l10n/l10n.dart';
 
 enum AcademicUpdatesAction { viewScores, viewExams, dismiss }
 
@@ -36,7 +37,7 @@ class AcademicUpdatesDialog extends StatelessWidget {
 
     return AlertDialog(
       icon: Icon(Icons.campaign_rounded, color: scheme.primary),
-      title: const Text('教务有新动态'),
+      title: Text(context.l10n.academicUpdates0),
       content: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
         child: SingleChildScrollView(
@@ -47,28 +48,27 @@ class AcademicUpdatesDialog extends StatelessWidget {
               if (scores.isNotEmpty) ...[
                 _SectionTitle(
                   icon: Icons.analytics_outlined,
-                  text: '新成绩 ${scores.length} 门',
+                  text: context.l10n.academicUpdates1(scores.length),
                 ),
                 for (final s in scores.take(maxRows)) _scoreRow(s, textTheme),
                 if (scores.length > maxRows)
-                  _MoreText(text: '还有 ${scores.length - maxRows} 门'),
+                  _MoreText(text: context.l10n.academicUpdates2(scores.length - maxRows)),
               ],
               if (scores.isNotEmpty && exams.isNotEmpty)
                 const SizedBox(height: 12),
               if (exams.isNotEmpty) ...[
                 _SectionTitle(
                   icon: Icons.event_note_outlined,
-                  text: '新考试 ${exams.length} 场',
+                  text: context.l10n.academicUpdates3(exams.length),
                 ),
                 for (final e in exams.take(maxRows)) _examRow(e, scheme),
                 if (exams.length > maxRows)
-                  _MoreText(text: '还有 ${exams.length - maxRows} 场'),
+                  _MoreText(text: context.l10n.academicUpdates4(exams.length - maxRows)),
               ],
               if (diff.hasScheduleChanges) ...[
                 const SizedBox(height: 12),
                 Text(
-                  '课表另有 ${diff.scheduleChanges.length} 项变动，'
-                  '可在课表页「更多 → 课表与教务变动记录」查看。',
+                  context.l10n.academicUpdates5(diff.scheduleChanges.length),
                   style: textTheme.bodySmall?.copyWith(
                     color: scheme.onSurfaceVariant,
                   ),
@@ -82,25 +82,25 @@ class AcademicUpdatesDialog extends StatelessWidget {
         TextButton(
           onPressed: () =>
               Navigator.pop(context, AcademicUpdatesAction.dismiss),
-          child: const Text('知道了'),
+          child: Text(context.l10n.academicUpdates6),
         ),
         if (exams.isNotEmpty && scores.isNotEmpty)
           TextButton(
             onPressed: () =>
                 Navigator.pop(context, AcademicUpdatesAction.viewExams),
-            child: const Text('查看考试'),
+            child: Text(context.l10n.academicUpdates7),
           ),
         if (exams.isNotEmpty && scores.isEmpty)
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, AcademicUpdatesAction.viewExams),
-            child: const Text('查看考试'),
+            child: Text(context.l10n.academicUpdates8),
           ),
         if (scores.isNotEmpty)
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, AcademicUpdatesAction.viewScores),
-            child: const Text('查看成绩'),
+            child: Text(context.l10n.academicUpdates9),
           ),
       ],
     );
@@ -131,7 +131,7 @@ class AcademicUpdatesDialog extends StatelessWidget {
   Widget _examRow(ExamEntry e, ColorScheme scheme) {
     final start = e.startDateTime;
     final time = start != null
-        ? DateFormat('M月d日 HH:mm').format(start)
+        ? DateFormat(appL10n.academicUpdates10).format(start)
         : e.timeText;
     final detail = [time, e.room].where((t) => t.trim().isNotEmpty).join(' · ');
     return Padding(

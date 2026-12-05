@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/academic_updates_dialog.dart';
@@ -317,33 +318,33 @@ class _RootPageState extends State<RootPage>
     }
   }
 
-  static const List<NavDestinationItem> _destinations = [
-    NavDestinationItem(
-      icon: Icons.calendar_view_week_outlined,
-      selectedIcon: Icons.calendar_view_week_rounded,
-      label: '课表',
-    ),
-    NavDestinationItem(
-      icon: Icons.analytics_outlined,
-      selectedIcon: Icons.analytics_rounded,
-      label: '成绩',
-    ),
-    NavDestinationItem(
-      icon: Icons.event_note_outlined,
-      selectedIcon: Icons.event_note_rounded,
-      label: '考试',
-    ),
-    NavDestinationItem(
-      icon: Icons.widgets_outlined,
-      selectedIcon: Icons.widgets_rounded,
-      label: '功能',
-    ),
-    NavDestinationItem(
-      icon: Icons.settings_outlined,
-      selectedIcon: Icons.settings_rounded,
-      label: '设置',
-    ),
-  ];
+  static List<NavDestinationItem> _destinations(AppLocalizations l10n) => [
+        NavDestinationItem(
+          icon: Icons.calendar_view_week_outlined,
+          selectedIcon: Icons.calendar_view_week_rounded,
+          label: l10n.navSchedule,
+        ),
+        NavDestinationItem(
+          icon: Icons.analytics_outlined,
+          selectedIcon: Icons.analytics_rounded,
+          label: l10n.navScores,
+        ),
+        NavDestinationItem(
+          icon: Icons.event_note_outlined,
+          selectedIcon: Icons.event_note_rounded,
+          label: l10n.navExams,
+        ),
+        NavDestinationItem(
+          icon: Icons.widgets_outlined,
+          selectedIcon: Icons.widgets_rounded,
+          label: l10n.navFeatures,
+        ),
+        NavDestinationItem(
+          icon: Icons.settings_outlined,
+          selectedIcon: Icons.settings_rounded,
+          label: l10n.navSettings,
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -382,7 +383,7 @@ class _RootPageState extends State<RootPage>
               ),
               bottomNavigationBar: FloatingNavBar(
                 selectedIndex: _selectedIndex,
-                destinations: _destinations,
+                destinations: _destinations(context.l10n),
                 itemKeys: [
                   null,
                   anchors.navScoresTabKey,

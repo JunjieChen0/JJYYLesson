@@ -16,7 +16,7 @@
         android:paddingTop="2dp"
         android:paddingRight="8dp"
         android:paddingBottom="2dp"
-        android:text="下一节课"
+        android:text="@string/w_next_class"
         android:textColor="#FF1D4ED8"
         android:textSize="10.5sp"
         android:textStyle="bold" />
@@ -30,7 +30,7 @@
         android:ellipsize="end"
         android:gravity="top|start"
         android:maxLines="2"
-        android:text="暂无课程与考试"
+        android:text="@string/w_no_events"
         android:textColor="#FF0F172A"
         android:textSize="15sp"
         android:textStyle="bold" />

@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Represents a scheduled examination record (synced or user-created).
 class ExamEntry {
   const ExamEntry({
@@ -50,13 +52,13 @@ class ExamEntry {
   }
 
   String countdownLabel(DateTime now) {
-    if (isOngoingAt(now)) return '进行中';
-    if (isFinishedAt(now)) return '已结束';
+    if (isOngoingAt(now)) return appL10n.examCountdownOngoing;
+    if (isFinishedAt(now)) return appL10n.examCountdownFinished;
     final days = daysUntil(now);
-    if (days == null) return '待定';
-    if (days == 0) return '今天';
-    if (days == 1) return '明天';
-    return '$days 天后';
+    if (days == null) return appL10n.examCountdownTbd;
+    if (days == 0) return appL10n.examCountdownToday;
+    if (days == 1) return appL10n.examCountdownTomorrow;
+    return appL10n.examCountdownDays(days);
   }
 
   String get clockRangeText {
@@ -69,8 +71,8 @@ class ExamEntry {
   }
 
   String get roomAndSeatText {
-    final roomPart = room.isNotEmpty ? room : '考场待定';
-    return seat.isNotEmpty ? '$roomPart · $seat座' : roomPart;
+    final roomPart = room.isNotEmpty ? room : appL10n.examRoomTbd;
+    return seat.isNotEmpty ? appL10n.examRoomSeat(roomPart, seat) : roomPart;
   }
 
   ExamEntry copyWith({

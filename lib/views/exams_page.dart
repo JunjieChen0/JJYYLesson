@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
+import '../l10n/l10n.dart';
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../widgets/app_about_dialog.dart';
@@ -31,7 +32,7 @@ class ExamsPage extends StatelessWidget {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: const Text('考试倒计时'),
+            title: Text(context.l10n.examsTitle),
             actions: const [
               AppAboutActionButton(key: ValueKey('about_action_exams')),
             ],
@@ -46,11 +47,11 @@ class ExamsPage extends StatelessWidget {
                 }
               },
               icon: const Icon(Icons.add),
-              label: const Text('新增考试'),
+              label: Text(context.l10n.examsAdd),
             ),
           ),
           body: exams.isEmpty
-              ? const Center(child: Text('暂无考试安排'))
+              ? Center(child: Text(context.l10n.examsEmpty))
               : ListView.builder(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                   itemCount: exams.length,
@@ -60,7 +61,7 @@ class ExamsPage extends StatelessWidget {
                     final label = exam.countdownLabel(now);
                     final timeStr = exam.startDateTime != null
                         ? '${fmt.format(exam.startDateTime!)}${exam.endDateTime != null ? ' - ${DateFormat('HH:mm').format(exam.endDateTime!)}' : ''}'
-                        : (exam.timeText.isNotEmpty ? exam.timeText : '时间待定');
+                        : (exam.timeText.isNotEmpty ? exam.timeText : context.l10n.examsTimeTbd);
 
                     return LiquidGlassCard(
                       enabled: liquidGlass,
@@ -99,9 +100,9 @@ class ExamsPage extends StatelessWidget {
                         ),
                         subtitle: Text(
                           '$timeStr\n'
-                          '${exam.room.isNotEmpty ? exam.room : '考场待定'}'
-                          '${exam.seat.isNotEmpty ? ' · 座位 ${exam.seat}' : ''}'
-                          '${exam.isCustom ? ' · [自定义]' : ''}',
+                          '${exam.room.isNotEmpty ? exam.room : context.l10n.examsRoomTbd}'
+                          '${exam.seat.isNotEmpty ? ' · ${context.l10n.examsSeat(exam.seat)}' : ''}'
+                          '${exam.isCustom ? ' · ${context.l10n.examsCustomTag}' : ''}',
                         ),
                         isThreeLine: true,
                         onTap: exam.isCustom
@@ -136,16 +137,16 @@ class ExamsPage extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('删除考试记录'),
-        content: Text('确定删除「${exam.courseName}」吗？'),
+        title: Text(context.l10n.examsDeleteTitle),
+        content: Text(context.l10n.examsDeleteConfirm(exam.courseName)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('取消'),
+            child: Text(context.l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('删除'),
+            child: Text(context.l10n.commonDelete),
           ),
         ],
       ),

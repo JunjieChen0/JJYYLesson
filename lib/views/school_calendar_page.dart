@@ -16,6 +16,7 @@ import '../widgets/calendar_day_cell.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/perpetual_calendar_sheet.dart';
 import 'login_page.dart';
+import '../l10n/l10n.dart';
 
 class SchoolCalendarPage extends StatefulWidget {
   const SchoolCalendarPage({super.key});
@@ -34,7 +35,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
   bool _syncing = false;
   bool _initialized = false;
 
-  static const List<String> _weekdays = ['一', '二', '三', '四', '五', '六', '日'];
+  List<String> get _weekdays =>
+      [for (var d = 1; d <= 7; d++) context.l10n.weekdayChip(d)];
 
   @override
   void initState() {
@@ -123,13 +125,13 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
           messenger.showSnackBar(
             SnackBar(
               content: Text(
-                '已同步 ${cal.semester.isNotEmpty ? cal.semester : '当前学期'} 校历（开学周一 ${DateFormat('yyyy-MM-dd').format(start)}）',
+                context.l10n.schoolCalSynced(cal.semester.isNotEmpty ? cal.semester : context.l10n.schoolCal14, DateFormat('yyyy-MM-dd').format(start)),
               ),
               duration: const Duration(seconds: 5),
               persist: false,
               action: diffDays > 0 && s.semesterStartDate != null
                   ? SnackBarAction(
-                      label: '应用开学日期',
+                      label: context.l10n.schoolCal8,
                       onPressed: () {
                         controller.settingsViewModel.update(
                           s.copyWith(semesterStartDate: start),
@@ -142,7 +144,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         }
       } else if (!silent) {
         messenger.showSnackBar(
-          SnackBar(content: Text('已刷新教学周历（${cal.weeks.length} 周）')),
+          SnackBar(content: Text(context.l10n.schoolCal9(cal.weeks.length))),
         );
       }
     } on IdsLoginException catch (e) {
@@ -155,7 +157,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             content: Text(e.message),
             duration: const Duration(seconds: 5),
             persist: false,
-            action: SnackBarAction(label: '去登录', onPressed: _openLogin),
+            action: SnackBarAction(label: context.l10n.schoolCal10, onPressed: _openLogin),
           ),
         );
       }
@@ -163,7 +165,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
       if (!mounted) return;
       setState(() => _syncing = false);
       if (!silent) {
-        messenger.showSnackBar(SnackBar(content: Text('校历同步失败: $e')));
+        messenger.showSnackBar(SnackBar(content: Text(context.l10n.schoolCal11(e))));
       }
     }
   }
@@ -172,10 +174,10 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
-        content: const Text('请先登录统一身份认证后同步教务校历'),
+        content: Text(context.l10n.schoolCal12),
         duration: const Duration(seconds: 5),
         persist: false,
-        action: SnackBarAction(label: '去登录', onPressed: _openLogin),
+        action: SnackBarAction(label: context.l10n.schoolCal13, onPressed: _openLogin),
       ),
     );
   }
@@ -225,7 +227,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             ? _syncedCalendar!.semester
             : (scheduleVm.schedule.semester.isNotEmpty
                   ? scheduleVm.schedule.semester
-                  : '当前学期');
+                  : context.l10n.schoolCal14);
 
         final dateFmt = DateFormat('yyyy-MM-dd');
         final shortFmt = DateFormat('M/d');
@@ -240,10 +242,10 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 flexibleSpace: liquidGlass
                     ? const LiquidGlassAppBarBackground()
                     : null,
-                title: const Text('校历查询'),
+                title: Text(context.l10n.schoolCal15),
                 actions: [
                   IconButton(
-                    tooltip: '回到今天',
+                    tooltip: context.l10n.schoolCal16,
                     icon: const Icon(Icons.today_rounded),
                     onPressed: () {
                       setState(() {
@@ -253,7 +255,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                     },
                   ),
                   IconButton(
-                    tooltip: '同步教务校历',
+                    tooltip: context.l10n.schoolCal17,
                     icon: _syncing
                         ? const SizedBox(
                             width: 18,
@@ -289,7 +291,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '$semesterLabel · 第 $currentWeek 周',
+                                  context.l10n.schoolCal18(semesterLabel, currentWeek),
                                   style: Theme.of(context).textTheme.titleMedium
                                       ?.copyWith(
                                         fontWeight: FontWeight.bold,
@@ -308,7 +310,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
-                                    '已同步教务',
+                                    context.l10n.schoolCal19,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -320,7 +322,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '今天 ${dateFmt.format(today)} 周${_weekdays[today.weekday - 1]} · 开学第一周周一 ${dateFmt.format(effectiveStart)}',
+                            context.l10n.schoolCal20(dateFmt.format(today), _weekdays[today.weekday - 1], dateFmt.format(effectiveStart)),
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
                                   color: scheme.onPrimaryContainer.withValues(
@@ -340,11 +342,13 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                             ),
                           ),
                           const SizedBox(height: 6),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          Wrap(
+                            alignment: WrapAlignment.spaceBetween,
+                            spacing: 8,
+                            runSpacing: 2,
                             children: [
                               Text(
-                                '学期进度 $currentWeek / $totalWeeks 周',
+                                context.l10n.schoolCal21(currentWeek, totalWeeks),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   color: scheme.onPrimaryContainer.withValues(
@@ -353,7 +357,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                                 ),
                               ),
                               Text(
-                                '还剩 ${(totalWeeks - currentWeek).clamp(0, totalWeeks)} 周',
+                                context.l10n.schoolCal22((totalWeeks - currentWeek).clamp(0, totalWeeks)),
                                 style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w600,
@@ -370,9 +374,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                               initialValue: _syncedCalendar!.semester.isNotEmpty
                                   ? _syncedCalendar!.semester
                                   : null,
-                              decoration: const InputDecoration(
+                              decoration: InputDecoration(
                                 isDense: true,
-                                labelText: '切换教务校历学期',
+                                labelText: context.l10n.schoolCal23,
                                 border: OutlineInputBorder(),
                                 contentPadding: EdgeInsets.symmetric(
                                   horizontal: 12,
@@ -398,19 +402,19 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   SegmentedButton<int>(
                     showSelectedIcon: false,
-                    segments: const [
+                    segments: [
                       ButtonSegment<int>(
                         value: 0,
                         icon: Icon(Icons.calendar_view_month_outlined),
-                        label: Text('月历视图'),
+                        label: Text(context.l10n.schoolCal24),
                       ),
                       ButtonSegment<int>(
                         value: 1,
                         icon: Icon(Icons.view_list_outlined),
-                        label: Text('学期周历'),
+                        label: Text(context.l10n.schoolCal25),
                       ),
                     ],
                     selected: {_modeIndex},
@@ -564,7 +568,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
               Row(
                 children: [
                   IconButton(
-                    tooltip: '上个月',
+                    tooltip: context.l10n.schoolCal26,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_left_rounded),
                     onPressed: () => _shiftMonth(-1),
@@ -583,7 +587,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Text(
-                                '${_visibleMonth.year}年 ${_visibleMonth.month}月',
+                                context.l10n.schoolCal27(_visibleMonth.year, _visibleMonth.month),
                                 style: Theme.of(context).textTheme.titleMedium
                                     ?.copyWith(fontWeight: FontWeight.bold),
                               ),
@@ -595,7 +599,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                     ),
                   ),
                   IconButton(
-                    tooltip: '下个月',
+                    tooltip: context.l10n.schoolCal28,
                     visualDensity: VisualDensity.compact,
                     icon: const Icon(Icons.chevron_right_rounded),
                     onPressed: () => _shiftMonth(1),
@@ -609,7 +613,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                     width: 30,
                     child: Center(
                       child: Text(
-                        '周',
+                        context.l10n.schoolCal29,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -717,19 +721,19 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _CalendarLegendItem(dotColor: scheme.primary, label: '有课'),
-                  _CalendarLegendItem(boxColor: scheme.error, label: '考试'),
-                  const _CalendarLegendItem(
+                  _CalendarLegendItem(dotColor: scheme.primary, label: context.l10n.schoolCal30),
+                  _CalendarLegendItem(boxColor: scheme.error, label: context.l10n.schoolCal31),
+                  _CalendarLegendItem(
                     boxColor: CalendarDayCell.restColor,
-                    label: '休',
+                    label: context.l10n.schoolCal32,
                   ),
-                  const _CalendarLegendItem(
+                  _CalendarLegendItem(
                     boxColor: CalendarDayCell.workColor,
-                    label: '班',
+                    label: context.l10n.schoolCal33,
                   ),
                   _CalendarLegendItem(
                     boxColor: scheme.primaryContainer.withValues(alpha: 0.7),
-                    label: '今天',
+                    label: context.l10n.schoolCal34,
                   ),
                 ],
               ),
@@ -748,14 +752,15 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '${dateFmt.format(_selectedDate)} 周${_weekdays[_selectedDate.weekday - 1]}'
-                    '${isInSemester ? ' · 第 ${selectedMapped.week} 周' : ' · 非本学期教学周'}',
+                    isInSemester
+                        ? context.l10n.schoolCalDayInSemester(dateFmt.format(_selectedDate), _weekdays[_selectedDate.weekday - 1], selectedMapped.week)
+                        : context.l10n.schoolCalDayOutside(dateFmt.format(_selectedDate), _weekdays[_selectedDate.weekday - 1]),
                     style: Theme.of(context).textTheme.titleSmall
                         ?.copyWith(fontWeight: FontWeight.bold),
                   ),
                 ),
                 Text(
-                  '${dayCourses.length} 节课 · ${dayExams.length} 场考',
+                  context.l10n.schoolCal36(dayCourses.length, dayExams.length),
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
@@ -763,7 +768,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             ),
             const SizedBox(height: 6),
             Text(
-              '农历 ${selectedInfo.fullLunarText}',
+              context.l10n.schoolCal37(selectedInfo.fullLunarText),
               style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
             ),
             if (selectedTags.isNotEmpty) ...[
@@ -779,14 +784,14 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
             if (weekNote.isNotEmpty) ...[
               const SizedBox(height: 6),
               Text(
-                '校历备注：$weekNote',
+                context.l10n.schoolCal38(weekNote),
                 style: TextStyle(fontSize: 12, color: scheme.primary),
               ),
             ],
             const SizedBox(height: 8),
             if (dayExams.isEmpty && dayCourses.isEmpty)
               Text(
-                '当日暂无课程或考试安排',
+                context.l10n.schoolCal39,
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: scheme.onSurfaceVariant),
               ),
@@ -794,7 +799,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  '[考试] ${exam.courseName} · ${exam.clockRangeText} (${exam.roomAndSeatText})',
+                  context.l10n.schoolCal40(exam.courseName, exam.clockRangeText, exam.roomAndSeatText),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -885,7 +890,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 title: Row(
                   children: [
                     Text(
-                      '第 $w 周',
+                      context.l10n.schoolCal41(w),
                       style: TextStyle(
                         fontWeight: isCurrent
                             ? FontWeight.bold
@@ -904,7 +909,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '本周',
+                          context.l10n.schoolCal42,
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w600,
@@ -922,7 +927,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 trailing: examCount > 0
                     ? Chip(
                         label: Text(
-                          '$examCount 场考试',
+                          context.l10n.schoolCal43(examCount),
                           style: TextStyle(fontSize: 11, color: scheme.error),
                         ),
                       )

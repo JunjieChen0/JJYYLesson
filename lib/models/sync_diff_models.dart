@@ -1,5 +1,6 @@
 import 'exam_entry.dart';
 import 'score_entry.dart';
+import '../l10n/l10n.dart';
 
 /// Classification of a detected timetable change between two sync snapshots.
 enum ScheduleChangeKind {
@@ -12,19 +13,19 @@ enum ScheduleChangeKind {
 
 extension ScheduleChangeKindX on ScheduleChangeKind {
   String get label => switch (this) {
-        ScheduleChangeKind.added => '新增课程',
-        ScheduleChangeKind.removed => '删除课程',
-        ScheduleChangeKind.roomChanged => '更换教室',
-        ScheduleChangeKind.weeksChanged => '调整周次',
-        ScheduleChangeKind.slotOrTeacherChanged => '调时段 / 教师',
+        ScheduleChangeKind.added => appL10n.diffKindAdded,
+        ScheduleChangeKind.removed => appL10n.diffKindRemoved,
+        ScheduleChangeKind.roomChanged => appL10n.diffKindRoom,
+        ScheduleChangeKind.weeksChanged => appL10n.diffKindWeeks,
+        ScheduleChangeKind.slotOrTeacherChanged => appL10n.diffKindSlot,
       };
 
   String get shortTag => switch (this) {
-        ScheduleChangeKind.added => '新增',
-        ScheduleChangeKind.removed => '删除',
-        ScheduleChangeKind.roomChanged => '换教室',
-        ScheduleChangeKind.weeksChanged => '改周次',
-        ScheduleChangeKind.slotOrTeacherChanged => '调时段',
+        ScheduleChangeKind.added => appL10n.diffTagAdded,
+        ScheduleChangeKind.removed => appL10n.diffTagRemoved,
+        ScheduleChangeKind.roomChanged => appL10n.diffTagRoom,
+        ScheduleChangeKind.weeksChanged => appL10n.diffTagWeeks,
+        ScheduleChangeKind.slotOrTeacherChanged => appL10n.diffTagSlot,
       };
 }
 
@@ -64,22 +65,12 @@ class ScheduleChangeItem {
   final int? oldSpan;
   final String oldTeacher;
 
-  static const List<String> _weekdayNames = [
-    '一',
-    '二',
-    '三',
-    '四',
-    '五',
-    '六',
-    '日',
-  ];
-
   static String formatSlot(int weekday, int startSection, int span) {
-    final dayChar = _weekdayNames[(weekday - 1).clamp(0, 6)];
+    final day = appL10n.weekdayShort(weekday.clamp(1, 7));
     final endSection = startSection + span - 1;
-    final secText =
-        span <= 1 ? '第$startSection节' : '第$startSection-$endSection节';
-    return '周$dayChar $secText';
+    return span <= 1
+        ? appL10n.diffSlotSingle(day, startSection)
+        : appL10n.diffSlotRange(day, startSection, endSection);
   }
 
   String get slotLabel => formatSlot(weekday, startSection, span);
@@ -92,15 +83,16 @@ class ScheduleChangeItem {
         return '$slotLabel$roomPart$weeksPart';
       case ScheduleChangeKind.removed:
         final roomPart = room.isNotEmpty ? ' · $room' : '';
-        return '原 $slotLabel$roomPart';
+        return appL10n.diffRemovedDetail('$slotLabel$roomPart');
       case ScheduleChangeKind.roomChanged:
-        final prev = oldRoom.isNotEmpty ? oldRoom : '待定';
-        final next = room.isNotEmpty ? room : '待定';
-        return '$slotLabel · 教室：$prev → $next';
+        final prev = oldRoom.isNotEmpty ? oldRoom : appL10n.diffTbd;
+        final next = room.isNotEmpty ? room : appL10n.diffTbd;
+        return '$slotLabel · ${appL10n.diffRoomChange(prev, next)}';
       case ScheduleChangeKind.weeksChanged:
-        final prev = oldWeeksText.isNotEmpty ? oldWeeksText : '未注明';
-        final next = weeksText.isNotEmpty ? weeksText : '未注明';
-        return '$slotLabel · 周次：$prev → $next';
+        final prev =
+            oldWeeksText.isNotEmpty ? oldWeeksText : appL10n.diffUnspecified;
+        final next = weeksText.isNotEmpty ? weeksText : appL10n.diffUnspecified;
+        return '$slotLabel · ${appL10n.diffWeeksChange(prev, next)}';
       case ScheduleChangeKind.slotOrTeacherChanged:
         final parts = <String>[];
         if (oldWeekday != null &&
@@ -110,24 +102,33 @@ class ScheduleChangeItem {
                 oldStartSection != startSection ||
                 oldSpan != span)) {
           parts.add(
-            '时间：${formatSlot(oldWeekday!, oldStartSection!, oldSpan!)} → $slotLabel',
+            appL10n.diffTimeChange(
+              formatSlot(oldWeekday!, oldStartSection!, oldSpan!),
+              slotLabel,
+            ),
           );
         }
         if (oldTeacher != teacher &&
             (oldTeacher.isNotEmpty || teacher.isNotEmpty)) {
           parts.add(
-            '教师：${oldTeacher.isEmpty ? "待定" : oldTeacher} → ${teacher.isEmpty ? "待定" : teacher}',
+            appL10n.diffTeacherChange(
+              oldTeacher.isEmpty ? appL10n.diffTbd : oldTeacher,
+              teacher.isEmpty ? appL10n.diffTbd : teacher,
+            ),
           );
         }
         if (oldRoom != room && (oldRoom.isNotEmpty || room.isNotEmpty)) {
           parts.add(
-            '教室：${oldRoom.isEmpty ? "待定" : oldRoom} → ${room.isEmpty ? "待定" : room}',
+            appL10n.diffRoomChange(
+              oldRoom.isEmpty ? appL10n.diffTbd : oldRoom,
+              room.isEmpty ? appL10n.diffTbd : room,
+            ),
           );
         }
         if (parts.isEmpty) {
           parts.add(slotLabel);
         }
-        return parts.join('；');
+        return parts.join(appL10n.loginVmSeparator);
     }
   }
 
@@ -205,10 +206,10 @@ class SyncDiffSnapshot {
 
   String get summaryHeadline {
     final parts = <String>[];
-    if (hasScheduleChanges) parts.add('课表变动 ${scheduleChanges.length} 项');
-    if (hasScoreChanges) parts.add('新成绩 ${newScores.length} 门');
-    if (hasExamChanges) parts.add('新排考 ${newExams.length} 场');
-    return parts.isEmpty ? '暂无变动' : parts.join(' · ');
+    if (hasScheduleChanges) parts.add(appL10n.diffSummarySchedule(scheduleChanges.length));
+    if (hasScoreChanges) parts.add(appL10n.diffSummaryScores(newScores.length));
+    if (hasExamChanges) parts.add(appL10n.diffSummaryExams(newExams.length));
+    return parts.isEmpty ? appL10n.diffSummaryNone : parts.join(' · ');
   }
 
   SyncDiffSnapshot copyWith({bool? acknowledged}) {

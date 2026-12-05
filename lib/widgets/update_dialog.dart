@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../models/update_info.dart';
 import '../services/app_update_service.dart';
+import '../l10n/l10n.dart';
 
 class UpdateDialog extends StatefulWidget {
   const UpdateDialog({
@@ -51,7 +52,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
   UpdateInfo get _info => widget.result.latest!;
 
   String _formatSize(int bytes) {
-    if (bytes <= 0) return '未知大小';
+    if (bytes <= 0) return context.l10n.updateDialog0;
     final mb = bytes / (1024 * 1024);
     if (mb >= 1) return '${mb.toStringAsFixed(1)} MB';
     final kb = bytes / 1024;
@@ -128,7 +129,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
       if (!mounted) return;
       setState(() {
         _phase = _UpdatePhase.error;
-        _errorText = '拉起安装器失败: $e';
+        _errorText = context.l10n.updateDialog1(e);
       });
     }
   }
@@ -152,7 +153,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
         children: [
           Icon(Icons.system_update_rounded, color: scheme.primary),
           const SizedBox(width: 8),
-          const Expanded(child: Text('发现新版本')),
+          Expanded(child: Text(context.l10n.updateDialog2)),
         ],
       ),
       content: ConstrainedBox(
@@ -195,7 +196,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               Text(
                 _info.releaseNotes.isNotEmpty
                     ? _info.releaseNotes
-                    : '修复已知问题并优化使用体验。',
+                    : context.l10n.updateDialog3,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               if (_phase == _UpdatePhase.downloading) ...[
@@ -204,8 +205,8 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 const SizedBox(height: 6),
                 Text(
                   _totalBytes > 0
-                      ? '正在下载 ${_formatSize(_receivedBytes)} / ${_formatSize(_totalBytes)} (${((progress ?? 0) * 100).round()}%)'
-                      : '正在下载 ${_formatSize(_receivedBytes)}...',
+                      ? context.l10n.updateDialog4(_formatSize(_receivedBytes), _formatSize(_totalBytes), ((progress ?? 0) * 100).round())
+                      : context.l10n.updateDialog5(_formatSize(_receivedBytes)),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
@@ -218,7 +219,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '安装包已下载就绪。请点击下方「去授权安装」，开启「允许安装来自此来源的应用」后返回，再点「立即安装」。',
+                    context.l10n.updateDialog6,
                     style: TextStyle(
                       fontSize: 12.5,
                       color: scheme.onSecondaryContainer,
@@ -229,7 +230,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               if (_phase == _UpdatePhase.readyToInstall) ...[
                 const SizedBox(height: 12),
                 Text(
-                  '安装包已下载完毕，系统安装器正在打开。如未自动弹出，可点击「立即安装」。',
+                  context.l10n.updateDialog7,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: scheme.primary,
                       ),
@@ -253,7 +254,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
               _cancelled = true;
               Navigator.pop(context);
             },
-            child: const Text('取消下载'),
+            child: Text(context.l10n.updateDialog8),
           )
         else ...[
           if (widget.allowIgnore && _phase == _UpdatePhase.idle)
@@ -262,21 +263,21 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 await widget.service.ignoreTag(_info.tagName);
                 if (context.mounted) Navigator.pop(context);
               },
-              child: const Text('忽略此版本'),
+              child: Text(context.l10n.updateDialog9),
             ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('稍后再说'),
+            child: Text(context.l10n.updateDialog10),
           ),
           if (_phase == _UpdatePhase.error)
             TextButton(
               onPressed: _openInBrowser,
-              child: const Text('浏览器打开'),
+              child: Text(context.l10n.updateDialog11),
             ),
           if (_phase == _UpdatePhase.needsPermission)
             OutlinedButton(
               onPressed: () => widget.service.openInstallPermissionSettings(),
-              child: const Text('去授权安装'),
+              child: Text(context.l10n.updateDialog12),
             ),
           if (asset != null)
             FilledButton(
@@ -284,14 +285,14 @@ class _UpdateDialogState extends State<UpdateDialog> {
               child: Text(
                 _phase == _UpdatePhase.needsPermission ||
                         _phase == _UpdatePhase.readyToInstall
-                    ? '立即安装'
-                    : (_phase == _UpdatePhase.error ? '重试下载' : '立即更新'),
+                    ? context.l10n.updateDialog13
+                    : (_phase == _UpdatePhase.error ? context.l10n.updateDialog14 : context.l10n.updateDialog15),
               ),
             )
           else
             FilledButton(
               onPressed: _openInBrowser,
-              child: const Text('前往下载'),
+              child: Text(context.l10n.updateDialog16),
             ),
         ],
       ],

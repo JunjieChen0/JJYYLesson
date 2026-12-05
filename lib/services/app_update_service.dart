@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/update_info.dart';
 import 'app_update_platform.dart';
+import '../l10n/l10n.dart';
 
 class InstalledAppInfo {
   const InstalledAppInfo({
@@ -178,7 +179,7 @@ class AppUpdateService {
         if (resp.statusCode == 200) {
           final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
           if (decoded is! Map<String, dynamic>) {
-            lastError = '版本响应格式无效';
+            lastError = appL10n.svcUpd0;
             continue;
           }
           final candidate =
@@ -188,13 +189,13 @@ class AppUpdateService {
               candidate.version.minor > 0 ||
               candidate.version.patch > 0;
           if (!hasValidVersion) {
-            lastError = '版本响应缺少有效版本号';
+            lastError = appL10n.svcUpd1;
             continue;
           }
           parsedInfo = candidate;
           break;
         }
-        lastError = '更新源返回 HTTP ${resp.statusCode}';
+        lastError = appL10n.svcUpd2(resp.statusCode);
       } catch (e) {
         lastError = e;
       }
@@ -209,7 +210,7 @@ class AppUpdateService {
       }
       return UpdateCheckResult(
         currentVersion: appInfo.version,
-        errorMessage: lastError?.toString() ?? '网络请求失败',
+        errorMessage: lastError?.toString() ?? appL10n.svcUpd3,
       );
     }
 
@@ -289,12 +290,12 @@ class AppUpdateService {
   }) async {
     final asset = info.apkAsset;
     if (asset == null) {
-      throw const FormatException('该版本暂未提供 APK 安装包');
+      throw FormatException(appL10n.svcUpd4);
     }
 
     final candidateUris = buildDownloadCandidateUrls(asset);
     if (candidateUris.isEmpty) {
-      throw const FormatException('该版本缺少有效的安装包下载地址');
+      throw FormatException(appL10n.svcUpd5);
     }
 
     Object? lastError;
@@ -318,7 +319,7 @@ class AppUpdateService {
         lastError = e;
       }
     }
-    throw Exception('下载更新包失败: $lastError');
+    throw Exception(appL10n.svcUpd6(lastError ?? ""));
   }
 
   static UpdateInfo parseGitHubReleaseJson(

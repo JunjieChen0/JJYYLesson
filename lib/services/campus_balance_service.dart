@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'njust_session.dart';
 import 'webvpn_service.dart';
+import '../l10n/l10n.dart';
 
 /// 一条余额信息（来自 ehall2 门户「个人数据」卡片）。
 class BalanceItem {
@@ -212,7 +213,7 @@ class CampusBalanceService {
           await _ensurePortalSiteCookie(force: true);
           continue;
         }
-        throw const FormatException('门户页面属性初始化失败，请稍后重试');
+        throw FormatException(appL10n.svcBal2);
       } on IdsLoginException {
         _sessionReady = false;
         _cardWid = null;
@@ -262,11 +263,11 @@ class CampusBalanceService {
       contentType: res.response.headers['content-type'],
     );
     if (res.response.statusCode >= 400 && !looksLikeCasLogin(body)) {
-      throw FormatException('余额查询失败（HTTP ${res.response.statusCode}）');
+      throw FormatException(appL10n.svcBal3(res.response.statusCode));
     }
     if (res.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
         looksLikeCasLogin(body)) {
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcBal4);
     }
     await _ensurePortalSiteCookie();
     _sessionReady = true;
@@ -322,7 +323,7 @@ class CampusBalanceService {
     final wid = findCardWid(decoded.rawText, cardId) ??
         findCardWid(jsonEncode(data), cardId);
     if (wid == null) {
-      throw const FormatException('门户首页没有「个人数据」卡片，暂时无法查询余额');
+      throw FormatException(appL10n.svcBal7);
     }
     _cardWid = wid;
   }
@@ -408,7 +409,7 @@ class CampusBalanceService {
       if (lowerPath.contains('ids.njust.edu.cn') ||
           lowerPath.contains('/authserver/login') ||
           lowerPath.contains('/login')) {
-        throw const IdsLoginException('办事大厅登录已失效，请重新登录');
+        throw IdsLoginException(appL10n.svcBal8);
       }
       throw _PortalSiteCookieMissingException(decodedPath);
     }
@@ -421,25 +422,25 @@ class CampusBalanceService {
       _sessionReady = false;
       _cardWid = null;
       _platformType = 0;
-      throw const IdsLoginException('统一身份认证会话已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcBal9);
     }
     if (res.response.statusCode != 200 || !text.startsWith('{')) {
-      throw FormatException('余额查询失败（HTTP ${res.response.statusCode}）');
+      throw FormatException(appL10n.svcBal10(res.response.statusCode));
     }
     return (json: jsonDecode(text), rawText: text);
   }
 
   dynamic _unwrap(dynamic json) {
-    if (json is! Map) throw const FormatException('余额接口返回格式异常');
+    if (json is! Map) throw FormatException(appL10n.svcBal11);
     final code = '${json['errcode'] ?? ''}';
     if (code == '999') {
       _sessionReady = false;
       _cardWid = null;
       _platformType = 0;
-      throw const IdsLoginException('办事大厅登录已失效，请重新登录');
+      throw IdsLoginException(appL10n.svcBal12);
     }
     if (code != '0') {
-      throw FormatException('余额查询失败：${json['errmsg'] ?? code}');
+      throw FormatException(appL10n.svcBal13(json['errmsg'] ?? code));
     }
     return json['data'];
   }

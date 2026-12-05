@@ -6,6 +6,8 @@ import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import 'curriculum_progress_service.dart';
 
+import '../l10n/l10n.dart';
+
 class SemesterReportSummary {
   const SemesterReportSummary({
     required this.semester,
@@ -37,20 +39,9 @@ class SemesterReportSummary {
   final GpaSummary gpaSummary;
   final bool isSemesterGpa;
 
-  static const List<String> _weekdayNames = [
-    '周一',
-    '周二',
-    '周三',
-    '周四',
-    '周五',
-    '周六',
-    '周日',
-  ];
-
-  String get busiestWeekdayLabel =>
-      busiestWeekday >= 1 && busiestWeekday <= 7
-          ? _weekdayNames[busiestWeekday - 1]
-          : '周一';
+  String get busiestWeekdayLabel => appL10n.weekdayShort(
+        busiestWeekday >= 1 && busiestWeekday <= 7 ? busiestWeekday : 1,
+      );
 }
 
 /// Computes rich semester statistics for the 9:16 shareable summary poster.
@@ -155,7 +146,9 @@ class SemesterReportService {
     );
 
     return SemesterReportSummary(
-      semester: schedule.semester.isNotEmpty ? schedule.semester : '本学期',
+      semester: schedule.semester.isNotEmpty
+          ? schedule.semester
+          : appL10n.reportThisSemester,
       uniqueCourseCount: uniqueCourses.length,
       totalSessions: totalSessions,
       totalHours: totalSections * 45.0 / 60.0,

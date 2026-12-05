@@ -1,3 +1,5 @@
+import '../l10n/l10n.dart';
+
 /// Single book result returned by NJUST Huiwen OPAC search (`openlink.php`).
 class LibraryBookItem {
   const LibraryBookItem({
@@ -49,10 +51,10 @@ class LibraryLoanRecord {
 
   String statusLabelAt(DateTime now) {
     final days = daysRemainingAt(now);
-    if (days < 0) return '已逾期 ${-days} 天';
-    if (days == 0) return '今天到期';
-    if (days == 1) return '明天到期';
-    return '剩 $days 天';
+    if (days < 0) return appL10n.loanOverdue(-days);
+    if (days == 0) return appL10n.loanDueToday;
+    if (days == 1) return appL10n.loanDueTomorrow;
+    return appL10n.loanDaysLeft(days);
   }
 
   LibraryLoanRecord copyWith({

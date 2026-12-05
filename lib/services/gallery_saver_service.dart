@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/l10n.dart';
+
 class GallerySaveResult {
   const GallerySaveResult({
     required this.saved,
@@ -27,12 +29,12 @@ class GallerySaverService {
     String mimeType = 'image/jpeg',
   }) async {
     if (bytes.isEmpty) {
-      return const GallerySaveResult(saved: false, message: '图片数据为空');
+      return GallerySaveResult(saved: false, message: appL10n.gallerySaveEmpty);
     }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      return const GallerySaveResult(
+      return GallerySaveResult(
         saved: false,
-        message: '仅 Android 端支持保存到系统相册',
+        message: appL10n.gallerySaveAndroidOnly,
       );
     }
 
@@ -51,17 +53,22 @@ class GallerySaverService {
         return GallerySaveResult(
           saved: true,
           location: location,
-          message: location.isNotEmpty ? '已保存到 $location' : '已保存到系统相册',
+          message: location.isNotEmpty
+              ? appL10n.gallerySavedTo(location)
+              : appL10n.gallerySaved,
         );
       }
-      return const GallerySaveResult(saved: false, message: '保存图片失败');
+      return GallerySaveResult(saved: false, message: appL10n.gallerySaveFailed);
     } on PlatformException catch (e) {
       return GallerySaveResult(
         saved: false,
-        message: '保存图片失败: ${e.message ?? e.code}',
+        message: appL10n.gallerySaveFailedDetail(e.message ?? e.code),
       );
     } catch (e) {
-      return GallerySaveResult(saved: false, message: '保存图片失败: $e');
+      return GallerySaveResult(
+        saved: false,
+        message: appL10n.gallerySaveFailedDetail('$e'),
+      );
     }
   }
 }

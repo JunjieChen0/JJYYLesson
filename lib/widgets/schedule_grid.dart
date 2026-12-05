@@ -9,6 +9,7 @@ import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
 import 'liquid_glass.dart';
 import 'schedule_time_axis.dart';
+import '../l10n/l10n.dart';
 
 typedef CourseGroupTapCallback = void Function(
   List<CourseBlockData> coursesAtSlot,
@@ -54,16 +55,6 @@ class ScheduleGrid extends StatelessWidget {
   final bool isSemesterOverview;
   final bool liquidGlass;
   final Set<String> coursesWithPendingTodos;
-
-  static const List<String> _weekdayLabels = [
-    '一',
-    '二',
-    '三',
-    '四',
-    '五',
-    '六',
-    '日',
-  ];
 
   double _bandHeightFor(ScheduleBreakBand band, double noonBandHeight) =>
       band.afterSection == 5 ? noonBandHeight : breakBandHeight;
@@ -327,7 +318,7 @@ class ScheduleGrid extends StatelessWidget {
             width: 44,
             child: Center(
               child: Text(
-                isSemesterOverview ? '全学期' : '${weekStart.month}月',
+                isSemesterOverview ? appL10n.scheduleGrid7 : appL10n.scheduleGrid8(weekStart.month),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -381,7 +372,7 @@ class ScheduleGrid extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              '周${_weekdayLabels[d]}',
+                              context.l10n.weekdayShort(d + 1),
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: isToday
@@ -590,7 +581,7 @@ class ScheduleGrid extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isCurrent ? primary.name : '[非本周] ${primary.name}',
+                      isCurrent ? primary.name : context.l10n.scheduleGrid10(primary.name),
                       maxLines: isSemesterOverview
                           ? (primary.span >= 3 ? 2 : 1)
                           : (primary.span >= 3 ? 3 : 2),
@@ -752,7 +743,7 @@ class ScheduleGrid extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '[考试] ${exam.courseName}',
+              context.l10n.scheduleGrid11(exam.courseName),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -776,7 +767,7 @@ class ScheduleGrid extends StatelessWidget {
             ),
             if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
               Text(
-                '@${exam.room}${exam.seat.isNotEmpty ? ' ${exam.seat}座' : ''}',
+                '@${exam.room}${exam.seat.isNotEmpty ? ' ${context.l10n.gridExamSeat(exam.seat)}' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

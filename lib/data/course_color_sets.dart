@@ -1,20 +1,46 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/l10n.dart';
+
 /// Curated color palettes for course blocks in the schedule grid.
 class CourseColorSet {
   const CourseColorSet({
     required this.id,
-    required this.name,
-    required this.description,
     required this.seedColor,
     required this.colors,
   });
 
   final String id;
-  final String name;
-  final String description;
   final Color seedColor;
   final List<Color> colors;
+
+  String get name => switch (id) {
+        'pear_fresh' => appL10n.colorSetPearFresh,
+        'morandi' => appL10n.colorSetMorandi,
+        'vivid' => appL10n.colorSetVivid,
+        'ocean_ink' => appL10n.colorSetOceanInk,
+        'sakura_mist' => appL10n.colorSetSakuraMist,
+        'sunset_amber' => appL10n.colorSetSunsetAmber,
+        'mint_sea' => appL10n.colorSetMintSea,
+        'wisteria_dusk' => appL10n.colorSetWisteriaDusk,
+        'matcha_forest' => appL10n.colorSetMatchaForest,
+        'latte_cream' => appL10n.colorSetLatteCream,
+        _ => id,
+      };
+
+  String get description => switch (id) {
+        'pear_fresh' => appL10n.colorSetPearFreshDesc,
+        'morandi' => appL10n.colorSetMorandiDesc,
+        'vivid' => appL10n.colorSetVividDesc,
+        'ocean_ink' => appL10n.colorSetOceanInkDesc,
+        'sakura_mist' => appL10n.colorSetSakuraMistDesc,
+        'sunset_amber' => appL10n.colorSetSunsetAmberDesc,
+        'mint_sea' => appL10n.colorSetMintSeaDesc,
+        'wisteria_dusk' => appL10n.colorSetWisteriaDuskDesc,
+        'matcha_forest' => appL10n.colorSetMatchaForestDesc,
+        'latte_cream' => appL10n.colorSetLatteCreamDesc,
+        _ => '',
+      };
 }
 
 class CourseColorSets {
@@ -25,8 +51,6 @@ class CourseColorSets {
   static const List<CourseColorSet> all = [
     CourseColorSet(
       id: 'pear_fresh',
-      name: '梨香清新',
-      description: '柔和通透的校园浅色系',
       seedColor: Color(0xFF4F7A43),
       colors: [
         Color(0xFFE3F2FD),
@@ -43,8 +67,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'morandi',
-      name: '莫兰迪灰调',
-      description: '低饱和度护眼学术风',
       seedColor: Color(0xFF607D8B),
       colors: [
         Color(0xFFDCE4EC),
@@ -59,8 +81,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'vivid',
-      name: '活力多彩',
-      description: '高对比明快课程区分',
       seedColor: Color(0xFF2563EB),
       colors: [
         Color(0xFFDBEAFE),
@@ -75,8 +95,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'ocean_ink',
-      name: '墨蓝清雅',
-      description: '青蓝紫冷色调组合',
       seedColor: Color(0xFF0F766E),
       colors: [
         Color(0xFFCCFBF1),
@@ -91,8 +109,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'sakura_mist',
-      name: '樱花粉雾',
-      description: '柔和樱粉与丁香淡彩',
       seedColor: Color(0xFFDB2777),
       colors: [
         Color(0xFFFCE7F3),
@@ -107,8 +123,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'sunset_amber',
-      name: '日落琥珀',
-      description: '暖阳橘金与焦糖暖调',
       seedColor: Color(0xFFEA580C),
       colors: [
         Color(0xFFFFEDD5),
@@ -123,8 +137,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'mint_sea',
-      name: '薄荷海盐',
-      description: '冰蓝海盐与薄荷清凉系',
       seedColor: Color(0xFF0284C7),
       colors: [
         Color(0xFFE0F2FE),
@@ -139,8 +151,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'wisteria_dusk',
-      name: '紫藤暮色',
-      description: '浪漫紫藤与蓝莓雾紫',
       seedColor: Color(0xFF7C3AED),
       colors: [
         Color(0xFFEDE9FE),
@@ -155,8 +165,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'matcha_forest',
-      name: '抹茶松林',
-      description: '森林绿意与抹茶青苔',
       seedColor: Color(0xFF15803D),
       colors: [
         Color(0xFFDCFCE7),
@@ -171,8 +179,6 @@ class CourseColorSets {
     ),
     CourseColorSet(
       id: 'latte_cream',
-      name: '燕麦拿铁',
-      description: '温和奶茶与复古纸张风',
       seedColor: Color(0xFF92400E),
       colors: [
         Color(0xFFF5ECE3),

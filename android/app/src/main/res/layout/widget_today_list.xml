@@ -22,7 +22,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="今日课程与考试"
+            android:text="@string/w_today_title"
             android:textColor="#FF0F172A"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -36,7 +36,7 @@
             android:paddingTop="2dp"
             android:paddingRight="8dp"
             android:paddingBottom="2dp"
-            android:text="无安排"
+            android:text="@string/w_badge_none"
             android:textColor="#FF1D4ED8"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -235,7 +235,7 @@
             android:layout_weight="1"
             android:gravity="center"
             android:lineSpacingExtra="3dp"
-            android:text="今日暂无课程与考试"
+            android:text="@string/w_no_events"
             android:textColor="#FF64748B"
             android:textSize="12.5sp"
             android:visibility="gone" />

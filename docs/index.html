@@ -147,6 +147,21 @@
       gap: 16px;
     }
 
+    .lang-toggle {
+      margin-left: auto;
+      align-self: flex-start;
+      flex-shrink: 0;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
     .emblem {
       width: 58px;
       height: 58px;
@@ -347,21 +362,22 @@
   <aside id="wx-banner" class="wx-banner" role="alert">
     <div class="wx-inner">
       <div class="wx-text">
-        <strong>微信 / QQ 内无法直接下载安装包</strong>
-        <span>点击右上角菜单，选择「在浏览器中打开」即可下载安装</span>
+        <strong data-i18n="wxTitle">微信 / QQ 内无法直接下载安装包</strong>
+        <span data-i18n="wxBody">点击右上角菜单，选择「在浏览器中打开」即可下载安装</span>
       </div>
-      <button id="wx-copy-btn" class="wx-copy" type="button">复制下载链接</button>
+      <button id="wx-copy-btn" class="wx-copy" type="button" data-i18n="wxCopy">复制下载链接</button>
     </div>
   </aside>
 
   <main class="wrap">
-    <section class="panel" aria-label="Android 安装包下载">
+    <section class="panel" aria-label="Android 安装包下载" data-i18n-aria="panelLabel">
       <div class="brand">
-        <img class="emblem" src="./njust-emblem.png" alt="南京理工大学校徽" width="58" height="58">
+        <img class="emblem" src="./njust-emblem.png" alt="南京理工大学校徽" data-i18n-alt="emblemAlt" width="58" height="58">
         <div>
-          <h1 class="brand-title">JJYY课表</h1>
-          <p class="brand-sub">南京理工大学课表与学业助手 · Android</p>
+          <h1 class="brand-title" data-i18n="brandTitle">JJYY课表</h1>
+          <p class="brand-sub" data-i18n="brandSub">南京理工大学课表与学业助手 · Android</p>
         </div>
+        <button id="lang-toggle" class="lang-toggle" type="button" lang="en">EN</button>
       </div>
 
       <div class="meta-row">
@@ -381,40 +397,40 @@
           <path d="m7 11 5 5 5-5"/>
           <path d="M5 20h14"/>
         </svg>
-        <span>下载 Android 安装包</span>
+        <span data-i18n="download">下载 Android 安装包</span>
       </a>
 
       <p id="status-note" class="status-note" aria-live="polite"></p>
 
-      <nav class="secondary-links" aria-label="其他下载线路">
+      <nav class="secondary-links" aria-label="其他下载线路" data-i18n-aria="altLinks">
         <a
           id="link-github"
           href="https://github.com/JunjieChen0/JJYYLesson/releases/latest/download/app-arm64-v8a-release.apk"
           download="app-arm64-v8a-release.apk"
-        >GitHub 备用线路</a>
+        ><span data-i18n="githubMirror">GitHub 备用线路</span></a>
         <a
           id="link-armv7"
           href="https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk"
           download="app-armeabi-v7a-release.apk"
-        >32 位旧机型包</a>
+        ><span data-i18n="armv7">32 位旧机型包</span></a>
       </nav>
 
       <div class="divider"></div>
 
-      <h2 class="intro-title">软件介绍</h2>
-      <p class="intro-lead">面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。</p>
+      <h2 class="intro-title" data-i18n="introTitle">软件介绍</h2>
+      <p class="intro-lead" data-i18n="introLead">面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。</p>
       <ul class="intro-list">
-        <li><strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课</li>
-        <li><strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板</li>
-        <li><strong>原生桌面小组件与提醒</strong>：提供今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表概览（4×3）及课前/考前准点提醒</li>
-        <li><strong>南理工校园工具箱</strong>：南京/江阴双校区矢量地图、实时空教室、校历、好友空闲对比、失物招领、图书馆 OPAC 与 WebDAV 云备份</li>
+        <li data-i18n-html="feature0"><strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课</li>
+        <li data-i18n-html="feature1"><strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板</li>
+        <li data-i18n-html="feature2"><strong>原生桌面小组件与提醒</strong>：提供今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表概览（4×3）及课前/考前准点提醒</li>
+        <li data-i18n-html="feature3"><strong>南理工校园工具箱</strong>：南京/江阴双校区矢量地图、实时空教室、校历、好友空闲对比、失物招领、图书馆 OPAC 与 WebDAV 云备份</li>
       </ul>
     </section>
 
     <footer>
-      <a href="https://cnb.cool/CJJJYY/JJYYLesson" target="_blank" rel="noopener">CNB 仓库</a>
-      <a href="https://github.com/JunjieChen0/JJYYLesson" target="_blank" rel="noopener">GitHub 仓库</a>
-      <a href="https://github.com/JunjieChen0/JJYYLesson/releases" target="_blank" rel="noopener">历史版本</a>
+      <a href="https://cnb.cool/CJJJYY/JJYYLesson" target="_blank" rel="noopener" data-i18n="cnbRepo">CNB 仓库</a>
+      <a href="https://github.com/JunjieChen0/JJYYLesson" target="_blank" rel="noopener" data-i18n="githubRepo">GitHub 仓库</a>
+      <a href="https://github.com/JunjieChen0/JJYYLesson/releases" target="_blank" rel="noopener" data-i18n="history">历史版本</a>
     </footer>
   </main>
 
@@ -436,6 +452,116 @@
       var githubLink = document.getElementById('link-github');
       var armv7Link = document.getElementById('link-armv7');
       var statusNote = document.getElementById('status-note');
+      var langToggle = document.getElementById('lang-toggle');
+
+      var I18N = {
+        zh: {
+          pageTitle: 'JJYY课表 · Android 安装包下载',
+          wxTitle: '微信 / QQ 内无法直接下载安装包',
+          wxBody: '点击右上角菜单，选择「在浏览器中打开」即可下载安装',
+          wxCopy: '复制下载链接',
+          wxCopied: '已复制',
+          panelLabel: 'Android 安装包下载',
+          emblemAlt: '南京理工大学校徽',
+          brandTitle: 'JJYY课表',
+          brandSub: '南京理工大学课表与学业助手 · Android',
+          download: '下载 Android 安装包',
+          altLinks: '其他下载线路',
+          githubMirror: 'GitHub 备用线路',
+          armv7: '32 位旧机型包',
+          released: '{date} 发布',
+          introTitle: '软件介绍',
+          introLead: '面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。',
+          feature0: '<strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课',
+          feature1: '<strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板',
+          feature2: '<strong>原生桌面小组件与提醒</strong>：提供今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表概览（4×3）及课前/考前准点提醒',
+          feature3: '<strong>南理工校园工具箱</strong>：南京/江阴双校区矢量地图、实时空教室、校历、好友空闲对比、失物招领、图书馆 OPAC 与 WebDAV 云备份',
+          cnbRepo: 'CNB 仓库',
+          githubRepo: 'GitHub 仓库',
+          history: '历史版本',
+          statusInApp: '当前内置浏览器会拦截安装包，请点右上角改用系统浏览器打开',
+          statusStarted: '已开始下载，若未弹出请改用 GitHub 备用线路',
+          statusAuto: '已为你自动触发下载，若未弹出请手动点击上方按钮',
+          toggle: 'EN'
+        },
+        en: {
+          pageTitle: 'JJYY Schedule · Android download',
+          wxTitle: "Can't download the APK inside WeChat / QQ",
+          wxBody: 'Tap the menu in the top-right corner and choose "Open in browser" to download',
+          wxCopy: 'Copy download link',
+          wxCopied: 'Copied',
+          panelLabel: 'Android APK download',
+          emblemAlt: 'Nanjing University of Science and Technology emblem',
+          brandTitle: 'JJYY Schedule',
+          brandSub: 'Class schedule & study helper for NJUST · Android',
+          download: 'Download Android APK',
+          altLinks: 'Other download mirrors',
+          githubMirror: 'GitHub mirror',
+          armv7: '32-bit (older phones)',
+          released: 'Released {date}',
+          introTitle: 'About the app',
+          introLead: 'A lightweight Android schedule and study helper for NJUST, with unified sign-in for undergraduates and graduate students and client-free off-campus WebVPN access.',
+          feature0: "<strong>Schedules with auto sync</strong>: day / week / semester views, NJUST's exact 13 sections plus the noon section 14, manual reschedules and change tracking, and quiet background alerts for new grades and schedule changes",
+          feature1: '<strong>Grades and exams</strong>: 4.00-scale GPA with an interactive what-if calculator, curriculum credit progress, exam countdowns and a CET / level exam board',
+          feature2: "<strong>Native home-screen widgets and reminders</strong>: today's classes & exams (4×2), a class & exam mini card (2×2), this week overview (4×3), plus on-time class and exam reminders",
+          feature3: "<strong>NJUST campus toolbox</strong>: vector maps of the Nanjing and Jiangyin campuses, live free classrooms, academic calendar, friends' free time, lost & found, library OPAC and WebDAV cloud backup",
+          cnbRepo: 'CNB repo',
+          githubRepo: 'GitHub repo',
+          history: 'Past releases',
+          statusInApp: 'This in-app browser blocks APK downloads. Use the top-right menu to open it in your system browser.',
+          statusStarted: 'Download started. If nothing happens, try the GitHub mirror.',
+          statusAuto: 'Download started automatically. If nothing happens, tap the button above.',
+          toggle: '中文'
+        }
+      };
+
+      var LANG_KEY = 'jjyy_download_lang';
+      var lang = (function () {
+        var saved = null;
+        try { saved = localStorage.getItem(LANG_KEY); } catch (_) {}
+        if (saved === 'zh' || saved === 'en') return saved;
+        if (params.get('lang') === 'en') return 'en';
+        return /^en\b/i.test(navigator.language || '') ? 'en' : 'zh';
+      })();
+      var releaseDate = (document.getElementById('date-meta').textContent.match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
+
+      function t(key) {
+        return I18N[lang][key];
+      }
+
+      function renderDate() {
+        if (releaseDate) {
+          document.getElementById('date-meta').textContent = t('released').replace('{date}', releaseDate);
+        }
+      }
+
+      function applyLang() {
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.title = t('pageTitle');
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          el.textContent = t(el.getAttribute('data-i18n'));
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(function (el) {
+          el.innerHTML = t(el.getAttribute('data-i18n-html'));
+        });
+        document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {
+          el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria')));
+        });
+        document.querySelectorAll('[data-i18n-alt]').forEach(function (el) {
+          el.setAttribute('alt', t(el.getAttribute('data-i18n-alt')));
+        });
+        langToggle.textContent = t('toggle');
+        langToggle.setAttribute('lang', lang === 'en' ? 'zh-CN' : 'en');
+        renderDate();
+      }
+
+      langToggle.addEventListener('click', function () {
+        lang = lang === 'en' ? 'zh' : 'en';
+        try { localStorage.setItem(LANG_KEY, lang); } catch (_) {}
+        statusNote.textContent = '';
+        applyLang();
+      });
+      applyLang();
 
       function copyToClipboard(text, onDone) {
         if (navigator.clipboard && window.isSecureContext) {
@@ -466,9 +592,9 @@
         wxBanner.classList.add('visible');
         wxCopyBtn.addEventListener('click', function () {
           copyToClipboard(window.location.href, function () {
-            wxCopyBtn.textContent = '已复制';
+            wxCopyBtn.textContent = t('wxCopied');
             setTimeout(function () {
-              wxCopyBtn.textContent = '复制下载链接';
+              wxCopyBtn.textContent = t('wxCopy');
             }, 2200);
           });
         });
@@ -479,13 +605,13 @@
           e.preventDefault();
           wxBanner.scrollIntoView({ behavior: 'smooth', block: 'start' });
           wxBanner.classList.add('pulse');
-          statusNote.textContent = '当前内置浏览器会拦截安装包，请点右上角改用系统浏览器打开';
+          statusNote.textContent = t('statusInApp');
           setTimeout(function () {
             wxBanner.classList.remove('pulse');
           }, 1600);
           return;
         }
-        statusNote.textContent = '已开始下载，若未弹出请改用 GitHub 备用线路';
+        statusNote.textContent = t('statusStarted');
       }
 
       primaryBtn.addEventListener('click', handleDownloadClick);
@@ -495,7 +621,7 @@
       if (!isInAppBrowser && (params.get('download') === '1' || params.get('auto') === '1')) {
         window.addEventListener('load', function () {
           setTimeout(function () {
-            statusNote.textContent = '已为你自动触发下载，若未弹出请手动点击上方按钮';
+            statusNote.textContent = t('statusAuto');
             window.location.href = primaryBtn.href;
           }, 280);
         });
@@ -524,7 +650,8 @@
         }
         var dateStr = formatBeijingDate(data.published_at);
         if (dateStr) {
-          document.getElementById('date-meta').textContent = dateStr + ' 发布';
+          releaseDate = dateStr;
+          renderDate();
         }
 
         var assets = Array.isArray(data.assets) ? data.assets : [];
