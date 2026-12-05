@@ -169,7 +169,7 @@ class _FeedbackDialogState extends State<FeedbackDialog> {
                 children: [
                   for (final cat in FeedbackCategory.values)
                     ChoiceChip(
-                      label: Text(cat.label),
+                      label: Text(cat.localizedLabel(context.l10n)),
                       selected: _category == cat,
                       onSelected: _submitting
                           ? null

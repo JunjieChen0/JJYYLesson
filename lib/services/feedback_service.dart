@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/schedule_time_format.dart';
+import '../l10n/l10n.dart';
 
 enum FeedbackCategory {
   bug('Bug 反馈'),
@@ -16,6 +17,13 @@ enum FeedbackCategory {
   const FeedbackCategory(this.label);
 
   final String label;
+
+  String localizedLabel(AppLocalizations l10n) => switch (this) {
+        FeedbackCategory.bug => l10n.feedbackCatBug,
+        FeedbackCategory.schedule => l10n.feedbackCatSchedule,
+        FeedbackCategory.feature => l10n.feedbackCatFeature,
+        FeedbackCategory.other => l10n.feedbackCatOther,
+      };
 }
 
 class FeedbackSubmission {
@@ -154,21 +162,21 @@ class FeedbackService {
     final cleanContact = contact.trim();
 
     if (cleanContent.length < minContentLength) {
-      return const FeedbackResult(
+      return FeedbackResult(
         success: false,
-        message: '请至少输入 $minContentLength 个字的反馈内容',
+        message: appL10n.feedbackErrTooShort(minContentLength),
       );
     }
     if (cleanContent.length > maxContentLength) {
-      return const FeedbackResult(
+      return FeedbackResult(
         success: false,
-        message: '反馈内容请控制在 $maxContentLength 字以内',
+        message: appL10n.feedbackErrTooLong(maxContentLength),
       );
     }
     if (!isConfigured) {
-      return const FeedbackResult(
+      return FeedbackResult(
         success: false,
-        message: '当前构建未配置推送通道，可点击「复制内容」保存反馈',
+        message: appL10n.feedbackErrNotConfigured,
       );
     }
 
@@ -176,7 +184,7 @@ class FeedbackService {
     if (remaining > 0) {
       return FeedbackResult(
         success: false,
-        message: '提交太频繁，请 $remaining 秒后再试',
+        message: appL10n.feedbackErrCooldown(remaining),
         cooldownSeconds: remaining,
       );
     }
@@ -212,7 +220,7 @@ class FeedbackService {
       if (resp.statusCode != 200) {
         return FeedbackResult(
           success: false,
-          message: '反馈发送失败（HTTP ${resp.statusCode}），请稍后重试',
+          message: appL10n.feedbackErrHttp(resp.statusCode),
         );
       }
 
@@ -223,26 +231,28 @@ class FeedbackService {
         final msg = (decoded is Map ? decoded['msg']?.toString() : null) ?? '';
         return FeedbackResult(
           success: false,
-          message: msg.isNotEmpty ? '发送失败：$msg' : '推送服务返回异常，请稍后重试',
+          message: msg.isNotEmpty
+              ? appL10n.feedbackErrApi(msg)
+              : appL10n.feedbackErrApiUnknown,
         );
       }
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setInt(_keyLastSentMs, _nowProvider().millisecondsSinceEpoch);
 
-      return const FeedbackResult(
+      return FeedbackResult(
         success: true,
-        message: '反馈已发送，感谢你的建议！',
+        message: appL10n.feedbackSentSuccess,
       );
     } on TimeoutException {
-      return const FeedbackResult(
+      return FeedbackResult(
         success: false,
-        message: '网络请求超时，请检查网络连接后重试',
+        message: appL10n.feedbackErrTimeout,
       );
     } catch (_) {
-      return const FeedbackResult(
+      return FeedbackResult(
         success: false,
-        message: '网络异常无法发送，可先点击「复制内容」保留反馈',
+        message: appL10n.feedbackErrNetwork,
       );
     }
   }

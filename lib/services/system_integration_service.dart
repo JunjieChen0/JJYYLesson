@@ -194,6 +194,18 @@ class SystemIntegrationService extends ChangeNotifier {
     } catch (_) {}
   }
 
+  Future<void> syncAppLanguage(AppLanguage language) async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>(
+        'setAppLanguage',
+        <String, dynamic>{'language': language.id},
+      );
+    } on MissingPluginException {
+      // Ignored in unit/widget tests or non-Android runtimes.
+    } catch (_) {}
+  }
+
   Future<bool> refreshWidgets() async {
     if (!_isAndroidNative) return false;
     try {

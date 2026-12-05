@@ -5096,4 +5096,71 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get remindPinButton => '添加到桌面';
+
+  @override
+  String get scoresAllSemesters => '全部';
+
+  @override
+  String get scoresSimulatedSemester => '模拟学期';
+
+  @override
+  String get feedbackCatBug => 'Bug 反馈';
+
+  @override
+  String get feedbackCatSchedule => '课表解析';
+
+  @override
+  String get feedbackCatFeature => '功能建议';
+
+  @override
+  String get feedbackCatOther => '其他';
+
+  @override
+  String feedbackErrTooShort(Object p0) {
+    return '请至少输入 $p0 个字的反馈内容';
+  }
+
+  @override
+  String feedbackErrTooLong(Object p0) {
+    return '反馈内容请控制在 $p0 字以内';
+  }
+
+  @override
+  String get feedbackErrNotConfigured => '当前构建未配置推送通道，可点击「复制内容」保存反馈';
+
+  @override
+  String feedbackErrCooldown(Object p0) {
+    return '提交太频繁，请 $p0 秒后再试';
+  }
+
+  @override
+  String feedbackErrHttp(Object p0) {
+    return '反馈发送失败（HTTP $p0），请稍后重试';
+  }
+
+  @override
+  String feedbackErrApi(Object p0) {
+    return '发送失败：$p0';
+  }
+
+  @override
+  String get feedbackErrApiUnknown => '推送服务返回异常，请稍后重试';
+
+  @override
+  String get feedbackSentSuccess => '反馈已发送，感谢你的建议！';
+
+  @override
+  String get feedbackErrTimeout => '网络请求超时，请检查网络连接后重试';
+
+  @override
+  String get feedbackErrNetwork => '网络异常无法发送，可先点击「复制内容」保留反馈';
+
+  @override
+  String get campusBalanceDemoNote => '演示数据';
+
+  @override
+  String get examDefaultType => '期末考试';
+
+  @override
+  String get examDefaultName => '自定义考试';
 }

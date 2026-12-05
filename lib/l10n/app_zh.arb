@@ -3713,5 +3713,49 @@
   },
   "reportThisSemester": "本学期",
   "lostFoundAllTypes": "全部类型",
-  "remindPinButton": "添加到桌面"
+  "remindPinButton": "添加到桌面",
+  "scoresAllSemesters": "全部",
+  "scoresSimulatedSemester": "模拟学期",
+  "feedbackCatBug": "Bug 反馈",
+  "feedbackCatSchedule": "课表解析",
+  "feedbackCatFeature": "功能建议",
+  "feedbackCatOther": "其他",
+  "feedbackErrTooShort": "请至少输入 {p0} 个字的反馈内容",
+  "@feedbackErrTooShort": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrTooLong": "反馈内容请控制在 {p0} 字以内",
+  "@feedbackErrTooLong": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrNotConfigured": "当前构建未配置推送通道，可点击「复制内容」保存反馈",
+  "feedbackErrCooldown": "提交太频繁，请 {p0} 秒后再试",
+  "@feedbackErrCooldown": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrHttp": "反馈发送失败（HTTP {p0}），请稍后重试",
+  "@feedbackErrHttp": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrApi": "发送失败：{p0}",
+  "@feedbackErrApi": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrApiUnknown": "推送服务返回异常，请稍后重试",
+  "feedbackSentSuccess": "反馈已发送，感谢你的建议！",
+  "feedbackErrTimeout": "网络请求超时，请检查网络连接后重试",
+  "feedbackErrNetwork": "网络异常无法发送，可先点击「复制内容」保留反馈",
+  "campusBalanceDemoNote": "演示数据",
+  "examDefaultType": "期末考试",
+  "examDefaultName": "自定义考试"
 }

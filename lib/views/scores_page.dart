@@ -44,6 +44,12 @@ class _ScoresPageState extends State<ScoresPage> {
     super.dispose();
   }
 
+  String _semesterDisplayLabel(BuildContext context, String sem) {
+    if (sem == '全部') return context.l10n.scoresAllSemesters;
+    if (sem == '模拟学期') return context.l10n.scoresSimulatedSemester;
+    return sem;
+  }
+
   Future<void> _importCurriculumPlan(BuildContext context) async {
     final controller = AppScope.of(context);
     if (controller.loginViewModel.isDemoMode) {
@@ -461,7 +467,9 @@ class _ScoresPageState extends State<ScoresPage> {
                       Text(
                         vm.selectedSemester == '全部'
                             ? context.l10n.scoresOverall
-                            : context.l10n.scoresSemesterLabel(vm.selectedSemester),
+                            : vm.selectedSemester == '模拟学期'
+                                ? context.l10n.scoresSimulatedSemester
+                                : context.l10n.scoresSemesterLabel(vm.selectedSemester),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: fg,
                               fontWeight: FontWeight.bold,
@@ -732,7 +740,7 @@ class _ScoresPageState extends State<ScoresPage> {
         itemBuilder: (context, idx) {
           final sem = vm.semesters[idx];
           return ChoiceChip(
-            label: Text(sem),
+            label: Text(_semesterDisplayLabel(context, sem)),
             selected: sem == vm.selectedSemester,
             visualDensity: const VisualDensity(horizontal: -1, vertical: -2),
             onSelected: (_) => vm.selectSemester(sem),
@@ -992,7 +1000,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  semester,
+                  _semesterDisplayLabel(context, semester),
                   style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -1169,7 +1177,7 @@ class _ScoresPageState extends State<ScoresPage> {
                             if (showSemesterTag && entry.semester.isNotEmpty)
                               _metaPill(
                                 context,
-                                entry.semester,
+                                _semesterDisplayLabel(context, entry.semester),
                                 bg: scheme.surfaceContainerHighest
                                     .withValues(alpha: 0.55),
                                 fg: scheme.onSurfaceVariant,
@@ -1477,7 +1485,8 @@ class _ScoresPageState extends State<ScoresPage> {
                         const SizedBox(height: 4),
                         Text(
                           [
-                            if (entry.semester.isNotEmpty) entry.semester,
+                            if (entry.semester.isNotEmpty)
+                              _semesterDisplayLabel(ctx, entry.semester),
                             if (entry.courseCode.isNotEmpty)
                               context.l10n.scoresCourseCode(entry.courseCode),
                           ].join(' · '),

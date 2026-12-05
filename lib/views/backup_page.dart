@@ -201,9 +201,11 @@ class BackupPage extends StatelessWidget {
                                       final msg = ok
                                           ? loginVm.statusMessage
                                           : (loginVm.errorMessage ?? context.l10n.backup10);
+                                      final lowerMsg = msg.toLowerCase();
                                       final expired = !ok &&
-                                          (msg.contains(context.l10n.backup11) ||
-                                              msg.contains(context.l10n.backup12));
+                                          (loginVm.sessionExpired ||
+                                              lowerMsg.contains(context.l10n.backup11.toLowerCase()) ||
+                                              lowerMsg.contains(context.l10n.backup12.toLowerCase()));
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(
                                         SnackBar(

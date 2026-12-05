@@ -517,10 +517,11 @@
 
       var LANG_KEY = 'jjyy_download_lang';
       var lang = (function () {
+        var paramLang = params.get('lang');
+        if (paramLang === 'en' || paramLang === 'zh') return paramLang;
         var saved = null;
         try { saved = localStorage.getItem(LANG_KEY); } catch (_) {}
         if (saved === 'zh' || saved === 'en') return saved;
-        if (params.get('lang') === 'en') return 'en';
         return /^en\b/i.test(navigator.language || '') ? 'en' : 'zh';
       })();
       var releaseDate = (document.getElementById('date-meta').textContent.match(/\d{4}-\d{2}-\d{2}/) || [''])[0];

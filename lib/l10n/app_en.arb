@@ -1479,5 +1479,49 @@
   "icsExamSummary": "[Exam] {p0}",
   "reportThisSemester": "This semester",
   "lostFoundAllTypes": "All types",
-  "remindPinButton": "Add"
+  "remindPinButton": "Add",
+  "scoresAllSemesters": "All",
+  "scoresSimulatedSemester": "Simulated",
+  "feedbackCatBug": "Bug report",
+  "feedbackCatSchedule": "Schedule parsing",
+  "feedbackCatFeature": "Feature idea",
+  "feedbackCatOther": "Other",
+  "feedbackErrTooShort": "Please enter at least {p0} characters of feedback",
+  "@feedbackErrTooShort": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrTooLong": "Please keep feedback within {p0} characters",
+  "@feedbackErrTooLong": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrNotConfigured": "Push channel is not configured in this build. Tap \"Copy draft\" to save your feedback.",
+  "feedbackErrCooldown": "Too many submissions. Please try again in {p0}s.",
+  "@feedbackErrCooldown": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrHttp": "Failed to send feedback (HTTP {p0}). Please try again later.",
+  "@feedbackErrHttp": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrApi": "Send failed: {p0}",
+  "@feedbackErrApi": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "feedbackErrApiUnknown": "Push service returned an error. Please try again later.",
+  "feedbackSentSuccess": "Feedback sent. Thank you!",
+  "feedbackErrTimeout": "Request timed out. Please check your network and try again.",
+  "feedbackErrNetwork": "Network error. Tap \"Copy draft\" to keep your feedback.",
+  "campusBalanceDemoNote": "Demo data",
+  "examDefaultType": "Final Exam",
+  "examDefaultName": "Custom Exam"
 }

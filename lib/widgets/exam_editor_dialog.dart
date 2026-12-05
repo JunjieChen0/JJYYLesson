@@ -14,8 +14,9 @@ class ExamEditorDialog {
     final nameCtrl = TextEditingController(text: existing?.courseName ?? '');
     final roomCtrl = TextEditingController(text: existing?.room ?? '');
     final seatCtrl = TextEditingController(text: existing?.seat ?? '');
-    final typeCtrl =
-        TextEditingController(text: existing?.examType ?? '期末考试');
+    final typeCtrl = TextEditingController(
+      text: existing?.examType ?? context.l10n.examDefaultType,
+    );
     final noteCtrl = TextEditingController(text: existing?.note ?? '');
 
     final base = ScheduleTimeFormat.todayBeijing();
@@ -141,7 +142,7 @@ class ExamEditorDialog {
                     room: roomCtrl.text.trim(),
                     seat: seatCtrl.text.trim(),
                     examType: typeCtrl.text.trim().isEmpty
-                        ? '自定义考试'
+                        ? context.l10n.examDefaultName
                         : typeCtrl.text.trim(),
                     note: noteCtrl.text.trim(),
                     isCustom: true,

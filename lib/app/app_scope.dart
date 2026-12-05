@@ -86,6 +86,9 @@ class AppController {
   }
 
   Future<void> syncNativeWidgetsAndReminders() async {
+    await systemIntegrationService.syncAppLanguage(
+      settingsViewModel.settings.language,
+    );
     // Demo data must never reach home-screen widgets or schedule real alarms.
     if (loginViewModel.isDemoMode) return;
     return systemIntegrationService.syncToNative(

@@ -1,6 +1,5 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
@@ -11,11 +10,17 @@ import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
+import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/sync_diff_models.dart';
+import 'package:njust_schedule/services/feedback_service.dart';
 import 'package:njust_schedule/services/system_integration_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
 import 'package:njust_schedule/viewmodels/scores_view_model.dart';
+import 'package:njust_schedule/views/scores_page.dart';
+import 'package:njust_schedule/widgets/campus_balance_card.dart';
+import 'package:njust_schedule/widgets/exam_editor_dialog.dart';
+import 'package:njust_schedule/widgets/feedback_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<AppController> _authedController() async {
@@ -167,6 +172,162 @@ void main() {
         'Exam tomorrow: Calculus',
       );
       expect(HomeWidgetKind.weekOverview.title, 'This week overview (4×3)');
+    });
+  });
+
+  group('English UI regression fixes', () {
+    Widget wrapEnglish(AppController controller, Widget child) {
+      return AppScope(
+        controller: controller,
+        child: MaterialApp(
+          locale: const Locale('en', 'US'),
+          supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          builder: (context, inner) {
+            appL10n = context.l10n;
+            return inner ?? const SizedBox.shrink();
+          },
+          home: Scaffold(body: child),
+        ),
+      );
+    }
+
+    testWidgets('English ScoresPage renders All and Simulated chips', (
+      tester,
+    ) async {
+      final controller = await _authedController();
+      addTearDown(controller.dispose);
+      addTearDown(() => appL10n = lookupAppLocalizations(const Locale('zh')));
+
+      await controller.scoresViewModel.setScores([
+        const ScoreEntry(
+          id: 's1',
+          semester: '2025-2026-2',
+          courseName: 'Algorithms',
+          scoreText: '92',
+          credit: 3.0,
+        ),
+      ]);
+      controller.scoresViewModel.toggleSimulationMode(true);
+      await controller.scoresViewModel.addSimulatedScore(
+        const ScoreEntry(
+          id: 'sim1',
+          semester: '模拟学期',
+          courseName: 'Compiler',
+          scoreText: '95',
+          credit: 2.0,
+          isSimulated: true,
+        ),
+      );
+
+      await tester.pumpWidget(wrapEnglish(controller, const ScoresPage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('All'), findsAtLeastNWidgets(1));
+      expect(find.text('全部'), findsNothing);
+      expect(find.text('Simulated'), findsAtLeastNWidgets(1));
+      expect(find.text('模拟学期'), findsNothing);
+    });
+
+    testWidgets('English FeedbackDialog & FeedbackService return English text', (
+      tester,
+    ) async {
+      final controller = await _authedController();
+      addTearDown(controller.dispose);
+      addTearDown(() => appL10n = lookupAppLocalizations(const Locale('zh')));
+
+      final service = FeedbackService(appToken: '', uid: '');
+      await tester.pumpWidget(
+        wrapEnglish(
+          controller,
+          FeedbackDialog(
+            service: service,
+            appVersion: 'v1.9.0+10190',
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Bug report'), findsOneWidget);
+      expect(find.text('Schedule parsing'), findsOneWidget);
+      expect(find.text('Feature idea'), findsOneWidget);
+      expect(find.text('Other'), findsOneWidget);
+
+      final tooShort = await service.submit(
+        category: FeedbackCategory.bug,
+        content: 'hi',
+        appVersion: 'v1.9.0',
+        platformLabel: 'android',
+      );
+      expect(tooShort.success, isFalse);
+      expect(tooShort.message, contains('at least 4 characters'));
+    });
+
+    testWidgets('English CampusBalanceCard demo mode displays Demo data', (
+      tester,
+    ) async {
+      final controller = await _authedController();
+      addTearDown(controller.dispose);
+      addTearDown(() => appL10n = lookupAppLocalizations(const Locale('zh')));
+
+      await tester.pumpWidget(
+        wrapEnglish(
+          controller,
+          CampusBalanceCard(
+            fetch: () async => throw UnimplementedError(),
+            isAuthenticated: true,
+            isDemoMode: true,
+            liquidGlass: false,
+            sessionEpoch: 0,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Demo data'), findsAtLeastNWidgets(1));
+      expect(find.text('演示数据'), findsNothing);
+    });
+
+    testWidgets('English ExamEditorDialog defaults exam type to Final Exam', (
+      tester,
+    ) async {
+      final controller = await _authedController();
+      addTearDown(controller.dispose);
+      addTearDown(() => appL10n = lookupAppLocalizations(const Locale('zh')));
+
+      await tester.pumpWidget(
+        wrapEnglish(
+          controller,
+          Builder(
+            builder: (context) => ElevatedButton(
+              onPressed: () => ExamEditorDialog.show(context),
+              child: const Text('Open Exam Dialog'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Open Exam Dialog'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Final Exam'), findsOneWidget);
+      expect(find.text('期末考试'), findsNothing);
+    });
+
+    test('BackupPage expired keyword check matches English exceptions case-insensitively', () {
+      final enL10n = lookupAppLocalizations(const Locale('en'));
+      final msg = enL10n.svcJwc75.toLowerCase();
+      expect(
+        msg.contains(enL10n.backup11.toLowerCase()) &&
+            msg.contains(enL10n.backup12.toLowerCase()),
+        isTrue,
+      );
     });
   });
 }

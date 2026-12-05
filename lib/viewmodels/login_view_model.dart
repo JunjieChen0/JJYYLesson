@@ -64,6 +64,7 @@ class LoginViewModel extends ChangeNotifier {
   Uint8List? _captchaBytes;
   String _statusMessage = '';
   String? _errorMessage;
+  bool _sessionExpired = false;
   int _sessionEpoch = 0;
   List<SyncDiffSnapshot> _diffHistory = const [];
   SyncDiffSnapshot? _latestSyncDiff;
@@ -77,6 +78,7 @@ class LoginViewModel extends ChangeNotifier {
   Uint8List? get captchaBytes => _captchaBytes;
   String get statusMessage => _statusMessage;
   String? get errorMessage => _errorMessage;
+  bool get sessionExpired => _sessionExpired;
   int get sessionEpoch => _sessionEpoch;
   bool get hasSessionCookies => !_session.cookieJar.isEmpty;
   DiagnosticLog get log => _session.log;
@@ -156,6 +158,7 @@ class LoginViewModel extends ChangeNotifier {
     _sessionEpoch++;
     _statusMessage = appL10n.loginVmCookieImported;
     _errorMessage = null;
+    _sessionExpired = false;
     notifyListeners();
   }
 
@@ -206,6 +209,7 @@ class LoginViewModel extends ChangeNotifier {
   Future<void> enterDemoMode() async {
     _isBusy = true;
     _errorMessage = null;
+    _sessionExpired = false;
     notifyListeners();
     try {
       final now = DateTime.now();
@@ -265,6 +269,7 @@ class LoginViewModel extends ChangeNotifier {
     _captchaBytes = null;
     _statusMessage = '';
     _errorMessage = null;
+    _sessionExpired = false;
 
     // Demo mode is only reachable from the login gate and never touched disk,
     // so leaving it just restores the real data; clearCachedData must not wipe it.
@@ -319,6 +324,7 @@ class LoginViewModel extends ChangeNotifier {
 
     _isBusy = true;
     _errorMessage = null;
+    _sessionExpired = false;
     _statusMessage = appL10n.loginVmConnecting;
     notifyListeners();
 
@@ -388,6 +394,7 @@ class LoginViewModel extends ChangeNotifier {
   }) async {
     _isBusy = true;
     _errorMessage = null;
+    _sessionExpired = false;
     _statusMessage = appL10n.loginVmReusingSession;
     notifyListeners();
     try {
@@ -401,6 +408,7 @@ class LoginViewModel extends ChangeNotifier {
       );
     } on IdsLoginException catch (e) {
       _errorMessage = e.message;
+      _sessionExpired = true;
       _needsCaptcha = e.needsCaptcha;
       if (_needsCaptcha) {
         _captchaBytes = await _session.fetchCaptcha();

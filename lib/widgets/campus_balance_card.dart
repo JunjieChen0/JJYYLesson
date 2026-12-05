@@ -390,7 +390,9 @@ class _BalanceTile extends StatelessWidget {
         value,
         if (item?.note != null)
           Text(
-            item!.note!,
+            item!.note! == '演示数据'
+                ? context.l10n.campusBalanceDemoNote
+                : item.note!,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.labelSmall?.copyWith(

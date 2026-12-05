@@ -8991,6 +8991,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'添加到桌面'**
   String get remindPinButton;
+
+  /// No description provided for @scoresAllSemesters.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get scoresAllSemesters;
+
+  /// No description provided for @scoresSimulatedSemester.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟学期'**
+  String get scoresSimulatedSemester;
+
+  /// No description provided for @feedbackCatBug.
+  ///
+  /// In zh, this message translates to:
+  /// **'Bug 反馈'**
+  String get feedbackCatBug;
+
+  /// No description provided for @feedbackCatSchedule.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表解析'**
+  String get feedbackCatSchedule;
+
+  /// No description provided for @feedbackCatFeature.
+  ///
+  /// In zh, this message translates to:
+  /// **'功能建议'**
+  String get feedbackCatFeature;
+
+  /// No description provided for @feedbackCatOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get feedbackCatOther;
+
+  /// No description provided for @feedbackErrTooShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'请至少输入 {p0} 个字的反馈内容'**
+  String feedbackErrTooShort(Object p0);
+
+  /// No description provided for @feedbackErrTooLong.
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈内容请控制在 {p0} 字以内'**
+  String feedbackErrTooLong(Object p0);
+
+  /// No description provided for @feedbackErrNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前构建未配置推送通道，可点击「复制内容」保存反馈'**
+  String get feedbackErrNotConfigured;
+
+  /// No description provided for @feedbackErrCooldown.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交太频繁，请 {p0} 秒后再试'**
+  String feedbackErrCooldown(Object p0);
+
+  /// No description provided for @feedbackErrHttp.
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈发送失败（HTTP {p0}），请稍后重试'**
+  String feedbackErrHttp(Object p0);
+
+  /// No description provided for @feedbackErrApi.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送失败：{p0}'**
+  String feedbackErrApi(Object p0);
+
+  /// No description provided for @feedbackErrApiUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'推送服务返回异常，请稍后重试'**
+  String get feedbackErrApiUnknown;
+
+  /// No description provided for @feedbackSentSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'反馈已发送，感谢你的建议！'**
+  String get feedbackSentSuccess;
+
+  /// No description provided for @feedbackErrTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络请求超时，请检查网络连接后重试'**
+  String get feedbackErrTimeout;
+
+  /// No description provided for @feedbackErrNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络异常无法发送，可先点击「复制内容」保留反馈'**
+  String get feedbackErrNetwork;
+
+  /// No description provided for @campusBalanceDemoNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'演示数据'**
+  String get campusBalanceDemoNote;
+
+  /// No description provided for @examDefaultType.
+  ///
+  /// In zh, this message translates to:
+  /// **'期末考试'**
+  String get examDefaultType;
+
+  /// No description provided for @examDefaultName.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义考试'**
+  String get examDefaultName;
 }
 
 class _AppLocalizationsDelegate

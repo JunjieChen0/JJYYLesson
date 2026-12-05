@@ -5263,4 +5263,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindPinButton => 'Add';
+
+  @override
+  String get scoresAllSemesters => 'All';
+
+  @override
+  String get scoresSimulatedSemester => 'Simulated';
+
+  @override
+  String get feedbackCatBug => 'Bug report';
+
+  @override
+  String get feedbackCatSchedule => 'Schedule parsing';
+
+  @override
+  String get feedbackCatFeature => 'Feature idea';
+
+  @override
+  String get feedbackCatOther => 'Other';
+
+  @override
+  String feedbackErrTooShort(Object p0) {
+    return 'Please enter at least $p0 characters of feedback';
+  }
+
+  @override
+  String feedbackErrTooLong(Object p0) {
+    return 'Please keep feedback within $p0 characters';
+  }
+
+  @override
+  String get feedbackErrNotConfigured =>
+      'Push channel is not configured in this build. Tap \"Copy draft\" to save your feedback.';
+
+  @override
+  String feedbackErrCooldown(Object p0) {
+    return 'Too many submissions. Please try again in ${p0}s.';
+  }
+
+  @override
+  String feedbackErrHttp(Object p0) {
+    return 'Failed to send feedback (HTTP $p0). Please try again later.';
+  }
+
+  @override
+  String feedbackErrApi(Object p0) {
+    return 'Send failed: $p0';
+  }
+
+  @override
+  String get feedbackErrApiUnknown =>
+      'Push service returned an error. Please try again later.';
+
+  @override
+  String get feedbackSentSuccess => 'Feedback sent. Thank you!';
+
+  @override
+  String get feedbackErrTimeout =>
+      'Request timed out. Please check your network and try again.';
+
+  @override
+  String get feedbackErrNetwork =>
+      'Network error. Tap \"Copy draft\" to keep your feedback.';
+
+  @override
+  String get campusBalanceDemoNote => 'Demo data';
+
+  @override
+  String get examDefaultType => 'Final Exam';
+
+  @override
+  String get examDefaultName => 'Custom Exam';
 }
