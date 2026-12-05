@@ -210,17 +210,20 @@ class BackupPage extends StatelessWidget {
                                           duration: Duration(
                                             seconds: expired ? 5 : 4,
                                           ),
+                                          persist: false,
                                           action: expired
                                               ? SnackBarAction(
                                                   label: '去登录',
-                                                  onPressed: () =>
-                                                      Navigator.push(
-                                                    context,
-                                                    MaterialPageRoute<void>(
-                                                      builder: (_) =>
-                                                          const LoginPage(),
-                                                    ),
-                                                  ),
+                                                  onPressed: () {
+                                                    if (!context.mounted) return;
+                                                    Navigator.push(
+                                                      context,
+                                                      MaterialPageRoute<void>(
+                                                        builder: (_) =>
+                                                            const LoginPage(),
+                                                      ),
+                                                    );
+                                                  },
                                                 )
                                               : null,
                                         ),

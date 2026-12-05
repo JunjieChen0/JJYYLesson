@@ -41,7 +41,7 @@ class AppSettings {
     this.showNonCurrentWeek = fixedShowNonCurrentWeek,
     this.showSectionEndTime = fixedShowSectionEndTime,
     this.floatingNavBar = fixedFloatingNavBar,
-    this.liquidGlass = false,
+    this.liquidGlass = true,
     this.backgroundImagePath,
     this.backgroundOpacity = 0.22,
     this.semesterStartDate,
@@ -174,7 +174,7 @@ class AppSettings {
       showNonCurrentWeek: fixedShowNonCurrentWeek,
       showSectionEndTime: fixedShowSectionEndTime,
       floatingNavBar: fixedFloatingNavBar,
-      liquidGlass: (json['liquidGlass'] as bool?) ?? false,
+      liquidGlass: (json['liquidGlass'] as bool?) ?? true,
       backgroundImagePath: json['backgroundImagePath'] as String?,
       backgroundOpacity:
           ((json['backgroundOpacity'] as num?) ?? 0.22).toDouble().clamp(0.05, 0.8),

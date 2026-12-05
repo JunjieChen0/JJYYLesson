@@ -457,6 +457,10 @@ void main() {
       scrollable: settingsScroll,
     );
     await tester.pumpAndSettle();
+    expect(controller.settingsViewModel.settings.liquidGlass, isTrue);
+    await tester.tap(find.text('液态玻璃效果'));
+    await tester.pumpAndSettle();
+    expect(controller.settingsViewModel.settings.liquidGlass, isFalse);
     await tester.tap(find.text('液态玻璃效果'));
     await tester.pumpAndSettle();
     expect(controller.settingsViewModel.settings.liquidGlass, isTrue);

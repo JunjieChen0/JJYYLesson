@@ -22,6 +22,8 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
   bool _lostFocusDuringPin = false;
   HomeWidgetKind? _pendingPinnedKind;
   int _pendingBeforeCount = 0;
+  ScaffoldMessengerState? _messenger;
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _pinSnackBar;
 
   @override
   void initState() {
@@ -31,8 +33,18 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _messenger = ScaffoldMessenger.maybeOf(context);
+  }
+
+  @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_pinSnackBar != null) {
+      _messenger?.hideCurrentSnackBar();
+      _pinSnackBar = null;
+    }
     super.dispose();
   }
 
@@ -55,24 +67,37 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
     _pendingPinnedKind = null;
     final afterCount = _widgetStatus.countOf(pendingKind);
     if (afterCount > _pendingBeforeCount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已将「${pendingKind.title}」添加到桌面！')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('已将「${pendingKind.title}」添加到桌面！')),
+        );
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
+      final messenger = ScaffoldMessenger.of(context);
+      messenger.hideCurrentSnackBar();
+      final ctrl = messenger.showSnackBar(
         SnackBar(
           content: const Text('暂未检测到小组件添加到桌面，可查看权限与手动添加指引'),
+          duration: const Duration(seconds: 4),
+          persist: false,
           action: SnackBarAction(
             label: '查看帮助',
-            onPressed: () => _showWidgetAddGuideSheet(
-              context,
-              status: _widgetStatus,
-              kind: pendingKind,
-              reasonBlocked: true,
-            ),
+            onPressed: () {
+              if (!mounted) return;
+              _showWidgetAddGuideSheet(
+                context,
+                status: _widgetStatus,
+                kind: pendingKind,
+                reasonBlocked: true,
+              );
+            },
           ),
         ),
       );
+      _pinSnackBar = ctrl;
+      ctrl.closed.whenComplete(() {
+        if (_pinSnackBar == ctrl) _pinSnackBar = null;
+      });
     }
   }
 

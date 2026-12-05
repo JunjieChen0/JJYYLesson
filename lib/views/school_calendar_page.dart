@@ -125,6 +125,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
               content: Text(
                 '已同步 ${cal.semester.isNotEmpty ? cal.semester : '当前学期'} 校历（开学周一 ${DateFormat('yyyy-MM-dd').format(start)}）',
               ),
+              duration: const Duration(seconds: 5),
+              persist: false,
               action: diffDays > 0 && s.semesterStartDate != null
                   ? SnackBarAction(
                       label: '应用开学日期',
@@ -151,6 +153,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(e.message),
+            duration: const Duration(seconds: 5),
+            persist: false,
             action: SnackBarAction(label: '去登录', onPressed: _openLogin),
           ),
         );
@@ -169,12 +173,15 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     messenger.showSnackBar(
       SnackBar(
         content: const Text('请先登录统一身份认证后同步教务校历'),
+        duration: const Duration(seconds: 5),
+        persist: false,
         action: SnackBarAction(label: '去登录', onPressed: _openLogin),
       ),
     );
   }
 
   Future<void> _openLogin() async {
+    if (!mounted) return;
     await Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (_) => const LoginPage()),
