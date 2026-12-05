@@ -30,7 +30,7 @@
         android:ellipsize="end"
         android:gravity="top|start"
         android:maxLines="2"
-        android:text="暂无待上课程"
+        android:text="暂无课程与考试"
         android:textColor="#FF0F172A"
         android:textSize="15sp"
         android:textStyle="bold" />

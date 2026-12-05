@@ -305,6 +305,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('桌面小组件与上课提醒'), findsOneWidget);
       expect(find.text('今日课程与考试 (4×2)'), findsOneWidget);
+      expect(find.text('课程与考试迷你卡 (2×2)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('course_reminder_switch')),

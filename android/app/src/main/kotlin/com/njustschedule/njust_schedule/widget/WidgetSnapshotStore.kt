@@ -392,6 +392,56 @@ object WidgetSnapshotStore {
         prefs.edit().putStringSet(KEY_FIRED_IDS, existing).apply()
     }
 
+    fun formatExamLocation(room: String, seat: String): String {
+        val cleanRoom = room.trim()
+        val rawSeat = seat.trim()
+        val cleanSeat = when {
+            rawSeat.isEmpty() -> ""
+            rawSeat.endsWith("座") -> rawSeat
+            else -> "${rawSeat}座"
+        }
+        return when {
+            cleanRoom.isNotEmpty() && cleanSeat.isNotEmpty() -> "$cleanRoom · $cleanSeat"
+            cleanRoom.isNotEmpty() -> cleanRoom
+            cleanSeat.isNotEmpty() -> cleanSeat
+            else -> "考场待定"
+        }
+    }
+
+    fun examDayDiff(startEpochMs: Long, todayMidnight: Calendar): Int {
+        val startCal = (todayMidnight.clone() as Calendar).apply { timeInMillis = startEpochMs }
+        val startMidnight = (startCal.clone() as Calendar).apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return Math.round(
+            (startMidnight.timeInMillis - todayMidnight.timeInMillis) / 86_400_000.0,
+        ).toInt()
+    }
+
+    /**
+     * Exam timing aligned to the exam's own Beijing date and clock time, e.g.
+     * "明天 09:00" or "6月15日 14:00". Day labels compare calendar dates, not
+     * 24-hour spans, so an exam at 09:00 tomorrow reads "明天" even at 20:00 today.
+     */
+    fun examWhenText(exam: SnapshotExam, todayMidnight: Calendar, nowMs: Long): String {
+        val startMs = exam.startEpochMs ?: return exam.timeText.ifBlank { "时间待定" }
+        val endMs = exam.endEpochMs
+        if (startMs <= nowMs && (endMs == null || endMs > nowMs)) return "考试进行中"
+
+        val startCal = (todayMidnight.clone() as Calendar).apply { timeInMillis = startMs }
+        val clock = formatClock(startMs)
+        val day = when (examDayDiff(startMs, todayMidnight)) {
+            0 -> "今天"
+            1 -> "明天"
+            2 -> "后天"
+            else -> "${startCal.get(Calendar.MONTH) + 1}月${startCal.get(Calendar.DAY_OF_MONTH)}日"
+        }
+        return "$day $clock"
+    }
+
     private fun formatClock(epochMs: Long): String {
         val cal = Calendar.getInstance(BEIJING_TZ, Locale.CHINA).apply {
             timeInMillis = epochMs

@@ -121,7 +121,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
         _OnboardingHighlight(
           icon: Icons.view_quilt_outlined,
           title: '3 款原生桌面小组件',
-          detail: '今日课程与考试（4×2）、下一节课（2×2）、本周课表（4×3，可在桌面切周），跟随深浅色主题。',
+          detail: '今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表（4×3，可在桌面切周），跟随深浅色主题。',
         ),
         _OnboardingHighlight(
           icon: Icons.admin_panel_settings_outlined,
@@ -615,7 +615,7 @@ class _OnboardingSlide extends StatelessWidget {
         ],
       _OnboardingPreviewKind.widgets => const [
           '4×2 今日课程与考试',
-          '2×2 下一节课',
+          '2×2 课程与考试迷你卡',
           '4×3 本周网格',
         ],
       _OnboardingPreviewKind.campus => const [

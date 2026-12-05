@@ -2,8 +2,8 @@
 <resources>
     <string name="widget_today_list_label">JJYY · 今日课程与考试</string>
     <string name="widget_today_list_desc">展示今日课程与考试时间、地点及近期考试预告，支持点击直达</string>
-    <string name="widget_next_course_label">JJYY · 下一节课</string>
-    <string name="widget_next_course_desc">紧凑显示当前上课状态与下节课倒计时</string>
+    <string name="widget_next_course_label">JJYY · 课程与考试迷你卡</string>
+    <string name="widget_next_course_desc">紧凑显示当前或下一节课程与考试倒计时</string>
     <string name="widget_week_overview_label">JJYY · 本周课表概览</string>
     <string name="widget_week_overview_desc">整周彩色格子总览，支持小组件内前后切周</string>
 </resources>
