@@ -1,0 +1,28 @@
+{
+    "tag_name": "v1.9.0",
+    "version_code": 10190,
+    "name": "JJYY课表 v1.9.0",
+    "body": "### JJYY课表 v1.9.0 更新内容（全面支持中英双语切换）\n- 设置页新增「语言 / Language」实时切换（跟随系统 / 简体中文 / English），覆盖全部主页面、校园工具箱、弹窗及错误提示\n- Android 3 款桌面小组件、课前与考前提醒、实况课程进度通知、后台同步通知及二维码扫码页同步适配中英双语\n- 完成 360dp 窄屏英文防溢出排版适配，一键下载网页同步新增中英切换按钮\n\n### APK 校验 (SHA-256)\n```text\n3cc9ce9251f540904ed4f8c9c87fba2391cd9588049f7ebe835e8c25ca281e43  app-arm64-v8a-release.apk\n8c8ab01cebe7f663f2c702b32a87cdc10f4b2ab04a66c7e57d7c29a24d567938  app-armeabi-v7a-release.apk\n```",
+    "html_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist",
+    "published_at": "2026-12-05T10:37:19Z",
+    "assets": [
+        {
+            "name": "app-arm64-v8a-release.apk",
+            "browser_download_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk",
+            "mirror_urls": [
+                "https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk"
+            ],
+            "size": 24708712,
+            "sha256": "3cc9ce9251f540904ed4f8c9c87fba2391cd9588049f7ebe835e8c25ca281e43"
+        },
+        {
+            "name": "app-armeabi-v7a-release.apk",
+            "browser_download_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk",
+            "mirror_urls": [
+                "https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-armeabi-v7a-release.apk"
+            ],
+            "size": 23019780,
+            "sha256": "8c8ab01cebe7f663f2c702b32a87cdc10f4b2ab04a66c7e57d7c29a24d567938"
+        }
+    ]
+}
