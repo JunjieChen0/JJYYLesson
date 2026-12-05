@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>JJYY课表 · Android 安装包下载</title>
+  <link rel="icon" type="image/png" href="./njust-emblem.png">
   <style>
     :root {
       --bg: #F3F6FA;
       --surface: rgba(255, 255, 255, 0.80);
       --surface-border: rgba(255, 255, 255, 0.90);
-      --surface-subtle: rgba(15, 23, 42, 0.04);
       --ink: #0F172A;
       --ink-muted: #475569;
       --accent: #5B3E96;
@@ -28,7 +28,6 @@
         --bg: #09090B;
         --surface: rgba(28, 28, 30, 0.82);
         --surface-border: rgba(255, 255, 255, 0.12);
-        --surface-subtle: rgba(255, 255, 255, 0.06);
         --ink: #F4F4F5;
         --ink-muted: #A1A1AA;
         --accent: #A78BFA;
@@ -149,12 +148,18 @@
     }
 
     .emblem {
-      width: 56px;
-      height: 56px;
+      width: 58px;
+      height: 58px;
       flex-shrink: 0;
       display: block;
-      border-radius: 16px;
-      box-shadow: 0 8px 20px rgba(91, 62, 150, 0.24);
+      border-radius: 50%;
+      box-shadow: 0 6px 18px rgba(153, 38, 119, 0.16), 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .emblem {
+        box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      }
     }
 
     .brand-title {
@@ -229,9 +234,7 @@
 
     .btn-primary:focus-visible,
     .secondary-links a:focus-visible,
-    .wx-copy:focus-visible,
-    .checksum-copy:focus-visible,
-    details summary:focus-visible {
+    .wx-copy:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
@@ -280,118 +283,34 @@
       margin: 22px 0 18px;
     }
 
-    .notes-title {
-      margin: 0 0 10px;
+    .intro-title {
+      margin: 0 0 8px;
       font-size: 14.5px;
       font-weight: 650;
     }
 
-    .notes-list {
-      margin: 0;
-      padding-left: 18px;
+    .intro-lead {
+      margin: 0 0 12px;
       font-size: 13.5px;
       color: var(--ink-muted);
+      line-height: 1.6;
     }
 
-    .notes-list li + li {
-      margin-top: 6px;
-    }
-
-    details {
-      margin-top: 18px;
-      background: var(--surface-subtle);
-      border-radius: 14px;
-      padding: 10px 14px;
+    .intro-list {
+      margin: 0;
+      padding-left: 18px;
       font-size: 13px;
-    }
-
-    details summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--ink);
-      list-style: none;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    details summary::-webkit-details-marker {
-      display: none;
-    }
-
-    details summary::after {
-      content: "展开";
-      font-size: 12px;
-      font-weight: 500;
       color: var(--ink-muted);
-    }
-
-    details[open] summary::after {
-      content: "收起";
-    }
-
-    .tips-body {
-      margin-top: 10px;
-      color: var(--ink-muted);
-    }
-
-    .tips-body p {
-      margin: 0 0 10px;
       line-height: 1.55;
     }
 
-    .checksum-box {
-      padding: 10px;
-      border-radius: 10px;
-      background: rgba(15, 23, 42, 0.04);
-      border: 1px solid var(--line);
+    .intro-list li + li {
+      margin-top: 7px;
     }
 
-    @media (prefers-color-scheme: dark) {
-      .checksum-box {
-        background: rgba(0, 0, 0, 0.28);
-      }
-    }
-
-    .checksum-row + .checksum-row {
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed var(--line);
-    }
-
-    .checksum-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 3px;
-      font-size: 12px;
+    .intro-list strong {
       color: var(--ink);
-    }
-
-    .checksum-copy {
-      appearance: none;
-      border: 1px solid var(--line);
-      background: transparent;
-      color: var(--ink-muted);
-      border-radius: 6px;
-      padding: 2px 7px;
-      font-size: 11.5px;
-      cursor: pointer;
-    }
-
-    .checksum-copy:hover {
-      color: var(--accent);
-      border-color: var(--accent);
-    }
-
-    .checksum-hash {
-      display: block;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11.5px;
-      word-break: break-all;
-      color: var(--ink-muted);
-      user-select: all;
+      font-weight: 600;
     }
 
     footer {
@@ -438,15 +357,7 @@
   <main class="wrap">
     <section class="panel" aria-label="Android 安装包下载">
       <div class="brand">
-        <svg class="emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#5B3E96"/>
-          <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.10)"/>
-          <rect x="14" y="16" width="16" height="12" rx="3.5" fill="rgba(255,255,255,0.92)"/>
-          <rect x="34" y="16" width="16" height="18" rx="3.5" fill="rgba(255,255,255,0.68)"/>
-          <rect x="14" y="32" width="16" height="16" rx="3.5" fill="rgba(255,255,255,0.52)"/>
-          <rect x="34" y="38" width="16" height="10" rx="3.5" fill="rgba(255,255,255,0.88)"/>
-          <circle cx="48" cy="18" r="4" fill="#DC2626" stroke="#5B3E96" stroke-width="1.5"/>
-        </svg>
+        <img class="emblem" src="./njust-emblem.png" alt="南京理工大学校徽" width="58" height="58">
         <div>
           <h1 class="brand-title">JJYY课表</h1>
           <p class="brand-sub">南京理工大学课表与学业助手 · Android</p>
@@ -490,33 +401,14 @@
 
       <div class="divider"></div>
 
-      <h2 id="notes-title" class="notes-title">最新版本说明</h2>
-      <ul id="notes-list" class="notes-list">
-        <li>正在同步最新版本信息，点击上方按钮可直接下载最新安装包</li>
+      <h2 class="intro-title">软件介绍</h2>
+      <p class="intro-lead">面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。</p>
+      <ul class="intro-list">
+        <li><strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课</li>
+        <li><strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板</li>
+        <li><strong>原生桌面小组件与提醒</strong>：提供今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表概览（4×3）及课前/考前准点提醒</li>
+        <li><strong>南理工校园工具箱</strong>：南京/江阴双校区矢量地图、实时空教室、校历、好友空闲对比、失物招领、图书馆 OPAC 与 WebDAV 云备份</li>
       </ul>
-
-      <details>
-        <summary>安装说明与 SHA-256 校验</summary>
-        <div class="tips-body">
-          <p>下载完成后按系统提示允许「安装未知应用」即可完成安装；已安装旧版本可直接覆盖更新，本地课表、笔记与提醒设置不会丢失。如安装时提示架构不兼容，请改用上方「32 位旧机型包」。</p>
-          <div class="checksum-box">
-            <div class="checksum-row">
-              <div class="checksum-head">
-                <strong id="label-arm64">arm64-v8a（主流 64 位）</strong>
-                <button class="checksum-copy" type="button" data-copy-target="sha-arm64">复制</button>
-              </div>
-              <code id="sha-arm64" class="checksum-hash">加载中…</code>
-            </div>
-            <div class="checksum-row">
-              <div class="checksum-head">
-                <strong id="label-armv7">armeabi-v7a（32 位兼容）</strong>
-                <button class="checksum-copy" type="button" data-copy-target="sha-armv7">复制</button>
-              </div>
-              <code id="sha-armv7" class="checksum-hash">加载中…</code>
-            </div>
-          </div>
-        </div>
-      </details>
     </section>
 
     <footer>
@@ -608,22 +500,6 @@
         });
       }
 
-      document.querySelectorAll('.checksum-copy').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          var targetId = btn.getAttribute('data-copy-target');
-          var el = document.getElementById(targetId);
-          if (!el) return;
-          var text = el.textContent.trim();
-          if (!text || text === '加载中…' || text === '暂无数据') return;
-          copyToClipboard(text, function () {
-            btn.textContent = '已复制';
-            setTimeout(function () {
-              btn.textContent = '复制';
-            }, 1800);
-          });
-        });
-      });
-
       function formatBytesMB(bytes) {
         if (!bytes || bytes <= 0) return '';
         return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
@@ -638,26 +514,6 @@
         var m = String(bj.getUTCMonth() + 1).padStart(2, '0');
         var day = String(bj.getUTCDate()).padStart(2, '0');
         return y + '-' + m + '-' + day;
-      }
-
-      function parseReleaseBody(body) {
-        if (!body) return { title: '最新版本说明', items: [] };
-        var clean = String(body).split(/###\s*APK\s*校验/i)[0].trim();
-        var lines = clean.split(/\r?\n/);
-        var title = '最新版本说明';
-        var items = [];
-        for (var i = 0; i < lines.length; i++) {
-          var line = lines[i].trim();
-          if (!line) continue;
-          if (/^###\s*/.test(line)) {
-            var heading = line.replace(/^###\s*/, '');
-            var parenMatch = heading.match(/（(.+)）/);
-            title = parenMatch ? parenMatch[1] : heading;
-          } else if (/^[-*]\s+/.test(line)) {
-            items.push(line.replace(/^[-*]\s+/, ''));
-          }
-        }
-        return { title: title, items: items };
       }
 
       function renderRelease(data, isApiFallback) {
@@ -681,7 +537,6 @@
         if (arm64) {
           if (arm64.size) {
             document.getElementById('size-meta').textContent = formatBytesMB(arm64.size);
-            document.getElementById('label-arm64').textContent = 'arm64-v8a（' + formatBytesMB(arm64.size) + '）';
           }
           if (!isApiFallback && arm64.browser_download_url) {
             primaryBtn.href = arm64.browser_download_url;
@@ -692,34 +547,14 @@
             ? arm64.browser_download_url
             : (Array.isArray(arm64.mirror_urls) && arm64.mirror_urls[0]) || githubLink.href;
           if (ghArm64) githubLink.href = ghArm64;
-
-          var hash64 = arm64.sha256 || (arm64.digest && String(arm64.digest).replace(/^sha256:/i, ''));
-          document.getElementById('sha-arm64').textContent = hash64 || '参见 GitHub Release';
         }
 
         if (armv7) {
-          if (armv7.size) {
-            document.getElementById('label-armv7').textContent = 'armeabi-v7a（' + formatBytesMB(armv7.size) + '）';
-          }
           if (!isApiFallback && armv7.browser_download_url) {
             armv7Link.href = armv7.browser_download_url;
           } else {
             armv7Link.href = CNB_ARMV7_URL;
           }
-          var hash32 = armv7.sha256 || (armv7.digest && String(armv7.digest).replace(/^sha256:/i, ''));
-          document.getElementById('sha-armv7').textContent = hash32 || '参见 GitHub Release';
-        }
-
-        var parsed = parseReleaseBody(data.body);
-        document.getElementById('notes-title').textContent = parsed.title;
-        var listEl = document.getElementById('notes-list');
-        if (parsed.items.length > 0) {
-          listEl.innerHTML = '';
-          parsed.items.forEach(function (text) {
-            var li = document.createElement('li');
-            li.textContent = text;
-            listEl.appendChild(li);
-          });
         }
       }
 
@@ -740,12 +575,7 @@
             .then(function (release) {
               renderRelease(release, true);
             })
-            .catch(function () {
-              document.getElementById('sha-arm64').textContent = '暂无数据';
-              document.getElementById('sha-armv7').textContent = '暂无数据';
-              document.getElementById('notes-list').innerHTML =
-                '<li>可直接点击上方按钮下载最新安装包，或前往历史版本页查看更新记录</li>';
-            });
+            .catch(function () {});
         });
     })();
   </script>
