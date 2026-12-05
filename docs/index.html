@@ -365,9 +365,9 @@
       </div>
 
       <div class="meta-row">
-        <span id="version-chip" class="version-chip">最新版</span>
-        <span id="size-meta" class="meta-item">约 23.3 MB</span>
-        <span id="date-meta" class="meta-item"></span>
+        <span id="version-chip" class="version-chip">v1.8.3</span>
+        <span id="size-meta" class="meta-item">23.3 MB</span>
+        <span id="date-meta" class="meta-item">2026-12-05 发布</span>
       </div>
 
       <a
@@ -423,6 +423,7 @@
       var CNB_ARM64_URL = 'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk';
       var CNB_ARMV7_URL = 'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk';
       var GITHUB_RAW_MANIFEST = 'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/update.json';
+      var JSDELIVR_MANIFEST = 'https://fastly.jsdelivr.net/gh/JunjieChen0/JJYYLesson@dist/update.json';
       var GITHUB_LATEST_API = 'https://api.github.com/repos/JunjieChen0/JJYYLesson/releases/latest';
 
       var ua = navigator.userAgent || '';
@@ -567,15 +568,25 @@
           renderRelease(manifest, false);
         })
         .catch(function () {
-          return fetch(GITHUB_LATEST_API, { cache: 'no-store' })
+          return fetch(JSDELIVR_MANIFEST, { cache: 'no-store' })
             .then(function (res) {
               if (!res.ok) throw new Error('HTTP ' + res.status);
               return res.json();
             })
-            .then(function (release) {
-              renderRelease(release, true);
+            .then(function (manifest) {
+              renderRelease(manifest, false);
             })
-            .catch(function () {});
+            .catch(function () {
+              return fetch(GITHUB_LATEST_API, { cache: 'no-store' })
+                .then(function (res) {
+                  if (!res.ok) throw new Error('HTTP ' + res.status);
+                  return res.json();
+                })
+                .then(function (release) {
+                  renderRelease(release, true);
+                })
+                .catch(function () {});
+            });
         });
     })();
   </script>

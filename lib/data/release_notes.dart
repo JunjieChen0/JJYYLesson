@@ -25,6 +25,15 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.8.3',
+      versionCode: 10183,
+      title: '默认开启液态玻璃与提示条修复',
+      highlights: [
+        '液态玻璃外观改为默认开启，新装即可体验通透玻璃卡片与悬浮底栏（已手动关闭的用户保持原设置）',
+        '修复桌面小组件添加提示及其他带操作按钮的底部提醒条无法自动消失的问题，超时后自动收起且退出页面自动清理',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.8.2',
       versionCode: 10182,
       title: '课程与考试迷你卡（2×2）',
