@@ -304,7 +304,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('桌面小组件与上课提醒'), findsOneWidget);
-      expect(find.text('今日课程列表 (4×2)'), findsOneWidget);
+      expect(find.text('今日课程与考试 (4×2)'), findsOneWidget);
 
       await tester.scrollUntilVisible(
         find.byKey(const ValueKey('course_reminder_switch')),
@@ -408,4 +408,46 @@ void main() {
       expect(openPermCalls, 1);
     },
   );
+
+  test('WidgetScheduleEvaluator evaluates todayExams in chronological order', () {
+    final start = DateTime(2026, 2, 23);
+    final schedule = ScheduleResult(
+      semester: '2025-2026-2',
+      semesterStartDate: start,
+      courses: const [],
+    );
+    final exams = [
+      ExamEntry(
+        id: 'afternoon',
+        courseName: '计算机网络',
+        startDateTime: DateTime(2026, 6, 10, 14, 0),
+        endDateTime: DateTime(2026, 6, 10, 16, 0),
+      ),
+      ExamEntry(
+        id: 'tomorrow',
+        courseName: '操作系统',
+        startDateTime: DateTime(2026, 6, 11, 9, 0),
+        endDateTime: DateTime(2026, 6, 11, 11, 0),
+      ),
+      ExamEntry(
+        id: 'morning',
+        courseName: '高等数学',
+        startDateTime: DateTime(2026, 6, 10, 9, 0),
+        endDateTime: DateTime(2026, 6, 10, 11, 0),
+      ),
+    ];
+
+    final eval = WidgetScheduleEvaluator.evaluateDay(
+      schedule: schedule,
+      baseCourses: const [],
+      adjustments: const [],
+      exams: exams,
+      semesterStart: start,
+      totalWeeks: 20,
+      now: DateTime(2026, 6, 10, 12, 0),
+    );
+
+    expect(eval.todayExams.map((e) => e.id).toList(), ['morning', 'afternoon']);
+    expect(eval.upcomingExams.map((e) => e.id).toList(), ['afternoon', 'tomorrow']);
+  });
 }

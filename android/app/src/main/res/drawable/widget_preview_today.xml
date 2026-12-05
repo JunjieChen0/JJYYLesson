@@ -38,12 +38,12 @@
     <path
         android:fillColor="#FF334155"
         android:pathData="M64,78 L156,78 A3,3 0 0 1 159,81 L159,83 A3,3 0 0 1 156,86 L64,86 A3,3 0 0 1 61,83 L61,81 A3,3 0 0 1 64,78 Z" />
-    <!-- Row 3 -->
+    <!-- Row 3 (Exam) -->
     <path
-        android:fillColor="#FFF1F5F9"
+        android:fillColor="#FFFEF2F2"
         android:pathData="M22,100 L218,100 A8,8 0 0 1 226,108 L226,116 A8,8 0 0 1 218,124 L22,124 A8,8 0 0 1 14,116 L14,108 A8,8 0 0 1 22,100 Z" />
     <path
-        android:fillColor="#FF2563EB"
+        android:fillColor="#FFDC2626"
         android:pathData="M24,108 L52,108 A3,3 0 0 1 55,111 L55,113 A3,3 0 0 1 52,116 L24,116 A3,3 0 0 1 21,113 L21,111 A3,3 0 0 1 24,108 Z" />
     <path
         android:fillColor="#FF334155"

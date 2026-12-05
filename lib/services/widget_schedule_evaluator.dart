@@ -38,6 +38,7 @@ class WidgetDayEvaluation {
     required this.minutesUntilNext,
     required this.tomorrowFirstCourse,
     required this.upcomingExams,
+    this.todayExams = const [],
   });
 
   final int currentWeek;
@@ -48,6 +49,7 @@ class WidgetDayEvaluation {
   final int? minutesUntilNext;
   final WidgetCourseOccurrence? tomorrowFirstCourse;
   final List<ExamEntry> upcomingExams;
+  final List<ExamEntry> todayExams;
 }
 
 class ScheduledReminderItem {
@@ -145,6 +147,11 @@ class WidgetScheduleEvaluator {
 
     final upcomingExams = exams.where((e) => !e.isFinishedAt(now)).toList()
       ..sort(_compareByStart);
+    final todayExams = exams.where((e) {
+      final dt = e.startDateTime;
+      return dt != null && _isSameDay(dt, today);
+    }).toList()
+      ..sort(_compareByStart);
 
     return WidgetDayEvaluation(
       currentWeek: mapped.week,
@@ -156,6 +163,7 @@ class WidgetScheduleEvaluator {
       tomorrowFirstCourse:
           tomorrowCourses.isEmpty ? null : tomorrowCourses.first,
       upcomingExams: upcomingExams,
+      todayExams: todayExams,
     );
   }
 
@@ -422,6 +430,9 @@ class WidgetScheduleEvaluator {
     ];
   }
 
+  static bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   /// Earliest start first; exams without a scheduled time go last.
   static int _compareByStart(ExamEntry a, ExamEntry b) {
     final da = a.startDateTime;
@@ -458,8 +469,15 @@ class WidgetScheduleEvaluator {
       coursesWithPendingTodos: coursesWithPendingTodos,
     );
 
-    // Sorted so the widget's "nearest exam" is really the next one to start.
-    final upcomingExams = exams.where((e) => !e.isFinishedAt(clock)).toList()
+    // Sorted so the widget's "nearest exam" is really the next one to start,
+    // while keeping today's finished exams so the 4x2 widget can still count
+    // and display today's full course + exam agenda.
+    final today = DateTime(clock.year, clock.month, clock.day);
+    final upcomingExams = exams.where((e) {
+      if (!e.isFinishedAt(clock)) return true;
+      final dt = e.startDateTime;
+      return dt != null && _isSameDay(dt, today);
+    }).toList()
       ..sort(_compareByStart);
     final examsJson = [
       for (final e in upcomingExams)

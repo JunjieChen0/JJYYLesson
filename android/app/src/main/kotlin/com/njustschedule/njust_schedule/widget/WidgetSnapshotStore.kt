@@ -54,6 +54,14 @@ data class ResolvedOccurrence(
     val endEpochMs: Long,
 )
 
+data class ResolvedExamOccurrence(
+    val exam: SnapshotExam,
+    val startTimeText: String,
+    val endTimeText: String,
+    val startEpochMs: Long,
+    val endEpochMs: Long,
+)
+
 data class SnapshotPayload(
     val semester: String,
     val semesterStartYear: Int,
@@ -286,6 +294,42 @@ object WidgetSnapshotStore {
         }
     }
 
+    fun effectiveExamEndEpochMs(exam: SnapshotExam): Long? =
+        exam.endEpochMs ?: exam.startEpochMs?.let { it + 2 * 3_600_000L }
+
+    fun examsForDate(
+        payload: SnapshotPayload,
+        targetMidnightCal: Calendar,
+    ): List<ResolvedExamOccurrence> {
+        val dayStartMs = targetMidnightCal.timeInMillis
+        val dayEndMs = (targetMidnightCal.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_MONTH, 1)
+        }.timeInMillis
+
+        val matched = payload.exams.filter {
+            val startMs = it.startEpochMs
+            startMs != null && startMs in dayStartMs until dayEndMs
+        }.sortedWith(
+            compareBy<SnapshotExam>(
+                { it.startEpochMs ?: Long.MAX_VALUE },
+                { effectiveExamEndEpochMs(it) ?: Long.MAX_VALUE },
+            ),
+        )
+
+        return matched.map { exam ->
+            val startMs = exam.startEpochMs!!
+            val endMs = effectiveExamEndEpochMs(exam)!!
+            val endText = exam.endEpochMs?.let { formatClock(it) } ?: ""
+            ResolvedExamOccurrence(
+                exam = exam,
+                startTimeText = formatClock(startMs),
+                endTimeText = endText,
+                startEpochMs = startMs,
+                endEpochMs = endMs,
+            )
+        }
+    }
+
     fun nextWidgetRefreshEpochMs(payload: SnapshotPayload?, nowMs: Long = System.currentTimeMillis()): Long {
         val cal = beijingCalendarNow().apply { timeInMillis = nowMs }
         val todayMidnight = (cal.clone() as Calendar).apply {
@@ -319,7 +363,7 @@ object WidgetSnapshotStore {
                 if (startMs != null && startMs > nowMs + 1000L) {
                     nextMs = min(nextMs, startMs + 1000L)
                 }
-                val endMs = exam.endEpochMs
+                val endMs = effectiveExamEndEpochMs(exam)
                 if (endMs != null && endMs > nowMs + 1000L) {
                     nextMs = min(nextMs, endMs + 1000L)
                 }
@@ -346,6 +390,18 @@ object WidgetSnapshotStore {
         }
         existing.add(reminderId)
         prefs.edit().putStringSet(KEY_FIRED_IDS, existing).apply()
+    }
+
+    private fun formatClock(epochMs: Long): String {
+        val cal = Calendar.getInstance(BEIJING_TZ, Locale.CHINA).apply {
+            timeInMillis = epochMs
+        }
+        return String.format(
+            Locale.CHINA,
+            "%02d:%02d",
+            cal.get(Calendar.HOUR_OF_DAY),
+            cal.get(Calendar.MINUTE),
+        )
     }
 
     private fun clockOnDateEpochMs(dayMidnight: Calendar, hm: String): Long {

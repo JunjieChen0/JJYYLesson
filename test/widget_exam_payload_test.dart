@@ -49,4 +49,42 @@ void main() {
     ];
     expect(ids, ['tomorrow', 'later', 'unscheduled']);
   });
+
+  test('widget snapshot preserves finished exams from today while pruning earlier days', () {
+    final now = DateTime(2026, 6, 10, 20, 0);
+    final payload = WidgetScheduleEvaluator.buildSnapshotPayload(
+      schedule: const ScheduleResult(semester: '2025-2026-2', courses: []),
+      baseCourses: const [],
+      adjustments: const [],
+      exams: [
+        ExamEntry(
+          id: 'yesterday_finished',
+          courseName: '线性代数',
+          startDateTime: DateTime(2026, 6, 9, 9, 0),
+          endDateTime: DateTime(2026, 6, 9, 11, 0),
+        ),
+        ExamEntry(
+          id: 'today_finished',
+          courseName: '高等数学',
+          startDateTime: DateTime(2026, 6, 10, 9, 0),
+          endDateTime: DateTime(2026, 6, 10, 11, 0),
+        ),
+        ExamEntry(
+          id: 'tomorrow',
+          courseName: '大学物理',
+          startDateTime: DateTime(2026, 6, 11, 9, 0),
+          endDateTime: DateTime(2026, 6, 11, 11, 0),
+        ),
+      ],
+      settings: const AppSettings(),
+      reminderSettings: const ReminderSettings(),
+      coursesWithPendingTodos: const {},
+      now: now,
+    );
+
+    final ids = [
+      for (final e in payload['exams'] as List) (e as Map)['id'],
+    ];
+    expect(ids, ['today_finished', 'tomorrow']);
+  });
 }

@@ -15,7 +15,7 @@ import 'library_opac_service.dart';
 import 'widget_schedule_evaluator.dart';
 
 enum HomeWidgetKind {
-  todayList('today_list', '今日课程列表 (4×2)', '展示当日课程时间教室与最近考试预告'),
+  todayList('today_list', '今日课程与考试 (4×2)', '展示当日课程与考试时间地点及近期考试预告'),
   nextCourse('next_course', '下一节课迷你卡 (2×2)', '紧凑显示当前上课状态与下节课倒计时'),
   weekOverview('week_overview', '本周课表概览 (4×3)', '整周彩色格子总览，支持小组件内前后切周');
 

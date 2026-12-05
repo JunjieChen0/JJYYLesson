@@ -34,6 +34,17 @@ class TodayListWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private data class TodayAgendaItem(
+            val isExam: Boolean,
+            val examId: String?,
+            val startEpochMs: Long,
+            val endEpochMs: Long,
+            val startTimeText: String,
+            val title: String,
+            val location: String,
+            val launchRoute: String,
+        )
+
         private val ROW_CONTAINER_IDS = intArrayOf(
             R.id.ll_row_1, R.id.ll_row_2, R.id.ll_row_3, R.id.ll_row_4,
         )
@@ -67,13 +78,13 @@ class TodayListWidgetProvider : AppWidgetProvider() {
 
         private fun buildFallbackViews(context: Context): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_today_list)
-            views.setTextViewText(R.id.tv_today_header, "JJYY课表 · 今日日程")
+            views.setTextViewText(R.id.tv_today_header, "JJYY · 今日课程与考试")
             views.setTextViewText(R.id.tv_today_badge, "点此打开")
             for (id in ROW_CONTAINER_IDS) {
                 views.setViewVisibility(id, View.GONE)
             }
             views.setViewVisibility(R.id.tv_empty_state, View.VISIBLE)
-            views.setTextViewText(R.id.tv_empty_state, "点击打开 JJYY课表 同步最新课表")
+            views.setTextViewText(R.id.tv_empty_state, "点击打开 JJYY课表 同步最新课表与考试")
             views.setViewVisibility(R.id.tv_today_footer, View.GONE)
             views.setOnClickPendingIntent(
                 R.id.widget_root,
@@ -89,6 +100,7 @@ class TodayListWidgetProvider : AppWidgetProvider() {
 
             val primaryText = if (isDark) 0xFFF1F5F9.toInt() else 0xFF0F172A.toInt()
             val secondaryText = if (isDark) 0xFF94A3B8.toInt() else 0xFF475569.toInt()
+            val examAccent = if (isDark) 0xFFFCA5A5.toInt() else 0xFFDC2626.toInt()
             val accentColor = if (payload?.followTheme == true) {
                 blendAccentForTheme(payload.seedColorArgb, isDark)
             } else {
@@ -116,7 +128,7 @@ class TodayListWidgetProvider : AppWidgetProvider() {
             )
 
             if (payload == null) {
-                views.setTextViewText(R.id.tv_today_header, "JJYY课表 · 今日日程")
+                views.setTextViewText(R.id.tv_today_header, "JJYY · 今日课程与考试")
                 views.setTextViewText(R.id.tv_today_badge, "未同步")
                 for (id in ROW_CONTAINER_IDS) {
                     views.setViewVisibility(id, View.GONE)
@@ -144,10 +156,52 @@ class TodayListWidgetProvider : AppWidgetProvider() {
                 set(Calendar.MILLISECOND, 0)
             }
             val todayCourses = WidgetSnapshotStore.coursesForDate(payload, todayMidnight)
-            val activeOrUpcoming = todayCourses.filter { it.endEpochMs > nowMs }
-            val displayList = if (activeOrUpcoming.isNotEmpty()) activeOrUpcoming else todayCourses
+            val todayExams = WidgetSnapshotStore.examsForDate(payload, todayMidnight)
 
-            views.setTextViewText(R.id.tv_today_badge, "${todayCourses.size} 节课")
+            val allTodayItems = (
+                todayCourses.map { occ ->
+                    val titlePrefix = if (occ.course.hasPendingTodo) "• " else ""
+                    TodayAgendaItem(
+                        isExam = false,
+                        examId = null,
+                        startEpochMs = occ.startEpochMs,
+                        endEpochMs = occ.endEpochMs,
+                        startTimeText = occ.startTimeText,
+                        title = "$titlePrefix${occ.course.name}",
+                        location = occ.course.classroom.ifBlank { "待定" },
+                        launchRoute = "schedule_day",
+                    )
+                } + todayExams.map { occ ->
+                    TodayAgendaItem(
+                        isExam = true,
+                        examId = occ.exam.id.ifBlank { null },
+                        startEpochMs = occ.startEpochMs,
+                        endEpochMs = occ.endEpochMs,
+                        startTimeText = occ.startTimeText,
+                        title = "[考] ${occ.exam.courseName}",
+                        location = formatExamLocation(occ.exam.room, occ.exam.seat),
+                        launchRoute = "exams",
+                    )
+                }
+                ).sortedWith(
+                compareBy<TodayAgendaItem>(
+                    { it.startEpochMs },
+                    { if (it.isExam) 0 else 1 },
+                    { it.endEpochMs },
+                ),
+            )
+
+            val activeOrUpcoming = allTodayItems.filter { it.endEpochMs > nowMs }
+            val displayList = if (activeOrUpcoming.isNotEmpty()) activeOrUpcoming else allTodayItems
+
+            val badgeText = when {
+                todayCourses.isNotEmpty() && todayExams.isNotEmpty() ->
+                    "${todayCourses.size}课 · ${todayExams.size}考"
+                todayExams.isNotEmpty() -> "${todayExams.size} 场考试"
+                todayCourses.isNotEmpty() -> "${todayCourses.size} 节课"
+                else -> "无安排"
+            }
+            views.setTextViewText(R.id.tv_today_badge, badgeText)
 
             if (displayList.isEmpty()) {
                 for (id in ROW_CONTAINER_IDS) {
@@ -156,16 +210,32 @@ class TodayListWidgetProvider : AppWidgetProvider() {
                 val tomorrowMidnight = (todayMidnight.clone() as Calendar).apply {
                     add(Calendar.DAY_OF_MONTH, 1)
                 }
-                val tomorrowFirst = WidgetSnapshotStore.coursesForDate(payload, tomorrowMidnight).firstOrNull()
-                val emptyText = if (tomorrowFirst != null) {
-                    val room = if (tomorrowFirst.course.classroom.isNotBlank()) {
-                        " · ${tomorrowFirst.course.classroom}"
-                    } else {
-                        ""
+                val tomorrowFirstCourse = WidgetSnapshotStore.coursesForDate(payload, tomorrowMidnight).firstOrNull()
+                val tomorrowFirstExam = WidgetSnapshotStore.examsForDate(payload, tomorrowMidnight).firstOrNull()
+                val pickTomorrowExam = when {
+                    tomorrowFirstExam == null -> false
+                    tomorrowFirstCourse == null -> true
+                    else -> tomorrowFirstExam.startEpochMs <= tomorrowFirstCourse.startEpochMs
+                }
+                val emptyText = when {
+                    pickTomorrowExam && tomorrowFirstExam != null -> {
+                        val hasLoc = tomorrowFirstExam.exam.room.isNotBlank() || tomorrowFirstExam.exam.seat.isNotBlank()
+                        val locSuffix = if (hasLoc) {
+                            " · ${formatExamLocation(tomorrowFirstExam.exam.room, tomorrowFirstExam.exam.seat)}"
+                        } else {
+                            ""
+                        }
+                        "今日暂无课程与考试\n明日首场考试：${tomorrowFirstExam.startTimeText} ${tomorrowFirstExam.exam.courseName}$locSuffix"
                     }
-                    "今日暂无课程，好好休息\n明日首节：${tomorrowFirst.startTimeText} ${tomorrowFirst.course.name}$room"
-                } else {
-                    "今日暂无课程安排"
+                    tomorrowFirstCourse != null -> {
+                        val room = if (tomorrowFirstCourse.course.classroom.isNotBlank()) {
+                            " · ${tomorrowFirstCourse.course.classroom}"
+                        } else {
+                            ""
+                        }
+                        "今日暂无课程与考试，好好休息\n明日首节：${tomorrowFirstCourse.startTimeText} ${tomorrowFirstCourse.course.name}$room"
+                    }
+                    else -> "今日暂无课程与考试安排"
                 }
                 views.setViewVisibility(R.id.tv_empty_state, View.VISIBLE)
                 views.setTextViewText(R.id.tv_empty_state, emptyText)
@@ -173,65 +243,124 @@ class TodayListWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.tv_empty_state, View.GONE)
                 for (idx in ROW_CONTAINER_IDS.indices) {
                     if (idx < displayList.size) {
-                        val occ = displayList[idx]
+                        val item = displayList[idx]
                         views.setViewVisibility(ROW_CONTAINER_IDS[idx], View.VISIBLE)
-                        views.setInt(
-                            ROW_CONTAINER_IDS[idx],
-                            "setBackgroundResource",
-                            if (isDark) R.drawable.widget_item_dark else R.drawable.widget_item_light,
-                        )
-                        val isEnded = occ.endEpochMs <= nowMs
-                        val isOngoing = occ.startEpochMs <= nowMs && occ.endEpochMs > nowMs
-                        val timeStr = if (isOngoing) "上课中" else occ.startTimeText
+                        val rowBg = if (item.isExam) {
+                            if (isDark) R.drawable.widget_exam_item_dark else R.drawable.widget_exam_item_light
+                        } else {
+                            if (isDark) R.drawable.widget_item_dark else R.drawable.widget_item_light
+                        }
+                        views.setInt(ROW_CONTAINER_IDS[idx], "setBackgroundResource", rowBg)
+
+                        val isEnded = item.endEpochMs <= nowMs
+                        val isOngoing = item.startEpochMs <= nowMs && item.endEpochMs > nowMs
+                        val timeStr = if (isOngoing) {
+                            if (item.isExam) "考试中" else "上课中"
+                        } else {
+                            item.startTimeText
+                        }
                         views.setTextViewText(ROW_TIME_IDS[idx], timeStr)
                         views.setTextColor(
                             ROW_TIME_IDS[idx],
-                            if (isEnded) secondaryText else accentColor,
+                            when {
+                                isEnded -> secondaryText
+                                item.isExam -> examAccent
+                                else -> accentColor
+                            },
                         )
-                        val titlePrefix = if (occ.course.hasPendingTodo) "• " else ""
-                        views.setTextViewText(ROW_NAME_IDS[idx], "$titlePrefix${occ.course.name}")
+                        views.setTextViewText(ROW_NAME_IDS[idx], item.title)
                         views.setTextColor(
                             ROW_NAME_IDS[idx],
                             if (isEnded) secondaryText else primaryText,
                         )
-                        views.setTextViewText(
-                            ROW_ROOM_IDS[idx],
-                            occ.course.classroom.ifBlank { "待定" },
-                        )
+                        views.setTextViewText(ROW_ROOM_IDS[idx], item.location)
                         views.setTextColor(ROW_ROOM_IDS[idx], secondaryText)
+                        views.setOnClickPendingIntent(
+                            ROW_CONTAINER_IDS[idx],
+                            WidgetUpdater.buildLaunchAppIntent(
+                                context,
+                                item.launchRoute,
+                                if (item.isExam) 1120 + idx else 1110 + idx,
+                            ),
+                        )
                     } else {
                         views.setViewVisibility(ROW_CONTAINER_IDS[idx], View.GONE)
                     }
                 }
             }
 
-            val nearestExam = payload.exams
-                .filter {
-                    val endMs = it.endEpochMs ?: it.startEpochMs?.let { s -> s + 2 * 3_600_000L }
-                    endMs == null || endMs > nowMs
-                }
-                .minByOrNull { it.startEpochMs ?: Long.MAX_VALUE }
+            val shownExamIds = displayList.take(ROW_CONTAINER_IDS.size)
+                .mapNotNull { it.examId }
+                .toSet()
+
             if (displayList.size > ROW_CONTAINER_IDS.size) {
+                val hidden = displayList.drop(ROW_CONTAINER_IDS.size)
+                val hiddenCourses = hidden.count { !it.isExam }
+                val hiddenExams = hidden.count { it.isExam }
+                val (moreText, moreRoute, moreReqCode) = when {
+                    hiddenCourses > 0 && hiddenExams > 0 -> Triple(
+                        "还有 ${hiddenCourses} 节课、${hiddenExams} 场考试 · 点击查看全部",
+                        "schedule_day",
+                        1103,
+                    )
+                    hiddenExams > 0 -> Triple(
+                        "还有 ${hiddenExams} 场考试 · 点击查看全部",
+                        "exams",
+                        1102,
+                    )
+                    else -> Triple(
+                        "还有 ${hiddenCourses} 节课 · 点击查看全部",
+                        "schedule_day",
+                        1103,
+                    )
+                }
                 views.setViewVisibility(R.id.tv_today_footer, View.VISIBLE)
-                views.setTextViewText(
-                    R.id.tv_today_footer,
-                    "还有 ${displayList.size - ROW_CONTAINER_IDS.size} 节课 · 点击查看全部",
-                )
-            } else if (nearestExam != null) {
-                views.setViewVisibility(R.id.tv_today_footer, View.VISIBLE)
-                views.setTextViewText(
-                    R.id.tv_today_footer,
-                    "近期考试：${nearestExam.courseName} · ${examWhenText(nearestExam, todayMidnight, nowMs)}",
-                )
+                views.setTextViewText(R.id.tv_today_footer, moreText)
                 views.setOnClickPendingIntent(
                     R.id.tv_today_footer,
-                    WidgetUpdater.buildLaunchAppIntent(context, "exams", 1102),
+                    WidgetUpdater.buildLaunchAppIntent(context, moreRoute, moreReqCode),
                 )
             } else {
-                views.setViewVisibility(R.id.tv_today_footer, View.GONE)
+                val nearestExam = payload.exams
+                    .filter { exam ->
+                        val endMs = WidgetSnapshotStore.effectiveExamEndEpochMs(exam)
+                        val notFinished = endMs == null || endMs > nowMs
+                        val notAlreadyShown = exam.id.isBlank() || exam.id !in shownExamIds
+                        notFinished && notAlreadyShown
+                    }
+                    .minByOrNull { it.startEpochMs ?: Long.MAX_VALUE }
+                if (nearestExam != null) {
+                    views.setViewVisibility(R.id.tv_today_footer, View.VISIBLE)
+                    views.setTextViewText(
+                        R.id.tv_today_footer,
+                        "近期考试：${nearestExam.courseName} · ${examWhenText(nearestExam, todayMidnight, nowMs)}",
+                    )
+                    views.setOnClickPendingIntent(
+                        R.id.tv_today_footer,
+                        WidgetUpdater.buildLaunchAppIntent(context, "exams", 1102),
+                    )
+                } else {
+                    views.setViewVisibility(R.id.tv_today_footer, View.GONE)
+                }
             }
 
             return views
+        }
+
+        private fun formatExamLocation(room: String, seat: String): String {
+            val cleanRoom = room.trim()
+            val rawSeat = seat.trim()
+            val cleanSeat = when {
+                rawSeat.isEmpty() -> ""
+                rawSeat.endsWith("座") -> rawSeat
+                else -> "${rawSeat}座"
+            }
+            return when {
+                cleanRoom.isNotEmpty() && cleanSeat.isNotEmpty() -> "$cleanRoom · $cleanSeat"
+                cleanRoom.isNotEmpty() -> cleanRoom
+                cleanSeat.isNotEmpty() -> cleanSeat
+                else -> "考场待定"
+            }
         }
 
         /**

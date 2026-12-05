@@ -19,7 +19,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="今日课表 · 周一 第3周"
+            android:text="今日课程与考试 · 周一 第3周"
             android:textColor="#FF0F172A"
             android:textSize="13sp"
             android:textStyle="bold" />
@@ -32,7 +32,7 @@
             android:paddingTop="2dp"
             android:paddingRight="8dp"
             android:paddingBottom="2dp"
-            android:text="3 节课"
+            android:text="2课 · 1考"
             android:textColor="#FF1D4ED8"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -119,7 +119,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/widget_item_light"
+        android:background="@drawable/widget_exam_item_light"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingLeft="8dp"
@@ -131,7 +131,7 @@
             android:layout_width="46dp"
             android:layout_height="wrap_content"
             android:text="14:00"
-            android:textColor="#FF2563EB"
+            android:textColor="#FFDC2626"
             android:textSize="11sp"
             android:textStyle="bold" />
 
@@ -140,7 +140,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:maxLines="1"
-            android:text="数据结构与算法"
+            android:text="[考] 数据结构与算法"
             android:textColor="#FF0F172A"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -149,7 +149,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
-            android:text="一工 305"
+            android:text="一工 305 · 12座"
             android:textColor="#FF475569"
             android:textSize="10.5sp" />
     </LinearLayout>
