@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.0',
+      versionCode: 10190,
+      title: '全面支持中英双语切换',
+      highlights: [
+        '设置页新增「语言 / Language」实时切换（跟随系统 / 简体中文 / English），覆盖全部主页面、校园工具箱、弹窗及错误提示',
+        'Android 3 款桌面小组件、课前与考前提醒、实况课程进度通知、后台同步通知及二维码扫码页同步适配中英双语',
+        '完成 360dp 窄屏英文防溢出排版适配，一键下载网页同步新增中英切换按钮',
+      ],
+      titleEn: 'Full Chinese & English bilingual UI',
+      highlightsEn: [
+        'Added a live Language switch in Settings (Follow system / Simplified Chinese / English) across all tabs, campus tools, dialogs, and error messages',
+        'Localized all 3 Android home-screen widgets, class & exam reminders, live course notifications, background sync notices, and the QR scanner',
+        'Tuned English layouts for 360dp narrow screens without overflow, and added a Chinese/English toggle to the download webpage',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.8.3',
       versionCode: 10183,
       title: '默认开启液态玻璃与提示条修复',
