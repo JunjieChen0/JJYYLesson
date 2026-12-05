@@ -4,6 +4,8 @@
 
 | 通道 | 地址 |
 | :--- | :--- |
+| **一键下载页（推荐分享）** | https://junjiechen0.github.io/JJYYLesson/ |
+| **Android 64 位直链（国内高速）** | https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk |
 | **CNB 国内仓库（极速访问）** | https://cnb.cool/CJJJYY/JJYYLesson |
 | **GitHub 开源仓库** | https://github.com/JunjieChen0/JJYYLesson |
 | **Release APK 下载分支** | https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist |

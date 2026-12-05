@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>JJYY课表 · Android 安装包下载</title>
+  <style>
+    :root {
+      --bg: #F3F6FA;
+      --surface: rgba(255, 255, 255, 0.80);
+      --surface-border: rgba(255, 255, 255, 0.90);
+      --surface-subtle: rgba(15, 23, 42, 0.04);
+      --ink: #0F172A;
+      --ink-muted: #475569;
+      --accent: #5B3E96;
+      --accent-hover: #4C3280;
+      --accent-soft: rgba(91, 62, 150, 0.10);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.08);
+      --danger-border: rgba(220, 38, 38, 0.24);
+      --shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
+      --line: rgba(15, 23, 42, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #09090B;
+        --surface: rgba(28, 28, 30, 0.82);
+        --surface-border: rgba(255, 255, 255, 0.12);
+        --surface-subtle: rgba(255, 255, 255, 0.06);
+        --ink: #F4F4F5;
+        --ink-muted: #A1A1AA;
+        --accent: #A78BFA;
+        --accent-hover: #8B5CF6;
+        --accent-soft: rgba(167, 139, 250, 0.14);
+        --danger: #F87171;
+        --danger-soft: rgba(248, 113, 113, 0.12);
+        --danger-border: rgba(248, 113, 113, 0.28);
+        --shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+        --line: rgba(255, 255, 255, 0.10);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Segoe UI", sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(640px 440px at 14% 12%, rgba(91, 62, 150, 0.14), transparent 70%),
+        radial-gradient(560px 420px at 88% 82%, rgba(59, 130, 246, 0.12), transparent 72%);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    .wx-banner {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      padding: 12px 16px;
+      background: var(--danger-soft);
+      border-bottom: 1px solid var(--danger-border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .wx-banner.visible {
+      display: block;
+    }
+
+    .wx-inner {
+      max-width: 480px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .wx-text {
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .wx-text strong {
+      display: block;
+      color: var(--danger);
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+
+    .wx-copy {
+      flex-shrink: 0;
+      appearance: none;
+      border: 1px solid var(--danger-border);
+      background: var(--surface);
+      color: var(--danger);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .wx-banner.pulse {
+      outline: 2px solid var(--danger);
+      outline-offset: -2px;
+    }
+
+    .wrap {
+      max-width: 500px;
+      margin: 0 auto;
+      padding: 36px 18px 32px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 26px;
+      padding: 28px 24px 24px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(22px) saturate(1.5);
+      -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .emblem {
+      width: 56px;
+      height: 56px;
+      flex-shrink: 0;
+      display: block;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(91, 62, 150, 0.24);
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      margin: 3px 0 0;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    .version-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .meta-item {
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--accent);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 650;
+      letter-spacing: 0.01em;
+      transition: background-color 140ms ease, transform 120ms ease;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .btn-primary {
+        color: #110E1C;
+      }
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary:focus-visible,
+    .secondary-links a:focus-visible,
+    .wx-copy:focus-visible,
+    .checksum-copy:focus-visible,
+    details summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn-primary {
+        transition: none;
+      }
+      .btn-primary:active {
+        transform: none;
+      }
+    }
+
+    .status-note {
+      margin: 10px 0 0;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .secondary-links {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .secondary-links a {
+      text-decoration: none;
+      padding: 2px 4px;
+      border-radius: 6px;
+    }
+
+    .secondary-links a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--line);
+      margin: 22px 0 18px;
+    }
+
+    .notes-title {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      font-weight: 650;
+    }
+
+    .notes-list {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--ink-muted);
+    }
+
+    .notes-list li + li {
+      margin-top: 6px;
+    }
+
+    details {
+      margin-top: 18px;
+      background: var(--surface-subtle);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
+    }
+
+    details summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details summary::after {
+      content: "展开";
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+    }
+
+    details[open] summary::after {
+      content: "收起";
+    }
+
+    .tips-body {
+      margin-top: 10px;
+      color: var(--ink-muted);
+    }
+
+    .tips-body p {
+      margin: 0 0 10px;
+      line-height: 1.55;
+    }
+
+    .checksum-box {
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--line);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .checksum-box {
+        background: rgba(0, 0, 0, 0.28);
+      }
+    }
+
+    .checksum-row + .checksum-row {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--line);
+    }
+
+    .checksum-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 3px;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .checksum-copy {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-muted);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .checksum-copy:hover {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .checksum-hash {
+      display: block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      word-break: break-all;
+      color: var(--ink-muted);
+      user-select: all;
+    }
+
+    footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+    }
+
+    footer a {
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    @media (max-width: 380px) {
+      .wrap {
+        padding: 20px 14px 24px;
+      }
+      .panel {
+        padding: 22px 18px 20px;
+        border-radius: 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <aside id="wx-banner" class="wx-banner" role="alert">
+    <div class="wx-inner">
+      <div class="wx-text">
+        <strong>微信 / QQ 内无法直接下载安装包</strong>
+        <span>点击右上角菜单，选择「在浏览器中打开」即可下载安装</span>
+      </div>
+      <button id="wx-copy-btn" class="wx-copy" type="button">复制下载链接</button>
+    </div>
+  </aside>
+
+  <main class="wrap">
+    <section class="panel" aria-label="Android 安装包下载">
+      <div class="brand">
+        <svg class="emblem" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#5B3E96"/>
+          <rect x="8" y="8" width="48" height="48" rx="12" fill="rgba(255,255,255,0.10)"/>
+          <rect x="14" y="16" width="16" height="12" rx="3.5" fill="rgba(255,255,255,0.92)"/>
+          <rect x="34" y="16" width="16" height="18" rx="3.5" fill="rgba(255,255,255,0.68)"/>
+          <rect x="14" y="32" width="16" height="16" rx="3.5" fill="rgba(255,255,255,0.52)"/>
+          <rect x="34" y="38" width="16" height="10" rx="3.5" fill="rgba(255,255,255,0.88)"/>
+          <circle cx="48" cy="18" r="4" fill="#DC2626" stroke="#5B3E96" stroke-width="1.5"/>
+        </svg>
+        <div>
+          <h1 class="brand-title">JJYY课表</h1>
+          <p class="brand-sub">南京理工大学课表与学业助手 · Android</p>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span id="version-chip" class="version-chip">最新版</span>
+        <span id="size-meta" class="meta-item">约 23.3 MB</span>
+        <span id="date-meta" class="meta-item"></span>
+      </div>
+
+      <a
+        id="btn-primary"
+        class="btn-primary"
+        href="https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk"
+        download="app-arm64-v8a-release.apk"
+      >
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3v12"/>
+          <path d="m7 11 5 5 5-5"/>
+          <path d="M5 20h14"/>
+        </svg>
+        <span>下载 Android 安装包</span>
+      </a>
+
+      <p id="status-note" class="status-note" aria-live="polite"></p>
+
+      <nav class="secondary-links" aria-label="其他下载线路">
+        <a
+          id="link-github"
+          href="https://github.com/JunjieChen0/JJYYLesson/releases/latest/download/app-arm64-v8a-release.apk"
+          download="app-arm64-v8a-release.apk"
+        >GitHub 备用线路</a>
+        <a
+          id="link-armv7"
+          href="https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk"
+          download="app-armeabi-v7a-release.apk"
+        >32 位旧机型包</a>
+      </nav>
+
+      <div class="divider"></div>
+
+      <h2 id="notes-title" class="notes-title">最新版本说明</h2>
+      <ul id="notes-list" class="notes-list">
+        <li>正在同步最新版本信息，点击上方按钮可直接下载最新安装包</li>
+      </ul>
+
+      <details>
+        <summary>安装说明与 SHA-256 校验</summary>
+        <div class="tips-body">
+          <p>下载完成后按系统提示允许「安装未知应用」即可完成安装；已安装旧版本可直接覆盖更新，本地课表、笔记与提醒设置不会丢失。如安装时提示架构不兼容，请改用上方「32 位旧机型包」。</p>
+          <div class="checksum-box">
+            <div class="checksum-row">
+              <div class="checksum-head">
+                <strong id="label-arm64">arm64-v8a（主流 64 位）</strong>
+                <button class="checksum-copy" type="button" data-copy-target="sha-arm64">复制</button>
+              </div>
+              <code id="sha-arm64" class="checksum-hash">加载中…</code>
+            </div>
+            <div class="checksum-row">
+              <div class="checksum-head">
+                <strong id="label-armv7">armeabi-v7a（32 位兼容）</strong>
+                <button class="checksum-copy" type="button" data-copy-target="sha-armv7">复制</button>
+              </div>
+              <code id="sha-armv7" class="checksum-hash">加载中…</code>
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <footer>
+      <a href="https://cnb.cool/CJJJYY/JJYYLesson" target="_blank" rel="noopener">CNB 仓库</a>
+      <a href="https://github.com/JunjieChen0/JJYYLesson" target="_blank" rel="noopener">GitHub 仓库</a>
+      <a href="https://github.com/JunjieChen0/JJYYLesson/releases" target="_blank" rel="noopener">历史版本</a>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var CNB_ARM64_URL = 'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk';
+      var CNB_ARMV7_URL = 'https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk';
+      var GITHUB_RAW_MANIFEST = 'https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/update.json';
+      var GITHUB_LATEST_API = 'https://api.github.com/repos/JunjieChen0/JJYYLesson/releases/latest';
+
+      var ua = navigator.userAgent || '';
+      var params = new URLSearchParams(window.location.search);
+      var isInAppBrowser = /MicroMessenger|QQ\/|MQQBrowser|DingTalk/i.test(ua) || params.get('preview_wx') === '1';
+
+      var wxBanner = document.getElementById('wx-banner');
+      var wxCopyBtn = document.getElementById('wx-copy-btn');
+      var primaryBtn = document.getElementById('btn-primary');
+      var githubLink = document.getElementById('link-github');
+      var armv7Link = document.getElementById('link-armv7');
+      var statusNote = document.getElementById('status-note');
+
+      function copyToClipboard(text, onDone) {
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).then(onDone, function () {
+            fallbackCopy(text, onDone);
+          });
+        } else {
+          fallbackCopy(text, onDone);
+        }
+      }
+
+      function fallbackCopy(text, onDone) {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        try {
+          document.execCommand('copy');
+        } catch (_) {}
+        document.body.removeChild(area);
+        onDone();
+      }
+
+      if (isInAppBrowser) {
+        wxBanner.classList.add('visible');
+        wxCopyBtn.addEventListener('click', function () {
+          copyToClipboard(window.location.href, function () {
+            wxCopyBtn.textContent = '已复制';
+            setTimeout(function () {
+              wxCopyBtn.textContent = '复制下载链接';
+            }, 2200);
+          });
+        });
+      }
+
+      function handleDownloadClick(e) {
+        if (isInAppBrowser) {
+          e.preventDefault();
+          wxBanner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          wxBanner.classList.add('pulse');
+          statusNote.textContent = '当前内置浏览器会拦截安装包，请点右上角改用系统浏览器打开';
+          setTimeout(function () {
+            wxBanner.classList.remove('pulse');
+          }, 1600);
+          return;
+        }
+        statusNote.textContent = '已开始下载，若未弹出请改用 GitHub 备用线路';
+      }
+
+      primaryBtn.addEventListener('click', handleDownloadClick);
+      githubLink.addEventListener('click', handleDownloadClick);
+      armv7Link.addEventListener('click', handleDownloadClick);
+
+      if (!isInAppBrowser && (params.get('download') === '1' || params.get('auto') === '1')) {
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            statusNote.textContent = '已为你自动触发下载，若未弹出请手动点击上方按钮';
+            window.location.href = primaryBtn.href;
+          }, 280);
+        });
+      }
+
+      document.querySelectorAll('.checksum-copy').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-copy-target');
+          var el = document.getElementById(targetId);
+          if (!el) return;
+          var text = el.textContent.trim();
+          if (!text || text === '加载中…' || text === '暂无数据') return;
+          copyToClipboard(text, function () {
+            btn.textContent = '已复制';
+            setTimeout(function () {
+              btn.textContent = '复制';
+            }, 1800);
+          });
+        });
+      });
+
+      function formatBytesMB(bytes) {
+        if (!bytes || bytes <= 0) return '';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      function formatBeijingDate(iso) {
+        if (!iso) return '';
+        var d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        var bj = new Date(d.getTime() + 8 * 3600 * 1000);
+        var y = bj.getUTCFullYear();
+        var m = String(bj.getUTCMonth() + 1).padStart(2, '0');
+        var day = String(bj.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function parseReleaseBody(body) {
+        if (!body) return { title: '最新版本说明', items: [] };
+        var clean = String(body).split(/###\s*APK\s*校验/i)[0].trim();
+        var lines = clean.split(/\r?\n/);
+        var title = '最新版本说明';
+        var items = [];
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].trim();
+          if (!line) continue;
+          if (/^###\s*/.test(line)) {
+            var heading = line.replace(/^###\s*/, '');
+            var parenMatch = heading.match(/（(.+)）/);
+            title = parenMatch ? parenMatch[1] : heading;
+          } else if (/^[-*]\s+/.test(line)) {
+            items.push(line.replace(/^[-*]\s+/, ''));
+          }
+        }
+        return { title: title, items: items };
+      }
+
+      function renderRelease(data, isApiFallback) {
+        var tag = data.tag_name || '';
+        if (tag) {
+          document.getElementById('version-chip').textContent = tag;
+        }
+        var dateStr = formatBeijingDate(data.published_at);
+        if (dateStr) {
+          document.getElementById('date-meta').textContent = dateStr + ' 发布';
+        }
+
+        var assets = Array.isArray(data.assets) ? data.assets : [];
+        var arm64 = assets.find(function (a) {
+          return a.name && a.name.indexOf('arm64-v8a') !== -1;
+        });
+        var armv7 = assets.find(function (a) {
+          return a.name && a.name.indexOf('armeabi-v7a') !== -1;
+        });
+
+        if (arm64) {
+          if (arm64.size) {
+            document.getElementById('size-meta').textContent = formatBytesMB(arm64.size);
+            document.getElementById('label-arm64').textContent = 'arm64-v8a（' + formatBytesMB(arm64.size) + '）';
+          }
+          if (!isApiFallback && arm64.browser_download_url) {
+            primaryBtn.href = arm64.browser_download_url;
+          } else {
+            primaryBtn.href = CNB_ARM64_URL;
+          }
+          var ghArm64 = isApiFallback
+            ? arm64.browser_download_url
+            : (Array.isArray(arm64.mirror_urls) && arm64.mirror_urls[0]) || githubLink.href;
+          if (ghArm64) githubLink.href = ghArm64;
+
+          var hash64 = arm64.sha256 || (arm64.digest && String(arm64.digest).replace(/^sha256:/i, ''));
+          document.getElementById('sha-arm64').textContent = hash64 || '参见 GitHub Release';
+        }
+
+        if (armv7) {
+          if (armv7.size) {
+            document.getElementById('label-armv7').textContent = 'armeabi-v7a（' + formatBytesMB(armv7.size) + '）';
+          }
+          if (!isApiFallback && armv7.browser_download_url) {
+            armv7Link.href = armv7.browser_download_url;
+          } else {
+            armv7Link.href = CNB_ARMV7_URL;
+          }
+          var hash32 = armv7.sha256 || (armv7.digest && String(armv7.digest).replace(/^sha256:/i, ''));
+          document.getElementById('sha-armv7').textContent = hash32 || '参见 GitHub Release';
+        }
+
+        var parsed = parseReleaseBody(data.body);
+        document.getElementById('notes-title').textContent = parsed.title;
+        var listEl = document.getElementById('notes-list');
+        if (parsed.items.length > 0) {
+          listEl.innerHTML = '';
+          parsed.items.forEach(function (text) {
+            var li = document.createElement('li');
+            li.textContent = text;
+            listEl.appendChild(li);
+          });
+        }
+      }
+
+      fetch(GITHUB_RAW_MANIFEST, { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (manifest) {
+          renderRelease(manifest, false);
+        })
+        .catch(function () {
+          return fetch(GITHUB_LATEST_API, { cache: 'no-store' })
+            .then(function (res) {
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            })
+            .then(function (release) {
+              renderRelease(release, true);
+            })
+            .catch(function () {
+              document.getElementById('sha-arm64').textContent = '暂无数据';
+              document.getElementById('sha-armv7').textContent = '暂无数据';
+              document.getElementById('notes-list').innerHTML =
+                '<li>可直接点击上方按钮下载最新安装包，或前往历史版本页查看更新记录</li>';
+            });
+        });
+    })();
+  </script>
+</body>
+</html>
