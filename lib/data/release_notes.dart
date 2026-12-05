@@ -25,6 +25,16 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.8.1',
+      versionCode: 10181,
+      title: '今日课程与考试桌面小组件',
+      highlights: [
+        '4×2 桌面小组件更名为「今日课程与考试」，当日考试与课程按时间统一混排展示在卡片列表中',
+        '考试条目使用醒目红色标识与「考」字前缀，展示考场与座位号，点击考试条目可直达考试页',
+        '右上角徽章自动统计当日课节与考试场数，底部栏去重预告下一场待考考试，空态也会优先预告明日首场考试或首节课',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.8.0',
       versionCode: 10180,
       title: '后台每小时自动同步',
