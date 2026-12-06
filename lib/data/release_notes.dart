@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.2',
+      versionCode: 10192,
+      title: '记住密码一键登录、重修择优绩点与考试详情优化',
+      highlights: [
+        '登录页新增「记住密码」并默认开启，密码经本机硬件安全区加密保存，再次打开可直接一键登录并同步',
+        '考试页支持点击任意考试卡片查看完整考场、座号、校区、课程号与备注详情，已结束的考试会自动清理',
+        '成绩规则新增「重修/补考只计最高一次」开关，同步成绩单后保留手动排除绩点勾选，切换学号自动隔离本地数据',
+        '升级底层组件库并收紧 Android 明文网络与更新镜像校验策略，提升课表无障碍朗读体验',
+      ],
+      titleEn: 'One-tap sign-in, best-attempt GPA & exam details',
+      highlightsEn: [
+        'Added Remember password on the sign-in screen (encrypted in device secure storage) so you can sign in and sync with one tap',
+        'Tap any exam card on the Exams tab to view its full room, seat, campus, course code, and notes; finished exams are automatically cleared',
+        'Added a "Count only the best attempt" GPA toggle, preserved manual GPA exclusions across grade syncs, and isolated local data when switching student IDs',
+        'Tightened Android cleartext HTTP and third-party update mirror verification, and improved screen-reader labels on the timetable',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.1',
       versionCode: 10191,
       title: '余额查询提示更清楚',
