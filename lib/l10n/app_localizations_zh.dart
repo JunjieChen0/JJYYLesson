@@ -5216,6 +5216,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get campusBalanceDemoNote => '演示数据';
 
   @override
+  String get campusBalanceNetworkCampusOnly => '需连接校园网刷新';
+
+  @override
+  String get campusBalanceNetworkCachedNote => '上次缓存 · 需连校园网刷新';
+
+  @override
   String get examDefaultType => '期末考试';
 
   @override

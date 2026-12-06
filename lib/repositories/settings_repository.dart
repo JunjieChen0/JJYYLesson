@@ -89,11 +89,32 @@ class SettingsRepository {
     final trimmed = studentId.trim();
     if (trimmed.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
+    final key = '$_keyCampusBalancesPrefix$trimmed';
+    var merged = balances;
+    if (balances.card == null || balances.network == null) {
+      final raw = prefs.getString(key);
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          final map = jsonDecode(raw);
+          final balancesRaw =
+              map is Map<String, dynamic> ? map['balances'] : null;
+          if (balancesRaw is Map) {
+            final previous = CampusBalances.fromJson(
+              Map<String, dynamic>.from(balancesRaw),
+            );
+            merged = CampusBalances(
+              card: balances.card ?? previous.card,
+              network: balances.network ?? previous.network,
+            );
+          }
+        } catch (_) {}
+      }
+    }
     await prefs.setString(
-      '$_keyCampusBalancesPrefix$trimmed',
+      key,
       jsonEncode({
         'cachedAt': (cachedAt ?? DateTime.now()).toIso8601String(),
-        'balances': balances.toJson(),
+        'balances': merged.toJson(),
       }),
     );
   }

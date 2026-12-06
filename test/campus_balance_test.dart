@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:njust_schedule/repositories/settings_repository.dart';
 import 'package:njust_schedule/services/campus_balance_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
+import 'package:njust_schedule/services/webvpn_service.dart';
 import 'package:njust_schedule/widgets/campus_balance_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _wrap(Widget child) => MaterialApp(
       home: Scaffold(
@@ -675,6 +678,294 @@ void main() {
       expect(find.textContaining('99.90'), findsOneWidget);
       expect(find.textContaining('33.30'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'shows campus network hint when network balance is null without cache',
+        (tester) async {
+      await tester.pumpWidget(_wrap(CampusBalanceCard(
+        isAuthenticated: true,
+        isDemoMode: false,
+        liquidGlass: false,
+        fetch: () async => const CampusBalances(
+          card: BalanceItem(amount: 15.0),
+          network: null,
+        ),
+      )));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('15.00'), findsOneWidget);
+      expect(find.text('需连接校园网刷新'), findsOneWidget);
+      expect(find.text('暂无数据'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'preserves cached network balance with note when off-campus refresh returns null network, then clears note on campus',
+        (tester) async {
+      var refreshPhase = 0;
+      final saved = <CampusBalances>[];
+
+      await tester.pumpWidget(_wrap(CampusBalanceCard(
+        isAuthenticated: true,
+        isDemoMode: false,
+        liquidGlass: false,
+        cacheKey: 'stu-offcampus',
+        loadDiskCache: () async => (
+          balances: const CampusBalances(
+            card: BalanceItem(amount: 10.5),
+            network: BalanceItem(amount: 20.0),
+          ),
+          cachedAt: DateTime.now().subtract(const Duration(minutes: 20)),
+        ),
+        saveDiskCache: (b) async => saved.add(b),
+        fetch: () async {
+          refreshPhase++;
+          if (refreshPhase == 1) {
+            return const CampusBalances(
+              card: BalanceItem(amount: 88.0),
+              network: null,
+            );
+          }
+          return const CampusBalances(
+            card: BalanceItem(amount: 88.5),
+            network: BalanceItem(amount: 35.0),
+          );
+        },
+      )));
+      await tester.pumpAndSettle();
+
+      expect(refreshPhase, 1);
+      expect(find.textContaining('88.00'), findsOneWidget);
+      expect(find.textContaining('20.00'), findsOneWidget);
+      expect(find.text('上次缓存 · 需连校园网刷新'), findsOneWidget);
+      expect(saved.last.card?.amount, 88.0);
+      expect(saved.last.network?.amount, 20.0);
+
+      await tester.tap(find.byKey(const ValueKey('balance_refresh_btn')));
+      await tester.pumpAndSettle();
+
+      expect(refreshPhase, 2);
+      expect(find.textContaining('88.50'), findsOneWidget);
+      expect(find.textContaining('35.00'), findsOneWidget);
+      expect(find.text('上次缓存 · 需连校园网刷新'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('CampusBalanceService WebVPN fallback & SettingsRepository cache merge',
+      () {
+    test('retries via WebVPN when direct network fetch fails off-campus',
+        () async {
+      final client = MockClient((req) async {
+        final isVpn = req.url.host == WebVpnService.webVpnHost;
+        final path = req.url.path;
+
+        if (!isVpn && req.url.host == 'ids.njust.edu.cn') {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'https://ehall2.njust.edu.cn/login?ticket=ST-1',
+            },
+          );
+        }
+        if (!isVpn && path == '/login') {
+          return http.Response(
+            '',
+            200,
+            headers: {'set-cookie': 'WISCPSID=sid-1; Path=/'},
+          );
+        }
+        if (isVpn && path.contains('/login')) {
+          return http.Response(
+            '<html>ehall2 ok</html>',
+            200,
+            headers: {'set-cookie': 'wengine_vpn_ticketwebvpn=v1; Path=/'},
+          );
+        }
+        if (path.endsWith('/default/index.html')) {
+          return http.Response(
+            '<html></html>',
+            200,
+            headers: {'set-cookie': 'COM.WISEDU.CASP.SITEWID=site-1; Path=/'},
+          );
+        }
+        if (path.endsWith('/getPageView')) {
+          return _jsonResponse({
+            'errcode': '0',
+            'data': {
+              'pageContext': {
+                'showProgrammeEntity': {'platformType': 0},
+                'pageInfoEntity': {
+                  'cardLayout': jsonEncode([
+                    {
+                      'cardId': 'CUS_CARD_NEW_PERSONALDATA',
+                      'cardWid': isVpn ? '88002' : '88001',
+                    }
+                  ]),
+                },
+              },
+            },
+          });
+        }
+        if (path.contains('/execCardMethod/')) {
+          final payload = jsonDecode(req.body) as Map<String, dynamic>;
+          final param = payload['param'] as Map<String, dynamic>;
+          switch (payload['method']) {
+            case 'getPersonalDataList':
+              return _jsonResponse({
+                'errcode': '0',
+                'data': [
+                  {'wid': 'w-card', 'title': '校园一卡通'},
+                  {'wid': 'w-net', 'title': '校园网余额'},
+                ],
+              });
+            case 'getPersonalDataDetail':
+              if (param['wid'] == 'w-card') {
+                return _jsonResponse({
+                  'errcode': '0',
+                  'data': {'mainInfo': '余额 <span>45.80</span> 元'},
+                });
+              }
+              if (!isVpn) {
+                return _jsonResponse({
+                  'errcode': '500',
+                  'errmsg': 'campus billing unreachable',
+                });
+              }
+              return _jsonResponse({
+                'errcode': '0',
+                'data': {'mainInfo': '余额【28.50】元'},
+              });
+          }
+        }
+        return http.Response('unexpected ${req.url}', 404);
+      });
+
+      final session = NjustSession(client: client)..useWebVpn = true;
+      final service = CampusBalanceService(session);
+      final res = await service.fetchBalances();
+
+      expect(res.card?.amount, 45.8);
+      expect(res.network?.amount, 28.5);
+    });
+
+    test(
+        'preserves direct card balance on network timeout when WebVPN retry also fails',
+        () async {
+      final client = MockClient((req) async {
+        final isVpn = req.url.host == WebVpnService.webVpnHost;
+        final path = req.url.path;
+
+        if (!isVpn && req.url.host == 'ids.njust.edu.cn') {
+          return http.Response(
+            '',
+            302,
+            headers: {
+              'location': 'https://ehall2.njust.edu.cn/login?ticket=ST-1',
+            },
+          );
+        }
+        if (!isVpn && path == '/login') {
+          return http.Response(
+            '',
+            200,
+            headers: {'set-cookie': 'WISCPSID=sid-1; Path=/'},
+          );
+        }
+        if (!isVpn && path.endsWith('/default/index.html')) {
+          return http.Response(
+            '<html></html>',
+            200,
+            headers: {'set-cookie': 'COM.WISEDU.CASP.SITEWID=site-1; Path=/'},
+          );
+        }
+        if (!isVpn && path.endsWith('/getPageView')) {
+          return _jsonResponse({
+            'errcode': '0',
+            'data': {
+              'pageContext': {
+                'showProgrammeEntity': {'platformType': 0},
+                'pageInfoEntity': {
+                  'cardLayout': jsonEncode([
+                    {
+                      'cardId': 'CUS_CARD_NEW_PERSONALDATA',
+                      'cardWid': '88001',
+                    }
+                  ]),
+                },
+              },
+            },
+          });
+        }
+        if (!isVpn && path.contains('/execCardMethod/')) {
+          final payload = jsonDecode(req.body) as Map<String, dynamic>;
+          final param = payload['param'] as Map<String, dynamic>;
+          if (payload['method'] == 'getPersonalDataList') {
+            return _jsonResponse({
+              'errcode': '0',
+              'data': [
+                {'wid': 'w-card', 'title': '校园一卡通'},
+                {'wid': 'w-net', 'title': '校园网余额'},
+              ],
+            });
+          }
+          if (param['wid'] == 'w-card') {
+            return _jsonResponse({
+              'errcode': '0',
+              'data': {'mainInfo': '余额 <span>45.80</span> 元'},
+            });
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 120));
+          return _jsonResponse({
+            'errcode': '0',
+            'data': {'mainInfo': '余额【28.50】元'},
+          });
+        }
+        if (isVpn) {
+          return http.Response('webvpn unavailable', 502);
+        }
+        return http.Response('unexpected ${req.url}', 404);
+      });
+
+      final session = NjustSession(client: client)..useWebVpn = true;
+      final service = CampusBalanceService(
+        session,
+        networkDetailTimeout: const Duration(milliseconds: 30),
+      );
+      final res = await service.fetchBalances();
+
+      expect(res.card?.amount, 45.8);
+      expect(res.network, isNull);
+    });
+
+    test(
+        'SettingsRepository.saveCampusBalancesCache keeps cached network when partial update has null network',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final repo = SettingsRepository();
+
+      await repo.saveCampusBalancesCache(
+        'stu-1',
+        const CampusBalances(
+          card: BalanceItem(amount: 10.0),
+          network: BalanceItem(amount: 25.5, note: '2026-12-01'),
+        ),
+      );
+      await repo.saveCampusBalancesCache(
+        'stu-1',
+        const CampusBalances(
+          card: BalanceItem(amount: 12.0),
+          network: null,
+        ),
+      );
+
+      final loaded = await repo.loadCampusBalancesCache('stu-1');
+      expect(loaded, isNotNull);
+      expect(loaded!.balances.card?.amount, 12.0);
+      expect(loaded.balances.network?.amount, 25.5);
+      expect(loaded.balances.network?.note, '2026-12-01');
     });
   });
 }

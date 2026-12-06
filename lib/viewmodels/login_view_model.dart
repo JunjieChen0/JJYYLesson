@@ -317,7 +317,6 @@ class LoginViewModel extends ChangeNotifier {
 
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
-    await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
     _sessionEpoch++;
     final sys = _systemIntegration;
     if (sys != null) {
@@ -333,6 +332,7 @@ class LoginViewModel extends ChangeNotifier {
     }
     _isAuthenticated = false;
     if (clearCachedData) {
+      await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
       _lastStudentId = '';
       await _settingsRepository.saveLastStudentId('');
       await _scheduleVm.clearAll();

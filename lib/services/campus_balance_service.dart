@@ -66,9 +66,13 @@ class _PortalSiteCookieMissingException implements Exception {
 /// `getPageView` 找到 PC 门户卡片 `cardWid` 与 `platformType` →
 /// `execCardMethod` 调用 `getPersonalDataList` / `getPersonalDataDetail`。
 class CampusBalanceService {
-  CampusBalanceService(this.session);
+  CampusBalanceService(
+    this.session, {
+    this.networkDetailTimeout = const Duration(seconds: 8),
+  });
 
   final NjustSession session;
+  final Duration networkDetailTimeout;
 
   static const String host = 'ehall2.njust.edu.cn';
   static const String cardId = 'CUS_CARD_NEW_PERSONALDATA';
@@ -186,6 +190,31 @@ class CampusBalanceService {
   Future<CampusBalances> fetchBalances({
     Future<bool> Function()? onAuthExpired,
   }) async {
+    final primary = await _fetchWithAuthRetry(onAuthExpired: onAuthExpired);
+    if (primary.network != null || _useWebVpn || !session.useWebVpn) {
+      return primary;
+    }
+
+    session.log.info('BALANCE', '直连未获取到校园网余额，尝试通过 WebVPN 获取');
+    _useWebVpn = true;
+    _sessionReady = false;
+    _cardWid = null;
+    _platformType = 0;
+    try {
+      final viaVpn = await _fetchWithAuthRetry(onAuthExpired: onAuthExpired);
+      return CampusBalances(
+        card: viaVpn.card ?? primary.card,
+        network: viaVpn.network ?? primary.network,
+      );
+    } catch (e) {
+      session.log.warn('BALANCE', '通过 WebVPN 补拉校园网余额失败，保留直连结果: $e');
+      return primary;
+    }
+  }
+
+  Future<CampusBalances> _fetchWithAuthRetry({
+    Future<bool> Function()? onAuthExpired,
+  }) async {
     var triedCas = false;
     var triedRelogin = false;
     var triedSiteWarmup = false;
@@ -257,7 +286,9 @@ class CampusBalanceService {
   }
 
   Future<void> _ensurePortalSiteCookie({bool force = false}) async {
-    if (!force && _hasCookie('COM.WISEDU.CASP.SITEWID')) return;
+    final ready =
+        _useWebVpn ? _sessionReady : _hasCookie('COM.WISEDU.CASP.SITEWID');
+    if (!force && ready) return;
     _step = 'portal-index';
     await _sendGet(portalIndexUri, ajax: false);
   }
@@ -307,7 +338,8 @@ class CampusBalanceService {
 
     BalanceItem? network;
     try {
-      network = await _detailFor(cardWid, items, isNetworkTitle);
+      network = await _detailFor(cardWid, items, isNetworkTitle)
+          .timeout(networkDetailTimeout);
     } on IdsLoginException {
       rethrow;
     } on _PortalSiteCookieMissingException {

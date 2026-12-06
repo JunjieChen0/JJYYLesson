@@ -5388,6 +5388,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get campusBalanceDemoNote => 'Demo data';
 
   @override
+  String get campusBalanceNetworkCampusOnly => 'Connect to campus Wi-Fi';
+
+  @override
+  String get campusBalanceNetworkCachedNote => 'Cached · campus Wi-Fi needed';
+
+  @override
   String get examDefaultType => 'Final Exam';
 
   @override

@@ -1536,6 +1536,8 @@
   "feedbackErrTimeout": "Request timed out. Please check your network and try again.",
   "feedbackErrNetwork": "Network error. Tap \"Copy draft\" to keep your feedback.",
   "campusBalanceDemoNote": "Demo data",
+  "campusBalanceNetworkCampusOnly": "Connect to campus Wi-Fi",
+  "campusBalanceNetworkCachedNote": "Cached · campus Wi-Fi needed",
   "examDefaultType": "Final Exam",
   "examDefaultName": "Custom Exam",
   "campusBalanceTimeout": "Request timed out — tap to retry",

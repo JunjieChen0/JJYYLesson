@@ -54,6 +54,7 @@ class CampusBalanceCard extends StatefulWidget {
   static CampusBalances? _cached;
   static DateTime? _cachedAt;
   static String _cachedKey = '';
+  static bool _cachedNetworkFromCache = false;
   static const Duration cacheTtl = Duration(minutes: 10);
 
   static const CampusBalances demoBalances = CampusBalances(
@@ -66,6 +67,7 @@ class CampusBalanceCard extends StatefulWidget {
     _cached = null;
     _cachedAt = null;
     _cachedKey = '';
+    _cachedNetworkFromCache = false;
   }
 
   @override
@@ -77,12 +79,14 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
   String? _error;
   bool _authExpired = false;
   bool _loading = false;
+  bool _networkFromCache = false;
 
   @override
   void initState() {
     super.initState();
     if (CampusBalanceCard._cachedKey == widget.cacheKey) {
       _data = CampusBalanceCard._cached;
+      _networkFromCache = CampusBalanceCard._cachedNetworkFromCache;
     }
     _scheduleInitLoad();
   }
@@ -101,6 +105,9 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
       _data = CampusBalanceCard._cachedKey == widget.cacheKey
           ? CampusBalanceCard._cached
           : null;
+      _networkFromCache = CampusBalanceCard._cachedKey == widget.cacheKey
+          ? CampusBalanceCard._cachedNetworkFromCache
+          : false;
       _error = null;
       _authExpired = false;
       _scheduleInitLoad();
@@ -139,7 +146,11 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
           CampusBalanceCard._cached = disk.balances;
           CampusBalanceCard._cachedAt = disk.cachedAt;
           CampusBalanceCard._cachedKey = key;
-          setState(() => _data = disk.balances);
+          CampusBalanceCard._cachedNetworkFromCache = false;
+          setState(() {
+            _data = disk.balances;
+            _networkFromCache = false;
+          });
         }
       } catch (_) {}
     }
@@ -165,12 +176,34 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
     });
     final key = widget.cacheKey;
     try {
-      final data = await widget.fetch();
-      CampusBalanceCard._cached = data;
+      var previous = _data;
+      if (previous == null && widget.loadDiskCache != null) {
+        try {
+          final disk = await widget.loadDiskCache!();
+          if (mounted && widget.cacheKey == key && disk != null) {
+            previous = disk.balances;
+            setState(() => _data ??= disk.balances);
+          }
+        } catch (_) {}
+      }
+      final fresh = await widget.fetch();
+      final preservedNetwork = fresh.network ?? previous?.network;
+      final merged = CampusBalances(
+        card: fresh.card ?? previous?.card,
+        network: preservedNetwork,
+      );
+      final networkFromCache = fresh.network == null && preservedNetwork != null;
+      CampusBalanceCard._cached = merged;
       CampusBalanceCard._cachedAt = DateTime.now();
       CampusBalanceCard._cachedKey = key;
-      unawaited(widget.saveDiskCache?.call(data));
-      if (mounted) setState(() => _data = data);
+      CampusBalanceCard._cachedNetworkFromCache = networkFromCache;
+      unawaited(widget.saveDiskCache?.call(merged));
+      if (mounted) {
+        setState(() {
+          _data = merged;
+          _networkFromCache = networkFromCache;
+        });
+      }
     } on IdsLoginException catch (e, st) {
       widget.onFetchError?.call(e, st);
       if (mounted) {
@@ -249,6 +282,10 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                       label: context.l10n.campusBalance6,
                       item: data?.network,
                       hint: hint,
+                      emptyHint: context.l10n.campusBalanceNetworkCampusOnly,
+                      overrideNote: (!widget.isDemoMode && _networkFromCache)
+                          ? context.l10n.campusBalanceNetworkCachedNote
+                          : null,
                       loading: _loading && data == null,
                     ),
                   ),
@@ -336,6 +373,8 @@ class _BalanceTile extends StatelessWidget {
     required this.label,
     required this.item,
     required this.hint,
+    this.emptyHint,
+    this.overrideNote,
     required this.loading,
   });
 
@@ -343,6 +382,8 @@ class _BalanceTile extends StatelessWidget {
   final String label;
   final BalanceItem? item;
   final String? hint;
+  final String? emptyHint;
+  final String? overrideNote;
   final bool loading;
 
   @override
@@ -378,7 +419,9 @@ class _BalanceTile extends StatelessWidget {
       );
     } else {
       value = Text(
-        loading ? context.l10n.campusBalance12 : (hint ?? context.l10n.campusBalance13),
+        loading
+            ? context.l10n.campusBalance12
+            : (hint ?? emptyHint ?? context.l10n.campusBalance13),
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: textTheme.bodyMedium?.copyWith(
@@ -386,6 +429,13 @@ class _BalanceTile extends StatelessWidget {
         ),
       );
     }
+
+    final noteText = overrideNote ??
+        (item?.note == null
+            ? null
+            : item!.note! == '演示数据'
+                ? context.l10n.campusBalanceDemoNote
+                : item.note!);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -409,11 +459,9 @@ class _BalanceTile extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         value,
-        if (item?.note != null)
+        if (noteText != null)
           Text(
-            item!.note! == '演示数据'
-                ? context.l10n.campusBalanceDemoNote
-                : item.note!,
+            noteText,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.labelSmall?.copyWith(

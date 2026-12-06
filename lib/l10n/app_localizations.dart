@@ -9183,6 +9183,18 @@ abstract class AppLocalizations {
   /// **'演示数据'**
   String get campusBalanceDemoNote;
 
+  /// No description provided for @campusBalanceNetworkCampusOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'需连接校园网刷新'**
+  String get campusBalanceNetworkCampusOnly;
+
+  /// No description provided for @campusBalanceNetworkCachedNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次缓存 · 需连校园网刷新'**
+  String get campusBalanceNetworkCachedNote;
+
   /// No description provided for @examDefaultType.
   ///
   /// In zh, this message translates to:
