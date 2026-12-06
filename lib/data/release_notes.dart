@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.1',
+      versionCode: 10191,
+      title: '余额查询提示更清楚',
+      highlights: [
+        '一卡通与校园网余额查询失败时，分别提示请求超时、无法连接办事大厅或数据解析失败，不再统一显示网络异常',
+        '余额查询失败会记录到设置中的诊断页，包含出错步骤与错误类型，便于反馈定位',
+        '修复调课、导出海报与地图时偶发的异常，好友空闲对比在英文模式下正确显示 Me',
+      ],
+      titleEn: 'Clearer balance error messages',
+      highlightsEn: [
+        'Campus card and network balance failures now say whether the request timed out, the service hall was unreachable, or the data could not be read',
+        'Balance failures are logged on the Diagnostics page with the failing step and error type, making reports easier to trace',
+        'Fixed occasional errors when rescheduling a class or exporting the poster and map; Friends free time now shows Me in English',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.0',
       versionCode: 10190,
       title: '全面支持中英双语切换',
