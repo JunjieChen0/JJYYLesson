@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.4',
+      versionCode: 10194,
+      title: '登录与更新安全加固及多项体验修复',
+      highlights: [
+        '加固统一身份认证与 Cookie 安全校验，严格限定仅向官方 HTTPS 认证页提交凭据并收紧校内明文传输范围',
+        '更新检查清单仅从官方源获取并强制核对安装包 SHA-256，按返回键关闭更新弹窗时自动取消后台下载',
+        '修复第 21–30 周调课异常、导入课表与恢复备份后周次定位、WebDAV 云端备份删除确认及英文界面学期翻译',
+        '完善诊断日志学号脱敏与多个编辑弹窗的输入控制器释放时机',
+      ],
+      titleEn: 'Auth & update security hardening and bug fixes',
+      highlightsEn: [
+        'Hardened CAS sign-in and cookie domain validation so credentials are only ever submitted to official HTTPS IDS endpoints',
+        'Restricted update manifests to first-party origins with strict SHA-256 verification, and cancelled active APK downloads on Back press',
+        'Fixed rescheduling in weeks 21–30, week positioning after timetable import or backup restore, WebDAV delete confirmation, and English semester labels',
+        'Redacted student IDs in diagnostic logs and fixed premature controller disposal during dialog close animations',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.3',
       versionCode: 10193,
       title: '校园网余额校外体验优化',
