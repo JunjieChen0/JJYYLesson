@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.5',
+      versionCode: 10195,
+      title: '备份校验加固与教务同步容错优化',
+      highlights: [
+        '备份恢复严格校验应用标识、备份版本与必需字段，拒绝任意或结构损坏的 JSON 文件静默覆盖本地数据',
+        '本地导入备份前新增数据摘要确认弹窗，恢复过程写入失败时自动回滚至恢复前快照，避免部分写入',
+        '教务四六级与考试抓取增加表格与表头结构识别，页面结构异常或无关表格时不再把已有记录误覆盖为空',
+        '对齐前后台同步策略：空四六级结果默认保留已有记录，后台同步考试异常或为空时桌面小组件继续展示未结束考试',
+      ],
+      titleEn: 'Strict backup validation & JWC sync resilience',
+      highlightsEn: [
+        'Strictly validates backup app id, schema version, and required fields so arbitrary or malformed JSON can never overwrite local data',
+        'Adds an explicit summary confirmation dialog before local backup import and rolls back to a pre-restore snapshot if any write fails',
+        'Validates CET and exam table headers before parsing so portal changes or layout tables warn instead of wiping existing records',
+        'Aligns foreground CET preservation and ensures home-screen widgets keep upcoming synced exams when background exam results are unavailable',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.4',
       versionCode: 10194,
       title: '登录与更新安全加固及多项体验修复',
