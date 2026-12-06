@@ -5334,4 +5334,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get examDefaultName => 'Custom Exam';
+
+  @override
+  String get campusBalanceTimeout => 'Request timed out — tap to retry';
+
+  @override
+  String get campusBalanceUnreachable =>
+      'Can\'t reach the service hall — check your network';
+
+  @override
+  String campusBalanceParseError(Object p0) {
+    return 'Couldn\'t read balance data ($p0) — please report';
+  }
+
+  @override
+  String get peerSelfNickname => 'Me';
+
+  @override
+  String peerBusyPrefix(Object p0) {
+    return '$p0: ';
+  }
 }

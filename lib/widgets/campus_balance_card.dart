@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 
 import '../services/campus_balance_service.dart';
 import '../services/njust_session.dart';
@@ -22,6 +23,7 @@ class CampusBalanceCard extends StatefulWidget {
     this.onRelogin,
     this.loadDiskCache,
     this.saveDiskCache,
+    this.onFetchError,
   });
 
   final Future<CampusBalances> Function() fetch;
@@ -34,6 +36,24 @@ class CampusBalanceCard extends StatefulWidget {
   final Future<({CampusBalances balances, DateTime cachedAt})?> Function()?
       loadDiskCache;
   final Future<void> Function(CampusBalances balances)? saveDiskCache;
+
+  /// Called with the raw error whenever a fetch fails, so it can be logged.
+  final void Function(Object error, StackTrace stack)? onFetchError;
+
+  /// User-facing text for a fetch failure that is neither an expired login
+  /// nor a [FormatException] from the portal API.
+  static String describeFetchError(AppLocalizations l10n, Object error) {
+    if (error is TimeoutException) return l10n.campusBalanceTimeout;
+    final type = error.runtimeType.toString();
+    if (error is http.ClientException ||
+        type.contains('Socket') ||
+        type.contains('Handshake') ||
+        type.contains('Tls') ||
+        type.contains('HttpException')) {
+      return l10n.campusBalanceUnreachable;
+    }
+    return l10n.campusBalanceParseError(type);
+  }
 
   /// 切换页面后重新进入时沿用的结果，避免每次重建都请求。
   static CampusBalances? _cached;
@@ -156,17 +176,23 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
       CampusBalanceCard._cachedKey = key;
       unawaited(widget.saveDiskCache?.call(data));
       if (mounted) setState(() => _data = data);
-    } on IdsLoginException {
+    } on IdsLoginException catch (e, st) {
+      widget.onFetchError?.call(e, st);
       if (mounted) {
         setState(() {
           _authExpired = true;
           _error = context.l10n.campusBalance2;
         });
       }
-    } on FormatException catch (e) {
+    } on FormatException catch (e, st) {
+      widget.onFetchError?.call(e, st);
       if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = context.l10n.campusBalance3);
+    } catch (e, st) {
+      widget.onFetchError?.call(e, st);
+      if (mounted) {
+        setState(() => _error =
+            CampusBalanceCard.describeFetchError(context.l10n, e));
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }

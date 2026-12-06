@@ -88,6 +88,11 @@ class CampusBalanceService {
   bool _useWebVpn = false;
   String? _cardWid;
   int _platformType = 0;
+  String _step = '';
+
+  /// The request stage reached by the last [fetchBalances] call, written to
+  /// the diagnostic log when a fetch fails so the failing hop is obvious.
+  String get lastStep => _step;
 
   void resetSession() {
     _sessionReady = false;
@@ -184,6 +189,7 @@ class CampusBalanceService {
     var triedCas = false;
     var triedRelogin = false;
     var triedSiteWarmup = false;
+    _step = 'start';
 
     if (!_sessionReady && !_hasPersistedEhallCookie()) {
       try {
@@ -252,11 +258,13 @@ class CampusBalanceService {
 
   Future<void> _ensurePortalSiteCookie({bool force = false}) async {
     if (!force && _hasCookie('COM.WISEDU.CASP.SITEWID')) return;
+    _step = 'portal-index';
     await _sendGet(portalIndexUri, ajax: false);
   }
 
   Future<void> _establishSessionViaCas() async {
     final target = _useWebVpn ? ehallLoginEntryUri : loginUri;
+    _step = 'cas-login';
     final res = await _sendGet(target, ajax: false);
     final body = NjustSession.decodeResponseBytes(
       res.response.bodyBytes,
@@ -316,6 +324,7 @@ class CampusBalanceService {
   }
 
   Future<void> _loadPageViewMeta() async {
+    _step = 'getPageView';
     final res = await _sendGet(pageViewUri, ajax: true);
     final decoded = _decodeJsonWithRaw(res);
     final data = _unwrap(decoded.json);
@@ -388,6 +397,7 @@ class CampusBalanceService {
         'platformType': _platformType,
       },
     });
+    _step = 'execCardMethod:$method';
     final res = await _sendPostJson(uri, body);
     return _unwrap(_decodeJsonWithRaw(res).json);
   }

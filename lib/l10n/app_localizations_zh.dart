@@ -5163,4 +5163,23 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get examDefaultName => '自定义考试';
+
+  @override
+  String get campusBalanceTimeout => '请求超时，点击刷新重试';
+
+  @override
+  String get campusBalanceUnreachable => '无法连接办事大厅，请检查网络后重试';
+
+  @override
+  String campusBalanceParseError(Object p0) {
+    return '余额数据解析失败（$p0），请反馈';
+  }
+
+  @override
+  String get peerSelfNickname => '我';
+
+  @override
+  String peerBusyPrefix(Object p0) {
+    return '$p0：';
+  }
 }

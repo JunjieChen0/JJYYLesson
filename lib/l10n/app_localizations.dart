@@ -9105,6 +9105,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'自定义考试'**
   String get examDefaultName;
+
+  /// No description provided for @campusBalanceTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求超时，点击刷新重试'**
+  String get campusBalanceTimeout;
+
+  /// No description provided for @campusBalanceUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接办事大厅，请检查网络后重试'**
+  String get campusBalanceUnreachable;
+
+  /// No description provided for @campusBalanceParseError.
+  ///
+  /// In zh, this message translates to:
+  /// **'余额数据解析失败（{p0}），请反馈'**
+  String campusBalanceParseError(Object p0);
+
+  /// No description provided for @peerSelfNickname.
+  ///
+  /// In zh, this message translates to:
+  /// **'我'**
+  String get peerSelfNickname;
+
+  /// No description provided for @peerBusyPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}：'**
+  String peerBusyPrefix(Object p0);
 }
 
 class _AppLocalizationsDelegate

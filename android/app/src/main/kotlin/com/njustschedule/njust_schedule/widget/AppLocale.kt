@@ -16,16 +16,17 @@ object AppLocale {
     private const val PREFS_NAME = "jjyy_system_integration"
     private const val KEY_LANGUAGE = "app_language"
 
-    fun save(context: Context, languageId: String?) {
+    /** Persists the language; returns true when it actually changed. */
+    fun save(context: Context, languageId: String?): Boolean {
         val id = when (languageId) {
             "zh", "en" -> languageId
             else -> "system"
         }
-        context.applicationContext
+        val prefs = context.applicationContext
             .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit()
-            .putString(KEY_LANGUAGE, id)
-            .apply()
+        if (prefs.getString(KEY_LANGUAGE, "system") == id) return false
+        prefs.edit().putString(KEY_LANGUAGE, id).apply()
+        return true
     }
 
     fun localized(context: Context): Context {

@@ -3757,5 +3757,20 @@
   "feedbackErrNetwork": "网络异常无法发送，可先点击「复制内容」保留反馈",
   "campusBalanceDemoNote": "演示数据",
   "examDefaultType": "期末考试",
-  "examDefaultName": "自定义考试"
+  "examDefaultName": "自定义考试",
+  "campusBalanceTimeout": "请求超时，点击刷新重试",
+  "campusBalanceUnreachable": "无法连接办事大厅，请检查网络后重试",
+  "campusBalanceParseError": "余额数据解析失败（{p0}），请反馈",
+  "@campusBalanceParseError": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "peerSelfNickname": "我",
+  "peerBusyPrefix": "{p0}：",
+  "@peerBusyPrefix": {
+    "placeholders": {
+      "p0": {}
+    }
+  }
 }

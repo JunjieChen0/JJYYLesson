@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -600,6 +601,34 @@ void main() {
       expect(reloginTapped, 1);
       expect(tester.takeException(), isNull);
     });
+
+    for (final c in <(String, Object, String)>[
+      ('timeout', TimeoutException('slow'), '请求超时，点击刷新重试'),
+      (
+        'unreachable',
+        http.ClientException('Connection refused'),
+        '无法连接办事大厅，请检查网络后重试',
+      ),
+      ('parse', StateError('bad shape'), '余额数据解析失败（StateError），请反馈'),
+    ]) {
+      testWidgets('classifies ${c.$1} failures and reports the raw error',
+          (tester) async {
+        final reported = <Object>[];
+        await tester.pumpWidget(_wrap(CampusBalanceCard(
+          isAuthenticated: true,
+          isDemoMode: false,
+          liquidGlass: false,
+          onFetchError: (e, _) => reported.add(e),
+          fetch: () async => throw c.$2,
+        )));
+        await tester.pumpAndSettle();
+
+        expect(find.text(c.$3), findsNWidgets(2));
+        expect(find.text('网络异常，点击刷新重试'), findsNothing);
+        expect(reported, [c.$2]);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('hydrates disk cache and auto-refreshes when sessionEpoch increments',
         (tester) async {

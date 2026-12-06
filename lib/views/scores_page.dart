@@ -736,7 +736,7 @@ class _ScoresPageState extends State<ScoresPage> {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: vm.semesters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, idx) {
           final sem = vm.semesters[idx];
           return ChoiceChip(

@@ -1523,5 +1523,20 @@
   "feedbackErrNetwork": "Network error. Tap \"Copy draft\" to keep your feedback.",
   "campusBalanceDemoNote": "Demo data",
   "examDefaultType": "Final Exam",
-  "examDefaultName": "Custom Exam"
+  "examDefaultName": "Custom Exam",
+  "campusBalanceTimeout": "Request timed out — tap to retry",
+  "campusBalanceUnreachable": "Can't reach the service hall — check your network",
+  "campusBalanceParseError": "Couldn't read balance data ({p0}) — please report",
+  "@campusBalanceParseError": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "peerSelfNickname": "Me",
+  "peerBusyPrefix": "{p0}: ",
+  "@peerBusyPrefix": {
+    "placeholders": {
+      "p0": {}
+    }
+  }
 }

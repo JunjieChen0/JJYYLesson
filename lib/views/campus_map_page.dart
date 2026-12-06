@@ -315,6 +315,7 @@ class _CampusMapPageState extends State<CampusMapPage>
   Future<void> _saveCurrentMap() async {
     if (_saving) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     setState(() => _saving = true);
     try {
       Uint8List bytes;
@@ -324,13 +325,13 @@ class _CampusMapPageState extends State<CampusMapPage>
         final boundary = _repaintBoundaryKey.currentContext?.findRenderObject()
             as RenderRepaintBoundary?;
         if (boundary == null) {
-          throw StateError(context.l10n.campusMap4);
+          throw StateError(l10n.campusMap4);
         }
         final image = await boundary.toImage(pixelRatio: 3.0);
         final byteData =
             await image.toByteData(format: ui.ImageByteFormat.png);
         if (byteData == null) {
-          throw StateError(context.l10n.campusMap5);
+          throw StateError(l10n.campusMap5);
         }
         bytes = byteData.buffer.asUint8List();
         fileName = 'njust_${_currentVectorMap!.id}_vector.png';

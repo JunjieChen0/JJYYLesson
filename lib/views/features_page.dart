@@ -153,6 +153,15 @@ class FeaturesPage extends StatelessWidget {
                       context,
                       const LoginPage(isGate: false),
                     ),
+                    onFetchError: (error, stack) {
+                      final step =
+                          _balanceServices[controller.session]?.lastStep ?? '-';
+                      controller.session.log.error(
+                        'BALANCE',
+                        '余额查询失败 [$step] ${error.runtimeType}: $error',
+                        detail: stack.toString(),
+                      );
+                    },
                     fetch: () async {
                       final service = _balanceServices[controller.session] ??=
                           CampusBalanceService(controller.session);

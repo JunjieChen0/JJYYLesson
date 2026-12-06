@@ -337,7 +337,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                     child: Row(
                       children: [
                         Text(
-                          '${entry.profile.nickname}：',
+                          context.l10n.peerBusyPrefix(entry.profile.nickname),
                           style: const TextStyle(
                             fontSize: 12.5,
                             fontWeight: FontWeight.w600,
@@ -430,6 +430,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
         }
 
         final selfProfile = PeerScheduleCodec.buildSelfProfile(
+          nickname: context.l10n.peerSelfNickname,
           semester: scheduleVm.schedule.semester,
           baseCourses: scheduleVm.allBaseCourses,
           adjustments: scheduleVm.adjustments,

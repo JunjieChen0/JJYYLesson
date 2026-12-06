@@ -45,7 +45,7 @@ class DiagnosticPage extends StatelessWidget {
           return ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: entries.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
+            separatorBuilder: (_, _) => const Divider(height: 1),
             itemBuilder: (context, idx) {
               final e = entries[idx];
               final color = switch (e.level) {

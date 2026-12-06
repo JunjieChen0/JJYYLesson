@@ -222,9 +222,11 @@ class MainActivity : FlutterActivity() {
 
                     "setAppLanguage" -> {
                         val lang = call.argument<String>("language")
-                        com.njustschedule.njust_schedule.widget.AppLocale.save(applicationContext, lang)
-                        refreshNotificationChannelNames()
-                        WidgetUpdater.refreshAll(applicationContext)
+                        val changed = com.njustschedule.njust_schedule.widget.AppLocale.save(applicationContext, lang)
+                        if (changed) {
+                            refreshNotificationChannelNames()
+                            WidgetUpdater.refreshAll(applicationContext)
+                        }
                         result.success(true)
                     }
 

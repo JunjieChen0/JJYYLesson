@@ -84,7 +84,7 @@ class _WeekSelectorState extends State<WeekSelector> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         itemCount: widget.totalWeeks,
-        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        separatorBuilder: (_, _) => const SizedBox(width: 6),
         itemBuilder: (context, index) {
           final week = index + 1;
           final isSelected = week == widget.selectedWeek;

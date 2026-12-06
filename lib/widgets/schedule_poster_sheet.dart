@@ -59,18 +59,19 @@ class _SchedulePosterSheetState extends State<SchedulePosterSheet> {
 
   Future<void> _exportPoster() async {
     if (_saving) return;
+    final l10n = context.l10n;
     setState(() => _saving = true);
     try {
       await WidgetsBinding.instance.endOfFrame;
       final boundary = _posterKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) {
-        throw StateError(context.l10n.schedulePoster2);
+        throw StateError(l10n.schedulePoster2);
       }
       final image = await boundary.toImage(pixelRatio: 3.0);
       final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       if (byteData == null) {
-        throw StateError(context.l10n.schedulePoster3);
+        throw StateError(l10n.schedulePoster3);
       }
       final bytes = byteData.buffer.asUint8List();
       final prefix = _mode == SchedulePosterMode.lockWallpaper

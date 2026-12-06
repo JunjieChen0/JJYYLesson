@@ -65,7 +65,7 @@ class CourseDetailSheet extends StatelessWidget {
               shrinkWrap: true,
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
               itemCount: coursesAtSlot.length,
-              separatorBuilder: (_, __) => const Divider(height: 28),
+              separatorBuilder: (_, _) => const Divider(height: 28),
               itemBuilder: (context, idx) {
                 final course = coursesAtSlot[idx];
                 final timeRange = ScheduleTimeFormat.timeRangeFor(
@@ -492,6 +492,7 @@ class CourseDetailSheet extends StatelessWidget {
         : course.endSection.clamp(startSec, ScheduleTimeFormat.totalSections);
     final roomCtrl = TextEditingController(text: course.classroom);
 
+    final reason = context.l10n.courseDetailSheet51;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -608,7 +609,7 @@ class CourseDetailSheet extends StatelessWidget {
           newStartSection: startSec,
           newEndSection: endSec,
           newClassroom: roomCtrl.text.trim(),
-          reason: context.l10n.courseDetailSheet51,
+          reason: reason,
         ),
       );
       if (context.mounted) Navigator.pop(context);

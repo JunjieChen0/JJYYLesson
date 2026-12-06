@@ -58,12 +58,13 @@ class AppAboutDialog extends StatelessWidget {
     required String value,
     required String label,
   }) async {
-    await Clipboard.setData(ClipboardData(text: value));
     final targetMessenger = messenger ?? ScaffoldMessenger.maybeOf(context);
+    final message = context.l10n.appAboutDialog4(label, value);
+    await Clipboard.setData(ClipboardData(text: value));
     if (targetMessenger != null) {
       targetMessenger
         ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(context.l10n.appAboutDialog4(label, value))));
+        ..showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
