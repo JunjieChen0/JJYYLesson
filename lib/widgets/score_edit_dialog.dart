@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/score_entry.dart';
+import '../viewmodels/scores_view_model.dart';
 import '../l10n/l10n.dart';
 
 class ScoreEditDialog {
@@ -104,7 +105,7 @@ class ScoreEditDialog {
     final nameCtrl = TextEditingController();
     final scoreCtrl = TextEditingController(text: '90');
     final creditCtrl = TextEditingController(text: '2.0');
-    final semCtrl = TextEditingController(text: '模拟学期');
+    final semCtrl = TextEditingController(text: ScoresViewModel.simulatedSemester);
     var attribute = '必修';
 
     final res = await showDialog<ScoreEntry>(
@@ -198,7 +199,7 @@ class ScoreEditDialog {
                     ScoreEntry(
                       id: 'sim_${DateTime.now().microsecondsSinceEpoch}',
                       semester: semCtrl.text.trim().isEmpty
-                          ? '模拟学期'
+                          ? ScoresViewModel.simulatedSemester
                           : semCtrl.text.trim(),
                       courseName: name,
                       scoreText: score,

@@ -47,17 +47,23 @@ extension ScoreSortModeX on ScoreSortMode {
 }
 
 class ScoresViewModel extends ChangeNotifier {
-  ScoresViewModel({required ScoresRepository repository})
-      : _repository = repository;
+  ScoresViewModel({required this._repository});
 
   final ScoresRepository _repository;
 
   List<ScoreEntry> _scores = [];
   List<ScoreEntry> _simulated = [];
   List<CetScoreEntry> _cetScores = [];
-  String _selectedSemester = '全部';
+  /// Semester-filter value meaning "every semester" (UI label comes from l10n).
+  static const String allSemesters = '全部';
+
+  /// Semester stored on simulated entries; persisted, so its value must not change.
+  static const String simulatedSemester = '模拟学期';
+
+  String _selectedSemester = allSemesters;
   bool _simulationMode = false;
   LevelScoreStandard _levelStandard = LevelScoreStandard.njustTenLevel;
+  bool _bestAttemptOnly = false;
   String _searchQuery = '';
   ScoreAttributeFilter _attributeFilter = ScoreAttributeFilter.all;
   ScoreSortMode _sortMode = ScoreSortMode.defaultOrder;
@@ -78,6 +84,9 @@ class ScoresViewModel extends ChangeNotifier {
   String get selectedSemester => _selectedSemester;
   bool get simulationMode => _simulationMode;
   LevelScoreStandard get levelStandard => _levelStandard;
+
+  /// Count only the best attempt of a retaken/makeup course in GPA summaries.
+  bool get bestAttemptOnly => _bestAttemptOnly;
   String get searchQuery => _searchQuery;
   ScoreAttributeFilter get attributeFilter => _attributeFilter;
   ScoreSortMode get sortMode => _sortMode;
@@ -99,18 +108,18 @@ class ScoresViewModel extends ChangeNotifier {
       if (sem.isNotEmpty) unique.add(sem);
     }
     final sorted = unique.toList()..sort(_compareSemesterDesc);
-    return ['全部', ...sorted];
+    return [allSemesters, ...sorted];
   }
 
   static int _compareSemesterDesc(String a, String b) {
     if (a == b) return 0;
-    if (a == '模拟学期') return -1;
-    if (b == '模拟学期') return 1;
+    if (a == simulatedSemester) return -1;
+    if (b == simulatedSemester) return 1;
     return b.compareTo(a);
   }
 
   List<ScoreEntry> get semesterScopedScores {
-    if (_selectedSemester == '全部') return effectiveScores;
+    if (_selectedSemester == allSemesters) return effectiveScores;
     return effectiveScores
         .where((s) => s.semester.trim() == _selectedSemester)
         .toList();
@@ -211,7 +220,11 @@ class ScoresViewModel extends ChangeNotifier {
   }
 
   GpaSummary summaryFor(Iterable<ScoreEntry> entries) =>
-      GpaCalculator.compute(entries, standard: _levelStandard);
+      GpaCalculator.compute(
+        entries,
+        standard: _levelStandard,
+        bestAttemptOnly: _bestAttemptOnly,
+      );
 
   GpaSummary get overallSummary => summaryFor(effectiveScores);
   GpaSummary get filteredSummary => summaryFor(filteredScores);
@@ -222,6 +235,7 @@ class ScoresViewModel extends ChangeNotifier {
     _simulated = await _repository.loadSimulatedOverrides();
     _cetScores = await _repository.loadCetScores();
     _levelStandard = await _repository.loadLevelStandard();
+    _bestAttemptOnly = await _repository.loadBestAttemptOnly();
     notifyListeners();
   }
 
@@ -262,15 +276,30 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setBestAttemptOnly(bool value) async {
+    if (_bestAttemptOnly == value) return;
+    _bestAttemptOnly = value;
+    await _persist(() => _repository.saveBestAttemptOnly(value));
+    notifyListeners();
+  }
+
   void toggleSimulationMode([bool? enabled]) {
     _simulationMode = enabled ?? !_simulationMode;
     notifyListeners();
   }
 
-  Future<void> setScores(List<ScoreEntry> scores) async {
-    _scores = List.of(scores);
-    _selectedSemester = '全部';
-    _collapsedSemesters.clear();
+  /// Replaces the synced transcript while keeping what the user set up:
+  /// "exclude from GPA" choices, the selected semester and collapsed groups.
+  Future<void> setScores(
+    List<ScoreEntry> scores, {
+    bool keepUserChoices = true,
+  }) async {
+    _scores = keepUserChoices
+        ? ScoreEntry.carryOverInclusion(_scores, scores)
+        : List.of(scores);
+    if (!semesters.contains(_selectedSemester)) {
+      _selectedSemester = allSemesters;
+    }
     await _persist(() => _repository.saveScores(_scores));
     notifyListeners();
   }
@@ -290,7 +319,7 @@ class ScoresViewModel extends ChangeNotifier {
     _scores = List.of(scores);
     _simulated = [];
     _cetScores = List.of(cetScores);
-    _selectedSemester = '全部';
+    _selectedSemester = allSemesters;
     _simulationMode = false;
     _searchQuery = '';
     _collapsedSemesters.clear();
@@ -301,7 +330,7 @@ class ScoresViewModel extends ChangeNotifier {
     _scores = [];
     _simulated = [];
     _cetScores = [];
-    _selectedSemester = '全部';
+    _selectedSemester = allSemesters;
     _simulationMode = false;
     _searchQuery = '';
     _attributeFilter = ScoreAttributeFilter.all;

@@ -1,13 +1,13 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../repositories/exams_repository.dart';
 import '../services/njust_jwc_service.dart';
 import '../l10n/l10n.dart';
 
 class ExamsViewModel extends ChangeNotifier {
-  ExamsViewModel({required ExamsRepository repository})
-      : _repository = repository;
+  ExamsViewModel({required this._repository});
 
   final ExamsRepository _repository;
 
@@ -23,7 +23,10 @@ class ExamsViewModel extends ChangeNotifier {
   }
 
   List<ExamEntry> get allExams {
-    final list = [..._syncedExams, ..._customExams];
+    final now = ScheduleTimeFormat.nowBeijing();
+    final list = [..._syncedExams, ..._customExams]
+        .where((e) => !e.isFinishedAt(now))
+        .toList();
     list.sort((a, b) {
       final at = a.startDateTime;
       final bt = b.startDateTime;
@@ -35,16 +38,56 @@ class ExamsViewModel extends ChangeNotifier {
     return list;
   }
 
-  Future<void> initialize() async {
-    _inMemoryOnly = false;
-    _syncedExams = await _repository.loadSyncedExams();
-    _customExams = await _repository.loadCustomExams();
+  bool hasFinishedExams([DateTime? now]) {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    return _syncedExams.any((e) => e.isFinishedAt(clock)) ||
+        _customExams.any((e) => e.isFinishedAt(clock));
+  }
+
+  /// Deletes finished exams from memory and persisted storage.
+  Future<void> pruneExpiredExams({DateTime? now}) async {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    final nextSynced = ExamEntry.removeFinished(_syncedExams, now: clock);
+    final nextCustom = ExamEntry.removeFinished(_customExams, now: clock);
+    final syncedChanged = nextSynced.length != _syncedExams.length;
+    final customChanged = nextCustom.length != _customExams.length;
+    if (!syncedChanged && !customChanged) return;
+    _syncedExams = nextSynced;
+    _customExams = nextCustom;
+    if (syncedChanged) {
+      await _persist(() => _repository.saveSyncedExams(_syncedExams));
+    }
+    if (customChanged) {
+      await _persist(() => _repository.saveCustomExams(_customExams));
+    }
     notifyListeners();
   }
 
-  Future<void> setSyncedExams(List<ExamEntry> exams) async {
-    _syncedExams = List.of(exams);
+  Future<void> initialize({DateTime? now}) async {
+    _inMemoryOnly = false;
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    final loadedSynced = await _repository.loadSyncedExams();
+    final loadedCustom = await _repository.loadCustomExams();
+    _syncedExams = ExamEntry.removeFinished(loadedSynced, now: clock);
+    _customExams = ExamEntry.removeFinished(loadedCustom, now: clock);
+    if (_syncedExams.length != loadedSynced.length) {
+      await _repository.saveSyncedExams(_syncedExams);
+    }
+    if (_customExams.length != loadedCustom.length) {
+      await _repository.saveCustomExams(_customExams);
+    }
+    notifyListeners();
+  }
+
+  Future<void> setSyncedExams(
+    List<ExamEntry> exams, {
+    DateTime? now,
+  }) async {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    _syncedExams = ExamEntry.removeFinished(exams, now: clock);
+    _customExams = ExamEntry.removeFinished(_customExams, now: clock);
     await _persist(() => _repository.saveSyncedExams(_syncedExams));
+    await _persist(() => _repository.saveCustomExams(_customExams));
     notifyListeners();
   }
 
@@ -65,17 +108,31 @@ class ExamsViewModel extends ChangeNotifier {
     return parsed;
   }
 
-  Future<void> addCustomExam(ExamEntry exam) async {
-    _customExams = [..._customExams, exam.copyWith(isCustom: true)];
+  Future<void> addCustomExam(
+    ExamEntry exam, {
+    DateTime? now,
+  }) async {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    _customExams = ExamEntry.removeFinished(
+      [..._customExams, exam.copyWith(isCustom: true)],
+      now: clock,
+    );
     await _persist(() => _repository.saveCustomExams(_customExams));
     notifyListeners();
   }
 
-  Future<void> updateCustomExam(ExamEntry exam) async {
-    _customExams = [
-      for (final e in _customExams)
-        if (e.id == exam.id) exam.copyWith(isCustom: true) else e,
-    ];
+  Future<void> updateCustomExam(
+    ExamEntry exam, {
+    DateTime? now,
+  }) async {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    _customExams = ExamEntry.removeFinished(
+      [
+        for (final e in _customExams)
+          if (e.id == exam.id) exam.copyWith(isCustom: true) else e,
+      ],
+      now: clock,
+    );
     await _persist(() => _repository.saveCustomExams(_customExams));
     notifyListeners();
   }
@@ -91,9 +148,11 @@ class ExamsViewModel extends ChangeNotifier {
   Future<void> replaceAll({
     required List<ExamEntry> synced,
     required List<ExamEntry> custom,
+    DateTime? now,
   }) async {
-    _syncedExams = List.of(synced);
-    _customExams = List.of(custom);
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    _syncedExams = ExamEntry.removeFinished(synced, now: clock);
+    _customExams = ExamEntry.removeFinished(custom, now: clock);
     await _persist(() => _repository.saveSyncedExams(_syncedExams));
     await _persist(() => _repository.saveCustomExams(_customExams));
     notifyListeners();

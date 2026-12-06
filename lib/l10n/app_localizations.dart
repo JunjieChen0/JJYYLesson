@@ -116,6 +116,12 @@ abstract class AppLocalizations {
   /// **'删除'**
   String get commonDelete;
 
+  /// No description provided for @commonEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑'**
+  String get commonEdit;
+
   /// No description provided for @commonSave.
   ///
   /// In zh, this message translates to:
@@ -1562,6 +1568,18 @@ abstract class AppLocalizations {
   /// **'五级中位 (优95/良85)'**
   String get scoresFiveLevel;
 
+  /// No description provided for @scoresBestAttemptOnly.
+  ///
+  /// In zh, this message translates to:
+  /// **'重修/补考只计最高一次'**
+  String get scoresBestAttemptOnly;
+
+  /// No description provided for @scoresBestAttemptOnlyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一课程号有多条成绩时，GPA 与均分只取绩点最高的一次。请以学校官方口径为准'**
+  String get scoresBestAttemptOnlyHint;
+
   /// No description provided for @scoresTableGrade.
   ///
   /// In zh, this message translates to:
@@ -1795,6 +1813,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'登录并进入课表'**
   String get login20;
+
+  /// No description provided for @loginDirectSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键登录并同步'**
+  String get loginDirectSignIn;
+
+  /// No description provided for @loginDirectResync.
+  ///
+  /// In zh, this message translates to:
+  /// **'一键重登并同步'**
+  String get loginDirectResync;
+
+  /// No description provided for @loginRememberPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'记住密码'**
+  String get loginRememberPassword;
+
+  /// No description provided for @loginRememberPasswordHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用本机硬件安全区加密保存，下次可直接一键登录'**
+  String get loginRememberPasswordHint;
 
   /// No description provided for @login19.
   ///
@@ -7065,6 +7107,47 @@ abstract class AppLocalizations {
   /// **'[非本周] {p0}'**
   String scheduleGrid10(Object p0);
 
+  /// No description provided for @scheduleCourseSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'{weekday} 第{start}–{end}节：{name}'**
+  String scheduleCourseSemantics(
+    Object weekday,
+    Object start,
+    Object end,
+    Object name,
+  );
+
+  /// No description provided for @scheduleCourseSemanticsRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'，教室 {room}'**
+  String scheduleCourseSemanticsRoom(Object room);
+
+  /// No description provided for @scheduleCourseSemanticsMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'，另有 {count} 门重叠课程'**
+  String scheduleCourseSemanticsMore(Object count);
+
+  /// No description provided for @scheduleCourseSemanticsInactive.
+  ///
+  /// In zh, this message translates to:
+  /// **'（非本周）'**
+  String get scheduleCourseSemanticsInactive;
+
+  /// No description provided for @scheduleExamSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'考试：{name}，{time}'**
+  String scheduleExamSemantics(Object name, Object time);
+
+  /// No description provided for @scheduleTitleTodayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按回到今天'**
+  String get scheduleTitleTodayHint;
+
   /// No description provided for @scheduleGrid9.
   ///
   /// In zh, this message translates to:
@@ -7496,6 +7579,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已导入会话 Cookie，可直接点击同步按钮测试教务拉取'**
   String get loginVmCookieImported;
+
+  /// No description provided for @loginPasswordNotVerified.
+  ///
+  /// In zh, this message translates to:
+  /// **'已登录，但这次没有向统一身份认证提交密码，未保存密码。请退出后重新登录再勾选保存'**
+  String get loginPasswordNotVerified;
 
   /// No description provided for @loginVmDemoMode.
   ///

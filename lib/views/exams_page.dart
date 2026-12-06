@@ -1,11 +1,13 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
+import '../viewmodels/exams_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/exam_detail_sheet.dart';
 import '../widgets/exam_editor_dialog.dart';
 import '../widgets/liquid_glass.dart';
 
@@ -24,8 +26,13 @@ class ExamsPage extends StatelessWidget {
       listenable: Listenable.merge([vm, settingsVm]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
-        final exams = vm.allExams;
         final now = ScheduleTimeFormat.nowBeijing();
+        if (vm.hasFinishedExams(now)) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            vm.pruneExpiredExams();
+          });
+        }
+        final exams = vm.allExams;
 
         return Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,
@@ -105,17 +112,22 @@ class ExamsPage extends StatelessWidget {
                           '${exam.isCustom ? ' · ${context.l10n.examsCustomTag}' : ''}',
                         ),
                         isThreeLine: true,
-                        onTap: exam.isCustom
-                            ? () async {
-                                final updated = await ExamEditorDialog.show(
-                                  context,
-                                  existing: exam,
-                                );
-                                if (updated != null) {
-                                  await vm.updateCustomExam(updated);
+                        onTap: () => ExamDetailSheet.show(
+                          context,
+                          exam: exam,
+                          onEdit: exam.isCustom
+                              ? () async {
+                                  final updated = await ExamEditorDialog.show(
+                                    context,
+                                    existing: exam,
+                                  );
+                                  if (updated != null) {
+                                    await vm.updateCustomExam(updated);
+                                  }
                                 }
-                              }
-                            : null,
+                              : null,
+                          onDelete: () => _confirmDelete(context, vm, exam),
+                        ),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline, size: 20),
                           onPressed: () => _confirmDelete(context, vm, exam),
@@ -131,7 +143,7 @@ class ExamsPage extends StatelessWidget {
 
   Future<void> _confirmDelete(
     BuildContext context,
-    dynamic vm,
+    ExamsViewModel vm,
     ExamEntry exam,
   ) async {
     final ok = await showDialog<bool>(

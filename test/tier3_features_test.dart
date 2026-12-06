@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app_scope.dart';
@@ -145,8 +145,8 @@ void main() {
         ExamEntry(
           id: 'real_exam',
           courseName: '真实自定义考试',
-          startDateTime: DateTime(2026, 6, 20, 9),
-          endDateTime: DateTime(2026, 6, 20, 11),
+          startDateTime: DateTime(2027, 6, 20, 9),
+          endDateTime: DateTime(2027, 6, 20, 11),
           isCustom: true,
         ),
       ]);
@@ -169,8 +169,8 @@ void main() {
         ExamEntry(
           id: 'demo_exam',
           courseName: '演示考试',
-          startDateTime: DateTime(2026, 6, 21, 9),
-          endDateTime: DateTime(2026, 6, 21, 11),
+          startDateTime: DateTime(2027, 6, 21, 9),
+          endDateTime: DateTime(2027, 6, 21, 11),
         ),
       );
       await controller.scoresViewModel.addSimulatedScore(

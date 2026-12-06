@@ -145,6 +145,28 @@ class ScoreEntry {
     );
   }
 
+  /// Identity of a transcript row that stays stable across syncs (the jwc row
+  /// index inside [id] shifts whenever new grades are inserted above it).
+  String get syncKey =>
+      '${semester.trim()}|${courseCode.trim()}|${courseName.trim()}|${examType.trim()}';
+
+  /// Carries the user's "exclude from GPA" choices from [previous] onto freshly
+  /// synced [next] rows, so a refresh never silently resets them.
+  static List<ScoreEntry> carryOverInclusion(
+    List<ScoreEntry> previous,
+    List<ScoreEntry> next,
+  ) {
+    final excluded = {
+      for (final s in previous)
+        if (!s.included) s.syncKey,
+    };
+    if (excluded.isEmpty) return List.of(next);
+    return [
+      for (final s in next)
+        excluded.contains(s.syncKey) ? s.copyWith(included: false) : s,
+    ];
+  }
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'semester': semester,
@@ -528,10 +550,58 @@ class GpaCalculator {
     return _levelGpa4Map[norm] ?? _levelGpa4Map[upper];
   }
 
+  static int _attemptStatusRank(ScoreEntry e) {
+    if (e.isPassed) return 2;
+    if (!e.isFailed) return 1;
+    return 0;
+  }
+
+  static bool _isBetterAttempt(ScoreEntry candidate, ScoreEntry current) {
+    final rankA = _attemptStatusRank(candidate);
+    final rankB = _attemptStatusRank(current);
+    if (rankA != rankB) return rankA > rankB;
+
+    final gpaA = candidate.effectiveGpa ?? -1;
+    final gpaB = current.effectiveGpa ?? -1;
+    if (gpaA != gpaB) return gpaA > gpaB;
+
+    final numA = candidate.numericScore ?? -1;
+    final numB = current.numericScore ?? -1;
+    if (numA != numB) return numA > numB;
+
+    return candidate.semester.compareTo(current.semester) > 0;
+  }
+
+  /// Keeps one attempt per course (passed beats deferred/failed, then higher
+  /// grade point, higher numeric score, and later semester on ties) so a failed
+  /// attempt plus its retake/makeup count only once. Simulated entries and rows
+  /// without a course code or name are kept as-is.
+  static List<ScoreEntry> bestAttempts(Iterable<ScoreEntry> entries) {
+    final best = <String, ScoreEntry>{};
+    final passthrough = <ScoreEntry>[];
+    for (final e in entries) {
+      if (!e.included) continue;
+      final key = e.courseCode.trim().isNotEmpty
+          ? 'code:${e.courseCode.trim()}'
+          : 'name:${e.courseName.trim()}';
+      if (e.isSimulated || key == 'name:') {
+        passthrough.add(e);
+        continue;
+      }
+      final current = best[key];
+      if (current == null || _isBetterAttempt(e, current)) {
+        best[key] = e;
+      }
+    }
+    return [...best.values, ...passthrough];
+  }
+
   static GpaSummary compute(
     Iterable<ScoreEntry> entries, {
     LevelScoreStandard standard = LevelScoreStandard.njustTenLevel,
+    bool bestAttemptOnly = false,
   }) {
+    if (bestAttemptOnly) entries = bestAttempts(entries);
     var gpa5Weighted = 0.0;
     var gpa5Credits = 0.0;
     var gpa4Weighted = 0.0;

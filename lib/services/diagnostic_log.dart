@@ -69,7 +69,7 @@ class DiagnosticLog extends ChangeNotifier {
   static String sanitize(String input) {
     var out = input;
     out = out.replaceAllMapped(
-      RegExp(r'(password|passwd|pwd|token|cookie|set-cookie)\s*[:=]\s*[^\s;&]+',
+      RegExp(r'(password|passwd|pwd|token|cookie|set-cookie|ticket|execution)\s*[:=]\s*[^\s;&]+',
           caseSensitive: false),
       (m) => '${m.group(1)}=<REDACTED>',
     );
@@ -87,4 +87,11 @@ class DiagnosticLog extends ChangeNotifier {
     }
     return buf.toString();
   }
+}
+
+/// Reports an error that is deliberately not surfaced to the user (platform
+/// channel hiccups, best-effort background steps) so it still shows up in
+/// logcat instead of disappearing in an empty `catch`.
+void logIgnoredError(String where, Object error) {
+  debugPrint('[JJYY] $where ignored: ${DiagnosticLog.sanitize('$error')}');
 }

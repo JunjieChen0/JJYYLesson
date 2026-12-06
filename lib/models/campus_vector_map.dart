@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:ui';
 
-import 'package:flutter/material.dart' show Icons, IconData;
+import 'package:material_ui/material_ui.dart' show Icons, IconData;
 
 import 'course_block_data.dart';
 

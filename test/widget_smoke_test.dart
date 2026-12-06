@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -66,8 +66,8 @@ void main() {
       ExamEntry(
         id: 'test_e1',
         courseName: '计算机网络考试',
-        startDateTime: DateTime(now.year, now.month, now.day, 14, 0),
-        endDateTime: DateTime(now.year, now.month, now.day, 16, 0),
+        startDateTime: DateTime(now.year, now.month, now.day, 19, 0),
+        endDateTime: DateTime(now.year, now.month, now.day, 23, 59),
         room: '致远楼 102',
         seat: '8',
       ),

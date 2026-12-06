@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'diagnostic_log.dart';
 import '../models/app_settings.dart';
 import '../models/course_category_catalog.dart';
 import '../models/exam_entry.dart';
@@ -73,7 +74,9 @@ class MethodChannelBackgroundSyncBridge implements BackgroundSyncBridge {
         'body': body,
         'route': route,
       });
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.notifyUpdate', e);
+    }
   }
 
   @override
@@ -82,7 +85,9 @@ class MethodChannelBackgroundSyncBridge implements BackgroundSyncBridge {
       await _bgChannel.invokeMethod<void>('refreshWidgets', {
         'payloadJson': ?payloadJson,
       });
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.refreshWidgets', e);
+    }
   }
 
   @override
@@ -92,7 +97,9 @@ class MethodChannelBackgroundSyncBridge implements BackgroundSyncBridge {
         'success': success,
         'summary': summary,
       });
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.finish', e);
+    }
   }
 }
 
@@ -142,7 +149,9 @@ class BackgroundSyncService {
       if (map is Map<String, dynamic>) {
         return ReminderSettings.fromJson(map);
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.loadReminderSettings', e);
+    }
     return const ReminderSettings();
   }
 
@@ -154,7 +163,9 @@ class BackgroundSyncService {
     final prefs = await SharedPreferences.getInstance();
     try {
       await prefs.reload();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.prefs.reload', e);
+    }
 
     final settingsRepo = SettingsRepository();
     if (!await settingsRepo.loadIsLoggedIn()) {
@@ -236,7 +247,9 @@ class BackgroundSyncService {
     CourseCategoryCatalog catalog = CourseCategoryCatalog.empty;
     try {
       catalog = await CourseCategoryService.loadCatalog();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('BackgroundSync.loadCatalog', e);
+    }
 
     Future<T> attempt<T>(Future<T> Function() action) async {
       try {
@@ -264,7 +277,9 @@ class BackgroundSyncService {
               semester: nextSchedule.semester,
             ),
           );
-        } catch (_) {}
+        } catch (e) {
+          logIgnoredError('BackgroundSync.fetchSemesterStartDate', e);
+        }
         if (jxzlStart != null) {
           nextSchedule = nextSchedule.copyWith(semesterStartDate: jxzlStart);
         } else if (nextSchedule.semester == prevSchedule.semester &&
@@ -355,9 +370,10 @@ class BackgroundSyncService {
       next: bundle.scores,
       treatEmptyAsBaseline: true,
     );
+    final activeExams = ExamEntry.removeFinished(bundle.exams);
     final newExams = ScheduleDiffService.diffNewExams(
       previous: prevExams,
-      next: bundle.exams,
+      next: activeExams,
       treatEmptyAsBaseline: true,
     );
 
@@ -365,10 +381,22 @@ class BackgroundSyncService {
       await scheduleRepo.saveSchedule(bundle.schedule);
     }
     if (bundle.scores.isNotEmpty) {
-      await scoresRepo.saveScores(bundle.scores);
+      await scoresRepo.saveScores(
+        ScoreEntry.carryOverInclusion(prevScores, bundle.scores),
+      );
     }
     if (bundle.exams.isNotEmpty) {
-      await examsRepo.saveSyncedExams(bundle.exams);
+      await examsRepo.saveSyncedExams(activeExams);
+    } else if (prevExams.isNotEmpty) {
+      final activePrevSynced = ExamEntry.removeFinished(prevExams);
+      if (activePrevSynced.length != prevExams.length) {
+        await examsRepo.saveSyncedExams(activePrevSynced);
+      }
+    }
+    final rawCustomExams = await examsRepo.loadCustomExams();
+    final activeCustomExams = ExamEntry.removeFinished(rawCustomExams);
+    if (activeCustomExams.length != rawCustomExams.length) {
+      await examsRepo.saveCustomExams(activeCustomExams);
     }
 
     if (scheduleDiffs.isNotEmpty || newScores.isNotEmpty || newExams.isNotEmpty) {
@@ -399,7 +427,7 @@ class BackgroundSyncService {
       effectiveSchedule: bundle.schedule.courses.isNotEmpty
           ? bundle.schedule
           : prevSchedule,
-      syncedExams: bundle.exams,
+      syncedExams: activeExams,
       appSettings: appSettings,
       reminderSettings: reminderSettings,
     );
@@ -409,7 +437,7 @@ class BackgroundSyncService {
       summary: appL10n.bgSyncSummary(
         bundle.scores.length,
         newScores.length,
-        bundle.exams.length,
+        activeExams.length,
         newExams.length,
         scheduleDiffs.length,
       ),

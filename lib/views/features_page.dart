@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
@@ -246,7 +246,7 @@ class FeaturesPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final schedule = controller.scheduleViewModel.schedule;
     final semesterHint = schedule.semester.isNotEmpty
-        ? '${schedule.semester} · ${schedule.courses.length}个时段'
+        ? '${schedule.semester} · ${context.l10n.scheduleSlotCount(schedule.courses.length)}'
         : '';
 
     final sent = await FeedbackDialog.show(

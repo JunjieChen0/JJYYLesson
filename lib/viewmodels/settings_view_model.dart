@@ -1,11 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
 import '../repositories/settings_repository.dart';
 
 class SettingsViewModel extends ChangeNotifier {
-  SettingsViewModel({required SettingsRepository repository})
-      : _repository = repository;
+  SettingsViewModel({required this._repository});
 
   final SettingsRepository _repository;
   AppSettings _settings = const AppSettings();

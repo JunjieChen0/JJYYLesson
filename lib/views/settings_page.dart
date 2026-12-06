@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
@@ -862,7 +862,7 @@ class SettingsPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     final schedule = controller.scheduleViewModel.schedule;
     final semesterHint = schedule.semester.isNotEmpty
-        ? '${schedule.semester} · ${schedule.courses.length}个时段'
+        ? '${schedule.semester} · ${context.l10n.scheduleSlotCount(schedule.courses.length)}'
         : '';
 
     final sent = await FeedbackDialog.show(

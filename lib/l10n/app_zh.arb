@@ -3,6 +3,7 @@
   "appTitle": "JJYY课表",
   "commonCancel": "取消",
   "commonDelete": "删除",
+  "commonEdit": "编辑",
   "commonSave": "保存",
   "navSchedule": "课表",
   "navScores": "成绩",
@@ -556,6 +557,8 @@
   "scoresRulesSource": "依据《南京理工大学本科学生管理规定（修订）》4.00 满绩点标准与各学院加权折算规范",
   "scoresTenLevel": "十级制 (优90/良80)",
   "scoresFiveLevel": "五级中位 (优95/良85)",
+  "scoresBestAttemptOnly": "重修/补考只计最高一次",
+  "scoresBestAttemptOnlyHint": "同一课程号有多条成绩时，GPA 与均分只取绩点最高的一次。请以学校官方口径为准",
   "scoresTableGrade": "等级",
   "scoresTableRange": "百分制区间",
   "scoresTableGpa": "4.0 绩点",
@@ -637,6 +640,10 @@
   "login22": "已进入演示模式，可在“设置 → 退出演示模式”随时切换真实登录",
   "login21": "重新登录并同步",
   "login20": "登录并进入课表",
+  "loginDirectSignIn": "一键登录并同步",
+  "loginDirectResync": "一键重登并同步",
+  "loginRememberPassword": "记住密码",
+  "loginRememberPasswordHint": "使用本机硬件安全区加密保存，下次可直接一键登录",
   "login19": "正在验证并同步...",
   "login18": "考试",
   "login17": "成绩",
@@ -2839,6 +2846,52 @@
       }
     }
   },
+  "scheduleCourseSemantics": "{weekday} 第{start}–{end}节：{name}",
+  "@scheduleCourseSemantics": {
+    "placeholders": {
+      "weekday": {
+        "type": "Object"
+      },
+      "start": {
+        "type": "Object"
+      },
+      "end": {
+        "type": "Object"
+      },
+      "name": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleCourseSemanticsRoom": "，教室 {room}",
+  "@scheduleCourseSemanticsRoom": {
+    "placeholders": {
+      "room": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleCourseSemanticsMore": "，另有 {count} 门重叠课程",
+  "@scheduleCourseSemanticsMore": {
+    "placeholders": {
+      "count": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleCourseSemanticsInactive": "（非本周）",
+  "scheduleExamSemantics": "考试：{name}，{time}",
+  "@scheduleExamSemantics": {
+    "placeholders": {
+      "name": {
+        "type": "Object"
+      },
+      "time": {
+        "type": "Object"
+      }
+    }
+  },
+  "scheduleTitleTodayHint": "点按回到今天",
   "scheduleGrid9": "周{p0}",
   "@scheduleGrid9": {
     "placeholders": {
@@ -3069,6 +3122,7 @@
   "scheduleModeWeek": "周课表",
   "scheduleModeSemester": "学期课表",
   "loginVmCookieImported": "已导入会话 Cookie，可直接点击同步按钮测试教务拉取",
+  "loginPasswordNotVerified": "已登录，但这次没有向统一身份认证提交密码，未保存密码。请退出后重新登录再勾选保存",
   "loginVmDemoMode": "已进入免登录演示模式（仅内存展示，不会覆盖本地数据）",
   "loginVmCookieCleared": "已清除本地会话 Cookie",
   "loginVmGraduateUnsupported": "研究生系统 (yjs.njust.edu.cn) 适配将在后续完善，当前请使用本科生教务登录。",

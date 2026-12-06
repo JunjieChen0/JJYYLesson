@@ -248,6 +248,12 @@ class AppUpdateService {
         lower.endsWith('.githubusercontent.com');
   }
 
+  /// Whether [uri] goes through one of the [downloadMirrorPrefixes] proxies.
+  static bool isThirdPartyMirror(Uri uri) {
+    final s = uri.toString();
+    return downloadMirrorPrefixes.any(s.startsWith);
+  }
+
   static List<Uri> buildDownloadCandidateUrls(ReleaseAsset asset) {
     final rawCandidates = <String>[
       asset.downloadUrl,
@@ -293,7 +299,12 @@ class AppUpdateService {
       throw FormatException(appL10n.svcUpd4);
     }
 
-    final candidateUris = buildDownloadCandidateUrls(asset);
+    // Third-party mirrors can serve a different file; without a published
+    // checksum to verify against, only fetch from first-party hosts.
+    final hasChecksum = (info.expectedSha256 ?? '').trim().isNotEmpty;
+    final candidateUris = buildDownloadCandidateUrls(asset)
+        .where((u) => hasChecksum || !isThirdPartyMirror(u))
+        .toList();
     if (candidateUris.isEmpty) {
       throw FormatException(appL10n.svcUpd5);
     }

@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/course_color_sets.dart';
 import '../l10n/l10n.dart';
@@ -54,9 +53,10 @@ class NjustScheduleApp extends StatelessWidget {
             ],
             localizationsDelegates: const [
               AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
+              // material_ui's plural list also registers the matching widgets and
+              // Cupertino delegates (mixing in flutter_localizations' leaves zh_CN
+              // without a CupertinoLocalizations).
+              ...GlobalMaterialLocalizations.delegates,
             ],
             theme: _buildTheme(
               colorSet.seedColor,

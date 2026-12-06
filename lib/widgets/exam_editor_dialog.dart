@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';

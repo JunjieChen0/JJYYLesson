@@ -64,12 +64,11 @@ class FeedbackService {
     http.Client? client,
     String? appToken,
     String? uid,
-    Duration cooldown = const Duration(seconds: 30),
+    this._cooldown = const Duration(seconds: 30),
     DateTime Function()? nowProvider,
   })  : _client = client ?? http.Client(),
         _appToken = appToken ?? defaultAppToken,
         _uid = uid ?? defaultUid,
-        _cooldown = cooldown,
         _nowProvider = nowProvider ?? DateTime.now;
 
   static const String defaultAppToken =

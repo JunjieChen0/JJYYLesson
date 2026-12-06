@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/curriculum_progress.dart';
 import '../widgets/liquid_glass.dart';

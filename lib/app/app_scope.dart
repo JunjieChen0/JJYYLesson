@@ -14,6 +14,7 @@ import '../services/background_sync_service.dart';
 import '../services/course_category_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/feedback_service.dart';
+import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/onboarding_service.dart';
 import '../services/system_integration_service.dart';
@@ -117,6 +118,12 @@ class AppController {
     final version = prefs.getInt(BackgroundSyncService.dataVersionKey) ?? 0;
     if (_disposed || version == _appliedBgVersion) return;
     _appliedBgVersion = version;
+    // A background re-login may have rotated the session cookies; take them
+    // over so the next foreground save does not write the stale ones back.
+    final cookiesJson = await SettingsRepository().loadSessionCookies();
+    if (cookiesJson.isNotEmpty) {
+      session.cookieJar.loadFromJsonString(cookiesJson);
+    }
     await settingsViewModel.initialize();
     final settings = settingsViewModel.settings;
     await Future.wait([
@@ -140,6 +147,8 @@ class AppController {
     bool? enableWhatsNewPrompt,
     WhatsNewService? whatsNewService,
     FeedbackService? feedbackService,
+    NjustSession? session,
+    NjustJwcService Function(NjustSession session)? jwcFactory,
   }) async {
     final onboardingService = OnboardingService();
     await onboardingService.initialize(
@@ -156,8 +165,8 @@ class AppController {
       );
     }
 
-    final log = DiagnosticLog();
-    final session = NjustSession(log: log);
+    final log = session?.log ?? DiagnosticLog();
+    final effectiveSession = session ?? NjustSession(log: log);
     final updateService = AppUpdateService();
     final fbService = feedbackService ?? FeedbackService();
     final sysIntegration = SystemIntegrationService();
@@ -195,7 +204,7 @@ class AppController {
     await notesVm.initialize();
 
     final loginVm = LoginViewModel(
-      session: session,
+      session: effectiveSession,
       settingsRepository: settingsRepo,
       scheduleViewModel: scheduleVm,
       scoresViewModel: scoresVm,
@@ -203,12 +212,13 @@ class AppController {
       settingsViewModel: settingsVm,
       courseNotesViewModel: notesVm,
       systemIntegrationService: sysIntegration,
+      jwcFactory: jwcFactory,
     );
     await loginVm.initialize();
 
     final controller = AppController._(
       diagnosticLog: log,
-      session: session,
+      session: effectiveSession,
       updateService: updateService,
       feedbackService: fbService,
       systemIntegrationService: sysIntegration,

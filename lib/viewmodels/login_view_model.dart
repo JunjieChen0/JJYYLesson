@@ -23,8 +23,8 @@ import 'settings_view_model.dart';
 
 class LoginViewModel extends ChangeNotifier {
   LoginViewModel({
-    required NjustSession session,
-    required SettingsRepository settingsRepository,
+    required this._session,
+    required this._settingsRepository,
     required ScheduleViewModel scheduleViewModel,
     required ScoresViewModel scoresViewModel,
     required ExamsViewModel examsViewModel,
@@ -33,9 +33,7 @@ class LoginViewModel extends ChangeNotifier {
     SyncDiffRepository? syncDiffRepository,
     SystemIntegrationService? systemIntegrationService,
     NjustJwcService Function(NjustSession session)? jwcFactory,
-  })  : _session = session,
-        _jwcFactory = jwcFactory ?? NjustJwcService.new,
-        _settingsRepository = settingsRepository,
+  })  : _jwcFactory = jwcFactory ?? NjustJwcService.new,
         _scheduleVm = scheduleViewModel,
         _scoresVm = scoresViewModel,
         _examsVm = examsViewModel,
@@ -81,6 +79,11 @@ class LoginViewModel extends ChangeNotifier {
   bool get sessionExpired => _sessionExpired;
   int get sessionEpoch => _sessionEpoch;
   bool get hasSessionCookies => !_session.cookieJar.isEmpty;
+
+  /// Whether the last login really checked the password with CAS (see
+  /// [NjustSession.lastLoginVerifiedCredentials]); only then may it be stored.
+  bool get lastLoginVerifiedCredentials =>
+      _session.lastLoginVerifiedCredentials;
   DiagnosticLog get log => _session.log;
   List<SyncDiffSnapshot> get diffHistory => List.unmodifiable(_diffHistory);
   SyncDiffSnapshot? get latestSyncDiff => _latestSyncDiff;
@@ -180,9 +183,41 @@ class LoginViewModel extends ChangeNotifier {
     await _settingsRepository.saveCampusBalancesCache(_lastStudentId, balances);
   }
 
+  /// Loads locally stored student ID and password when "remember password" is enabled.
+  Future<({String studentId, String password})?> loadSavedCredentials() async {
+    if (_isDemoMode || !_settingsVm.settings.rememberPassword) return null;
+    final sys = _systemIntegration;
+    if (sys == null) return null;
+    final savedId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
+    final savedPwd = await sys.readVaultSecret('ids_password') ?? '';
+    if (savedPwd.isEmpty) return null;
+    final effectiveId = savedId.isNotEmpty ? savedId : _lastStudentId;
+    if (effectiveId.isEmpty) return null;
+    return (studentId: effectiveId, password: savedPwd);
+  }
+
+  /// Clears stored credentials from the hardware-backed vault and turns off
+  /// background sync since it relies on them.
+  Future<void> clearSavedCredentials() async {
+    final sys = _systemIntegration;
+    if (sys == null) return;
+    await sys.deleteVaultSecret('ids_student_id');
+    await sys.deleteVaultSecret('ids_password');
+    if (sys.reminderSettings.backgroundSyncEnabled) {
+      await sys.updateReminderSettings(
+        sys.reminderSettings.copyWith(backgroundSyncEnabled: false),
+      );
+    }
+  }
+
   /// 使用本机安全区保存的统一身份认证凭证静默刷新会话（需要验证码时直接放弃）。
   Future<bool> trySilentIdsRelogin() async {
     if (_isDemoMode || _isBusy) return false;
+    return _silentIdsReloginInternal();
+  }
+
+  Future<bool> _silentIdsReloginInternal() async {
+    if (_isDemoMode) return false;
     final sys = _systemIntegration;
     if (sys == null) return false;
     try {
@@ -286,8 +321,10 @@ class LoginViewModel extends ChangeNotifier {
     _sessionEpoch++;
     final sys = _systemIntegration;
     if (sys != null) {
-      await sys.deleteVaultSecret('ids_student_id');
-      await sys.deleteVaultSecret('ids_password');
+      if (clearCachedData || !_settingsVm.settings.rememberPassword) {
+        await sys.deleteVaultSecret('ids_student_id');
+        await sys.deleteVaultSecret('ids_password');
+      }
       if (sys.reminderSettings.backgroundSyncEnabled) {
         await sys.updateReminderSettings(
           sys.reminderSettings.copyWith(backgroundSyncEnabled: false),
@@ -296,6 +333,8 @@ class LoginViewModel extends ChangeNotifier {
     }
     _isAuthenticated = false;
     if (clearCachedData) {
+      _lastStudentId = '';
+      await _settingsRepository.saveLastStudentId('');
       await _scheduleVm.clearAll();
       await _scoresVm.clearAll();
       await _examsVm.clearAll();
@@ -315,6 +354,7 @@ class LoginViewModel extends ChangeNotifier {
     bool syncScores = true,
     bool syncExams = true,
     bool forceIdsLogin = false,
+    bool verifyCredentials = false,
   }) async {
     if (_accountType == AccountType.graduate) {
       _errorMessage = appL10n.loginVmGraduateUnsupported;
@@ -332,20 +372,42 @@ class LoginViewModel extends ChangeNotifier {
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
       _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
 
+      final trimmedId = studentId.trim();
+      final savedId = await _settingsRepository.loadLastStudentId();
+      final sameAccount = savedId.isEmpty || savedId == trimmedId;
+      if (!sameAccount) {
+        // The stored session belongs to the previous account; reusing it would
+        // sync that account's data under the new student ID.
+        _session.cookieJar.clear();
+        _session.resetPendingLogin();
+      }
+
       await _session.login(
         username: studentId,
         password: password,
         captcha: captcha,
         forceIdsLogin: forceIdsLogin,
+        verifyCredentials: verifyCredentials || !sameAccount,
       );
       // Leave the demo before syncing so real data is persisted, diffed against
       // the real baseline, and the user's custom courses/notes come back.
       if (_isDemoMode) {
         await _leaveDemoMode();
       }
-      final trimmedId = studentId.trim();
-      final savedId = await _settingsRepository.loadLastStudentId();
-      final sameAccount = savedId.isEmpty || savedId == trimmedId;
+      if (!sameAccount) {
+        // Never let the previous account's data, custom edits, or vaulted
+        // credentials survive under the newly signed-in student ID.
+        await _systemIntegration?.deleteVaultSecret('ids_student_id');
+        await _systemIntegration?.deleteVaultSecret('ids_password');
+        await _settingsRepository.clearCampusBalancesCache(savedId);
+        await _scheduleVm.clearAll();
+        await _scoresVm.clearAll();
+        await _examsVm.clearAll();
+        await _courseNotesVm?.clearAll();
+        await _syncDiffRepo.clearAll();
+        _diffHistory = const [];
+        _latestSyncDiff = null;
+      }
       _lastStudentId = trimmedId;
       await _settingsRepository.saveLastStudentId(_lastStudentId);
       await _settingsRepository.saveSessionCookies(
@@ -358,6 +420,7 @@ class LoginViewModel extends ChangeNotifier {
         syncExams: syncExams,
         successPrefix: appL10n.loginVmLoginSynced,
         allowScheduleDiff: sameAccount && !_isDemoMode,
+        accountChanged: !sameAccount,
       );
       if (!syncOk) {
         return false;
@@ -407,6 +470,24 @@ class LoginViewModel extends ChangeNotifier {
         successPrefix: appL10n.loginVmSessionSynced,
       );
     } on IdsLoginException catch (e) {
+      if (!e.needsCaptcha && await _silentIdsReloginInternal()) {
+        try {
+          return await _performJwcSync(
+            syncSchedule: syncSchedule,
+            syncScores: syncScores,
+            syncExams: syncExams,
+            successPrefix: appL10n.loginVmSessionSynced,
+          );
+        } on IdsLoginException catch (retryErr) {
+          _errorMessage = retryErr.message;
+          _sessionExpired = true;
+          _needsCaptcha = retryErr.needsCaptcha;
+          if (_needsCaptcha) {
+            _captchaBytes = await _session.fetchCaptcha();
+          }
+          return false;
+        }
+      }
       _errorMessage = e.message;
       _sessionExpired = true;
       _needsCaptcha = e.needsCaptcha;
@@ -475,6 +556,8 @@ class LoginViewModel extends ChangeNotifier {
     bool allowScheduleDiff = true,
     // 自动刷新时接口返回空列表可能只是异常，保留已有数据不覆盖。
     bool keepExistingOnEmpty = false,
+    // 换了账号：抓到空结果也必须覆盖，不能保留上一个账号的数据。
+    bool accountChanged = false,
   }) async {
     final jwc = _jwcFactory(_session);
     var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
@@ -512,7 +595,9 @@ class LoginViewModel extends ChangeNotifier {
                 next: schedule,
               )
             : const [];
-        if (schedule.courses.isNotEmpty || prevSchedule.courses.isEmpty) {
+        if (schedule.courses.isNotEmpty ||
+            prevSchedule.courses.isEmpty ||
+            accountChanged) {
           await _scheduleVm.setSchedule(
             schedule,
             overrideStart: _settingsVm.settings.semesterStartDate,
@@ -542,8 +627,8 @@ class LoginViewModel extends ChangeNotifier {
           next: scores,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        if (scores.isNotEmpty) {
-          await _scoresVm.setScores(scores);
+        if (scores.isNotEmpty || accountChanged) {
+          await _scoresVm.setScores(scores, keepUserChoices: !accountChanged);
         }
         fetchedScores = true;
         scoresCount = scores.length;
@@ -558,7 +643,7 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final cetScores = await jwc.fetchCetScores();
-        if (cetScores.isNotEmpty || !keepExistingOnEmpty) {
+        if (cetScores.isNotEmpty || !keepExistingOnEmpty || accountChanged) {
           await _scoresVm.setCetScores(cetScores);
         }
         cetScoresCount = cetScores.length;
@@ -575,16 +660,19 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final examSemester = _scheduleVm.schedule.semester;
-        final exams = await jwc.fetchExams(
+        final rawExams = await jwc.fetchExams(
           semester: examSemester.isNotEmpty ? examSemester : null,
         );
+        final exams = ExamEntry.removeFinished(rawExams);
         detectedNewExams = ScheduleDiffService.diffNewExams(
           previous: prevExams,
           next: exams,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        if (exams.isNotEmpty || !keepExistingOnEmpty) {
+        if (rawExams.isNotEmpty || !keepExistingOnEmpty || accountChanged) {
           await _examsVm.setSyncedExams(exams);
+        } else {
+          await _examsVm.pruneExpiredExams();
         }
       } on IdsLoginException {
         rethrow;

@@ -25,10 +25,9 @@ enum ScheduleViewMode {
 
 class ScheduleViewModel extends ChangeNotifier {
   ScheduleViewModel({
-    required ScheduleRepository repository,
-    CourseCategoryCatalog catalog = CourseCategoryCatalog.empty,
-  })  : _repository = repository,
-        _catalog = catalog;
+    required this._repository,
+    this._catalog = CourseCategoryCatalog.empty,
+  });
 
   final ScheduleRepository _repository;
   CourseCategoryCatalog _catalog;

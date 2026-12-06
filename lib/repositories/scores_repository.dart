@@ -10,6 +10,17 @@ class ScoresRepository {
   static const String _keySimScores = 'njust_scores_sim_v1';
   static const String _keyCetScores = 'njust_cet_scores_v1';
   static const String _keyLevelStandard = 'njust_scores_level_standard_v1';
+  static const String _keyBestAttemptOnly = 'njust_scores_best_attempt_only_v1';
+
+  Future<bool> loadBestAttemptOnly() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyBestAttemptOnly) ?? false;
+  }
+
+  Future<void> saveBestAttemptOnly(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyBestAttemptOnly, value);
+  }
 
   Future<LevelScoreStandard> loadLevelStandard() async {
     final prefs = await SharedPreferences.getInstance();

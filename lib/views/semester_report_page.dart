@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../services/app_update_service.dart';
@@ -163,189 +163,208 @@ class _PosterCanvas extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    report.semester,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  context.l10n.semReport3,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            context.l10n.semReport4,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 21,
-              height: 1.22,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.45,
-            children: [
-              _StatBox(
-                title: context.l10n.semReport5,
-                value: context.l10n.semReport6(report.totalSessions),
-                sub: context.l10n.semReport7(report.uniqueCourseCount, report.totalHours.toStringAsFixed(0)),
-              ),
-              _StatBox(
-                title: context.l10n.semReport8,
-                value: context.l10n.semReport9(report.earlyEightCount),
-                sub: context.l10n.semReport10,
-              ),
-              _StatBox(
-                title: context.l10n.semReport11,
-                value: report.latestEndTimeText,
-                sub: report.latestEndSection > 0
-                    ? context.l10n.semReport12(report.latestEndSection)
-                    : context.l10n.semReport13,
-              ),
-              _StatBox(
-                title: context.l10n.semReport14,
-                value: report.busiestWeekdayLabel,
-                sub: context.l10n.semReport15(report.busiestWeekdaySessions),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  context.l10n.semReport16,
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  report.topBuildings.isEmpty
-                      ? context.l10n.semReport17
-                      : report.topBuildings
-                          .map((e) => context.l10n.semReport18(e.key, e.value))
-                          .join(' · '),
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.l10n.semReport19,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (report.gpaSummary.gpaCredits > 0)
-                      Text(
-                        report.isSemesterGpa
-                            ? context.l10n.semReportGpaSemester(report.gpaSummary.gpa4Scale.toStringAsFixed(2))
-                            : context.l10n.semReportGpaCumulative(report.gpaSummary.gpa4Scale.toStringAsFixed(2)),
-                        style: const TextStyle(
-                          color: Colors.amberAccent,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (final entry in topCats.take(5))
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          context.l10n.semReport21(
-                            context.l10n.courseCategory(entry.key),
-                            entry.value,
+          // Longer copy (e.g. English) can exceed the fixed 9:16 canvas;
+          // scale the body down to fit instead of overflowing the poster.
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, box) => FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: SizedBox(
+                  width: box.maxWidth,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(999),
                           ),
-                          style: const TextStyle(
-                            color: Colors.white,
+                          child: Text(
+                            report.semester,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          context.l10n.semReport3,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white70,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                  ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    context.l10n.semReport4,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 21,
+                      height: 1.22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  GridView.count(
+                    crossAxisCount: 2,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    mainAxisSpacing: 8,
+                    crossAxisSpacing: 8,
+                    childAspectRatio: 1.45,
+                    children: [
+                      _StatBox(
+                        title: context.l10n.semReport5,
+                        value: context.l10n.semReport6(report.totalSessions),
+                        sub: context.l10n.semReport7(report.uniqueCourseCount, report.totalHours.toStringAsFixed(0)),
+                      ),
+                      _StatBox(
+                        title: context.l10n.semReport8,
+                        value: context.l10n.semReport9(report.earlyEightCount),
+                        sub: context.l10n.semReport10,
+                      ),
+                      _StatBox(
+                        title: context.l10n.semReport11,
+                        value: report.latestEndTimeText,
+                        sub: report.latestEndSection > 0
+                            ? context.l10n.semReport12(report.latestEndSection)
+                            : context.l10n.semReport13,
+                      ),
+                      _StatBox(
+                        title: context.l10n.semReport14,
+                        value: report.busiestWeekdayLabel,
+                        sub: context.l10n.semReport15(report.busiestWeekdaySessions),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.l10n.semReport16,
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          report.topBuildings.isEmpty
+                              ? context.l10n.semReport17
+                              : report.topBuildings
+                                  .map((e) => context.l10n.semReport18(e.key, e.value))
+                                  .join(' · '),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                context.l10n.semReport19,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            if (report.gpaSummary.gpaCredits > 0)
+                              Text(
+                                report.isSemesterGpa
+                                    ? context.l10n.semReportGpaSemester(report.gpaSummary.gpa4Scale.toStringAsFixed(2))
+                                    : context.l10n.semReportGpaCumulative(report.gpaSummary.gpa4Scale.toStringAsFixed(2)),
+                                style: const TextStyle(
+                                  color: Colors.amberAccent,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final entry in topCats.take(5))
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  context.l10n.semReport21(
+                                    context.l10n.courseCategory(entry.key),
+                                    entry.value,
+                                  ),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                    ],
+                  ),
                 ),
-              ],
+              ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(

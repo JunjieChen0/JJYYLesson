@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
 
 import '../services/campus_balance_service.dart';
+import '../services/network_error.dart';
 import '../services/njust_session.dart';
 import 'liquid_glass.dart';
 import '../l10n/l10n.dart';
@@ -44,15 +44,10 @@ class CampusBalanceCard extends StatefulWidget {
   /// nor a [FormatException] from the portal API.
   static String describeFetchError(AppLocalizations l10n, Object error) {
     if (error is TimeoutException) return l10n.campusBalanceTimeout;
-    final type = error.runtimeType.toString();
-    if (error is http.ClientException ||
-        type.contains('Socket') ||
-        type.contains('Handshake') ||
-        type.contains('Tls') ||
-        type.contains('HttpException')) {
+    if (isNetworkUnreachableError(error)) {
       return l10n.campusBalanceUnreachable;
     }
-    return l10n.campusBalanceParseError(type);
+    return l10n.campusBalanceParseError(error.runtimeType.toString());
   }
 
   /// 切换页面后重新进入时沿用的结果，避免每次重建都请求。

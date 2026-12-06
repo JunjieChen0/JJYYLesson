@@ -65,7 +65,6 @@
 njust_schedule/
 ├── assets/
 │   ├── course_categories.json      # 11,530+ 门南理工课程分类库
-│   ├── runtime_config.json
 │   └── maps/                       # 双校区矢量 GIS 数据 & 原版导览图
 ├── android/app/src/main/kotlin/.../widget/
 │   ├── TodayListWidgetProvider.kt

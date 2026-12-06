@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'diagnostic_log.dart';
 import '../models/app_settings.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
@@ -91,6 +92,7 @@ class SystemIntegrationService extends ChangeNotifier {
   );
 
   ReminderSettings _reminderSettings = const ReminderSettings();
+  final Map<String, String> _fallbackVault = <String, String>{};
 
   ReminderSettings get reminderSettings => _reminderSettings;
 
@@ -106,7 +108,9 @@ class SystemIntegrationService extends ChangeNotifier {
         if (decoded is Map<String, dynamic>) {
           _reminderSettings = ReminderSettings.fromJson(decoded);
         }
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError('SystemIntegration.loadReminderSettings', e);
+      }
     }
     notifyListeners();
     await _migrateLegacySyncInterval(prefs);
@@ -191,7 +195,9 @@ class SystemIntegrationService extends ChangeNotifier {
       );
     } on MissingPluginException {
       // Ignored in unit/widget tests or non-Android runtimes.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.syncSnapshot', e);
+    }
   }
 
   Future<void> syncAppLanguage(AppLanguage language) async {
@@ -203,7 +209,9 @@ class SystemIntegrationService extends ChangeNotifier {
       );
     } on MissingPluginException {
       // Ignored in unit/widget tests or non-Android runtimes.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.setAppLanguage', e);
+    }
   }
 
   Future<bool> refreshWidgets() async {
@@ -273,7 +281,9 @@ class SystemIntegrationService extends ChangeNotifier {
       await _channel.invokeMethod<void>('openAppPermissionSettings');
     } on MissingPluginException {
       // Ignored on non-Android.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.openAppPermissionSettings', e);
+    }
   }
 
   Future<ReminderPermissionStatus> getPermissionStatus() async {
@@ -313,7 +323,9 @@ class SystemIntegrationService extends ChangeNotifier {
       await _channel.invokeMethod<void>('openExactAlarmSettings');
     } on MissingPluginException {
       // Ignored on non-Android.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.openExactAlarmSettings', e);
+    }
   }
 
   Future<bool> sendTestNotification() async {
@@ -342,7 +354,10 @@ class SystemIntegrationService extends ChangeNotifier {
   }
 
   Future<bool> saveVaultSecret(String key, String value) async {
-    if (!_isAndroidNative) return false;
+    if (!_isAndroidNative) {
+      _fallbackVault[key] = value;
+      return true;
+    }
     try {
       final res = await _channel.invokeMethod<bool>(
         'vaultSave',
@@ -350,27 +365,29 @@ class SystemIntegrationService extends ChangeNotifier {
       );
       return res ?? false;
     } on MissingPluginException {
-      return false;
+      _fallbackVault[key] = value;
+      return true;
     } catch (_) {
       return false;
     }
   }
 
   Future<String?> readVaultSecret(String key) async {
-    if (!_isAndroidNative) return null;
+    if (!_isAndroidNative) return _fallbackVault[key];
     try {
       return await _channel.invokeMethod<String>(
         'vaultRead',
         <String, dynamic>{'key': key},
       );
     } on MissingPluginException {
-      return null;
+      return _fallbackVault[key];
     } catch (_) {
       return null;
     }
   }
 
   Future<void> deleteVaultSecret(String key) async {
+    _fallbackVault.remove(key);
     if (!_isAndroidNative) return;
     try {
       await _channel.invokeMethod<void>(
@@ -379,11 +396,13 @@ class SystemIntegrationService extends ChangeNotifier {
       );
     } on MissingPluginException {
       // Ignored on non-Android.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.vaultDelete', e);
+    }
   }
 
   Future<bool> hasVaultSecret(String key) async {
-    if (!_isAndroidNative) return false;
+    if (!_isAndroidNative) return (_fallbackVault[key] ?? '').isNotEmpty;
     try {
       final res = await _channel.invokeMethod<bool>(
         'vaultHas',
@@ -391,7 +410,7 @@ class SystemIntegrationService extends ChangeNotifier {
       );
       return res ?? false;
     } on MissingPluginException {
-      return false;
+      return (_fallbackVault[key] ?? '').isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -412,7 +431,9 @@ class SystemIntegrationService extends ChangeNotifier {
       );
     } on MissingPluginException {
       // Ignored on non-Android.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.configureBackgroundSync', e);
+    }
   }
 
   Future<bool> triggerBackgroundSyncNow() async {
@@ -456,7 +477,9 @@ class SystemIntegrationService extends ChangeNotifier {
       await _channel.invokeMethod<void>('openBatteryOptimizationSettings');
     } on MissingPluginException {
       // Ignored on non-Android.
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError('SystemIntegration.openBatteryOptimizationSettings', e);
+    }
   }
 
   Future<String?> scanQrCode() async {

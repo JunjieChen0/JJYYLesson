@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/app_settings.dart';
@@ -285,8 +285,8 @@ void main() {
             ExamEntry(
               id: 'e1',
               courseName: '软件工程',
-              startDateTime: DateTime(2026, 6, 20, 9, 0),
-              endDateTime: DateTime(2026, 6, 20, 11, 0),
+              startDateTime: DateTime(2027, 6, 20, 9, 0),
+              endDateTime: DateTime(2027, 6, 20, 11, 0),
               room: '四工A101',
               seat: '12',
             ),

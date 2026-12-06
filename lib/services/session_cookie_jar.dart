@@ -77,6 +77,16 @@ class SessionCookieJar {
 
   void clear() => _cookies.clear();
 
+  /// Drops cookies scoped exactly to [host] (and any CAS login ticket), forcing
+  /// the next CAS visit to show the login form instead of reusing a session.
+  void removeForHost(String host) {
+    final target = host.toLowerCase();
+    _cookies.removeWhere((c) {
+      final dom = c.domain.toLowerCase().replaceFirst(RegExp(r'^\.'), '');
+      return dom == target || c.name == 'CASTGC';
+    });
+  }
+
   void saveFromResponse(
     Uri uri,
     Map<String, String> headers, {

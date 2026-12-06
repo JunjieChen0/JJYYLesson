@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'liquid_glass.dart';
 import '../l10n/l10n.dart';
@@ -107,24 +107,28 @@ class _WeekSelectorState extends State<WeekSelector> {
                   : null, // default thin glass tint
               // 20 chips scroll through here; skip the sheen layers.
               quality: LiquidGlassQuality.reduced,
-              child: Material(
-                type: MaterialType.transparency,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(18),
-                  onTap: () => widget.onSelectWeek(week),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    child: Center(
-                      child: Text(
-                        labelText,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight:
-                              isSelected ? FontWeight.w600 : FontWeight.normal,
-                          color: textColor,
+              child: Semantics(
+                button: true,
+                selected: isSelected,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => widget.onSelectWeek(week),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      child: Center(
+                        child: Text(
+                          labelText,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                isSelected ? FontWeight.w600 : FontWeight.normal,
+                            color: textColor,
+                          ),
                         ),
                       ),
                     ),

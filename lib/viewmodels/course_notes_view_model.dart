@@ -4,8 +4,7 @@ import '../models/course_note.dart';
 import '../repositories/course_notes_repository.dart';
 
 class CourseNotesViewModel extends ChangeNotifier {
-  CourseNotesViewModel({required CourseNotesRepository repository})
-      : _repository = repository;
+  CourseNotesViewModel({required this._repository});
 
   final CourseNotesRepository _repository;
   Map<String, CourseNoteData> _notes = {};

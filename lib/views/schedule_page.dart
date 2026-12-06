@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../app/app_scope.dart';
@@ -7,6 +7,7 @@ import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/course_detail_sheet.dart';
@@ -33,11 +34,51 @@ class SchedulePage extends StatefulWidget {
 class _SchedulePageState extends State<SchedulePage> {
   PageController? _pageController;
   String? _presentedDiffId;
+  LoginViewModel? _loginVm;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final vm = AppScope.of(context).loginViewModel;
+    if (!identical(vm, _loginVm)) {
+      _loginVm?.removeListener(_onLoginChanged);
+      _loginVm = vm..addListener(_onLoginChanged);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onLoginChanged());
+    }
+  }
 
   @override
   void dispose() {
+    _loginVm?.removeListener(_onLoginChanged);
     _pageController?.dispose();
     super.dispose();
+  }
+
+  /// Shows pure schedule changes from a sync. Listening here (instead of in
+  /// build) keeps the login view model's frequent status updates from
+  /// rebuilding the whole timetable.
+  void _onLoginChanged() {
+    final loginVm = _loginVm;
+    if (loginVm == null || !mounted) return;
+    final pendingDiff = loginVm.unacknowledgedDiff;
+    // 含新成绩/新考试的变动由主界面的居中弹窗提醒，这里只处理纯课表变动。
+    if (pendingDiff == null ||
+        pendingDiff.hasScoreChanges ||
+        pendingDiff.hasExamChanges ||
+        pendingDiff.id == _presentedDiffId) {
+      return;
+    }
+    _presentedDiffId = pendingDiff.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      SyncDiffSheet.show(
+        context,
+        history: loginVm.diffHistory,
+        initialSnapshot: pendingDiff,
+        onClearHistory: loginVm.clearDiffHistory,
+      );
+      loginVm.acknowledgeDiffAlerts();
+    });
   }
 
   PageController _ensureController(int initialPage) {
@@ -109,27 +150,8 @@ class _SchedulePageState extends State<SchedulePage> {
         settingsVm,
         examsVm,
         notesVm,
-        loginVm,
       ]),
       builder: (context, _) {
-        final pendingDiff = loginVm.unacknowledgedDiff;
-        // 含新成绩/新考试的变动由主界面的居中弹窗提醒，这里只处理纯课表变动。
-        if (pendingDiff != null &&
-            !pendingDiff.hasScoreChanges &&
-            !pendingDiff.hasExamChanges &&
-            pendingDiff.id != _presentedDiffId) {
-          _presentedDiffId = pendingDiff.id;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (!mounted) return;
-            SyncDiffSheet.show(
-              context,
-              history: loginVm.diffHistory,
-              initialSnapshot: pendingDiff,
-              onClearHistory: loginVm.clearDiffHistory,
-            );
-            loginVm.acknowledgeDiffAlerts();
-          });
-        }
         final settings = settingsVm.settings;
         final totalWeeks = settings.totalWeeks;
         final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
@@ -199,83 +221,87 @@ class _SchedulePageState extends State<SchedulePage> {
                 ? const LiquidGlassAppBarBackground()
                 : null,
             titleSpacing: 14,
-            title: GestureDetector(
-              onTap: () => scheduleVm.jumpToToday(
-                overrideStart: effectiveStart,
-                totalWeeks: totalWeeks,
-              ),
-              child: switch (scheduleVm.viewMode) {
-                ScheduleViewMode.day => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${context.l10n.monthDay(selectedDate.month, selectedDate.day)} $weekdayChar',
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (isViewingToday) ...[
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 1.5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: scheme.primaryContainer,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
+            title: Semantics(
+              button: true,
+              onTapHint: context.l10n.scheduleTitleTodayHint,
+              child: GestureDetector(
+                onTap: () => scheduleVm.jumpToToday(
+                  overrideStart: effectiveStart,
+                  totalWeeks: totalWeeks,
+                ),
+                child: switch (scheduleVm.viewMode) {
+                  ScheduleViewMode.day => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
                               child: Text(
-                                context.l10n.scheduleToday,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: scheme.onPrimaryContainer,
+                                '${context.l10n.monthDay(selectedDate.month, selectedDate.day)} $weekdayChar',
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            if (isViewingToday) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: scheme.primaryContainer,
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  context.l10n.scheduleToday,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: scheme.onPrimaryContainer,
+                                  ),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
-                      ),
-                      Text(
-                        '${context.l10n.scheduleWeekNumber(selectedWeek)}'
-                        '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
-                        '${isViewingToday ? '' : ' · ${context.l10n.scheduleTapToReturnToday}'}',
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ScheduleViewMode.week => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.l10n.scheduleWeekNumber(selectedWeek)),
-                      Text(
-                        context.l10n.scheduleWeekRangeCurrent('${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day}', currentWeek),
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ScheduleViewMode.semester => Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.l10n.scheduleSemesterView),
-                      Text(
-                        '${scheduleVm.schedule.semester.isNotEmpty ? '${scheduleVm.schedule.semester} · ' : ''}'
-                        '${context.l10n.scheduleCourseCount(semesterCourseCount)} · ${context.l10n.scheduleSlotCount(scheduleVm.allBaseCourses.length)}',
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-              },
+                        ),
+                        Text(
+                          '${context.l10n.scheduleWeekNumber(selectedWeek)}'
+                          '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
+                          '${isViewingToday ? '' : ' · ${context.l10n.scheduleTapToReturnToday}'}',
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ScheduleViewMode.week => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(context.l10n.scheduleWeekNumber(selectedWeek)),
+                        Text(
+                          context.l10n.scheduleWeekRangeCurrent('${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day}', currentWeek),
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ScheduleViewMode.semester => Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(context.l10n.scheduleSemesterView),
+                        Text(
+                          '${scheduleVm.schedule.semester.isNotEmpty ? '${scheduleVm.schedule.semester} · ' : ''}'
+                          '${context.l10n.scheduleCourseCount(semesterCourseCount)} · ${context.l10n.scheduleSlotCount(scheduleVm.allBaseCourses.length)}',
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                },
+              ),
             ),
             actions: [
               if (showJumpTodayAction)

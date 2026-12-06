@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
@@ -184,9 +183,10 @@ void main() {
           supportedLocales: const [Locale('zh', 'CN'), Locale('en', 'US')],
           localizationsDelegates: const [
             AppLocalizations.delegate,
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
+            // material_ui's plural list also registers the matching widgets and
+            // Cupertino delegates (mixing in flutter_localizations' leaves zh_CN
+            // without a CupertinoLocalizations).
+            ...GlobalMaterialLocalizations.delegates,
           ],
           builder: (context, inner) {
             appL10n = context.l10n;

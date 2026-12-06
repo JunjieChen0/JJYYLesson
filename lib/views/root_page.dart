@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
@@ -81,6 +81,7 @@ class _RootPageState extends State<RootPage>
     final controller = _controller;
     if (controller == null) return;
     await controller.reloadFromDiskAfterBackgroundSync();
+    await controller.examsViewModel.pruneExpiredExams();
     if (!mounted || !_startupPromptsDone) return;
     await _refreshAcademicAndNotify(controller);
     if (!mounted || _tourActive) return;

@@ -30,6 +30,7 @@ class _NoopLoginSession extends NjustSession {
     required String password,
     String? captcha,
     bool forceIdsLogin = false,
+    bool verifyCredentials = false,
   }) async {}
 }
 

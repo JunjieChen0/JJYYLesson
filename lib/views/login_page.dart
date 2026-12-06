@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../models/account_type.dart';
+import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../l10n/l10n.dart';
 
@@ -20,18 +23,81 @@ class _LoginPageState extends State<LoginPage> {
   final _passwordCtrl = TextEditingController();
   final _captchaCtrl = TextEditingController();
   final _proxyCtrl = TextEditingController();
+  Timer? _proxySaveDebounce;
 
   bool _syncSchedule = true;
   bool _syncScores = true;
   bool _syncExams = true;
-  // On by default: background sync (new scores/exams notifications) needs
-  // the credentials kept in the Keystore vault. Users can still untick it.
+  // On by default when rememberPassword is on: background sync (new
+  // scores/exams notifications) needs credentials in the Keystore vault.
   bool _savePasswordForBgSync = true;
   bool _obscurePassword = true;
   bool _initializedFields = false;
+  bool _didInitDeps = false;
+  String _loadedSavedStudentId = '';
+  String _loadedSavedPassword = '';
+
+  SettingsViewModel? _settingsVm;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = AppScope.of(context);
+    _settingsVm = scope.settingsViewModel;
+    if (!_didInitDeps) {
+      _didInitDeps = true;
+      _savePasswordForBgSync = widget.isGate
+          ? scope.settingsViewModel.settings.rememberPassword
+          : scope.systemIntegrationService.reminderSettings.backgroundSyncEnabled;
+      _loadSavedCredentials();
+    }
+  }
+
+  Future<void> _loadSavedCredentials() async {
+    final loginVm = AppScope.of(context).loginViewModel;
+    final saved = await loginVm.loadSavedCredentials();
+    if (!mounted || saved == null) return;
+    setState(() {
+      _loadedSavedStudentId = saved.studentId;
+      _loadedSavedPassword = saved.password;
+      if (_studentIdCtrl.text.trim().isEmpty ||
+          _studentIdCtrl.text.trim() == loginVm.lastStudentId) {
+        _studentIdCtrl.text = saved.studentId;
+      }
+      if (_passwordCtrl.text.isEmpty &&
+          _studentIdCtrl.text.trim() == saved.studentId) {
+        _passwordCtrl.text = saved.password;
+      }
+    });
+  }
+
+  void _saveProxy(String value) {
+    final settingsVm = _settingsVm;
+    if (settingsVm == null) return;
+    final trimmed = value.trim();
+    if (settingsVm.settings.proxyBaseUrl == trimmed) return;
+    settingsVm.update(settingsVm.settings.copyWith(proxyBaseUrl: trimmed));
+  }
+
+  Future<void> _flushProxy() async {
+    _proxySaveDebounce?.cancel();
+    _proxySaveDebounce = null;
+    final settingsVm = _settingsVm;
+    if (settingsVm == null) return;
+    final trimmed = _proxyCtrl.text.trim();
+    if (settingsVm.settings.proxyBaseUrl == trimmed) return;
+    await settingsVm.update(
+      settingsVm.settings.copyWith(proxyBaseUrl: trimmed),
+    );
+  }
 
   @override
   void dispose() {
+    // Flush a pending proxy edit instead of dropping it.
+    if (_proxySaveDebounce?.isActive ?? false) {
+      _proxySaveDebounce!.cancel();
+      _saveProxy(_proxyCtrl.text);
+    }
     _studentIdCtrl.dispose();
     _passwordCtrl.dispose();
     _captchaCtrl.dispose();
@@ -64,12 +130,16 @@ class _LoginPageState extends State<LoginPage> {
         listenable: Listenable.merge([loginVm, settingsVm]),
         builder: (context, _) {
           final settings = settingsVm.settings;
+          final hasReadySavedLogin = settings.rememberPassword &&
+              _loadedSavedPassword.isNotEmpty &&
+              _studentIdCtrl.text.trim() == _loadedSavedStudentId &&
+              _passwordCtrl.text == _loadedSavedPassword;
           return ListView(
             padding: EdgeInsets.all(16),
             children: [
               if (widget.isGate) ...[
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: scheme.primaryContainer.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(16),
@@ -78,10 +148,10 @@ class _LoginPageState extends State<LoginPage> {
                     children: [
                       Icon(
                         Icons.school_rounded,
-                        size: 36,
+                        size: 32,
                         color: scheme.onPrimaryContainer,
                       ),
-                      const SizedBox(width: 14),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -113,7 +183,7 @@ class _LoginPageState extends State<LoginPage> {
                     ],
                   ),
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 10),
               ],
               SegmentedButton<AccountType>(
                 segments: [
@@ -129,7 +199,7 @@ class _LoginPageState extends State<LoginPage> {
                 selected: {loginVm.accountType},
                 onSelectionChanged: (s) => loginVm.setAccountType(s.first),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TextField(
                 controller: _studentIdCtrl,
                 decoration: InputDecoration(
@@ -137,11 +207,25 @@ class _LoginPageState extends State<LoginPage> {
                   prefixIcon: Icon(Icons.badge_outlined),
                   border: OutlineInputBorder(),
                 ),
+                onChanged: (v) {
+                  if (_loadedSavedPassword.isEmpty) return;
+                  final trimmed = v.trim();
+                  if (trimmed != _loadedSavedStudentId &&
+                      _passwordCtrl.text == _loadedSavedPassword) {
+                    _passwordCtrl.clear();
+                  } else if (trimmed == _loadedSavedStudentId &&
+                      _passwordCtrl.text.isEmpty &&
+                      (_settingsVm?.settings.rememberPassword ?? false)) {
+                    _passwordCtrl.text = _loadedSavedPassword;
+                  }
+                  setState(() {});
+                },
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: _passwordCtrl,
                 obscureText: _obscurePassword,
+                onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
                   labelText: context.l10n.login7,
                   prefixIcon: const Icon(Icons.lock_outline),
@@ -198,9 +282,11 @@ class _LoginPageState extends State<LoginPage> {
                   ],
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -3),
                 title: Text(context.l10n.login12),
                 subtitle: Text(context.l10n.login13),
                 value: settings.useWebVpn,
@@ -209,11 +295,52 @@ class _LoginPageState extends State<LoginPage> {
                 },
               ),
               CheckboxListTile(
+                key: const ValueKey('remember_password_checkbox'),
                 contentPadding: EdgeInsets.zero,
                 dense: true,
-                value: _savePasswordForBgSync,
-                onChanged: (v) =>
-                    setState(() => _savePasswordForBgSync = v ?? false),
+                visualDensity: const VisualDensity(vertical: -3),
+                value: settings.rememberPassword,
+                onChanged: (v) async {
+                  final next = v ?? false;
+                  await settingsVm.update(
+                    settings.copyWith(rememberPassword: next),
+                  );
+                  if (!mounted) return;
+                  if (!next) {
+                    setState(() {
+                      _savePasswordForBgSync = false;
+                      if (_passwordCtrl.text == _loadedSavedPassword) {
+                        _passwordCtrl.clear();
+                      }
+                      _loadedSavedPassword = '';
+                    });
+                    await loginVm.clearSavedCredentials();
+                  }
+                },
+                title: Text(context.l10n.loginRememberPassword),
+                subtitle: Text(
+                  context.l10n.loginRememberPasswordHint,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+              CheckboxListTile(
+                key: const ValueKey('bg_sync_checkbox'),
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                visualDensity: const VisualDensity(vertical: -3),
+                value: settings.rememberPassword && _savePasswordForBgSync,
+                onChanged: (v) async {
+                  final next = v ?? false;
+                  if (next && !settings.rememberPassword) {
+                    await settingsVm.update(
+                      settings.copyWith(rememberPassword: true),
+                    );
+                    if (!mounted) return;
+                  }
+                  setState(() => _savePasswordForBgSync = next);
+                },
                 title: Text(context.l10n.login14),
                 subtitle: Text(
                   context.l10n.login15,
@@ -245,9 +372,21 @@ class _LoginPageState extends State<LoginPage> {
               ),
               const SizedBox(height: 14),
               FilledButton.icon(
+                key: const ValueKey('login_submit_btn'),
                 onPressed: loginVm.isBusy
                     ? null
                     : () async {
+                        await _flushProxy();
+                        if (!mounted) return;
+                        final remember = settingsVm.settings.rememberPassword;
+                        final enableBgSync =
+                            remember && _savePasswordForBgSync;
+                        final trimmedId = _studentIdCtrl.text.trim();
+                        final enteredPassword = _passwordCtrl.text;
+                        final reusingVerifiedSaved =
+                            _loadedSavedPassword.isNotEmpty &&
+                            trimmedId == _loadedSavedStudentId &&
+                            enteredPassword == _loadedSavedPassword;
                         final ok = await loginVm.loginAndSyncAll(
                           studentId: _studentIdCtrl.text,
                           password: _passwordCtrl.text,
@@ -256,33 +395,49 @@ class _LoginPageState extends State<LoginPage> {
                           syncScores: _syncScores,
                           syncExams: _syncExams,
                           forceIdsLogin: !widget.isGate,
+                          // Saving a new password requires CAS to have
+                          // actually checked it.
+                          verifyCredentials: remember && !reusingVerifiedSaved,
                         );
+                        var passwordNotSaved = false;
                         if (ok) {
                           final sys = controller.systemIntegrationService;
-                          if (_savePasswordForBgSync &&
-                              _studentIdCtrl.text.trim().isNotEmpty &&
-                              _passwordCtrl.text.isNotEmpty) {
-                            await sys.saveVaultSecret(
-                              'ids_student_id',
-                              _studentIdCtrl.text.trim(),
-                            );
-                            await sys.saveVaultSecret(
-                              'ids_password',
-                              _passwordCtrl.text,
-                            );
-                            await sys.updateReminderSettings(
-                              sys.reminderSettings.copyWith(
-                                backgroundSyncEnabled: true,
-                              ),
-                            );
-                          } else if (!_savePasswordForBgSync) {
-                            await sys.deleteVaultSecret('ids_student_id');
-                            await sys.deleteVaultSecret('ids_password');
+                          if (remember &&
+                              trimmedId.isNotEmpty &&
+                              enteredPassword.isNotEmpty) {
+                            if (loginVm.lastLoginVerifiedCredentials ||
+                                reusingVerifiedSaved) {
+                              await sys.saveVaultSecret(
+                                'ids_student_id',
+                                trimmedId,
+                              );
+                              await sys.saveVaultSecret(
+                                'ids_password',
+                                enteredPassword,
+                              );
+                              _loadedSavedStudentId = trimmedId;
+                              _loadedSavedPassword = enteredPassword;
+                              await sys.updateReminderSettings(
+                                sys.reminderSettings.copyWith(
+                                  backgroundSyncEnabled: enableBgSync,
+                                ),
+                              );
+                            } else {
+                              passwordNotSaved = true;
+                            }
+                          } else if (!remember) {
+                            await loginVm.clearSavedCredentials();
                           }
                         }
                         if (ok && context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(loginVm.statusMessage)),
+                            SnackBar(
+                              content: Text(
+                                passwordNotSaved
+                                    ? context.l10n.loginPasswordNotVerified
+                                    : loginVm.statusMessage,
+                              ),
+                            ),
                           );
                           if (!widget.isGate) {
                             Navigator.pop(context);
@@ -297,11 +452,21 @@ class _LoginPageState extends State<LoginPage> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.login_rounded),
+                    : Icon(
+                        hasReadySavedLogin
+                            ? Icons.flash_on_rounded
+                            : Icons.login_rounded,
+                      ),
                 label: Text(
                   loginVm.isBusy
                       ? context.l10n.login19
-                      : (widget.isGate ? context.l10n.login20 : context.l10n.login21),
+                      : hasReadySavedLogin
+                          ? (widget.isGate
+                              ? context.l10n.loginDirectSignIn
+                              : context.l10n.loginDirectResync)
+                          : (widget.isGate
+                              ? context.l10n.login20
+                              : context.l10n.login21),
                 ),
               ),
               if (widget.isGate) ...[
@@ -330,6 +495,8 @@ class _LoginPageState extends State<LoginPage> {
                   onPressed: loginVm.isBusy
                       ? null
                       : () async {
+                          await _flushProxy();
+                          if (!mounted) return;
                           final ok = await loginVm.syncWithExistingSession(
                             syncSchedule: _syncSchedule,
                             syncScores: _syncScores,
@@ -375,10 +542,18 @@ class _LoginPageState extends State<LoginPage> {
                       hintText: 'https://...',
                       border: OutlineInputBorder(),
                     ),
+                    // Saving rewrites settings and rebuilds every listener, so
+                    // wait until typing pauses instead of saving per keystroke.
                     onChanged: (v) {
-                      settingsVm.update(
-                        settings.copyWith(proxyBaseUrl: v.trim()),
+                      _proxySaveDebounce?.cancel();
+                      _proxySaveDebounce = Timer(
+                        const Duration(milliseconds: 600),
+                        () => _saveProxy(v),
                       );
+                    },
+                    onSubmitted: (v) {
+                      _proxySaveDebounce?.cancel();
+                      _saveProxy(v);
                     },
                   ),
                 ],

@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/app_type_scale.dart';
 import '../data/course_color_sets.dart';
@@ -563,108 +563,133 @@ class ScheduleGrid extends StatelessWidget {
     final effectiveFg =
         isCurrent ? fg : fg.withValues(alpha: 0.55);
 
+    final l10n = context.l10n;
+    // One spoken label per block for TalkBack instead of its scattered texts.
+    final semanticsLabel = StringBuffer(
+      l10n.scheduleCourseSemantics(
+        l10n.weekdayShort(primary.weekday),
+        primary.startSection,
+        primary.endSection,
+        primary.name,
+      ),
+    );
+    if (primary.classroom.isNotEmpty) {
+      semanticsLabel.write(l10n.scheduleCourseSemanticsRoom(primary.classroom));
+    }
+    if (group.length > 1) {
+      semanticsLabel.write(l10n.scheduleCourseSemanticsMore(group.length - 1));
+    }
+    if (!isCurrent) semanticsLabel.write(l10n.scheduleCourseSemanticsInactive);
+
     final cardContent = Material(
       color: liquidGlass ? Colors.transparent : effectiveBg,
       borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
       elevation: liquidGlass ? 0 : (isCurrent ? 1 : 0),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
+      child: Semantics(
+        container: true,
+        button: true,
+        label: semanticsLabel.toString(),
+        excludeSemantics: true,
         onTap: () => onTapCourses(group),
-        child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: Stack(
-            children: [
-              SingleChildScrollView(
-                physics: const NeverScrollableScrollPhysics(),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isCurrent ? primary.name : context.l10n.scheduleGrid10(primary.name),
-                      maxLines: isSemesterOverview
-                          ? (primary.span >= 3 ? 2 : 1)
-                          : (primary.span >= 3 ? 3 : 2),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: AppTypeScale.caption,
-                        height: 1.15,
-                        fontWeight: FontWeight.w700,
-                        color: effectiveFg,
-                      ),
-                    ),
-                    if (primary.classroom.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
+          onTap: () => onTapCourses(group),
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        '@${primary.classroom}',
-                        maxLines: isSemesterOverview ? 1 : 2,
+                        isCurrent ? primary.name : context.l10n.scheduleGrid10(primary.name),
+                        maxLines: isSemesterOverview
+                            ? (primary.span >= 3 ? 2 : 1)
+                            : (primary.span >= 3 ? 3 : 2),
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: AppTypeScale.micro,
-                          height: 1.1,
-                          color: effectiveFg.withValues(alpha: 0.85),
+                          fontSize: AppTypeScale.caption,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: effectiveFg,
                         ),
                       ),
-                    ],
-                    if (compactWeeks.isNotEmpty) ...[
-                      const SizedBox(height: 1),
-                      Text(
-                        compactWeeks,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: AppTypeScale.micro,
-                          height: 1.1,
-                          color: effectiveFg.withValues(alpha: 0.78),
+                      if (primary.classroom.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          '@${primary.classroom}',
+                          maxLines: isSemesterOverview ? 1 : 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: AppTypeScale.micro,
+                            height: 1.1,
+                            color: effectiveFg.withValues(alpha: 0.85),
+                          ),
                         ),
-                      ),
+                      ],
+                      if (compactWeeks.isNotEmpty) ...[
+                        const SizedBox(height: 1),
+                        Text(
+                          compactWeeks,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: AppTypeScale.micro,
+                            height: 1.1,
+                            color: effectiveFg.withValues(alpha: 0.78),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (group.length > 1)
-                Positioned(
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 1,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '+${group.length - 1}',
-                      style: const TextStyle(
-                        fontSize: AppTypeScale.micro,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                if (group.length > 1)
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 1,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '+${group.length - 1}',
+                        style: const TextStyle(
+                          fontSize: AppTypeScale.micro,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              if (coursesWithPendingTodos.contains(primary.name.trim()))
-                Positioned(
-                  right: 1,
-                  top: 1,
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFFFBBF24)
-                          : const Color(0xFFD97706),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.85),
-                        width: 0.8,
+                if (coursesWithPendingTodos.contains(primary.name.trim()))
+                  Positioned(
+                    right: 1,
+                    top: 1,
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? const Color(0xFFFBBF24)
+                            : const Color(0xFFD97706),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.85),
+                          width: 0.8,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -734,7 +759,7 @@ class ScheduleGrid extends StatelessWidget {
     final left = dayIndex * colWidth + 1.5;
     final width = (colWidth - 3.0).clamp(24.0, 500.0);
 
-    final examInkWell = InkWell(
+    final examInkWellRaw = InkWell(
       borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
       onTap: onTapExam != null ? () => onTapExam!(exam) : null,
       child: Padding(
@@ -779,6 +804,18 @@ class ScheduleGrid extends StatelessWidget {
           ],
         ),
       ),
+    );
+
+    final examInkWell = Semantics(
+      container: true,
+      button: onTapExam != null,
+      label: context.l10n.scheduleExamSemantics(
+        exam.courseName,
+        exam.clockRangeText,
+      ),
+      excludeSemantics: true,
+      onTap: onTapExam != null ? () => onTapExam!(exam) : null,
+      child: examInkWellRaw,
     );
 
     return Positioned(

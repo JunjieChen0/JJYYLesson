@@ -1,3 +1,4 @@
+import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 
 /// Represents a scheduled examination record (synced or user-created).
@@ -34,6 +35,16 @@ class ExamEntry {
     final end = endDateTime ?? startDateTime;
     if (end == null) return false;
     return end.isBefore(now);
+  }
+
+  /// Filters out exams that have already finished at [now] (defaults to Beijing
+  /// time). Entries without a known date/time are kept.
+  static List<ExamEntry> removeFinished(
+    Iterable<ExamEntry> entries, {
+    DateTime? now,
+  }) {
+    final clock = now ?? ScheduleTimeFormat.nowBeijing();
+    return entries.where((e) => !e.isFinishedAt(clock)).toList();
   }
 
   bool isOngoingAt(DateTime now) {

@@ -19,6 +19,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonDelete => '删除';
 
   @override
+  String get commonEdit => '编辑';
+
+  @override
   String get commonSave => '保存';
 
   @override
@@ -826,6 +829,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresFiveLevel => '五级中位 (优95/良85)';
 
   @override
+  String get scoresBestAttemptOnly => '重修/补考只计最高一次';
+
+  @override
+  String get scoresBestAttemptOnlyHint =>
+      '同一课程号有多条成绩时，GPA 与均分只取绩点最高的一次。请以学校官方口径为准';
+
+  @override
   String get scoresTableGrade => '等级';
 
   @override
@@ -954,6 +964,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get login20 => '登录并进入课表';
+
+  @override
+  String get loginDirectSignIn => '一键登录并同步';
+
+  @override
+  String get loginDirectResync => '一键重登并同步';
+
+  @override
+  String get loginRememberPassword => '记住密码';
+
+  @override
+  String get loginRememberPasswordHint => '使用本机硬件安全区加密保存，下次可直接一键登录';
 
   @override
   String get login19 => '正在验证并同步...';
@@ -3951,6 +3973,37 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String scheduleCourseSemantics(
+    Object weekday,
+    Object start,
+    Object end,
+    Object name,
+  ) {
+    return '$weekday 第$start–$end节：$name';
+  }
+
+  @override
+  String scheduleCourseSemanticsRoom(Object room) {
+    return '，教室 $room';
+  }
+
+  @override
+  String scheduleCourseSemanticsMore(Object count) {
+    return '，另有 $count 门重叠课程';
+  }
+
+  @override
+  String get scheduleCourseSemanticsInactive => '（非本周）';
+
+  @override
+  String scheduleExamSemantics(Object name, Object time) {
+    return '考试：$name，$time';
+  }
+
+  @override
+  String get scheduleTitleTodayHint => '点按回到今天';
+
+  @override
   String scheduleGrid9(Object p0) {
     return '周$p0';
   }
@@ -4209,6 +4262,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginVmCookieImported => '已导入会话 Cookie，可直接点击同步按钮测试教务拉取';
+
+  @override
+  String get loginPasswordNotVerified =>
+      '已登录，但这次没有向统一身份认证提交密码，未保存密码。请退出后重新登录再勾选保存';
 
   @override
   String get loginVmDemoMode => '已进入免登录演示模式（仅内存展示，不会覆盖本地数据）';

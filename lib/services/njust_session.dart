@@ -81,6 +81,11 @@ class NjustSession {
   String proxyBaseUrl = '';
   String currentStudentId = '';
 
+  /// True only when the last [login] actually submitted the password to CAS and
+  /// CAS accepted it. False when an existing session was reused, which proves
+  /// nothing about the password or the account it belongs to.
+  bool lastLoginVerifiedCredentials = false;
+
   PreparedIdsForm? _pendingForm;
   Uri? _pendingLoginUri;
   bool? _pendingUseWebVpn;
@@ -239,10 +244,21 @@ class NjustSession {
     required String password,
     String? captcha,
     bool forceIdsLogin = false,
+    bool verifyCredentials = false,
   }) async {
     final user = username.trim();
+    lastLoginVerifiedCredentials = false;
     if (user.isEmpty || password.isEmpty) {
       throw IdsLoginException(appL10n.svcIds2);
+    }
+    final hasPendingForm =
+        _pendingForm != null && _pendingUseWebVpn == useWebVpn;
+    if (verifyCredentials && !hasPendingForm) {
+      // A still-valid IDS ticket would skip the password form entirely, so a
+      // wrong password (or another account's session) would pass unnoticed.
+      // A pending form (captcha retry) is kept: it is submitted either way.
+      cookieJar.removeForHost('ids.njust.edu.cn');
+      forceIdsLogin = true;
     }
 
     log.info('IDS', '开始统一身份认证登录 (webvpn=$useWebVpn, force=$forceIdsLogin)');
@@ -501,6 +517,7 @@ class NjustSession {
     }
 
     currentStudentId = user;
+    lastLoginVerifiedCredentials = true;
     log.info(
       'IDS',
       '统一身份认证成功，已建立教务会话 (final=${finalBkjwResult.finalUri}, title=$finalTitle, cookies=$finalCookies)',
@@ -658,7 +675,7 @@ class NjustSession {
       formBody: fields,
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        if (headers != null) ...headers,
+        ...?headers,
       },
       allowWebVpnRewrite: !bypassWebVpn,
     );
@@ -678,7 +695,7 @@ class NjustSession {
       rawBody: jsonBody,
       headers: {
         'Content-Type': 'application/json;charset=UTF-8',
-        if (headers != null) ...headers,
+        ...?headers,
       },
       allowWebVpnRewrite: !bypassWebVpn,
     );
@@ -724,7 +741,7 @@ class NjustSession {
       formBody: fields,
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        if (headers != null) ...headers,
+        ...?headers,
       },
     );
     return _decodeResponse(resp);

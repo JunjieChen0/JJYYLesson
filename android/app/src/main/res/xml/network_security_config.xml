@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Plain HTTP is only allowed for campus hosts that still serve it
+  (bkjw.njust.edu.cn and the library OPAC at 202.119.83.14); everything
+  else, including update downloads and WebDAV, must use HTTPS.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">njust.edu.cn</domain>
+        <domain includeSubdomains="false">202.119.83.14</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

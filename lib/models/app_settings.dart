@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../data/course_color_sets.dart';
 import '../l10n/l10n.dart';
@@ -74,6 +74,7 @@ class AppSettings {
     this.semesterStartDate,
     this.totalWeeks = 20,
     this.useWebVpn = false,
+    this.rememberPassword = true,
     this.proxyBaseUrl = '',
     this.avatarBase64,
     this.courseColorOverrides = const {},
@@ -93,6 +94,7 @@ class AppSettings {
   final DateTime? semesterStartDate;
   final int totalWeeks;
   final bool useWebVpn;
+  final bool rememberPassword;
   final String proxyBaseUrl;
   final String? avatarBase64;
 
@@ -133,6 +135,7 @@ class AppSettings {
     bool clearSemesterStartDate = false,
     int? totalWeeks,
     bool? useWebVpn,
+    bool? rememberPassword,
     String? proxyBaseUrl,
     String? avatarBase64,
     bool clearAvatar = false,
@@ -157,6 +160,7 @@ class AppSettings {
           : (semesterStartDate ?? this.semesterStartDate),
       totalWeeks: totalWeeks ?? this.totalWeeks,
       useWebVpn: useWebVpn ?? this.useWebVpn,
+      rememberPassword: rememberPassword ?? this.rememberPassword,
       proxyBaseUrl: proxyBaseUrl ?? this.proxyBaseUrl,
       avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
       courseColorOverrides: courseColorOverrides ?? this.courseColorOverrides,
@@ -178,6 +182,7 @@ class AppSettings {
         'semesterStartDate': semesterStartDate?.toIso8601String(),
         'totalWeeks': totalWeeks,
         'useWebVpn': useWebVpn,
+        'rememberPassword': rememberPassword,
         'proxyBaseUrl': proxyBaseUrl,
         'avatarBase64': avatarBase64,
         'courseColorOverrides': courseColorOverrides,
@@ -215,6 +220,7 @@ class AppSettings {
           : null,
       totalWeeks: ((json['totalWeeks'] as num?) ?? 20).toInt().clamp(1, 30),
       useWebVpn: (json['useWebVpn'] as bool?) ?? false,
+      rememberPassword: (json['rememberPassword'] as bool?) ?? true,
       proxyBaseUrl: (json['proxyBaseUrl'] as String?) ?? '',
       avatarBase64: json['avatarBase64'] as String?,
       courseColorOverrides: overrides,

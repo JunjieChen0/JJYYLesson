@@ -19,6 +19,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDelete => 'Delete';
 
   @override
+  String get commonEdit => 'Edit';
+
+  @override
   String get commonSave => 'Save';
 
   @override
@@ -858,6 +861,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresFiveLevel => '5-level mid (A 95 / B 85)';
 
   @override
+  String get scoresBestAttemptOnly => 'Count only the best attempt';
+
+  @override
+  String get scoresBestAttemptOnlyHint =>
+      'When a course has several grades (retake or makeup), GPA and average use only the highest. Check the official rule.';
+
+  @override
   String get scoresTableGrade => 'Grade';
 
   @override
@@ -988,6 +998,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get login20 => 'Sign in and open schedule';
+
+  @override
+  String get loginDirectSignIn => 'One-tap sign in & sync';
+
+  @override
+  String get loginDirectResync => 'One-tap re-sync';
+
+  @override
+  String get loginRememberPassword => 'Remember password';
+
+  @override
+  String get loginRememberPasswordHint =>
+      'Encrypted in device secure storage for one-tap sign-in next time';
 
   @override
   String get login19 => 'Verifying and syncing...';
@@ -4076,6 +4099,37 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String scheduleCourseSemantics(
+    Object weekday,
+    Object start,
+    Object end,
+    Object name,
+  ) {
+    return '$weekday, periods $start–$end: $name';
+  }
+
+  @override
+  String scheduleCourseSemanticsRoom(Object room) {
+    return ', room $room';
+  }
+
+  @override
+  String scheduleCourseSemanticsMore(Object count) {
+    return ', plus $count overlapping';
+  }
+
+  @override
+  String get scheduleCourseSemanticsInactive => ' (not this week)';
+
+  @override
+  String scheduleExamSemantics(Object name, Object time) {
+    return 'Exam: $name, $time';
+  }
+
+  @override
+  String get scheduleTitleTodayHint => 'Tap to go back to today';
+
+  @override
   String scheduleGrid9(Object p0) {
     return '$p0';
   }
@@ -4337,6 +4391,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get loginVmCookieImported =>
       'Session cookies imported — tap sync to test fetching from the academic system';
+
+  @override
+  String get loginPasswordNotVerified =>
+      'Signed in, but the password was not checked by the campus login this time, so it was not saved. Sign out and sign in again to save it.';
 
   @override
   String get loginVmDemoMode =>

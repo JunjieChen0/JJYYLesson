@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../services/system_integration_service.dart';
@@ -379,16 +379,22 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                           style: Theme.of(context).textTheme.titleSmall,
                         ),
                       ),
-                      TextButton.icon(
-                        key: const ValueKey('widget_help_header_btn'),
-                        onPressed: () => _showWidgetAddGuideSheet(
-                          context,
-                          status: _widgetStatus,
-                        ),
-                        icon: const Icon(Icons.help_outline_rounded, size: 16),
-                        label: Text(context.l10n.remind22),
-                        style: TextButton.styleFrom(
-                          visualDensity: VisualDensity.compact,
+                      Flexible(
+                        child: TextButton.icon(
+                          key: const ValueKey('widget_help_header_btn'),
+                          onPressed: () => _showWidgetAddGuideSheet(
+                            context,
+                            status: _widgetStatus,
+                          ),
+                          icon: const Icon(Icons.help_outline_rounded, size: 16),
+                          label: Text(
+                            context.l10n.remind22,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
                         ),
                       ),
                     ],

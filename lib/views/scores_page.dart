@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
@@ -45,8 +45,8 @@ class _ScoresPageState extends State<ScoresPage> {
   }
 
   String _semesterDisplayLabel(BuildContext context, String sem) {
-    if (sem == '全部') return context.l10n.scoresAllSemesters;
-    if (sem == '模拟学期') return context.l10n.scoresSimulatedSemester;
+    if (sem == ScoresViewModel.allSemesters) return context.l10n.scoresAllSemesters;
+    if (sem == ScoresViewModel.simulatedSemester) return context.l10n.scoresSimulatedSemester;
     return sem;
   }
 
@@ -133,7 +133,7 @@ class _ScoresPageState extends State<ScoresPage> {
         final cetScores = vm.cetScores;
         final cetSummary = vm.cetSummary;
         final useSemesterGrouping =
-            vm.selectedSemester == '全部' &&
+            vm.selectedSemester == ScoresViewModel.allSemesters &&
             vm.sortMode == ScoreSortMode.defaultOrder;
 
         if (_searchController.text != vm.searchQuery &&
@@ -366,7 +366,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       vm,
                       entry,
                       liquidGlass: liquidGlass,
-                      showSemesterTag: vm.selectedSemester == '全部',
+                      showSemesterTag: vm.selectedSemester == ScoresViewModel.allSemesters,
                     ),
                 ],
               ] else if (_tabIndex == 1) ...[
@@ -465,9 +465,9 @@ class _ScoresPageState extends State<ScoresPage> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        vm.selectedSemester == '全部'
+                        vm.selectedSemester == ScoresViewModel.allSemesters
                             ? context.l10n.scoresOverall
-                            : vm.selectedSemester == '模拟学期'
+                            : vm.selectedSemester == ScoresViewModel.simulatedSemester
                                 ? context.l10n.scoresSimulatedSemester
                                 : context.l10n.scoresSemesterLabel(vm.selectedSemester),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -1666,6 +1666,14 @@ class _ScoresPageState extends State<ScoresPage> {
                     ],
                     selected: {activeStd},
                     onSelectionChanged: (s) => vm.setLevelStandard(s.first),
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('scores_best_attempt_switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(context.l10n.scoresBestAttemptOnly),
+                    subtitle: Text(context.l10n.scoresBestAttemptOnlyHint),
+                    value: vm.bestAttemptOnly,
+                    onChanged: vm.setBestAttemptOnly,
                   ),
                   const SizedBox(height: 12),
                   Container(
