@@ -131,174 +131,10 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
 
   Future<void> _openCourseEditor({CourseBlockData? existing}) async {
     final vm = AppScope.of(context).scheduleViewModel;
-    final nameCtrl = TextEditingController(text: existing?.name ?? '');
-    final teacherCtrl = TextEditingController(text: existing?.teacher ?? '');
-    final roomCtrl = TextEditingController(text: existing?.classroom ?? '');
-    final weeksCtrl = TextEditingController(
-      text: existing?.weekSpec.rawText.isNotEmpty == true
-          ? existing!.weekSpec.rawText
-          : '1-16(周)',
-    );
-    final codeCtrl = TextEditingController(text: existing?.courseCode ?? '');
-    var weekday = (existing?.weekday ?? 1).clamp(1, 7);
-    var startSec =
-        (existing?.startSection ?? 1).clamp(1, ScheduleTimeFormat.maxSection);
-    var endSec = ScheduleTimeFormat.isNoonSection(startSec)
-        ? ScheduleTimeFormat.noonSection
-        : (existing?.endSection ?? 2)
-            .clamp(startSec, ScheduleTimeFormat.totalSections);
-
     final saved = await showDialog<CourseBlockData>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(existing == null ? context.l10n.custom16 : context.l10n.custom17),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameCtrl,
-                  decoration: InputDecoration(labelText: context.l10n.custom18),
-                ),
-                TextField(
-                  controller: roomCtrl,
-                  decoration: InputDecoration(labelText: context.l10n.custom19),
-                ),
-                TextField(
-                  controller: teacherCtrl,
-                  decoration: InputDecoration(labelText: context.l10n.custom20),
-                ),
-                TextField(
-                  controller: weeksCtrl,
-                  decoration: InputDecoration(
-                    labelText: context.l10n.custom21,
-                    hintText: context.l10n.custom22,
-                  ),
-                ),
-                TextField(
-                  controller: codeCtrl,
-                  decoration: InputDecoration(labelText: context.l10n.custom23),
-                ),
-                DropdownButtonFormField<int>(
-                  initialValue: weekday,
-                  decoration: InputDecoration(labelText: context.l10n.custom24),
-                  items: [
-                    for (var d = 1; d <= 7; d++)
-                      DropdownMenuItem(
-                        value: d,
-                        child: Text(context.l10n.weekdayShort(d)),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => weekday = v ?? weekday),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: startSec,
-                        decoration: InputDecoration(labelText: context.l10n.custom32),
-                        items: [
-                          for (var s = 1;
-                              s <= ScheduleTimeFormat.totalSections;
-                              s++)
-                            DropdownMenuItem(
-                              value: s,
-                              child: Text(
-                                context.l10n.custom33(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
-                              ),
-                            ),
-                          DropdownMenuItem(
-                            value: ScheduleTimeFormat.noonSection,
-                            child: Text(
-                              context.l10n.custom34(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
-                            ),
-                          ),
-                        ],
-                        onChanged: (v) => setState(() {
-                          startSec = v ?? startSec;
-                          if (ScheduleTimeFormat.isNoonSection(startSec)) {
-                            endSec = ScheduleTimeFormat.noonSection;
-                          } else if (ScheduleTimeFormat.isNoonSection(endSec) ||
-                              endSec < startSec) {
-                            endSec = startSec;
-                          }
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: endSec,
-                        decoration: InputDecoration(labelText: context.l10n.custom35),
-                        items: ScheduleTimeFormat.isNoonSection(startSec)
-                            ? [
-                                DropdownMenuItem(
-                                  value: ScheduleTimeFormat.noonSection,
-                                  child: Text(
-                                    context.l10n.custom36(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
-                                  ),
-                                ),
-                              ]
-                            : [
-                                for (var s = startSec;
-                                    s <= ScheduleTimeFormat.totalSections;
-                                    s++)
-                                  DropdownMenuItem(
-                                    value: s,
-                                    child: Text(
-                                      context.l10n.custom37(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
-                                    ),
-                                  ),
-                              ],
-                        onChanged: (v) => setState(() => endSec = v ?? endSec),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(context.l10n.custom38),
-            ),
-            FilledButton(
-              onPressed: () {
-                final name = nameCtrl.text.trim();
-                if (name.isEmpty) return;
-                final spec = WeekSpec.parse(weeksCtrl.text.trim());
-                if (spec.isEmpty) return;
-                Navigator.pop(
-                  ctx,
-                  CourseBlockData(
-                    id: existing?.id ??
-                        'custom_${DateTime.now().microsecondsSinceEpoch}',
-                    name: name,
-                    courseCode: codeCtrl.text.trim(),
-                    teacher: teacherCtrl.text.trim(),
-                    classroom: roomCtrl.text.trim(),
-                    weekday: weekday,
-                    startSection: startSec,
-                    endSection: endSec,
-                    weekSpec: spec,
-                    isCustom: true,
-                  ),
-                );
-              },
-              child: Text(context.l10n.custom39),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _CustomCourseEditorDialog(existing: existing),
     );
-
-    nameCtrl.dispose();
-    teacherCtrl.dispose();
-    roomCtrl.dispose();
-    weeksCtrl.dispose();
-    codeCtrl.dispose();
 
     if (saved != null) {
       if (existing == null) {
@@ -307,5 +143,203 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
         await vm.updateCustomCourse(saved);
       }
     }
+  }
+}
+
+class _CustomCourseEditorDialog extends StatefulWidget {
+  const _CustomCourseEditorDialog({this.existing});
+
+  final CourseBlockData? existing;
+
+  @override
+  State<_CustomCourseEditorDialog> createState() =>
+      _CustomCourseEditorDialogState();
+}
+
+class _CustomCourseEditorDialogState extends State<_CustomCourseEditorDialog> {
+  late final TextEditingController _nameCtrl;
+  late final TextEditingController _teacherCtrl;
+  late final TextEditingController _roomCtrl;
+  late final TextEditingController _weeksCtrl;
+  late final TextEditingController _codeCtrl;
+  late int _weekday;
+  late int _startSec;
+  late int _endSec;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existing;
+    _nameCtrl = TextEditingController(text: existing?.name ?? '');
+    _teacherCtrl = TextEditingController(text: existing?.teacher ?? '');
+    _roomCtrl = TextEditingController(text: existing?.classroom ?? '');
+    _weeksCtrl = TextEditingController(
+      text: existing?.weekSpec.rawText.isNotEmpty == true
+          ? existing!.weekSpec.rawText
+          : '1-16(周)',
+    );
+    _codeCtrl = TextEditingController(text: existing?.courseCode ?? '');
+    _weekday = (existing?.weekday ?? 1).clamp(1, 7);
+    _startSec =
+        (existing?.startSection ?? 1).clamp(1, ScheduleTimeFormat.maxSection);
+    _endSec = ScheduleTimeFormat.isNoonSection(_startSec)
+        ? ScheduleTimeFormat.noonSection
+        : (existing?.endSection ?? 2)
+            .clamp(_startSec, ScheduleTimeFormat.totalSections);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _teacherCtrl.dispose();
+    _roomCtrl.dispose();
+    _weeksCtrl.dispose();
+    _codeCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final existing = widget.existing;
+    return AlertDialog(
+      title: Text(existing == null ? context.l10n.custom16 : context.l10n.custom17),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              decoration: InputDecoration(labelText: context.l10n.custom18),
+            ),
+            TextField(
+              controller: _roomCtrl,
+              decoration: InputDecoration(labelText: context.l10n.custom19),
+            ),
+            TextField(
+              controller: _teacherCtrl,
+              decoration: InputDecoration(labelText: context.l10n.custom20),
+            ),
+            TextField(
+              controller: _weeksCtrl,
+              decoration: InputDecoration(
+                labelText: context.l10n.custom21,
+                hintText: context.l10n.custom22,
+              ),
+            ),
+            TextField(
+              controller: _codeCtrl,
+              decoration: InputDecoration(labelText: context.l10n.custom23),
+            ),
+            DropdownButtonFormField<int>(
+              initialValue: _weekday,
+              decoration: InputDecoration(labelText: context.l10n.custom24),
+              items: [
+                for (var d = 1; d <= 7; d++)
+                  DropdownMenuItem(
+                    value: d,
+                    child: Text(context.l10n.weekdayShort(d)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _weekday = v ?? _weekday),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _startSec,
+                    decoration: InputDecoration(labelText: context.l10n.custom32),
+                    items: [
+                      for (var s = 1;
+                          s <= ScheduleTimeFormat.totalSections;
+                          s++)
+                        DropdownMenuItem(
+                          value: s,
+                          child: Text(
+                            context.l10n.custom33(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
+                          ),
+                        ),
+                      DropdownMenuItem(
+                        value: ScheduleTimeFormat.noonSection,
+                        child: Text(
+                          context.l10n.custom34(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
+                        ),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _startSec = v ?? _startSec;
+                      if (ScheduleTimeFormat.isNoonSection(_startSec)) {
+                        _endSec = ScheduleTimeFormat.noonSection;
+                      } else if (ScheduleTimeFormat.isNoonSection(_endSec) ||
+                          _endSec < _startSec) {
+                        _endSec = _startSec;
+                      }
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _endSec,
+                    decoration: InputDecoration(labelText: context.l10n.custom35),
+                    items: ScheduleTimeFormat.isNoonSection(_startSec)
+                        ? [
+                            DropdownMenuItem(
+                              value: ScheduleTimeFormat.noonSection,
+                              child: Text(
+                                context.l10n.custom36(ScheduleTimeFormat.noonSectionTime.start, ScheduleTimeFormat.noonSectionTime.end),
+                              ),
+                            ),
+                          ]
+                        : [
+                            for (var s = _startSec;
+                                s <= ScheduleTimeFormat.totalSections;
+                                s++)
+                              DropdownMenuItem(
+                                value: s,
+                                child: Text(
+                                  context.l10n.custom37(s, ScheduleTimeFormat.sectionAt(s).start, ScheduleTimeFormat.sectionAt(s).end),
+                                ),
+                              ),
+                          ],
+                    onChanged: (v) => setState(() => _endSec = v ?? _endSec),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.custom38),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _nameCtrl.text.trim();
+            if (name.isEmpty) return;
+            final spec = WeekSpec.parse(_weeksCtrl.text.trim());
+            if (spec.isEmpty) return;
+            Navigator.pop(
+              context,
+              CourseBlockData(
+                id: existing?.id ??
+                    'custom_${DateTime.now().microsecondsSinceEpoch}',
+                name: name,
+                courseCode: _codeCtrl.text.trim(),
+                teacher: _teacherCtrl.text.trim(),
+                classroom: _roomCtrl.text.trim(),
+                weekday: _weekday,
+                startSection: _startSec,
+                endSection: _endSec,
+                weekSpec: spec,
+                isCustom: true,
+              ),
+            );
+          },
+          child: Text(context.l10n.custom39),
+        ),
+      ],
+    );
   }
 }

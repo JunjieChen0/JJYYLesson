@@ -60,6 +60,9 @@ class ScoresViewModel extends ChangeNotifier {
   /// Semester stored on simulated entries; persisted, so its value must not change.
   static const String simulatedSemester = '模拟学期';
 
+  /// Internal grouping key for entries with no semester string (UI label comes from l10n).
+  static const String otherSemester = '其他学期';
+
   String _selectedSemester = allSemesters;
   bool _simulationMode = false;
   LevelScoreStandard _levelStandard = LevelScoreStandard.njustTenLevel;
@@ -115,6 +118,8 @@ class ScoresViewModel extends ChangeNotifier {
     if (a == b) return 0;
     if (a == simulatedSemester) return -1;
     if (b == simulatedSemester) return 1;
+    if (a == otherSemester) return 1;
+    if (b == otherSemester) return -1;
     return b.compareTo(a);
   }
 
@@ -202,7 +207,8 @@ class ScoresViewModel extends ChangeNotifier {
   List<MapEntry<String, List<ScoreEntry>>> get groupedFilteredScores {
     final map = <String, List<ScoreEntry>>{};
     for (final entry in filteredScores) {
-      final sem = entry.semester.trim().isEmpty ? '其他学期' : entry.semester.trim();
+      final sem =
+          entry.semester.trim().isEmpty ? otherSemester : entry.semester.trim();
       (map[sem] ??= []).add(entry);
     }
     final keys = map.keys.toList()..sort(_compareSemesterDesc);

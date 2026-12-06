@@ -330,9 +330,12 @@ class BackupPage extends StatelessWidget {
       );
       if (file == null) return;
       final bytes = await file.readAsBytes();
+      final settings = controller.settingsViewModel.settings;
       final parsed = await controller.scheduleViewModel.importFromXlsBytes(
         bytes,
         fileName: file.name,
+        overrideStart: settings.semesterStartDate,
+        totalWeeks: settings.totalWeeks,
       );
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -373,10 +376,17 @@ class BackupPage extends StatelessWidget {
     // Defense in depth: never half-restore into demo-mode (in-memory) VMs.
     if (controller.loginViewModel.isDemoMode) return;
     final payload = BackupService.decodeBackupBytes(bytes);
+    final safeSettings = payload.settings.copyWith(
+      proxyBaseUrl: controller.settingsViewModel.settings.proxyBaseUrl,
+    );
+    await controller.settingsViewModel.update(safeSettings);
     await controller.scheduleViewModel.replaceAll(
       schedule: payload.schedule,
       customCourses: payload.customCourses,
       adjustments: payload.adjustments,
+      overrideStart: safeSettings.semesterStartDate,
+      totalWeeks: safeSettings.totalWeeks,
+      recalculateWeek: true,
     );
     await controller.scoresViewModel.setScores(payload.scores);
     await controller.scoresViewModel.setCetScores(payload.cetScores);
@@ -384,10 +394,6 @@ class BackupPage extends StatelessWidget {
       synced: payload.exams.where((e) => !e.isCustom).toList(),
       custom: payload.exams.where((e) => e.isCustom).toList(),
     );
-    final safeSettings = payload.settings.copyWith(
-      proxyBaseUrl: controller.settingsViewModel.settings.proxyBaseUrl,
-    );
-    await controller.settingsViewModel.update(safeSettings);
     await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
     if (payload.reminderSettings != null) {
       await controller.systemIntegrationService

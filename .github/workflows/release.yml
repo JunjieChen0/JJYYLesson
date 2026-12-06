@@ -87,7 +87,14 @@ jobs:
 
       # 与 dist 分支保持一致，只发布手机常用的两种架构。
       - name: Build Split Release APKs
-        run: flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64
+        env:
+          WXPUSHER_APP_TOKEN: ${{ secrets.WXPUSHER_APP_TOKEN }}
+          WXPUSHER_UID: ${{ secrets.WXPUSHER_UID }}
+        run: >
+          flutter build apk --release --split-per-abi
+          --target-platform android-arm,android-arm64
+          --dart-define="WXPUSHER_APP_TOKEN=${WXPUSHER_APP_TOKEN}"
+          --dart-define="WXPUSHER_UID=${WXPUSHER_UID}"
 
       - name: Generate release notes and update.json
         run: |

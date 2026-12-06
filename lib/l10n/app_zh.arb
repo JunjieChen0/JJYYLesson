@@ -3828,5 +3828,13 @@
     "placeholders": {
       "p0": {}
     }
+  },
+  "scoresOtherSemester": "其他学期",
+  "webdavDeleteConfirmTitle": "确认删除云端备份？",
+  "webdavDeleteConfirmContent": "将永久删除云端文件 {p0}，此操作不可恢复。",
+  "@webdavDeleteConfirmContent": {
+    "placeholders": {
+      "p0": {}
+    }
   }
 }

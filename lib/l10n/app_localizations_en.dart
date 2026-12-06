@@ -5418,4 +5418,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String peerBusyPrefix(Object p0) {
     return '$p0: ';
   }
+
+  @override
+  String get scoresOtherSemester => 'Other Semesters';
+
+  @override
+  String get webdavDeleteConfirmTitle => 'Delete cloud backup?';
+
+  @override
+  String webdavDeleteConfirmContent(Object p0) {
+    return 'Permanently delete $p0 from WebDAV? This cannot be undone.';
+  }
 }

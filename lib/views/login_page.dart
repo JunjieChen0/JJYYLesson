@@ -596,32 +596,10 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _promptCookieImport(BuildContext context) async {
     final loginVm = AppScope.of(context).loginViewModel;
-    final ctrl = TextEditingController();
     final raw = await showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(context.l10n.login31),
-        content: TextField(
-          controller: ctrl,
-          maxLines: 3,
-          decoration: InputDecoration(
-            hintText: 'JSESSIONID=...; route=...',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(context.l10n.login32),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: Text(context.l10n.login33),
-          ),
-        ],
-      ),
+      builder: (_) => const _CookieImportDialog(),
     );
-    ctrl.dispose();
     if (raw != null && raw.isNotEmpty) {
       await loginVm.importRawCookies(raw);
     }
@@ -629,56 +607,22 @@ class _LoginPageState extends State<LoginPage> {
 
   Future<void> _promptHtmlImport(BuildContext context) async {
     final controller = AppScope.of(context);
-    final ctrl = TextEditingController();
-    var target = 'schedule';
-    final raw = await showDialog<String>(
+    final submitted = await showDialog<({String target, String raw})>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(context.l10n.login34),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: target,
-                items: [
-                  DropdownMenuItem(value: 'schedule', child: Text(context.l10n.login35)),
-                  DropdownMenuItem(value: 'scores', child: Text(context.l10n.login36)),
-                  DropdownMenuItem(value: 'cet', child: Text(context.l10n.login37)),
-                  DropdownMenuItem(value: 'exams', child: Text(context.l10n.login38)),
-                ],
-                onChanged: (v) => setState(() => target = v ?? 'schedule'),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: ctrl,
-                maxLines: 5,
-                decoration: InputDecoration(
-                  hintText: context.l10n.login39,
-                  border: OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(context.l10n.login40),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, ctrl.text),
-              child: Text(context.l10n.login41),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => const _HtmlImportDialog(),
     );
-    ctrl.dispose();
-    if (raw == null || raw.trim().isEmpty) return;
+    if (submitted == null || submitted.raw.trim().isEmpty) return;
+    final target = submitted.target;
+    final raw = submitted.raw;
 
     try {
       if (target == 'schedule') {
-        final r = await controller.scheduleViewModel.importFromHtml(raw);
+        final settings = controller.settingsViewModel.settings;
+        final r = await controller.scheduleViewModel.importFromHtml(
+          raw,
+          overrideStart: settings.semesterStartDate,
+          totalWeeks: settings.totalWeeks,
+        );
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(context.l10n.login42(r.courses.length))),
@@ -713,5 +657,106 @@ class _LoginPageState extends State<LoginPage> {
         );
       }
     }
+  }
+}
+
+class _CookieImportDialog extends StatefulWidget {
+  const _CookieImportDialog();
+
+  @override
+  State<_CookieImportDialog> createState() => _CookieImportDialogState();
+}
+
+class _CookieImportDialogState extends State<_CookieImportDialog> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.login31),
+      content: TextField(
+        controller: _ctrl,
+        maxLines: 3,
+        decoration: const InputDecoration(
+          hintText: 'JSESSIONID=...; route=...',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.login32),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          child: Text(context.l10n.login33),
+        ),
+      ],
+    );
+  }
+}
+
+class _HtmlImportDialog extends StatefulWidget {
+  const _HtmlImportDialog();
+
+  @override
+  State<_HtmlImportDialog> createState() => _HtmlImportDialogState();
+}
+
+class _HtmlImportDialogState extends State<_HtmlImportDialog> {
+  final _ctrl = TextEditingController();
+  String _target = 'schedule';
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.login34),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          DropdownButtonFormField<String>(
+            initialValue: _target,
+            items: [
+              DropdownMenuItem(value: 'schedule', child: Text(context.l10n.login35)),
+              DropdownMenuItem(value: 'scores', child: Text(context.l10n.login36)),
+              DropdownMenuItem(value: 'cet', child: Text(context.l10n.login37)),
+              DropdownMenuItem(value: 'exams', child: Text(context.l10n.login38)),
+            ],
+            onChanged: (v) => setState(() => _target = v ?? 'schedule'),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _ctrl,
+            maxLines: 5,
+            decoration: InputDecoration(
+              hintText: context.l10n.login39,
+              border: const OutlineInputBorder(),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.login40),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (target: _target, raw: _ctrl.text)),
+          child: Text(context.l10n.login41),
+        ),
+      ],
+    );
   }
 }

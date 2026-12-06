@@ -65,12 +65,14 @@ class DiagnosticLog extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Redacts sensitive credential and cookie values before storing logs.
+  /// Redacts sensitive credential, identity, and cookie values before storing logs.
   static String sanitize(String input) {
     var out = input;
     out = out.replaceAllMapped(
-      RegExp(r'(password|passwd|pwd|token|cookie|set-cookie|ticket|execution)\s*[:=]\s*[^\s;&]+',
-          caseSensitive: false),
+      RegExp(
+        r'(password|passwd|pwd|username|student_?id|user_?id|xh|token|cookie|set-cookie|ticket|execution)(?:\s*[:=]|\s*%3[dD])\s*[^\s;&,)"\x27]+',
+        caseSensitive: false,
+      ),
       (m) => '${m.group(1)}=<REDACTED>',
     );
     return out;

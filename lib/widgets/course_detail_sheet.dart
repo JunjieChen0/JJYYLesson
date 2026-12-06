@@ -484,119 +484,28 @@ class CourseDetailSheet extends StatelessWidget {
     CourseBlockData course,
   ) async {
     final controller = AppScope.of(context);
-    var toWeek = selectedWeek;
-    var weekday = course.weekday;
-    var startSec = course.startSection.clamp(1, ScheduleTimeFormat.maxSection);
-    var endSec = startSec == ScheduleTimeFormat.noonSection
-        ? ScheduleTimeFormat.noonSection
-        : course.endSection.clamp(startSec, ScheduleTimeFormat.totalSections);
-    final roomCtrl = TextEditingController(text: course.classroom);
-
+    final configuredWeeks = controller.settingsViewModel.settings.totalWeeks;
+    final maxWeek = (configuredWeeks > selectedWeek ? configuredWeeks : selectedWeek)
+        .clamp(1, 30);
     final reason = context.l10n.courseDetailSheet51;
-    final ok = await showDialog<bool>(
+
+    final moved = await showDialog<
+        ({
+          int toWeek,
+          int weekday,
+          int startSec,
+          int endSec,
+          String classroom,
+        })>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => AlertDialog(
-          title: Text(context.l10n.courseDetailSheet30(course.name)),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(context.l10n.courseDetailSheet31(selectedWeek)),
-                const SizedBox(height: 8),
-                DropdownButtonFormField<int>(
-                  initialValue: toWeek,
-                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet32),
-                  items: [
-                    for (var w = 1; w <= 20; w++)
-                      DropdownMenuItem(value: w, child: Text(context.l10n.courseDetailSheet33(w))),
-                  ],
-                  onChanged: (v) => setState(() => toWeek = v ?? toWeek),
-                ),
-                DropdownButtonFormField<int>(
-                  initialValue: weekday,
-                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet34),
-                  items: [
-                    for (var d = 1; d <= 7; d++)
-                      DropdownMenuItem(value: d, child: Text(context.l10n.weekdayShort(d))),
-                  ],
-                  onChanged: (v) => setState(() => weekday = v ?? weekday),
-                ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: startSec,
-                        decoration: InputDecoration(labelText: context.l10n.courseDetailSheet42),
-                        items: [
-                          for (var s = 1;
-                              s <= ScheduleTimeFormat.totalSections;
-                              s++)
-                            DropdownMenuItem(value: s, child: Text(context.l10n.courseDetailSheet43(s))),
-                          DropdownMenuItem(
-                            value: ScheduleTimeFormat.noonSection,
-                            child: Text(context.l10n.courseDetailSheet44),
-                          ),
-                        ],
-                        onChanged: (v) => setState(() {
-                          startSec = v ?? startSec;
-                          if (ScheduleTimeFormat.isNoonSection(startSec)) {
-                            endSec = ScheduleTimeFormat.noonSection;
-                          } else if (ScheduleTimeFormat.isNoonSection(endSec) ||
-                              endSec < startSec) {
-                            endSec = startSec;
-                          }
-                        }),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: DropdownButtonFormField<int>(
-                        initialValue: endSec,
-                        decoration: InputDecoration(labelText: context.l10n.courseDetailSheet45),
-                        items: ScheduleTimeFormat.isNoonSection(startSec)
-                            ? [
-                                DropdownMenuItem(
-                                  value: ScheduleTimeFormat.noonSection,
-                                  child: Text(context.l10n.courseDetailSheet46),
-                                ),
-                              ]
-                            : [
-                                for (var s = startSec;
-                                    s <= ScheduleTimeFormat.totalSections;
-                                    s++)
-                                  DropdownMenuItem(
-                                    value: s,
-                                    child: Text(context.l10n.courseDetailSheet47(s)),
-                                  ),
-                              ],
-                        onChanged: (v) => setState(() => endSec = v ?? endSec),
-                      ),
-                    ),
-                  ],
-                ),
-                TextField(
-                  controller: roomCtrl,
-                  decoration: InputDecoration(labelText: context.l10n.courseDetailSheet48),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: Text(context.l10n.courseDetailSheet49),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(context.l10n.courseDetailSheet50),
-            ),
-          ],
-        ),
+      builder: (_) => _QuickMoveDialog(
+        course: course,
+        fromWeek: selectedWeek,
+        maxWeek: maxWeek,
       ),
     );
 
-    if (ok == true) {
+    if (moved != null) {
       await controller.scheduleViewModel.addAdjustment(
         CourseAdjustment(
           id: 'adj_${DateTime.now().microsecondsSinceEpoch}',
@@ -604,17 +513,16 @@ class CourseDetailSheet extends StatelessWidget {
           courseName: course.name,
           kind: CourseAdjustmentKind.move,
           fromWeek: selectedWeek,
-          toWeek: toWeek,
-          newWeekday: weekday,
-          newStartSection: startSec,
-          newEndSection: endSec,
-          newClassroom: roomCtrl.text.trim(),
+          toWeek: moved.toWeek,
+          newWeekday: moved.weekday,
+          newStartSection: moved.startSec,
+          newEndSection: moved.endSec,
+          newClassroom: moved.classroom,
           reason: reason,
         ),
       );
       if (context.mounted) Navigator.pop(context);
     }
-    roomCtrl.dispose();
   }
 
   Widget _detailRow(IconData icon, String text) {
@@ -803,6 +711,167 @@ class _CourseTodoDialogState extends State<_CourseTodoDialog> {
             Navigator.pop(context, (title: title, dueDate: _dueDate));
           },
           child: Text(context.l10n.courseDetailSheet69),
+        ),
+      ],
+    );
+  }
+}
+
+class _QuickMoveDialog extends StatefulWidget {
+  const _QuickMoveDialog({
+    required this.course,
+    required this.fromWeek,
+    required this.maxWeek,
+  });
+
+  final CourseBlockData course;
+  final int fromWeek;
+  final int maxWeek;
+
+  @override
+  State<_QuickMoveDialog> createState() => _QuickMoveDialogState();
+}
+
+class _QuickMoveDialogState extends State<_QuickMoveDialog> {
+  late int _toWeek;
+  late int _weekday;
+  late int _startSec;
+  late int _endSec;
+  late final TextEditingController _roomCtrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _toWeek = widget.fromWeek.clamp(1, widget.maxWeek);
+    _weekday = widget.course.weekday.clamp(1, 7);
+    _startSec = widget.course.startSection.clamp(1, ScheduleTimeFormat.maxSection);
+    _endSec = _startSec == ScheduleTimeFormat.noonSection
+        ? ScheduleTimeFormat.noonSection
+        : widget.course.endSection
+            .clamp(_startSec, ScheduleTimeFormat.totalSections);
+    _roomCtrl = TextEditingController(text: widget.course.classroom);
+  }
+
+  @override
+  void dispose() {
+    _roomCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.l10n.courseDetailSheet30(widget.course.name)),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(context.l10n.courseDetailSheet31(widget.fromWeek)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<int>(
+              initialValue: _toWeek,
+              decoration: InputDecoration(labelText: context.l10n.courseDetailSheet32),
+              items: [
+                for (var w = 1; w <= widget.maxWeek; w++)
+                  DropdownMenuItem(
+                    value: w,
+                    child: Text(context.l10n.courseDetailSheet33(w)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _toWeek = v ?? _toWeek),
+            ),
+            DropdownButtonFormField<int>(
+              initialValue: _weekday,
+              decoration: InputDecoration(labelText: context.l10n.courseDetailSheet34),
+              items: [
+                for (var d = 1; d <= 7; d++)
+                  DropdownMenuItem(
+                    value: d,
+                    child: Text(context.l10n.weekdayShort(d)),
+                  ),
+              ],
+              onChanged: (v) => setState(() => _weekday = v ?? _weekday),
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _startSec,
+                    decoration: InputDecoration(labelText: context.l10n.courseDetailSheet42),
+                    items: [
+                      for (var s = 1;
+                          s <= ScheduleTimeFormat.totalSections;
+                          s++)
+                        DropdownMenuItem(
+                          value: s,
+                          child: Text(context.l10n.courseDetailSheet43(s)),
+                        ),
+                      DropdownMenuItem(
+                        value: ScheduleTimeFormat.noonSection,
+                        child: Text(context.l10n.courseDetailSheet44),
+                      ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      _startSec = v ?? _startSec;
+                      if (ScheduleTimeFormat.isNoonSection(_startSec)) {
+                        _endSec = ScheduleTimeFormat.noonSection;
+                      } else if (ScheduleTimeFormat.isNoonSection(_endSec) ||
+                          _endSec < _startSec) {
+                        _endSec = _startSec;
+                      }
+                    }),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: DropdownButtonFormField<int>(
+                    initialValue: _endSec,
+                    decoration: InputDecoration(labelText: context.l10n.courseDetailSheet45),
+                    items: ScheduleTimeFormat.isNoonSection(_startSec)
+                        ? [
+                            DropdownMenuItem(
+                              value: ScheduleTimeFormat.noonSection,
+                              child: Text(context.l10n.courseDetailSheet46),
+                            ),
+                          ]
+                        : [
+                            for (var s = _startSec;
+                                s <= ScheduleTimeFormat.totalSections;
+                                s++)
+                              DropdownMenuItem(
+                                value: s,
+                                child: Text(context.l10n.courseDetailSheet47(s)),
+                              ),
+                          ],
+                    onChanged: (v) => setState(() => _endSec = v ?? _endSec),
+                  ),
+                ),
+              ],
+            ),
+            TextField(
+              controller: _roomCtrl,
+              decoration: InputDecoration(labelText: context.l10n.courseDetailSheet48),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.courseDetailSheet49),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(
+            context,
+            (
+              toWeek: _toWeek,
+              weekday: _weekday,
+              startSec: _startSec,
+              endSec: _endSec,
+              classroom: _roomCtrl.text.trim(),
+            ),
+          ),
+          child: Text(context.l10n.courseDetailSheet50),
         ),
       ],
     );

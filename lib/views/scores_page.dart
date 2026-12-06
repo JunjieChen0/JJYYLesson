@@ -47,6 +47,7 @@ class _ScoresPageState extends State<ScoresPage> {
   String _semesterDisplayLabel(BuildContext context, String sem) {
     if (sem == ScoresViewModel.allSemesters) return context.l10n.scoresAllSemesters;
     if (sem == ScoresViewModel.simulatedSemester) return context.l10n.scoresSimulatedSemester;
+    if (sem == ScoresViewModel.otherSemester) return context.l10n.scoresOtherSemester;
     return sem;
   }
 
@@ -469,7 +470,9 @@ class _ScoresPageState extends State<ScoresPage> {
                             ? context.l10n.scoresOverall
                             : vm.selectedSemester == ScoresViewModel.simulatedSemester
                                 ? context.l10n.scoresSimulatedSemester
-                                : context.l10n.scoresSemesterLabel(vm.selectedSemester),
+                                : vm.selectedSemester == ScoresViewModel.otherSemester
+                                    ? context.l10n.scoresOtherSemester
+                                    : context.l10n.scoresSemesterLabel(vm.selectedSemester),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: fg,
                               fontWeight: FontWeight.bold,

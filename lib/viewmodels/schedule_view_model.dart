@@ -217,17 +217,30 @@ class ScheduleViewModel extends ChangeNotifier {
   Future<ScheduleResult> importFromXlsBytes(
     Uint8List bytes, {
     String fileName = 'schedule.xls',
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+    DateTime? now,
   }) async {
     final parsed = ScheduleXlsParser.parseBytes(
       bytes,
       catalog: _catalog,
       fileName: fileName,
     );
-    await setSchedule(parsed);
+    await setSchedule(
+      parsed,
+      overrideStart: overrideStart,
+      totalWeeks: totalWeeks,
+      now: now,
+    );
     return parsed;
   }
 
-  Future<ScheduleResult> importFromHtml(String html) async {
+  Future<ScheduleResult> importFromHtml(
+    String html, {
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+    DateTime? now,
+  }) async {
     final parsed = NjustJwcService.parseScheduleHtml(
       html,
       catalog: _catalog,
@@ -236,7 +249,12 @@ class ScheduleViewModel extends ChangeNotifier {
     if (parsed.courses.isEmpty) {
       throw FormatException(appL10n.vmSched0);
     }
-    await setSchedule(parsed);
+    await setSchedule(
+      parsed,
+      overrideStart: overrideStart,
+      totalWeeks: totalWeeks,
+      now: now,
+    );
     return parsed;
   }
 
@@ -283,6 +301,10 @@ class ScheduleViewModel extends ChangeNotifier {
     ScheduleResult? schedule,
     required List<CourseBlockData> customCourses,
     required List<CourseAdjustment> adjustments,
+    DateTime? overrideStart,
+    int? totalWeeks,
+    DateTime? now,
+    bool recalculateWeek = false,
   }) async {
     if (schedule != null) {
       _schedule = schedule;
@@ -292,6 +314,18 @@ class ScheduleViewModel extends ChangeNotifier {
     _adjustments = List.of(adjustments);
     await _persist(() => _repository.saveCustomCourses(_customCourses));
     await _persist(() => _repository.saveAdjustments(_adjustments));
+    if (recalculateWeek || totalWeeks != null) {
+      final effectiveTotalWeeks = (totalWeeks ?? 20).clamp(1, 30);
+      final today = now ?? ScheduleTimeFormat.nowBeijing();
+      _selectedWeek = _schedule
+          .currentWeekForDate(
+            today,
+            overrideStart: overrideStart,
+            maxWeeks: effectiveTotalWeeks,
+          )
+          .clamp(1, effectiveTotalWeeks);
+      _selectedWeekday = today.weekday.clamp(1, 7);
+    }
     notifyListeners();
   }
 

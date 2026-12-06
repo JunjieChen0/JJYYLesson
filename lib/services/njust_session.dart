@@ -286,7 +286,7 @@ class NjustSession {
       final entry = await _sendWithRedirectsDetailed('GET', forcedUri);
       final entryHtml = _decodeResponse(entry.response);
 
-      if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+      if (isTrustedIdsUri(entry.finalUri) &&
           _isCasLoginHtml(entryHtml, entry.finalUri)) {
         loginUri = entry.finalUri;
         form = parseIdsForm(entryHtml, loginUri);
@@ -296,6 +296,7 @@ class NjustSession {
             : await _followClientRedirectIfNeeded(entry);
         final verifiedHtml = _decodeResponse(verifiedRes.response);
         if (!isUnauthenticatedBkjwHtml(verifiedHtml) &&
+            !_looksLikeCasPageMarkers(verifiedHtml) &&
             !_isCasLoginHtml(verifiedHtml, verifiedRes.finalUri)) {
           currentStudentId = user;
           log.info(
@@ -307,7 +308,7 @@ class NjustSession {
         final fallbackRes =
             await _sendWithRedirectsDetailed('GET', forcedUri);
         final fallbackHtml = _decodeResponse(fallbackRes.response);
-        if (fallbackRes.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+        if (isTrustedIdsUri(fallbackRes.finalUri) &&
             _isCasLoginHtml(fallbackHtml, fallbackRes.finalUri)) {
           loginUri = fallbackRes.finalUri;
           form = parseIdsForm(fallbackHtml, loginUri);
@@ -331,6 +332,7 @@ class NjustSession {
           final vpnBkjw = await _establishBkjwViaWebVpn();
           final vpnHtml = _decodeResponse(vpnBkjw.response);
           if (!isUnauthenticatedBkjwHtml(vpnHtml) &&
+              !_looksLikeCasPageMarkers(vpnHtml) &&
               !_isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
             currentStudentId = user;
             log.info(
@@ -339,13 +341,14 @@ class NjustSession {
             );
             return;
           }
-          if (_isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
+          if (isTrustedIdsUri(vpnBkjw.finalUri) &&
+              _isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
             loginUri = vpnBkjw.finalUri;
             form = parseIdsForm(vpnHtml, loginUri);
           } else {
             throw IdsLoginException(appL10n.svcIds8);
           }
-        } else if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+        } else if (isTrustedIdsUri(entry.finalUri) &&
             _isCasLoginHtml(entryHtml, entry.finalUri)) {
           loginUri = entry.finalUri;
           form = parseIdsForm(entryHtml, loginUri);
@@ -355,6 +358,9 @@ class NjustSession {
           );
           final fallbackRes =
               await _sendWithRedirectsDetailed('GET', fallbackUri);
+          if (!isTrustedIdsUri(fallbackRes.finalUri)) {
+            throw IdsLoginException(appL10n.svcIds6);
+          }
           loginUri = fallbackRes.finalUri;
           form = parseIdsForm(_decodeResponse(fallbackRes.response), loginUri);
         }
@@ -363,8 +369,9 @@ class NjustSession {
         final entry = await _sendWithRedirectsDetailed('GET', jwcSsoService);
         final entryHtml = _decodeResponse(entry.response);
 
-        if (entry.finalUri.host.toLowerCase() != 'ids.njust.edu.cn' &&
+        if (!isTrustedIdsUri(entry.finalUri) &&
             !isUnauthenticatedBkjwHtml(entryHtml) &&
+            !_looksLikeCasPageMarkers(entryHtml) &&
             !_isCasLoginHtml(entryHtml, entry.finalUri) &&
             (entry.finalUri.path.contains('njlgdx') ||
                 entryHtml.contains('kbtable') ||
@@ -374,6 +381,7 @@ class NjustSession {
           final resolvedEntry = await _followClientRedirectIfNeeded(entry);
           final resolvedHtml = _decodeResponse(resolvedEntry.response);
           if (!isUnauthenticatedBkjwHtml(resolvedHtml) &&
+              !_looksLikeCasPageMarkers(resolvedHtml) &&
               !_isCasLoginHtml(resolvedHtml, resolvedEntry.finalUri)) {
             currentStudentId = user;
             log.info(
@@ -384,7 +392,7 @@ class NjustSession {
           }
         }
 
-        if (entry.finalUri.host.toLowerCase() == 'ids.njust.edu.cn' ||
+        if (isTrustedIdsUri(entry.finalUri) &&
             _isCasLoginHtml(entryHtml, entry.finalUri)) {
           loginUri = entry.finalUri;
           form = parseIdsForm(entryHtml, loginUri);
@@ -396,6 +404,9 @@ class NjustSession {
           );
           final fallbackRes =
               await _sendWithRedirectsDetailed('GET', fallbackUri);
+          if (!isTrustedIdsUri(fallbackRes.finalUri)) {
+            throw IdsLoginException(appL10n.svcIds6);
+          }
           loginUri = fallbackRes.finalUri;
           form = parseIdsForm(_decodeResponse(fallbackRes.response), loginUri);
         }
@@ -448,9 +459,7 @@ class NjustSession {
       body = _decodeResponse(postResult.response);
     }
 
-    final stillOnCasPage = (postResult.finalUri.host.toLowerCase() ==
-                'ids.njust.edu.cn' ||
-            body.contains('authserver')) &&
+    final stillOnCasPage = isTrustedIdsUri(postResult.finalUri) &&
         (body.contains('id="pwdFromId"') ||
             body.contains('id="casLoginForm"') ||
             body.contains('showErrorTip') ||
@@ -477,7 +486,7 @@ class NjustSession {
       throw IdsLoginException(msg, needsCaptcha: triggerCaptcha);
     }
 
-    if (postResult.finalUri.host.toLowerCase() == 'ids.njust.edu.cn') {
+    if (isTrustedIdsUri(postResult.finalUri)) {
       resetPendingLogin();
       final title = html_parser.parse(body).querySelector('title')?.text.trim();
       log.error(
@@ -506,6 +515,7 @@ class NjustSession {
     final finalCookies = cookieJar.cookieNamesFor(finalBkjwResult.finalUri);
 
     if (isUnauthenticatedBkjwHtml(finalHtml) ||
+        _looksLikeCasPageMarkers(finalHtml) ||
         _isCasLoginHtml(finalHtml, finalBkjwResult.finalUri)) {
       log.error(
         'IDS',
@@ -537,6 +547,9 @@ class NjustSession {
     String html,
     Uri pageUri,
   ) async {
+    if (!isTrustedIdsUri(pageUri)) {
+      throw IdsLoginException(appL10n.svcIds6);
+    }
     final doc = html_parser.parse(html);
     dom.Element? targetForm;
     for (final f in doc.querySelectorAll('form')) {
@@ -560,6 +573,9 @@ class NjustSession {
           'service': pageUri.queryParameters['service']!,
         },
       );
+    }
+    if (!isTrustedIdsUri(actionUri)) {
+      throw IdsLoginException(appL10n.svcIds6);
     }
 
     final fields = <String, String>{};
@@ -915,10 +931,29 @@ class NjustSession {
     return hasVerifyForm || hasLoginInputs;
   }
 
+  /// Returns true only when [uri] points to the official HTTPS CAS host
+  /// (`https://ids.njust.edu.cn`, optionally wrapped via WebVPN HTTPS).
+  @visibleForTesting
+  static bool isTrustedIdsUri(Uri uri) {
+    if (uri.scheme.toLowerCase() != 'https') return false;
+    if (uri.hasPort && uri.port != 443) return false;
+    final host = uri.host.toLowerCase();
+    if (host == 'ids.njust.edu.cn') return true;
+    if (WebVpnService.isWebVpnUri(uri)) {
+      final inner = WebVpnService.tryFromWebVpnUri(uri);
+      if (inner != null &&
+          inner.scheme.toLowerCase() == 'https' &&
+          inner.host.toLowerCase() == 'ids.njust.edu.cn' &&
+          (!inner.hasPort || inner.port == 443)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   @visibleForTesting
   static bool isIdsSingleSessionPage(String html, Uri uri) {
-    if (uri.host.toLowerCase() != 'ids.njust.edu.cn' &&
-        !html.contains('authserver')) {
+    if (!isTrustedIdsUri(uri)) {
       return false;
     }
     final doc = html_parser.parse(html);
@@ -937,20 +972,28 @@ class NjustSession {
         null;
   }
 
+  static bool _looksLikeCasPageMarkers(String html) =>
+      html.contains('<title>统一身份认证') ||
+      html.contains('id="pwdFromId"') ||
+      html.contains('id="casLoginForm"') ||
+      html.contains('pwdEncryptSalt');
+
   static bool _isCasLoginHtml(String html, Uri uri) {
-    if (html.contains('<title>统一身份认证')) return true;
-    return (uri.host.toLowerCase() == 'ids.njust.edu.cn' ||
-            html.contains('authserver')) &&
-        (html.contains('id="pwdFromId"') ||
-            html.contains('id="casLoginForm"') ||
-            html.contains('pwdEncryptSalt'));
+    if (!isTrustedIdsUri(uri)) return false;
+    return _looksLikeCasPageMarkers(html);
   }
 
   @visibleForTesting
   static PreparedIdsForm parseIdsForm(String html, Uri pageUri) {
+    if (!isTrustedIdsUri(pageUri)) {
+      throw IdsLoginException(appL10n.svcIds6);
+    }
     final doc = html_parser.parse(html);
     final formEl = _selectPasswordLoginForm(doc);
-    final actionAttr = formEl?.attributes['action'];
+    if (formEl == null) {
+      throw IdsLoginException(appL10n.svcIds6);
+    }
+    final actionAttr = formEl.attributes['action'];
     var actionUri = (actionAttr != null && actionAttr.isNotEmpty)
         ? pageUri.resolve(actionAttr)
         : pageUri;
@@ -963,10 +1006,12 @@ class NjustSession {
         },
       );
     }
+    if (!isTrustedIdsUri(actionUri)) {
+      throw IdsLoginException(appL10n.svcIds6);
+    }
 
     final hidden = <String, String>{};
-    final inputs = formEl?.querySelectorAll('input') ??
-        doc.querySelectorAll('input[type="hidden"]');
+    final inputs = formEl.querySelectorAll('input');
     for (final input in inputs) {
       final name = input.attributes['name'];
       final type = (input.attributes['type'] ?? '').toLowerCase();
@@ -983,7 +1028,7 @@ class NjustSession {
       }
     }
 
-    var salt = formEl?.querySelector('#pwdEncryptSalt')?.attributes['value'] ??
+    var salt = formEl.querySelector('#pwdEncryptSalt')?.attributes['value'] ??
         doc.querySelector('#pwdEncryptSalt')?.attributes['value'] ??
         '';
     if (salt.isEmpty) {
@@ -993,7 +1038,7 @@ class NjustSession {
       salt = jsMatch?.group(1) ?? '';
     }
 
-    final captchaInput = formEl?.querySelector(
+    final captchaInput = formEl.querySelector(
           '#captcha, input[name="captcha"], input[name="captchaResponse"]',
         ) ??
         doc.querySelector(

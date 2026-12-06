@@ -5245,4 +5245,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String peerBusyPrefix(Object p0) {
     return '$p0：';
   }
+
+  @override
+  String get scoresOtherSemester => '其他学期';
+
+  @override
+  String get webdavDeleteConfirmTitle => '确认删除云端备份？';
+
+  @override
+  String webdavDeleteConfirmContent(Object p0) {
+    return '将永久删除云端文件 $p0，此操作不可恢复。';
+  }
 }

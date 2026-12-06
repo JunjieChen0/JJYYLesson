@@ -9,6 +9,7 @@ class StoredCookie {
     String path = '/',
     this.expires,
     this.secure = false,
+    this.hostOnly = false,
   }) : path = normalizePath(path);
 
   final String name;
@@ -17,6 +18,7 @@ class StoredCookie {
   final String path;
   final DateTime? expires;
   final bool secure;
+  final bool hostOnly;
 
   static String normalizePath(String rawPath) {
     var p = rawPath.trim();
@@ -37,7 +39,8 @@ class StoredCookie {
     final host = uri.host.toLowerCase();
     final dom = domain.toLowerCase().replaceFirst(RegExp(r'^\.'), '');
     if (dom.isEmpty) return false;
-    final domainMatches = host == dom || host.endsWith('.$dom');
+    final domainMatches =
+        hostOnly ? host == dom : (host == dom || host.endsWith('.$dom'));
     if (!domainMatches) return false;
     final reqPath = uri.path.isEmpty ? '/' : uri.path;
     final normPath = normalizePath(path);
@@ -53,6 +56,7 @@ class StoredCookie {
         'path': path,
         'expires': expires?.toIso8601String(),
         'secure': secure,
+        'hostOnly': hostOnly,
       };
 
   factory StoredCookie.fromJson(Map<String, dynamic> json) => StoredCookie(
@@ -64,6 +68,7 @@ class StoredCookie {
             ? DateTime.tryParse(json['expires'].toString())
             : null,
         secure: (json['secure'] as bool?) ?? false,
+        hostOnly: (json['hostOnly'] as bool?) ?? false,
       );
 }
 
@@ -108,7 +113,7 @@ class SessionCookieJar {
     for (final header in setCookies) {
       final parsed = _parseSetCookie(header, uri);
       if (parsed != null) {
-        _upsert(parsed);
+        _upsert(parsed, requestScheme: uri.scheme);
       }
     }
   }
@@ -127,11 +132,15 @@ class SessionCookieJar {
   }
 
   String cookieHeaderFor(Uri uri) {
+    final ordered = _cookies.where((c) => c.matches(uri)).toList()
+      ..sort((a, b) {
+        final pathCmp = a.path.length.compareTo(b.path.length);
+        if (pathCmp != 0) return pathCmp;
+        return (a.hostOnly ? 1 : 0).compareTo(b.hostOnly ? 1 : 0);
+      });
     final matched = <String, String>{};
-    for (final cookie in _cookies) {
-      if (cookie.matches(uri)) {
-        matched[cookie.name] = cookie.value;
-      }
+    for (final cookie in ordered) {
+      matched[cookie.name] = cookie.value;
     }
     return matched.entries.map((e) => '${e.key}=${e.value}').join('; ');
   }
@@ -164,7 +173,47 @@ class SessionCookieJar {
     }
   }
 
+  static const Set<String> _publicSuffixes = {
+    'edu.cn',
+    'com.cn',
+    'net.cn',
+    'org.cn',
+    'gov.cn',
+    'ac.cn',
+    'co.uk',
+    'org.uk',
+    'ac.uk',
+    'co.jp',
+    'com.hk',
+    'edu.hk',
+    'com.tw',
+    'edu.tw',
+    'github.io',
+    'githubusercontent.com',
+  };
+
+  static bool _isPublicSuffix(String domain) =>
+      !domain.contains('.') || _publicSuffixes.contains(domain);
+
+  static bool _isIpLiteral(String host) =>
+      RegExp(r'^\d{1,3}(?:\.\d{1,3}){3}$').hasMatch(host) ||
+      host.contains(':');
+
+  static bool _domainsOverlap(String a, String b) =>
+      a == b || a.endsWith('.$b') || b.endsWith('.$a');
+
+  static bool _pathsOverlap(String a, String b) =>
+      a == '/' ||
+      b == '/' ||
+      a == b ||
+      a.startsWith('$b/') ||
+      b.startsWith('$a/');
+
   static StoredCookie? _parseSetCookie(String header, Uri uri) {
+    final reqHost = uri.host.toLowerCase();
+    if (reqHost.isEmpty) return null;
+    final isHttps = uri.scheme.toLowerCase() == 'https';
+
     final segments = header.split(';');
     if (segments.isEmpty) return null;
 
@@ -176,7 +225,8 @@ class SessionCookieJar {
     final value = firstPair.substring(eq + 1).trim();
     if (name.isEmpty) return null;
 
-    var domain = uri.host.toLowerCase();
+    var domain = reqHost;
+    var hasDomainAttr = false;
     var path = '/';
     var secure = false;
     DateTime? expires;
@@ -194,7 +244,20 @@ class SessionCookieJar {
         case 'domain':
           final normalized = val.replaceFirst(RegExp(r'^\.+'), '').toLowerCase();
           if (normalized.isNotEmpty) {
+            if (_isPublicSuffix(normalized) && normalized != reqHost) {
+              return null;
+            }
+            if (_isIpLiteral(reqHost) && normalized != reqHost) {
+              return null;
+            }
+            if (reqHost != normalized && !reqHost.endsWith('.$normalized')) {
+              return null;
+            }
+            if (!isHttps && normalized != reqHost) {
+              return null;
+            }
             domain = normalized;
+            hasDomainAttr = true;
           }
           break;
         case 'path':
@@ -222,6 +285,10 @@ class SessionCookieJar {
       }
     }
 
+    if (secure && !isHttps) {
+      return null;
+    }
+
     return StoredCookie(
       name: name,
       value: value,
@@ -229,6 +296,7 @@ class SessionCookieJar {
       path: path,
       expires: expires,
       secure: secure,
+      hostOnly: !hasDomainAttr,
     );
   }
 
@@ -264,7 +332,20 @@ class SessionCookieJar {
     return DateTime.utc(year, month, day, hour, minute, second);
   }
 
-  void _upsert(StoredCookie cookie) {
+  void _upsert(StoredCookie cookie, {String? requestScheme}) {
+    final isNonHttps = requestScheme != null &&
+        requestScheme.toLowerCase() != 'https';
+    if (isNonHttps) {
+      final blocksSecure = _cookies.any(
+        (c) =>
+            c.secure &&
+            c.name == cookie.name &&
+            _domainsOverlap(c.domain, cookie.domain) &&
+            _pathsOverlap(c.path, cookie.path),
+      );
+      if (blocksSecure) return;
+    }
+
     final shouldDelete = cookie.value.isEmpty || cookie.isExpired;
     _cookies.removeWhere((c) {
       if (c.name != cookie.name) return false;

@@ -26,202 +26,28 @@ class ScoreEditDialog {
     required ScoreEntry entry,
     LevelScoreStandard levelStandard = LevelScoreStandard.njustTenLevel,
   }) async {
-    final ctrl = TextEditingController(text: entry.scoreText);
     final res = await showDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final current = ctrl.text.trim();
-          return AlertDialog(
-            title: Text(
-              context.l10n.scoreEditDialog11(entry.courseName),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: ctrl,
-                    autofocus: true,
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.scoreEditDialog12,
-                      hintText: context.l10n.scoreEditDialog13,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  _buildPreviewBanner(
-                    ctx,
-                    current,
-                    levelStandard: levelStandard,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    context.l10n.scoreEditDialog14,
-                    style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
-                          color: Theme.of(ctx).colorScheme.onSurfaceVariant,
-                        ),
-                  ),
-                  const SizedBox(height: 6),
-                  _buildQuickGradeWrap(
-                    ctx,
-                    current: current,
-                    onSelect: (grade) {
-                      ctrl.text = grade;
-                      ctrl.selection = TextSelection.collapsed(
-                        offset: grade.length,
-                      );
-                      setDialogState(() {});
-                    },
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(context.l10n.scoreEditDialog15),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-                child: Text(context.l10n.scoreEditDialog16),
-              ),
-            ],
-          );
-        },
+      builder: (_) => _ScoreEditDialogBody(
+        entry: entry,
+        levelStandard: levelStandard,
       ),
     );
-    ctrl.dispose();
     return (res != null && res.isNotEmpty) ? res : null;
   }
 
   static Future<ScoreEntry?> addSimulated(
     BuildContext context, {
     LevelScoreStandard levelStandard = LevelScoreStandard.njustTenLevel,
-  }) async {
-    final nameCtrl = TextEditingController();
-    final scoreCtrl = TextEditingController(text: '90');
-    final creditCtrl = TextEditingController(text: '2.0');
-    final semCtrl = TextEditingController(text: ScoresViewModel.simulatedSemester);
-    var attribute = '必修';
-
-    final res = await showDialog<ScoreEntry>(
+  }) {
+    final localizedSim = context.l10n.scoresSimulatedSemester;
+    return showDialog<ScoreEntry>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          final currentScore = scoreCtrl.text.trim();
-          return AlertDialog(
-            title: Text(context.l10n.scoreEditDialog19),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog20),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: scoreCtrl,
-                    onChanged: (_) => setDialogState(() {}),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.scoreEditDialog21,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  _buildPreviewBanner(
-                    ctx,
-                    currentScore,
-                    levelStandard: levelStandard,
-                  ),
-                  const SizedBox(height: 8),
-                  _buildQuickGradeWrap(
-                    ctx,
-                    current: currentScore,
-                    onSelect: (grade) {
-                      scoreCtrl.text = grade;
-                      scoreCtrl.selection = TextSelection.collapsed(
-                        offset: grade.length,
-                      );
-                      setDialogState(() {});
-                    },
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: creditCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog22),
-                  ),
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: semCtrl,
-                    decoration: InputDecoration(labelText: context.l10n.scoreEditDialog23),
-                  ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      ChoiceChip(
-                        label: Text(context.l10n.scoreEditDialog24),
-                        selected: attribute == '必修',
-                        onSelected: (_) =>
-                            setDialogState(() => attribute = '必修'),
-                      ),
-                      ChoiceChip(
-                        label: Text(context.l10n.scoreEditDialog27),
-                        selected: attribute == '选修',
-                        onSelected: (_) =>
-                            setDialogState(() => attribute = '选修'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: Text(context.l10n.scoreEditDialog30),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final name = nameCtrl.text.trim();
-                  final score = scoreCtrl.text.trim();
-                  final credit = double.tryParse(creditCtrl.text.trim()) ?? 0;
-                  if (name.isEmpty || score.isEmpty || credit <= 0) return;
-                  Navigator.pop(
-                    ctx,
-                    ScoreEntry(
-                      id: 'sim_${DateTime.now().microsecondsSinceEpoch}',
-                      semester: semCtrl.text.trim().isEmpty
-                          ? ScoresViewModel.simulatedSemester
-                          : semCtrl.text.trim(),
-                      courseName: name,
-                      scoreText: score,
-                      credit: credit,
-                      courseAttribute: attribute,
-                      isSimulated: true,
-                    ),
-                  );
-                },
-                child: Text(context.l10n.scoreEditDialog32),
-              ),
-            ],
-          );
-        },
+      builder: (_) => _SimulatedScoreDialogBody(
+        initialSemesterLabel: localizedSim,
+        levelStandard: levelStandard,
       ),
     );
-
-    nameCtrl.dispose();
-    scoreCtrl.dispose();
-    creditCtrl.dispose();
-    semCtrl.dispose();
-    return res;
   }
 
   static Widget _buildPreviewBanner(
@@ -290,6 +116,242 @@ class ScoreEditDialog {
             ),
             onSelected: (_) => onSelect(grade),
           ),
+      ],
+    );
+  }
+}
+
+class _ScoreEditDialogBody extends StatefulWidget {
+  const _ScoreEditDialogBody({
+    required this.entry,
+    required this.levelStandard,
+  });
+
+  final ScoreEntry entry;
+  final LevelScoreStandard levelStandard;
+
+  @override
+  State<_ScoreEditDialogBody> createState() => _ScoreEditDialogBodyState();
+}
+
+class _ScoreEditDialogBodyState extends State<_ScoreEditDialogBody> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.entry.scoreText);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final current = _ctrl.text.trim();
+    return AlertDialog(
+      title: Text(
+        context.l10n.scoreEditDialog11(widget.entry.courseName),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _ctrl,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: context.l10n.scoreEditDialog12,
+                hintText: context.l10n.scoreEditDialog13,
+              ),
+            ),
+            const SizedBox(height: 10),
+            ScoreEditDialog._buildPreviewBanner(
+              context,
+              current,
+              levelStandard: widget.levelStandard,
+            ),
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.scoreEditDialog14,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 6),
+            ScoreEditDialog._buildQuickGradeWrap(
+              context,
+              current: current,
+              onSelect: (grade) {
+                _ctrl.text = grade;
+                _ctrl.selection = TextSelection.collapsed(
+                  offset: grade.length,
+                );
+                setState(() {});
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.scoreEditDialog15),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _ctrl.text.trim()),
+          child: Text(context.l10n.scoreEditDialog16),
+        ),
+      ],
+    );
+  }
+}
+
+class _SimulatedScoreDialogBody extends StatefulWidget {
+  const _SimulatedScoreDialogBody({
+    required this.initialSemesterLabel,
+    required this.levelStandard,
+  });
+
+  final String initialSemesterLabel;
+  final LevelScoreStandard levelStandard;
+
+  @override
+  State<_SimulatedScoreDialogBody> createState() =>
+      _SimulatedScoreDialogBodyState();
+}
+
+class _SimulatedScoreDialogBodyState extends State<_SimulatedScoreDialogBody> {
+  final _nameCtrl = TextEditingController();
+  final _scoreCtrl = TextEditingController(text: '90');
+  final _creditCtrl = TextEditingController(text: '2.0');
+  late final TextEditingController _semCtrl;
+  String _attribute = '必修';
+
+  @override
+  void initState() {
+    super.initState();
+    _semCtrl = TextEditingController(text: widget.initialSemesterLabel);
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _scoreCtrl.dispose();
+    _creditCtrl.dispose();
+    _semCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentScore = _scoreCtrl.text.trim();
+    return AlertDialog(
+      title: Text(context.l10n.scoreEditDialog19),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: _nameCtrl,
+              decoration: InputDecoration(labelText: context.l10n.scoreEditDialog20),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _scoreCtrl,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: context.l10n.scoreEditDialog21,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ScoreEditDialog._buildPreviewBanner(
+              context,
+              currentScore,
+              levelStandard: widget.levelStandard,
+            ),
+            const SizedBox(height: 8),
+            ScoreEditDialog._buildQuickGradeWrap(
+              context,
+              current: currentScore,
+              onSelect: (grade) {
+                _scoreCtrl.text = grade;
+                _scoreCtrl.selection = TextSelection.collapsed(
+                  offset: grade.length,
+                );
+                setState(() {});
+              },
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: _creditCtrl,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              decoration: InputDecoration(labelText: context.l10n.scoreEditDialog22),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _semCtrl,
+              decoration: InputDecoration(labelText: context.l10n.scoreEditDialog23),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text(context.l10n.scoreEditDialog24),
+                  selected: _attribute == '必修',
+                  onSelected: (_) => setState(() => _attribute = '必修'),
+                ),
+                ChoiceChip(
+                  label: Text(context.l10n.scoreEditDialog27),
+                  selected: _attribute == '选修',
+                  onSelected: (_) => setState(() => _attribute = '选修'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.l10n.scoreEditDialog30),
+        ),
+        FilledButton(
+          onPressed: () {
+            final name = _nameCtrl.text.trim();
+            final score = _scoreCtrl.text.trim();
+            final credit = double.tryParse(_creditCtrl.text.trim()) ?? 0;
+            if (name.isEmpty || score.isEmpty || credit <= 0) return;
+            final rawSem = _semCtrl.text.trim();
+            final normalizedSem = (rawSem.isEmpty ||
+                    rawSem == widget.initialSemesterLabel)
+                ? ScoresViewModel.simulatedSemester
+                : rawSem;
+            Navigator.pop(
+              context,
+              ScoreEntry(
+                id: 'sim_${DateTime.now().microsecondsSinceEpoch}',
+                semester: normalizedSem,
+                courseName: name,
+                scoreText: score,
+                credit: credit,
+                courseAttribute: _attribute,
+                isSimulated: true,
+              ),
+            );
+          },
+          child: Text(context.l10n.scoreEditDialog32),
+        ),
       ],
     );
   }

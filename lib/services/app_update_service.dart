@@ -48,9 +48,6 @@ class AppUpdateService {
 
   static const List<String> manifestCandidateUrls = [
     cnbDistManifestUrl,
-    'https://gh-proxy.org/$distManifestRawUrl',
-    'https://gh-proxy.com/$distManifestRawUrl',
-    distManifestJsDelivrUrl,
     distManifestRawUrl,
     githubApiLatestUrl,
   ];
@@ -60,6 +57,16 @@ class AppUpdateService {
     'https://gh-proxy.com/',
     '',
   ];
+
+  /// Whether [uri] points to a first-party HTTPS release host (CNB or GitHub).
+  static bool isTrustedFirstPartyAssetUri(Uri uri) {
+    if (uri.scheme.toLowerCase() != 'https') return false;
+    final host = uri.host.toLowerCase();
+    return host == 'cnb.cool' ||
+        host == 'github.com' ||
+        host == 'raw.githubusercontent.com' ||
+        host.endsWith('.githubusercontent.com');
+  }
 
   static const String _keyIgnoredTag = 'ignored_update_tag_v1';
   static const String _keyLastAutoCheckMs = 'last_update_check_ms_v1';
@@ -251,7 +258,9 @@ class AppUpdateService {
   /// Whether [uri] goes through one of the [downloadMirrorPrefixes] proxies.
   static bool isThirdPartyMirror(Uri uri) {
     final s = uri.toString();
-    return downloadMirrorPrefixes.any(s.startsWith);
+    return downloadMirrorPrefixes
+        .where((p) => p.isNotEmpty)
+        .any(s.startsWith);
   }
 
   static List<Uri> buildDownloadCandidateUrls(ReleaseAsset asset) {
@@ -300,8 +309,9 @@ class AppUpdateService {
     }
 
     // Third-party mirrors can serve a different file; without a published
-    // checksum to verify against, only fetch from first-party hosts.
-    final hasChecksum = (info.expectedSha256 ?? '').trim().isNotEmpty;
+    // 64-hex SHA-256 to verify against, only fetch from first-party hosts.
+    final hasChecksum =
+        RegExp(r'^[0-9a-fA-F]{64}$').hasMatch((info.expectedSha256 ?? '').trim());
     final candidateUris = buildDownloadCandidateUrls(asset)
         .where((u) => hasChecksum || !isThirdPartyMirror(u))
         .toList();
@@ -340,7 +350,14 @@ class AppUpdateService {
     final tagName = (json['tag_name'] as String?) ?? '';
     final name = (json['name'] as String?) ?? tagName;
     final body = (json['body'] as String?) ?? '';
-    final htmlUrl = (json['html_url'] as String?) ?? cnbDistPageUrl;
+    final rawHtmlUrl = ((json['html_url'] as String?) ?? '').trim();
+    final parsedHtmlUri = Uri.tryParse(rawHtmlUrl);
+    final htmlHost = parsedHtmlUri?.host.toLowerCase() ?? '';
+    final htmlUrl = (parsedHtmlUri != null &&
+            parsedHtmlUri.scheme.toLowerCase() == 'https' &&
+            (htmlHost == 'cnb.cool' || htmlHost == 'github.com'))
+        ? parsedHtmlUri.toString()
+        : cnbDistPageUrl;
     final publishedAt = json['published_at'] != null
         ? DateTime.tryParse(json['published_at'].toString())
         : null;
@@ -351,7 +368,13 @@ class AppUpdateService {
     for (final item in rawAssets) {
       if (item is! Map<String, dynamic>) continue;
       final assetName = (item['name'] as String?) ?? '';
-      final url = (item['browser_download_url'] as String?) ?? '';
+      final url = ((item['browser_download_url'] as String?) ?? '').trim();
+      final parsedUrl = Uri.tryParse(url);
+      if (assetName.isEmpty ||
+          parsedUrl == null ||
+          !isTrustedFirstPartyAssetUri(parsedUrl)) {
+        continue;
+      }
       final size = (item['size'] as num?)?.toInt() ?? 0;
       final rawSha = (item['sha256'] as String?)?.trim().toLowerCase();
       final validSha =
@@ -359,19 +382,20 @@ class AppUpdateService {
       final rawMirrors = (item['mirror_urls'] as List<dynamic>?) ?? const [];
       final mirrorUrls = rawMirrors
           .map((e) => e.toString().trim())
-          .where((e) => e.isNotEmpty)
+          .where((e) {
+            final u = Uri.tryParse(e);
+            return u != null && isTrustedFirstPartyAssetUri(u);
+          })
           .toList(growable: false);
-      if (assetName.isNotEmpty && url.isNotEmpty) {
-        assets.add(
-          ReleaseAsset(
-            name: assetName,
-            downloadUrl: url,
-            sizeBytes: size,
-            sha256: validSha,
-            mirrorUrls: mirrorUrls,
-          ),
-        );
-      }
+      assets.add(
+        ReleaseAsset(
+          name: assetName,
+          downloadUrl: parsedUrl.toString(),
+          sizeBytes: size,
+          sha256: validSha,
+          mirrorUrls: mirrorUrls,
+        ),
+      );
     }
 
     final apkAsset = selectBestApkAsset(assets, deviceAbis);

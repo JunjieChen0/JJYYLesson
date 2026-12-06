@@ -14,11 +14,13 @@ class WebDavBackupCard extends StatefulWidget {
     required this.liquidGlass,
     required this.onBuildBackupBytes,
     required this.onRestoreBackupBytes,
+    this.service,
   });
 
   final bool liquidGlass;
   final Uint8List Function() onBuildBackupBytes;
   final Future<void> Function(Uint8List bytes) onRestoreBackupBytes;
+  final WebDavBackupService? service;
 
   @override
   State<WebDavBackupCard> createState() => _WebDavBackupCardState();
@@ -29,7 +31,8 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
   final _userCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _dirCtrl = TextEditingController();
-  final _service = WebDavBackupService();
+  late final WebDavBackupService _service =
+      widget.service ?? WebDavBackupService();
 
   WebDavConfig _config = const WebDavConfig();
   List<WebDavRemoteFile> _remoteFiles = const [];
@@ -201,6 +204,32 @@ class _WebDavBackupCardState extends State<WebDavBackupCard> {
   }
 
   Future<void> _deleteFile(WebDavRemoteFile file) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        return AlertDialog(
+          title: Text(ctx.l10n.webdavDeleteConfirmTitle),
+          content: Text(ctx.l10n.webdavDeleteConfirmContent(file.name)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(ctx.l10n.webdavBackupCard7),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(ctx.l10n.webdavBackupCard25),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirm != true || !mounted) return;
+
     setState(() => _busy = true);
     try {
       final cfg = _readFormConfig();

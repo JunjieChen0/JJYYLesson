@@ -9236,6 +9236,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{p0}：'**
   String peerBusyPrefix(Object p0);
+
+  /// No description provided for @scoresOtherSemester.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他学期'**
+  String get scoresOtherSemester;
+
+  /// No description provided for @webdavDeleteConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认删除云端备份？'**
+  String get webdavDeleteConfirmTitle;
+
+  /// No description provided for @webdavDeleteConfirmContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'将永久删除云端文件 {p0}，此操作不可恢复。'**
+  String webdavDeleteConfirmContent(Object p0);
 }
 
 class _AppLocalizationsDelegate

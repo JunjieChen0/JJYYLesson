@@ -1554,5 +1554,13 @@
     "placeholders": {
       "p0": {}
     }
+  },
+  "scoresOtherSemester": "Other Semesters",
+  "webdavDeleteConfirmTitle": "Delete cloud backup?",
+  "webdavDeleteConfirmContent": "Permanently delete {p0} from WebDAV? This cannot be undone.",
+  "@webdavDeleteConfirmContent": {
+    "placeholders": {
+      "p0": {}
+    }
   }
 }

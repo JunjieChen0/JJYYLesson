@@ -49,6 +49,12 @@ class _UpdateDialogState extends State<UpdateDialog> {
   String? _errorText;
   bool _cancelled = false;
 
+  @override
+  void dispose() {
+    _cancelled = true;
+    super.dispose();
+  }
+
   UpdateInfo get _info => widget.result.latest!;
 
   String _formatSize(int bytes) {
@@ -148,7 +154,12 @@ class _UpdateDialogState extends State<UpdateDialog> {
         ? (_receivedBytes / _totalBytes).clamp(0.0, 1.0)
         : null;
 
-    return AlertDialog(
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _cancelled = true;
+      },
+      child: AlertDialog(
       title: Row(
         children: [
           Icon(Icons.system_update_rounded, color: scheme.primary),
@@ -296,6 +307,7 @@ class _UpdateDialogState extends State<UpdateDialog> {
             ),
         ],
       ],
+      ),
     );
   }
 }

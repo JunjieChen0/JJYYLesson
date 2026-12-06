@@ -7,8 +7,10 @@
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="true">njust.edu.cn</domain>
+        <domain includeSubdomains="false">bkjw.njust.edu.cn</domain>
         <domain includeSubdomains="false">202.119.83.14</domain>
+        <domain includeSubdomains="false">202.119.81.112</domain>
+        <domain includeSubdomains="false">202.119.81.113</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>
         <domain includeSubdomains="false">localhost</domain>
     </domain-config>
