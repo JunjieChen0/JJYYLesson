@@ -346,6 +346,9 @@ class NjustJwcService {
       _assertValidJwcPage(html, pageLabel: '四六级与等级考试成绩');
       doc = html_parser.parse(html);
     }
+    if (_findCetScoreTable(doc) == null) {
+      throw FormatException(appL10n.svcJwcCetTableMissing);
+    }
 
     final title = _extractPageTitle(doc);
     final entries = parseCetScoresHtml(html);
@@ -368,11 +371,13 @@ class NjustJwcService {
     _assertValidJwcPage(html, pageLabel: '考试安排');
 
     var doc = html_parser.parse(html);
-    if (doc.querySelector('#dataList') == null &&
-        doc.querySelector('table') == null) {
+    if (_findExamTable(doc) == null) {
       html = await session.getHtml(examsUri, headers: headers);
       _assertValidJwcPage(html, pageLabel: '考试安排');
       doc = html_parser.parse(html);
+    }
+    if (_findExamTable(doc) == null) {
+      throw FormatException(appL10n.svcJwcExamTableMissing);
     }
 
     final title = _extractPageTitle(doc);
@@ -1592,11 +1597,15 @@ class NjustJwcService {
   static List<CetScoreEntry> parseCetScoresHtml(String html) {
     final doc = html_parser.parse(html);
     final table = _findCetScoreTable(doc);
-    if (table == null) return const [];
+    if (table == null) {
+      throw FormatException(appL10n.svcJwcCetTableMissing);
+    }
 
     final headerInfo = _extractCetHeaderInfo(table);
     final idxName = headerInfo.idxName;
-    if (idxName == null) return const [];
+    if (!headerInfo.valid || idxName == null) {
+      throw FormatException(appL10n.svcJwcCetTableMissing);
+    }
 
     final entries = <(int, CetScoreEntry)>[];
     var rowIdx = 0;
@@ -1875,12 +1884,28 @@ class NjustJwcService {
     return (headerRowCount: headerRowCount, headers: headers);
   }
 
-  /// Parses QiangZhi `xsksap_list` HTML (`#dataList`).
-  static List<ExamEntry> parseExamsHtml(String html) {
-    final doc = html_parser.parse(html);
-    final table = doc.querySelector('#dataList') ?? doc.querySelector('table');
-    if (table == null) return const [];
+  static dom.Element? _findExamTable(dom.Document doc) {
+    final dataList = doc.querySelector('#dataList');
+    if (dataList != null && _extractExamHeaderInfo(dataList).valid) {
+      return dataList;
+    }
+    for (final table in doc.querySelectorAll('table')) {
+      if (_extractExamHeaderInfo(table).valid) {
+        return table;
+      }
+    }
+    return null;
+  }
 
+  static ({
+    bool valid,
+    int? idxCode,
+    int? idxName,
+    int? idxTime,
+    int? idxRoom,
+    int? idxSeat,
+    int? idxCampus,
+  }) _extractExamHeaderInfo(dom.Element table) {
     final headers = _extractHeaders(table);
     final idxCode = _findColumn(headers, ['课程编号', '课程代码']);
     final idxName = _findColumn(headers, ['课程名称', '课程']);
@@ -1888,13 +1913,51 @@ class NjustJwcService {
     final idxRoom = _findColumn(headers, ['考场', '考试地点', '地点']);
     final idxSeat = _findColumn(headers, ['座位号', '座号']);
     final idxCampus = _findColumn(headers, ['校区']);
+    final valid = idxName != null &&
+        (idxTime != null ||
+            idxRoom != null ||
+            idxSeat != null ||
+            idxCampus != null);
+    return (
+      valid: valid,
+      idxCode: idxCode,
+      idxName: idxName,
+      idxTime: idxTime,
+      idxRoom: idxRoom,
+      idxSeat: idxSeat,
+      idxCampus: idxCampus,
+    );
+  }
 
-    if (idxName == null) return const [];
+  /// Parses QiangZhi `xsksap_list` HTML (`#dataList`).
+  static List<ExamEntry> parseExamsHtml(String html) {
+    final doc = html_parser.parse(html);
+    final table = _findExamTable(doc);
+    if (table == null) {
+      throw FormatException(appL10n.svcJwcExamTableMissing);
+    }
+
+    final headerInfo = _extractExamHeaderInfo(table);
+    final idxName = headerInfo.idxName;
+    if (!headerInfo.valid || idxName == null) {
+      throw FormatException(appL10n.svcJwcExamTableMissing);
+    }
+    final idxCode = headerInfo.idxCode;
+    final idxTime = headerInfo.idxTime;
+    final idxRoom = headerInfo.idxRoom;
+    final idxSeat = headerInfo.idxSeat;
+    final idxCampus = headerInfo.idxCampus;
 
     final entries = <ExamEntry>[];
     var idx = 0;
     for (final row in table.querySelectorAll('tr').skip(1)) {
       final cells = row.querySelectorAll('td');
+      if (cells.any((c) =>
+          c.text.contains('未查询到数据') ||
+          c.text.contains('暂无数据') ||
+          c.text.contains('没有找到'))) {
+        continue;
+      }
       if (cells.length <= idxName) continue;
       final name = cells[idxName].text.trim();
       if (name.isEmpty) continue;

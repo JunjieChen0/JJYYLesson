@@ -5256,4 +5256,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String webdavDeleteConfirmContent(Object p0) {
     return '将永久删除云端文件 $p0，此操作不可恢复。';
   }
+
+  @override
+  String get svcBackupWrongApp => '不是 JJYY 课表的备份文件（app 字段不匹配）';
+
+  @override
+  String svcBackupUnsupportedVersion(Object p0) {
+    return '不支持的备份版本（$p0），请更新应用后重试';
+  }
+
+  @override
+  String svcBackupMissingField(Object p0) {
+    return '备份文件缺少必要字段或格式损坏（$p0）';
+  }
+
+  @override
+  String get backupImportConfirmTitle => '确认恢复备份？';
+
+  @override
+  String backupImportConfirmContent(
+    Object p0,
+    Object p1,
+    Object p2,
+    Object p3,
+    Object p4,
+    Object p5,
+    Object p6,
+  ) {
+    return '将覆盖当前本地数据：课表 $p0 门、自定义课程 $p1 门、调课 $p2 条、成绩 $p3 条、四六级 $p4 条、考试 $p5 场、笔记 $p6 条。';
+  }
+
+  @override
+  String get backupImportConfirmCancel => '取消';
+
+  @override
+  String get backupImportConfirmAction => '确认覆盖恢复';
+
+  @override
+  String get svcJwcCetTableMissing => '未在教务页面找到等级考试成绩表格，请稍后重试';
+
+  @override
+  String get svcJwcExamTableMissing => '未在教务页面找到考试安排表格，请稍后重试';
 }

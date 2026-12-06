@@ -368,6 +368,138 @@ class BackupPage extends StatelessWidget {
     return BackupService.encodeBackupBytes(payload);
   }
 
+  @visibleForTesting
+  static Future<void> applyRestoredPayload(
+    AppController controller,
+    BackupPayload payload,
+  ) async {
+    final prevSettings = controller.settingsViewModel.settings;
+    final prevSchedule = controller.scheduleViewModel.schedule;
+    final prevCustomCourses =
+        List.of(controller.scheduleViewModel.customCourses);
+    final prevAdjustments = List.of(controller.scheduleViewModel.adjustments);
+    final prevScores = List.of(controller.scoresViewModel.baseScores);
+    final prevCetScores = List.of(controller.scoresViewModel.cetScores);
+    final prevExams = List.of(controller.examsViewModel.allExams);
+    final prevCourseNotes = List.of(controller.courseNotesViewModel.allNotes);
+    final prevReminderSettings =
+        controller.systemIntegrationService.reminderSettings;
+
+    final safeSettings = payload.settings.copyWith(
+      proxyBaseUrl: prevSettings.proxyBaseUrl,
+    );
+
+    try {
+      await controller.settingsViewModel.update(safeSettings);
+      await controller.scheduleViewModel.replaceAll(
+        schedule: payload.schedule,
+        customCourses: payload.customCourses,
+        adjustments: payload.adjustments,
+        overrideStart: safeSettings.semesterStartDate,
+        totalWeeks: safeSettings.totalWeeks,
+        recalculateWeek: true,
+      );
+      await controller.scoresViewModel.setScores(payload.scores);
+      await controller.scoresViewModel.setCetScores(payload.cetScores);
+      await controller.examsViewModel.replaceAll(
+        synced: payload.exams.where((e) => !e.isCustom).toList(),
+        custom: payload.exams.where((e) => e.isCustom).toList(),
+      );
+      await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
+      if (payload.reminderSettings != null) {
+        await controller.systemIntegrationService
+            .updateReminderSettings(payload.reminderSettings!);
+      }
+    } catch (_) {
+      Future<void> safeRevert(Future<void> Function() fn) async {
+        try {
+          await fn();
+        } catch (_) {}
+      }
+
+      await safeRevert(() => controller.settingsViewModel.update(prevSettings));
+      await safeRevert(
+        () => controller.scheduleViewModel.replaceAll(
+          schedule: prevSchedule,
+          customCourses: prevCustomCourses,
+          adjustments: prevAdjustments,
+          overrideStart: prevSettings.semesterStartDate,
+          totalWeeks: prevSettings.totalWeeks,
+          recalculateWeek: true,
+        ),
+      );
+      await safeRevert(() => controller.scoresViewModel.setScores(prevScores));
+      await safeRevert(
+        () => controller.scoresViewModel.setCetScores(prevCetScores),
+      );
+      await safeRevert(
+        () => controller.examsViewModel.replaceAll(
+          synced: prevExams.where((e) => !e.isCustom).toList(),
+          custom: prevExams.where((e) => e.isCustom).toList(),
+        ),
+      );
+      await safeRevert(
+        () => controller.courseNotesViewModel.replaceAll(prevCourseNotes),
+      );
+      if (payload.reminderSettings != null) {
+        await safeRevert(
+          () => controller.systemIntegrationService
+              .updateReminderSettings(prevReminderSettings),
+        );
+      }
+      rethrow;
+    }
+  }
+
+  @visibleForTesting
+  static Future<bool> importBackupBytes(
+    BuildContext context,
+    AppController controller,
+    Uint8List bytes,
+  ) async {
+    // Defense in depth: never half-restore into demo-mode (in-memory) VMs.
+    if (controller.loginViewModel.isDemoMode) return false;
+    final payload = BackupService.decodeBackupBytes(bytes);
+    if (!context.mounted) return false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(dialogContext.l10n.backupImportConfirmTitle),
+        content: Text(
+          dialogContext.l10n.backupImportConfirmContent(
+            payload.schedule?.courses.length ?? 0,
+            payload.customCourses.length,
+            payload.adjustments.length,
+            payload.scores.length,
+            payload.cetScores.length,
+            payload.exams.length,
+            payload.courseNotes.length,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(dialogContext.l10n.backupImportConfirmCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(dialogContext.l10n.backupImportConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return false;
+
+    await applyRestoredPayload(controller, payload);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.backup26)),
+      );
+    }
+    return true;
+  }
+
   Future<void> _restoreFromBytes(
     BuildContext context,
     AppController controller,
@@ -376,29 +508,7 @@ class BackupPage extends StatelessWidget {
     // Defense in depth: never half-restore into demo-mode (in-memory) VMs.
     if (controller.loginViewModel.isDemoMode) return;
     final payload = BackupService.decodeBackupBytes(bytes);
-    final safeSettings = payload.settings.copyWith(
-      proxyBaseUrl: controller.settingsViewModel.settings.proxyBaseUrl,
-    );
-    await controller.settingsViewModel.update(safeSettings);
-    await controller.scheduleViewModel.replaceAll(
-      schedule: payload.schedule,
-      customCourses: payload.customCourses,
-      adjustments: payload.adjustments,
-      overrideStart: safeSettings.semesterStartDate,
-      totalWeeks: safeSettings.totalWeeks,
-      recalculateWeek: true,
-    );
-    await controller.scoresViewModel.setScores(payload.scores);
-    await controller.scoresViewModel.setCetScores(payload.cetScores);
-    await controller.examsViewModel.replaceAll(
-      synced: payload.exams.where((e) => !e.isCustom).toList(),
-      custom: payload.exams.where((e) => e.isCustom).toList(),
-    );
-    await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
-    if (payload.reminderSettings != null) {
-      await controller.systemIntegrationService
-          .updateReminderSettings(payload.reminderSettings!);
-    }
+    await applyRestoredPayload(controller, payload);
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.backup26)),
@@ -438,7 +548,7 @@ class BackupPage extends StatelessWidget {
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (!context.mounted) return;
-      await _restoreFromBytes(context, controller, bytes);
+      await importBackupBytes(context, controller, bytes);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

@@ -5429,4 +5429,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String webdavDeleteConfirmContent(Object p0) {
     return 'Permanently delete $p0 from WebDAV? This cannot be undone.';
   }
+
+  @override
+  String get svcBackupWrongApp =>
+      'Not a JJYY Schedule backup file (unexpected app id)';
+
+  @override
+  String svcBackupUnsupportedVersion(Object p0) {
+    return 'Unsupported backup version ($p0). Please update the app and retry.';
+  }
+
+  @override
+  String svcBackupMissingField(Object p0) {
+    return 'Backup file is missing required data or has an invalid format ($p0)';
+  }
+
+  @override
+  String get backupImportConfirmTitle => 'Restore backup?';
+
+  @override
+  String backupImportConfirmContent(
+    Object p0,
+    Object p1,
+    Object p2,
+    Object p3,
+    Object p4,
+    Object p5,
+    Object p6,
+  ) {
+    return 'This will overwrite current local data: $p0 courses, $p1 custom courses, $p2 adjustments, $p3 scores, $p4 CET records, $p5 exams, and $p6 notes.';
+  }
+
+  @override
+  String get backupImportConfirmCancel => 'Cancel';
+
+  @override
+  String get backupImportConfirmAction => 'Restore & Overwrite';
+
+  @override
+  String get svcJwcCetTableMissing =>
+      'CET/level exam score table not found on JWC page';
+
+  @override
+  String get svcJwcExamTableMissing =>
+      'Exam schedule table not found on JWC page';
 }

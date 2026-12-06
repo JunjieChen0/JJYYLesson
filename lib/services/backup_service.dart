@@ -44,11 +44,13 @@ class BackupPayload {
 class BackupService {
   const BackupService._();
 
+  static const String appId = 'njust_schedule';
   static const int currentSchemaVersion = 2;
+  static const Set<int> supportedSchemaVersions = {1, 2};
 
   static String encodeBackup(BackupPayload payload) {
     final map = <String, dynamic>{
-      'app': 'njust_schedule',
+      'app': appId,
       'schemaVersion': payload.schemaVersion,
       'exportedAt': payload.exportedAt.toIso8601String(),
       'schedule': payload.schedule?.toJson(),
@@ -75,60 +77,99 @@ class BackupService {
       throw FormatException(appL10n.svcBackup0);
     }
 
-    final scheduleJson = decoded['schedule'];
-    final schedule = scheduleJson is Map<String, dynamic>
-        ? ScheduleResult.fromJson(scheduleJson)
-        : null;
+    if (decoded['app'] != appId) {
+      throw FormatException(appL10n.svcBackupWrongApp);
+    }
 
-    final customCourses = (decoded['customCourses'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(CourseBlockData.fromJson)
-            .toList() ??
-        const <CourseBlockData>[];
+    final schemaRaw = decoded['schemaVersion'];
+    if (schemaRaw is! int) {
+      throw FormatException(appL10n.svcBackupMissingField('schemaVersion'));
+    }
+    if (!supportedSchemaVersions.contains(schemaRaw)) {
+      throw FormatException(appL10n.svcBackupUnsupportedVersion(schemaRaw));
+    }
 
-    final adjustments = (decoded['adjustments'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(CourseAdjustment.fromJson)
-            .toList() ??
-        const <CourseAdjustment>[];
+    if (!decoded.containsKey('schedule')) {
+      throw FormatException(appL10n.svcBackupMissingField('schedule'));
+    }
+    final scheduleRaw = decoded['schedule'];
+    ScheduleResult? schedule;
+    if (scheduleRaw != null) {
+      if (scheduleRaw is! Map<String, dynamic>) {
+        throw FormatException(appL10n.svcBackupMissingField('schedule'));
+      }
+      schedule = _decodeObject(
+        scheduleRaw,
+        'schedule',
+        ScheduleResult.fromJson,
+      );
+    }
 
-    final scores = (decoded['scores'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(ScoreEntry.fromJson)
-            .toList() ??
-        const <ScoreEntry>[];
+    final customCourses = _decodeObjectList(
+      decoded,
+      'customCourses',
+      CourseBlockData.fromJson,
+      required: true,
+    );
+    final adjustments = _decodeObjectList(
+      decoded,
+      'adjustments',
+      CourseAdjustment.fromJson,
+      required: true,
+    );
+    final scores = _decodeObjectList(
+      decoded,
+      'scores',
+      ScoreEntry.fromJson,
+      required: true,
+    );
+    final cetScores = _decodeObjectList(
+      decoded,
+      'cetScores',
+      CetScoreEntry.fromJson,
+      required: schemaRaw >= 2,
+    );
+    final exams = _decodeObjectList(
+      decoded,
+      'exams',
+      ExamEntry.fromJson,
+      required: true,
+    );
 
-    final cetScores = (decoded['cetScores'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(CetScoreEntry.fromJson)
-            .toList() ??
-        const <CetScoreEntry>[];
+    final settingsRaw = decoded['settings'];
+    if (settingsRaw is! Map<String, dynamic>) {
+      throw FormatException(appL10n.svcBackupMissingField('settings'));
+    }
+    final settings = _decodeObject(
+      settingsRaw,
+      'settings',
+      AppSettings.fromJson,
+    );
 
-    final exams = (decoded['exams'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(ExamEntry.fromJson)
-            .toList() ??
-        const <ExamEntry>[];
+    final courseNotes = _decodeObjectList(
+      decoded,
+      'courseNotes',
+      CourseNoteData.fromJson,
+      required: false,
+    ).where((n) => n.courseKey.isNotEmpty && !n.isEmpty).toList();
 
-    final settingsJson = decoded['settings'];
-    final settings = settingsJson is Map<String, dynamic>
-        ? AppSettings.fromJson(settingsJson)
-        : const AppSettings();
-
-    final courseNotes = (decoded['courseNotes'] as List<dynamic>?)
-            ?.whereType<Map<String, dynamic>>()
-            .map(CourseNoteData.fromJson)
-            .where((n) => n.courseKey.isNotEmpty && !n.isEmpty)
-            .toList() ??
-        const <CourseNoteData>[];
-
-    final reminderJson = decoded['reminderSettings'];
-    final reminderSettings = reminderJson is Map<String, dynamic>
-        ? ReminderSettings.fromJson(reminderJson)
-        : null;
+    final reminderRaw = decoded['reminderSettings'];
+    ReminderSettings? reminderSettings;
+    if (reminderRaw != null) {
+      if (reminderRaw is! Map<String, dynamic>) {
+        throw FormatException(
+          appL10n.svcBackupMissingField('reminderSettings'),
+        );
+      }
+      reminderSettings = _decodeObject(
+        reminderRaw,
+        'reminderSettings',
+        ReminderSettings.fromJson,
+      );
+    }
 
     return BackupPayload(
-      schemaVersion: ((decoded['schemaVersion'] as num?) ?? 1).toInt(),
+      schemaVersion: schemaRaw,
       exportedAt: decoded['exportedAt'] != null
           ? (DateTime.tryParse(decoded['exportedAt'].toString()) ?? DateTime.now())
           : DateTime.now(),
@@ -142,6 +183,46 @@ class BackupService {
       courseNotes: courseNotes,
       reminderSettings: reminderSettings,
     );
+  }
+
+  static T _decodeObject<T>(
+    Map<String, dynamic> map,
+    String key,
+    T Function(Map<String, dynamic>) fromJson,
+  ) {
+    try {
+      return fromJson(map);
+    } on FormatException {
+      rethrow;
+    } catch (_) {
+      throw FormatException(appL10n.svcBackupMissingField(key));
+    }
+  }
+
+  static List<T> _decodeObjectList<T>(
+    Map<String, dynamic> decoded,
+    String key,
+    T Function(Map<String, dynamic>) fromJson, {
+    required bool required,
+  }) {
+    if (!decoded.containsKey(key) || decoded[key] == null) {
+      if (required) {
+        throw FormatException(appL10n.svcBackupMissingField(key));
+      }
+      return <T>[];
+    }
+    final raw = decoded[key];
+    if (raw is! List) {
+      throw FormatException(appL10n.svcBackupMissingField(key));
+    }
+    final result = <T>[];
+    for (final item in raw) {
+      if (item is! Map<String, dynamic>) {
+        throw FormatException(appL10n.svcBackupMissingField(key));
+      }
+      result.add(_decodeObject(item, key, fromJson));
+    }
+    return result;
   }
 
   static BackupPayload decodeBackupBytes(Uint8List bytes) =>

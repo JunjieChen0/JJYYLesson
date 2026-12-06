@@ -293,9 +293,16 @@ class BackgroundSyncService {
       final semester = nextSchedule.semester.isNotEmpty
           ? nextSchedule.semester
           : prevSchedule.semester;
-      final nextExams = await attempt(
-        () => jwc.fetchExams(semester: semester.isNotEmpty ? semester : null),
-      );
+      var nextExams = const <ExamEntry>[];
+      try {
+        nextExams = await attempt(
+          () => jwc.fetchExams(semester: semester.isNotEmpty ? semester : null),
+        );
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        logIgnoredError('BackgroundSync.fetchExams', e);
+      }
       return (
         outcome: null,
         bundle: _FetchedAcademicBundle(
@@ -385,6 +392,7 @@ class BackgroundSyncService {
         ScoreEntry.carryOverInclusion(prevScores, bundle.scores),
       );
     }
+    var effectiveSyncedExams = activeExams;
     if (bundle.exams.isNotEmpty) {
       await examsRepo.saveSyncedExams(activeExams);
     } else if (prevExams.isNotEmpty) {
@@ -392,6 +400,7 @@ class BackgroundSyncService {
       if (activePrevSynced.length != prevExams.length) {
         await examsRepo.saveSyncedExams(activePrevSynced);
       }
+      effectiveSyncedExams = activePrevSynced;
     }
     final rawCustomExams = await examsRepo.loadCustomExams();
     final activeCustomExams = ExamEntry.removeFinished(rawCustomExams);
@@ -427,7 +436,7 @@ class BackgroundSyncService {
       effectiveSchedule: bundle.schedule.courses.isNotEmpty
           ? bundle.schedule
           : prevSchedule,
-      syncedExams: activeExams,
+      syncedExams: effectiveSyncedExams,
       appSettings: appSettings,
       reminderSettings: reminderSettings,
     );
@@ -437,7 +446,7 @@ class BackgroundSyncService {
       summary: appL10n.bgSyncSummary(
         bundle.scores.length,
         newScores.length,
-        activeExams.length,
+        effectiveSyncedExams.length,
         newExams.length,
         scheduleDiffs.length,
       ),

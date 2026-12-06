@@ -147,6 +147,7 @@ class AppController {
     bool? enableWhatsNewPrompt,
     WhatsNewService? whatsNewService,
     FeedbackService? feedbackService,
+    CourseNotesRepository? courseNotesRepository,
     NjustSession? session,
     NjustJwcService Function(NjustSession session)? jwcFactory,
   }) async {
@@ -176,7 +177,7 @@ class AppController {
     final scheduleRepo = ScheduleRepository();
     final scoresRepo = ScoresRepository();
     final examsRepo = ExamsRepository();
-    final notesRepo = CourseNotesRepository();
+    final notesRepo = courseNotesRepository ?? CourseNotesRepository();
 
     final catalog = loadAssets
         ? await CourseCategoryService.loadCatalog()

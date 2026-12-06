@@ -9254,6 +9254,68 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'将永久删除云端文件 {p0}，此操作不可恢复。'**
   String webdavDeleteConfirmContent(Object p0);
+
+  /// No description provided for @svcBackupWrongApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'不是 JJYY 课表的备份文件（app 字段不匹配）'**
+  String get svcBackupWrongApp;
+
+  /// No description provided for @svcBackupUnsupportedVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'不支持的备份版本（{p0}），请更新应用后重试'**
+  String svcBackupUnsupportedVersion(Object p0);
+
+  /// No description provided for @svcBackupMissingField.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份文件缺少必要字段或格式损坏（{p0}）'**
+  String svcBackupMissingField(Object p0);
+
+  /// No description provided for @backupImportConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认恢复备份？'**
+  String get backupImportConfirmTitle;
+
+  /// No description provided for @backupImportConfirmContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'将覆盖当前本地数据：课表 {p0} 门、自定义课程 {p1} 门、调课 {p2} 条、成绩 {p3} 条、四六级 {p4} 条、考试 {p5} 场、笔记 {p6} 条。'**
+  String backupImportConfirmContent(
+    Object p0,
+    Object p1,
+    Object p2,
+    Object p3,
+    Object p4,
+    Object p5,
+    Object p6,
+  );
+
+  /// No description provided for @backupImportConfirmCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get backupImportConfirmCancel;
+
+  /// No description provided for @backupImportConfirmAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认覆盖恢复'**
+  String get backupImportConfirmAction;
+
+  /// No description provided for @svcJwcCetTableMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未在教务页面找到等级考试成绩表格，请稍后重试'**
+  String get svcJwcCetTableMissing;
+
+  /// No description provided for @svcJwcExamTableMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'未在教务页面找到考试安排表格，请稍后重试'**
+  String get svcJwcExamTableMissing;
 }
 
 class _AppLocalizationsDelegate

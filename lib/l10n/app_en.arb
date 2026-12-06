@@ -1562,5 +1562,35 @@
     "placeholders": {
       "p0": {}
     }
-  }
+  },
+  "svcBackupWrongApp": "Not a JJYY Schedule backup file (unexpected app id)",
+  "svcBackupUnsupportedVersion": "Unsupported backup version ({p0}). Please update the app and retry.",
+  "@svcBackupUnsupportedVersion": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "svcBackupMissingField": "Backup file is missing required data or has an invalid format ({p0})",
+  "@svcBackupMissingField": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "backupImportConfirmTitle": "Restore backup?",
+  "backupImportConfirmContent": "This will overwrite current local data: {p0} courses, {p1} custom courses, {p2} adjustments, {p3} scores, {p4} CET records, {p5} exams, and {p6} notes.",
+  "@backupImportConfirmContent": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {},
+      "p3": {},
+      "p4": {},
+      "p5": {},
+      "p6": {}
+    }
+  },
+  "backupImportConfirmCancel": "Cancel",
+  "backupImportConfirmAction": "Restore & Overwrite",
+  "svcJwcCetTableMissing": "CET/level exam score table not found on JWC page",
+  "svcJwcExamTableMissing": "Exam schedule table not found on JWC page"
 }

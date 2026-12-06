@@ -643,10 +643,10 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final cetScores = await jwc.fetchCetScores();
-        if (cetScores.isNotEmpty || !keepExistingOnEmpty || accountChanged) {
+        if (cetScores.isNotEmpty || accountChanged) {
           await _scoresVm.setCetScores(cetScores);
         }
-        cetScoresCount = cetScores.length;
+        cetScoresCount = _scoresVm.cetScores.length;
       } on IdsLoginException {
         rethrow;
       } catch (e) {
