@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.3',
+      versionCode: 10193,
+      title: '校园网余额校外体验优化',
+      highlights: [
+        '校外开启 WebVPN 时，若直连未能获取校园网余额会自动通过 WebVPN 补拉，并限制单次探测超时时间',
+        '校外无法直连计费系统时自动保留上次缓存的校园网余额并提示「上次缓存 · 需连校园网刷新」，不再被空值覆盖',
+        '首次无缓存且处于校外网络时明确提示「需连接校园网刷新」，常规退出登录保留历史余额缓存',
+      ],
+      titleEn: 'Better off-campus network balance handling',
+      highlightsEn: [
+        'Automatically retries fetching campus Wi-Fi balance over WebVPN when direct access fails off-campus, with an 8-second timeout cap',
+        'Preserves the last cached campus Wi-Fi balance off-campus with a clear cached indicator instead of overwriting it with empty data',
+        'Shows a clear "Connect to campus Wi-Fi" prompt when uncached off-campus, and retains cached balances across normal sign-out',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.2',
       versionCode: 10192,
       title: '记住密码一键登录、重修择优绩点与考试详情优化',
