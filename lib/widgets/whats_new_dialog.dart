@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/release_notes.dart';
 import '../l10n/l10n.dart';
+import 'app_brand_icon.dart';
 
 /// Concise summary dialog shown once after updating to a new release, and replayable from Settings.
 class WhatsNewDialog extends StatelessWidget {
@@ -29,19 +30,7 @@ class WhatsNewDialog extends StatelessWidget {
       key: const ValueKey('whats_new_dialog'),
       title: Row(
         children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              size: 19,
-              color: scheme.onPrimaryContainer,
-            ),
-          ),
+          const AppBrandIcon(size: 36, borderRadius: 10, showShadow: false),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

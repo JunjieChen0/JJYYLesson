@@ -40,6 +40,7 @@ flutter:
   generate: true
   assets:
     - assets/course_categories.json
+    - assets/icon/app_icon.png
     - assets/maps/campus_vector_data.json
     - assets/maps/campus_nanjing.jpg
     - assets/maps/campus_jiangyin.jpg

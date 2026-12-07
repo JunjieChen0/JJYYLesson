@@ -1,11 +1,11 @@
 {
-    "name": "njust_schedule",
-    "short_name": "njust_schedule",
+    "name": "JJYY课表",
+    "short_name": "JJYY课表",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F0FF",
+    "theme_color": "#6D3FD6",
+    "description": "南京理工大学课表与校园学业助手",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

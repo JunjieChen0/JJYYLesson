@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
   <title>JJYY课表 · Android 安装包下载</title>
-  <link rel="icon" type="image/png" href="./njust-emblem.png">
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./app-icon.png">
   <style>
     :root {
       --bg-top: #DCE7FB;
@@ -448,18 +449,18 @@
       height: 58px;
       flex-shrink: 0;
       display: block;
-      border-radius: 50%;
+      border-radius: 15px;
       box-shadow:
-        0 8px 20px rgba(91, 62, 150, 0.18),
+        0 8px 20px rgba(91, 62, 150, 0.22),
         0 1px 4px rgba(15, 23, 42, 0.10),
-        0 0 0 2px rgba(255, 255, 255, 0.52);
+        0 0 0 1px rgba(255, 255, 255, 0.65);
     }
 
     @media (prefers-color-scheme: dark) {
       .emblem {
         box-shadow:
-          0 10px 24px rgba(0, 0, 0, 0.52),
-          0 0 0 1.5px rgba(255, 255, 255, 0.18);
+          0 10px 24px rgba(0, 0, 0, 0.56),
+          0 0 0 1px rgba(255, 255, 255, 0.22);
       }
     }
 
@@ -990,7 +991,7 @@
     <section class="panel liquid-pane" aria-label="Android 安装包下载" data-i18n-aria="panelLabel">
       <div class="panel-touch-glow" aria-hidden="true"></div>
       <div class="brand">
-        <img class="emblem" src="./njust-emblem.png" alt="南京理工大学校徽" data-i18n-alt="emblemAlt" width="58" height="58">
+        <img class="emblem" src="./app-icon.png" alt="JJYY课表应用图标" data-i18n-alt="emblemAlt" width="58" height="58">
         <div>
           <h1 class="brand-title" data-i18n="brandTitle">JJYY课表</h1>
           <p class="brand-sub" data-i18n="brandSub">南京理工大学课表与学业助手 · Android</p>
@@ -1083,7 +1084,7 @@
           guideCopied: '已复制，去浏览器粘贴打开',
           guideClose: '我知道了',
           panelLabel: 'Android 安装包下载',
-          emblemAlt: '南京理工大学校徽',
+          emblemAlt: 'JJYY课表应用图标',
           brandTitle: 'JJYY课表',
           brandSub: '南京理工大学课表与学业助手 · Android',
           download: '下载 Android 安装包',
@@ -1113,7 +1114,7 @@
           guideCopied: 'Link copied — paste in browser',
           guideClose: 'Got it',
           panelLabel: 'Android APK download',
-          emblemAlt: 'Nanjing University of Science and Technology emblem',
+          emblemAlt: 'JJYY Schedule app icon',
           brandTitle: 'JJYY Schedule',
           brandSub: 'Class schedule & study helper for NJUST · Android',
           download: 'Download Android APK',

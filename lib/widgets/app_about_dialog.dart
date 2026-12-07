@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
 import '../l10n/l10n.dart';
+import 'app_brand_icon.dart';
 
 /// Top-right action button opening the unified application & developer dialog.
 class AppAboutActionButton extends StatelessWidget {
@@ -110,24 +111,8 @@ class AppAboutDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 居中的应用标识：大图标 + 名称 + 版本 + 简介。
-              Center(
-                child: Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [scheme.primaryContainer, scheme.tertiaryContainer],
-                    ),
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Icon(
-                    Icons.school_rounded,
-                    size: 40,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
+              const Center(
+                child: AppBrandIcon(size: 72, borderRadius: 20),
               ),
               const SizedBox(height: 12),
               Text(

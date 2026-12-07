@@ -6,6 +6,7 @@ import '../app/app_scope.dart';
 import '../models/account_type.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/app_brand_icon.dart';
 import '../l10n/l10n.dart';
 
 class LoginPage extends StatefulWidget {
@@ -146,11 +147,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.school_rounded,
-                        size: 32,
-                        color: scheme.onPrimaryContainer,
-                      ),
+                      const AppBrandIcon(size: 46, borderRadius: 13),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Column(

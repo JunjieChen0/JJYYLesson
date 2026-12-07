@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/services/onboarding_service.dart';
+import 'package:njust_schedule/widgets/app_about_dialog.dart';
+import 'package:njust_schedule/widgets/app_brand_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _verifyAndCloseAboutDialog(
@@ -13,6 +15,13 @@ Future<void> _verifyAndCloseAboutDialog(
   await tester.tap(find.byKey(buttonKey));
   await tester.pumpAndSettle();
 
+  expect(
+    find.descendant(
+      of: find.byType(AppAboutDialog),
+      matching: find.byType(AppBrandIcon),
+    ),
+    findsOneWidget,
+  );
   expect(find.text('陈俊杰'), findsOneWidget);
   expect(find.text('计算机科学与工程学院'), findsOneWidget);
   expect(find.text('junjie_chen@njust.edu.cn'), findsOneWidget);
@@ -58,7 +67,8 @@ void main() {
       await tester.pumpWidget(NjustScheduleApp(controller: controller));
       await tester.pumpAndSettle();
 
-      // 1. LoginPage top-right About button.
+      // 1. LoginPage top-right About button & brand icon.
+      expect(find.byType(AppBrandIcon), findsOneWidget);
       await _verifyAndCloseAboutDialog(
         tester,
         const ValueKey('about_action_login'),
