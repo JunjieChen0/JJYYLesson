@@ -657,9 +657,9 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 64px;
-      height: 64px;
-      margin: -32px 0 0 -32px;
+      width: 32px;
+      height: 32px;
+      margin: -16px 0 0 -16px;
       border-radius: 50%;
       pointer-events: none;
       z-index: 60;
@@ -670,19 +670,19 @@
       background:
         radial-gradient(
           circle at 32% 28%,
-          rgba(255, 255, 255, 0.34) 0%,
-          rgba(255, 255, 255, 0.08) 42%,
-          rgba(255, 255, 255, 0.02) 72%,
-          rgba(216, 206, 255, 0.16) 100%
+          rgba(255, 255, 255, 0.20) 0%,
+          rgba(255, 255, 255, 0.03) 45%,
+          rgba(255, 255, 255, 0.01) 74%,
+          rgba(216, 206, 255, 0.14) 100%
         );
       backdrop-filter: blur(1.5px) saturate(1.85) contrast(1.08) brightness(1.06);
       -webkit-backdrop-filter: blur(1.5px) saturate(1.85) contrast(1.08) brightness(1.06);
       box-shadow:
-        inset 0 1.5px 4px rgba(255, 255, 255, 0.86),
-        inset 0 -2px 5px rgba(103, 58, 183, 0.16),
-        inset 1.5px 0 3.5px rgba(180, 232, 255, 0.46),
-        0 6px 16px rgba(48, 30, 88, 0.16),
-        0 1.5px 5px rgba(48, 30, 88, 0.09);
+        inset 0 1px 2.5px rgba(255, 255, 255, 0.88),
+        inset 0 -1.5px 3px rgba(103, 58, 183, 0.18),
+        inset 1px 0 2px rgba(180, 232, 255, 0.48),
+        0 3px 10px rgba(48, 30, 88, 0.16),
+        0 1px 3px rgba(48, 30, 88, 0.10);
       transition: opacity 0.2s ease;
     }
 
@@ -694,10 +694,10 @@
     .cursor-lens::before {
       content: "";
       position: absolute;
-      inset: 4px 9px auto;
-      height: 34%;
+      inset: 2px 6px auto;
+      height: 30%;
       border-radius: 999px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0));
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0));
       pointer-events: none;
     }
 
@@ -706,7 +706,7 @@
       position: absolute;
       inset: 0;
       border-radius: 50%;
-      padding: 1.25px;
+      padding: 1px;
       background: linear-gradient(
         135deg,
         rgba(255, 255, 255, 0.94) 0%,
@@ -735,13 +735,13 @@
 <body>
   <svg class="svg-filters" aria-hidden="true" width="0" height="0">
     <defs>
-      <filter id="liquid-refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" color-interpolation-filters="sRGB">
-        <feImage id="lens-map" result="map" x="0" y="0" width="64" height="64" preserveAspectRatio="none" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="21" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+      <filter id="liquid-refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="32" height="32" color-interpolation-filters="sRGB">
+        <feImage id="lens-map" result="map" x="0" y="0" width="32" height="32" preserveAspectRatio="none" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="11.5" xChannelSelector="R" yChannelSelector="G" result="dispR" />
         <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="18.5" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="10" xChannelSelector="R" yChannelSelector="G" result="dispG" />
         <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="16" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="8.5" xChannelSelector="R" yChannelSelector="G" result="dispB" />
         <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
         <feBlend in="red" in2="green" mode="screen" result="rg" />
         <feBlend in="rg" in2="blue" mode="screen" result="refract" />
