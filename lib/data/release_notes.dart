@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.0',
+      versionCode: 10200,
+      title: '同步稳定性加固、账号原子切换与液态玻璃体验升级',
+      highlights: [
+        '统一前后台教学周历开学日保留策略：周历抓取失败或为空时自动保留同校历学期已保存开学日，并在状态栏给出周历未更新提示',
+        '重构多账号切换流程：先在内存暂存并校验新账号主数据，全部就绪后再原子替换；抓取失败或落盘异常时完整回滚原账号课表、成绩、笔记、凭据与登录态',
+        '对齐下载页与首次引导中的本科教务（bkjw）支持范围说明，避免研究生系统文案误导',
+        '下载页升级多层液态玻璃视觉效果，新增桌面端 32×32 鼠标折射水滴、手机端流光水波点击涟漪及微信/QQ 按需引导弹窗',
+      ],
+      titleEn: 'Atomic account switch, calendar retention & Liquid Glass polish',
+      highlightsEn: [
+        'Unified foreground and background semester calendar start-date retention on failure/empty response, with a clear status warning',
+        'Staged and validated multi-account switching in memory before atomic commit, rolling back all previous account data and credentials on failure',
+        'Aligned onboarding and download page copy to clearly scope sync support to the undergraduate academic system (bkjw)',
+        'Upgraded the download page with multi-layer Liquid Glass visuals, desktop cursor refraction, smooth mobile tap ripples, and on-click browser guidance',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.6',
       versionCode: 10196,
       title: '全链路安全、时区一致与数据原子性加固',
