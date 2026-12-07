@@ -521,14 +521,6 @@
       .aurora-orb {
         animation: none;
       }
-      .liquid-pane {
-        background: var(--glass-flat);
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-      }
-      .liquid-pane::before {
-        display: none;
-      }
       .btn-primary,
       .lang-toggle {
         transition: none;
@@ -537,6 +529,17 @@
       .btn-primary:active,
       .lang-toggle:active {
         transform: none;
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .liquid-pane {
+        background: var(--glass-flat);
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      .liquid-pane::before {
+        display: none;
       }
     }
 
@@ -654,14 +657,14 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 112px;
-      height: 112px;
-      margin: -56px 0 0 -56px;
+      width: 120px;
+      height: 120px;
+      margin: -60px 0 0 -60px;
       border-radius: 50%;
       pointer-events: none;
       z-index: 60;
       opacity: 0;
-      transform: translate3d(-999px, -999px, 0) scale(0.76);
+      transform: translate3d(-999px, -999px, 0) scale(1);
       transform-origin: center center;
       will-change: transform, opacity;
       background:
@@ -672,21 +675,20 @@
           rgba(255, 255, 255, 0.02) 72%,
           rgba(216, 206, 255, 0.16) 100%
         );
-      backdrop-filter: blur(8px) saturate(1.75) brightness(1.06);
-      -webkit-backdrop-filter: blur(8px) saturate(1.75) brightness(1.06);
+      backdrop-filter: blur(1.5px) saturate(1.85) contrast(1.08) brightness(1.06);
+      -webkit-backdrop-filter: blur(1.5px) saturate(1.85) contrast(1.08) brightness(1.06);
       box-shadow:
-        inset 0 2px 6px rgba(255, 255, 255, 0.78),
-        inset 0 -3px 8px rgba(103, 58, 183, 0.14),
-        inset 2px 0 5px rgba(180, 232, 255, 0.42),
-        0 10px 28px rgba(48, 30, 88, 0.16),
-        0 2px 8px rgba(48, 30, 88, 0.08);
-      transition: opacity 0.22s ease, width 0.25s cubic-bezier(0.22, 1, 0.36, 1), height 0.25s cubic-bezier(0.22, 1, 0.36, 1), margin 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        inset 0 2px 6px rgba(255, 255, 255, 0.84),
+        inset 0 -3px 8px rgba(103, 58, 183, 0.18),
+        inset 2px 0 5px rgba(180, 232, 255, 0.48),
+        0 10px 28px rgba(48, 30, 88, 0.18),
+        0 2px 8px rgba(48, 30, 88, 0.10);
+      transition: opacity 0.2s ease;
     }
 
-    @supports (backdrop-filter: url(#liquid-refract)) {
-      .cursor-lens.has-map {
-        backdrop-filter: url(#liquid-refract) brightness(1.04);
-      }
+    .cursor-lens.has-map {
+      backdrop-filter: url(#liquid-refract) brightness(1.03);
+      -webkit-backdrop-filter: url(#liquid-refract) brightness(1.03);
     }
 
     .cursor-lens::before {
@@ -723,13 +725,7 @@
       opacity: 1;
     }
 
-    .cursor-lens.interactive {
-      width: 128px;
-      height: 128px;
-      margin: -64px 0 0 -64px;
-    }
-
-    @media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+    @media (hover: none) and (pointer: coarse) {
       .cursor-lens {
         display: none !important;
       }
@@ -739,10 +735,17 @@
 <body>
   <svg class="svg-filters" aria-hidden="true" width="0" height="0">
     <defs>
-      <filter id="liquid-refract" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
-        <feImage id="lens-map" result="map" x="0%" y="0%" width="100%" height="100%" preserveAspectRatio="none" />
-        <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G" result="displaced" />
-        <feColorMatrix in="displaced" type="saturate" values="1.38" />
+      <filter id="liquid-refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="120" height="120" color-interpolation-filters="sRGB">
+        <feImage id="lens-map" result="map" x="0" y="0" width="120" height="120" preserveAspectRatio="none" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="36" xChannelSelector="R" yChannelSelector="G" result="dispR" />
+        <feColorMatrix in="dispR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="red" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="32" xChannelSelector="R" yChannelSelector="G" result="dispG" />
+        <feColorMatrix in="dispG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="green" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="28" xChannelSelector="R" yChannelSelector="G" result="dispB" />
+        <feColorMatrix in="dispB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="blue" />
+        <feBlend in="red" in2="green" mode="screen" result="rg" />
+        <feBlend in="rg" in2="blue" mode="screen" result="refract" />
+        <feColorMatrix in="refract" type="saturate" values="1.28" />
       </filter>
     </defs>
   </svg>
@@ -1152,15 +1155,17 @@
       var heroPanel = document.querySelector('.panel');
       var cursorLens = document.getElementById('cursor-lens');
       var lensMapEl = document.getElementById('lens-map');
-      var allowFinePointer = window.matchMedia &&
-        window.matchMedia('(pointer: fine)').matches &&
-        window.matchMedia('(hover: hover)').matches &&
-        !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var isTouchOnly = window.matchMedia &&
+        window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+      var reducedMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var isChromium = (Boolean(window.chrome) || /Chrome|Chromium|Edg\//i.test(ua)) &&
+        !/Firefox/i.test(ua);
 
-      if (allowFinePointer && cursorLens) {
+      if (!isTouchOnly && cursorLens) {
         if (lensMapEl) {
           try {
-            var mapSize = 128;
+            var mapSize = 256;
             var mapCanvas = document.createElement('canvas');
             mapCanvas.width = mapSize;
             mapCanvas.height = mapSize;
@@ -1176,8 +1181,9 @@
                   var r = Math.hypot(nx, ny);
                   var idx = (py * mapSize + px) * 4;
                   if (r > 0 && r < 1) {
-                    var edgeFade = r > 0.9 ? (1 - r) / 0.1 : 1;
-                    var mag = -(0.22 * r + 0.78 * Math.pow(r, 2.4)) * edgeFade;
+                    var smoothEdge = r > 0.92 ? (1 - r) / 0.08 : 1;
+                    smoothEdge = smoothEdge * smoothEdge * (3 - 2 * smoothEdge);
+                    var mag = -(0.24 * r + 0.76 * Math.pow(r, 2.8)) * smoothEdge;
                     var dx = (nx / r) * mag;
                     var dy = (ny / r) * mag;
                     data[idx] = Math.max(0, Math.min(255, Math.round(128 + dx * 127)));
@@ -1194,7 +1200,17 @@
               var dataUrl = mapCanvas.toDataURL('image/png');
               lensMapEl.setAttribute('href', dataUrl);
               lensMapEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', dataUrl);
-              cursorLens.classList.add('has-map');
+              if (isChromium) {
+                var preloadImg = new Image();
+                var activateRefract = function () {
+                  cursorLens.classList.add('has-map');
+                };
+                preloadImg.onload = activateRefract;
+                preloadImg.src = dataUrl;
+                if (preloadImg.complete) {
+                  activateRefract();
+                }
+              }
             }
           } catch (_) {}
         }
@@ -1203,34 +1219,49 @@
         var targetY = -200;
         var currX = -200;
         var currY = -200;
+        var targetScale = 1;
+        var currScale = 1;
         var hasPointerMoved = false;
         var rafId = 0;
 
         function tickLens() {
           var dx = targetX - currX;
           var dy = targetY - currY;
-          currX += dx * 0.24;
-          currY += dy * 0.24;
+          var ds = targetScale - currScale;
+          var lerp = reducedMotion ? 0.55 : 0.24;
+          currX += dx * lerp;
+          currY += dy * lerp;
+          currScale += ds * 0.22;
 
           var speed = Math.hypot(dx, dy);
-          var stretch = Math.min(0.18, speed * 0.0045);
-          var angle = speed > 0.4 ? (Math.atan2(dy, dx) * 180) / Math.PI : 0;
-          var sx = (1 + stretch).toFixed(3);
-          var sy = (1 - stretch * 0.45).toFixed(3);
+          var stretch = reducedMotion ? 0 : Math.min(0.18, speed * 0.0045);
+          var angle = !reducedMotion && speed > 0.4 ? (Math.atan2(dy, dx) * 180) / Math.PI : 0;
+          var sx = (currScale * (1 + stretch)).toFixed(3);
+          var sy = (currScale * (1 - stretch * 0.42)).toFixed(3);
 
           cursorLens.style.transform =
             'translate3d(' + currX.toFixed(1) + 'px, ' + currY.toFixed(1) + 'px, 0) ' +
             'rotate(' + angle.toFixed(1) + 'deg) scale(' + sx + ', ' + sy + ')';
 
-          if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15) {
+          if (Math.abs(dx) > 0.15 || Math.abs(dy) > 0.15 || Math.abs(ds) > 0.005) {
             rafId = window.requestAnimationFrame(tickLens);
           } else {
             rafId = 0;
           }
         }
 
+        function hideLens() {
+          cursorLens.classList.remove('visible', 'interactive');
+          targetScale = 1;
+          if (heroPanel) {
+            heroPanel.style.removeProperty('--mx');
+            heroPanel.style.removeProperty('--my');
+            heroPanel.style.removeProperty('--rim-angle');
+          }
+        }
+
         document.addEventListener('pointermove', function (e) {
-          if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+          if (e.pointerType === 'touch') return;
           targetX = e.clientX;
           targetY = e.clientY;
           if (!hasPointerMoved) {
@@ -1242,6 +1273,7 @@
 
           var hoveredInteractive = e.target && e.target.closest ? e.target.closest('a, button') : null;
           cursorLens.classList.toggle('interactive', Boolean(hoveredInteractive));
+          targetScale = hoveredInteractive ? 1.14 : 1;
 
           if (!rafId) {
             rafId = window.requestAnimationFrame(tickLens);
@@ -1262,18 +1294,9 @@
           }
         }, { passive: true });
 
-        document.addEventListener('pointerleave', function () {
-          cursorLens.classList.remove('visible', 'interactive');
-          if (heroPanel) {
-            heroPanel.style.removeProperty('--mx');
-            heroPanel.style.removeProperty('--my');
-            heroPanel.style.removeProperty('--rim-angle');
-          }
-        });
-
-        window.addEventListener('blur', function () {
-          cursorLens.classList.remove('visible', 'interactive');
-        });
+        document.documentElement.addEventListener('mouseleave', hideLens);
+        document.addEventListener('pointerleave', hideLens);
+        window.addEventListener('blur', hideLens);
       }
     })();
   </script>
