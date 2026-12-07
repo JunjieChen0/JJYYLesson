@@ -11,14 +11,12 @@
       --bg: #F3F6FA;
       --surface: rgba(255, 255, 255, 0.80);
       --surface-border: rgba(255, 255, 255, 0.90);
+      --modal-surface: rgba(255, 255, 255, 0.96);
       --ink: #0F172A;
       --ink-muted: #475569;
       --accent: #5B3E96;
       --accent-hover: #4C3280;
       --accent-soft: rgba(91, 62, 150, 0.10);
-      --danger: #DC2626;
-      --danger-soft: rgba(220, 38, 38, 0.08);
-      --danger-border: rgba(220, 38, 38, 0.24);
       --shadow: 0 20px 50px rgba(15, 23, 42, 0.08), 0 2px 8px rgba(15, 23, 42, 0.04);
       --line: rgba(15, 23, 42, 0.08);
     }
@@ -28,14 +26,12 @@
         --bg: #09090B;
         --surface: rgba(28, 28, 30, 0.82);
         --surface-border: rgba(255, 255, 255, 0.12);
+        --modal-surface: rgba(28, 28, 32, 0.96);
         --ink: #F4F4F5;
         --ink-muted: #A1A1AA;
         --accent: #A78BFA;
         --accent-hover: #8B5CF6;
         --accent-soft: rgba(167, 139, 250, 0.14);
-        --danger: #F87171;
-        --danger-soft: rgba(248, 113, 113, 0.12);
-        --danger-border: rgba(248, 113, 113, 0.28);
         --shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
         --line: rgba(255, 255, 255, 0.10);
       }
@@ -66,59 +62,98 @@
       color: inherit;
     }
 
-    .wx-banner {
+    .guide-overlay {
       display: none;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      padding: 12px 16px;
-      background: var(--danger-soft);
-      border-bottom: 1px solid var(--danger-border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-    }
-
-    .wx-banner.visible {
-      display: block;
-    }
-
-    .wx-inner {
-      max-width: 480px;
-      margin: 0 auto;
-      display: flex;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
+      justify-content: center;
     }
 
-    .wx-text {
-      font-size: 13px;
-      line-height: 1.45;
+    .guide-overlay.open {
+      display: flex;
     }
 
-    .wx-text strong {
-      display: block;
-      color: var(--danger);
-      font-size: 13.5px;
-      margin-bottom: 2px;
+    .guide-arrow {
+      position: fixed;
+      top: 14px;
+      right: 20px;
+      color: #FFFFFF;
+      pointer-events: none;
+      opacity: 0.94;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
     }
 
-    .wx-copy {
-      flex-shrink: 0;
+    .guide-card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--modal-surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 22px;
+      padding: 22px 20px 18px;
+      box-shadow: var(--shadow);
+      color: var(--ink);
+    }
+
+    .guide-title {
+      margin: 0 0 10px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .guide-steps {
+      margin: 0 0 18px;
+      padding-left: 0;
+      list-style: none;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink-muted);
+    }
+
+    .guide-steps li + li {
+      margin-top: 6px;
+    }
+
+    .guide-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guide-copy {
+      width: 100%;
       appearance: none;
-      border: 1px solid var(--danger-border);
-      background: var(--surface);
-      color: var(--danger);
-      border-radius: 10px;
-      padding: 7px 12px;
-      font-size: 12.5px;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 14.5px;
       font-weight: 600;
       cursor: pointer;
     }
 
-    .wx-banner.pulse {
-      outline: 2px solid var(--danger);
-      outline-offset: -2px;
+    .guide-copy:hover {
+      background: var(--accent-hover);
+    }
+
+    .guide-close {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 14px;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
     }
 
     .wrap {
@@ -359,15 +394,23 @@
   </style>
 </head>
 <body>
-  <aside id="wx-banner" class="wx-banner" role="alert">
-    <div class="wx-inner">
-      <div class="wx-text">
-        <strong data-i18n="wxTitle">微信 / QQ 内无法直接下载安装包</strong>
-        <span data-i18n="wxBody">点击右上角菜单，选择「在浏览器中打开」即可下载安装</span>
+  <div id="browser-guide" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-hidden="true">
+    <svg class="guide-arrow" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 52C26 48 42 32 50 12"/>
+      <path d="M39 16L50 12L53 23"/>
+    </svg>
+    <div class="guide-card">
+      <h2 id="guide-title" class="guide-title" data-i18n="guideTitle">请在系统浏览器中打开</h2>
+      <ul class="guide-steps">
+        <li data-i18n="guideStep1">1. 点击右上角「···」菜单</li>
+        <li data-i18n="guideStep2">2. 选择「在浏览器中打开」即可下载安装</li>
+      </ul>
+      <div class="guide-actions">
+        <button id="guide-copy-btn" class="guide-copy" type="button" data-i18n="guideCopy">复制下载页链接</button>
+        <button id="guide-close-btn" class="guide-close" type="button" data-i18n="guideClose">我知道了</button>
       </div>
-      <button id="wx-copy-btn" class="wx-copy" type="button" data-i18n="wxCopy">复制下载链接</button>
     </div>
-  </aside>
+  </div>
 
   <main class="wrap">
     <section class="panel" aria-label="Android 安装包下载" data-i18n-aria="panelLabel">
@@ -444,10 +487,11 @@
 
       var ua = navigator.userAgent || '';
       var params = new URLSearchParams(window.location.search);
-      var isInAppBrowser = /MicroMessenger|QQ\/|MQQBrowser|DingTalk/i.test(ua) || params.get('preview_wx') === '1';
+      var isInAppBrowser = /(MicroMessenger|QQ\/|DingTalk|Weibo)/i.test(ua) || params.get('preview_wx') === '1';
 
-      var wxBanner = document.getElementById('wx-banner');
-      var wxCopyBtn = document.getElementById('wx-copy-btn');
+      var browserGuide = document.getElementById('browser-guide');
+      var guideCopyBtn = document.getElementById('guide-copy-btn');
+      var guideCloseBtn = document.getElementById('guide-close-btn');
       var primaryBtn = document.getElementById('btn-primary');
       var githubLink = document.getElementById('link-github');
       var armv7Link = document.getElementById('link-armv7');
@@ -457,10 +501,12 @@
       var I18N = {
         zh: {
           pageTitle: 'JJYY课表 · Android 安装包下载',
-          wxTitle: '微信 / QQ 内无法直接下载安装包',
-          wxBody: '点击右上角菜单，选择「在浏览器中打开」即可下载安装',
-          wxCopy: '复制下载链接',
-          wxCopied: '已复制',
+          guideTitle: '请在系统浏览器中打开',
+          guideStep1: '1. 点击右上角「···」菜单',
+          guideStep2: '2. 选择「在浏览器中打开」即可下载安装',
+          guideCopy: '复制下载页链接',
+          guideCopied: '已复制，去浏览器粘贴打开',
+          guideClose: '我知道了',
           panelLabel: 'Android 安装包下载',
           emblemAlt: '南京理工大学校徽',
           brandTitle: 'JJYY课表',
@@ -479,17 +525,18 @@
           cnbRepo: 'CNB 仓库',
           githubRepo: 'GitHub 仓库',
           history: '历史版本',
-          statusInApp: '当前内置浏览器会拦截安装包，请点右上角改用系统浏览器打开',
           statusStarted: '已开始下载，若未弹出请改用 GitHub 备用线路',
           statusAuto: '已为你自动触发下载，若未弹出请手动点击上方按钮',
           toggle: 'EN'
         },
         en: {
           pageTitle: 'JJYY Schedule · Android download',
-          wxTitle: "Can't download the APK inside WeChat / QQ",
-          wxBody: 'Tap the menu in the top-right corner and choose "Open in browser" to download',
-          wxCopy: 'Copy download link',
-          wxCopied: 'Copied',
+          guideTitle: 'Open in system browser',
+          guideStep1: '1. Tap the top-right menu (···)',
+          guideStep2: '2. Choose "Open in browser" to download',
+          guideCopy: 'Copy link to open in browser',
+          guideCopied: 'Link copied — paste in browser',
+          guideClose: 'Got it',
           panelLabel: 'Android APK download',
           emblemAlt: 'Nanjing University of Science and Technology emblem',
           brandTitle: 'JJYY Schedule',
@@ -508,7 +555,6 @@
           cnbRepo: 'CNB repo',
           githubRepo: 'GitHub repo',
           history: 'Past releases',
-          statusInApp: 'This in-app browser blocks APK downloads. Use the top-right menu to open it in your system browser.',
           statusStarted: 'Download started. If nothing happens, try the GitHub mirror.',
           statusAuto: 'Download started automatically. If nothing happens, tap the button above.',
           toggle: '中文'
@@ -589,27 +635,52 @@
         onDone();
       }
 
-      if (isInAppBrowser) {
-        wxBanner.classList.add('visible');
-        wxCopyBtn.addEventListener('click', function () {
-          copyToClipboard(window.location.href, function () {
-            wxCopyBtn.textContent = t('wxCopied');
-            setTimeout(function () {
-              wxCopyBtn.textContent = t('wxCopy');
-            }, 2200);
-          });
-        });
+      function openBrowserGuide() {
+        guideCopyBtn.textContent = t('guideCopy');
+        browserGuide.classList.add('open');
+        browserGuide.setAttribute('aria-hidden', 'false');
+        guideCopyBtn.focus();
       }
+
+      function closeBrowserGuide() {
+        browserGuide.classList.remove('open');
+        browserGuide.setAttribute('aria-hidden', 'true');
+      }
+
+      function buildBrowserOpenUrl() {
+        var u = new URL(window.location.href);
+        u.searchParams.delete('preview_wx');
+        u.searchParams.set('download', '1');
+        return u.toString();
+      }
+
+      guideCopyBtn.addEventListener('click', function () {
+        copyToClipboard(buildBrowserOpenUrl(), function () {
+          guideCopyBtn.textContent = t('guideCopied');
+          setTimeout(function () {
+            guideCopyBtn.textContent = t('guideCopy');
+          }, 2400);
+        });
+      });
+
+      guideCloseBtn.addEventListener('click', closeBrowserGuide);
+
+      browserGuide.addEventListener('click', function (e) {
+        if (e.target === browserGuide) {
+          closeBrowserGuide();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && browserGuide.classList.contains('open')) {
+          closeBrowserGuide();
+        }
+      });
 
       function handleDownloadClick(e) {
         if (isInAppBrowser) {
           e.preventDefault();
-          wxBanner.scrollIntoView({ behavior: 'smooth', block: 'start' });
-          wxBanner.classList.add('pulse');
-          statusNote.textContent = t('statusInApp');
-          setTimeout(function () {
-            wxBanner.classList.remove('pulse');
-          }, 1600);
+          openBrowserGuide();
           return;
         }
         statusNote.textContent = t('statusStarted');
