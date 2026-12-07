@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '1.9.6',
+      versionCode: 10196,
+      title: '全链路安全、时区一致与数据原子性加固',
+      highlights: [
+        '统一考试时间与开学日期的北京 +08:00 钟面 ISO 格式与小组件解析，跨时区设备不再出现钟点偏移',
+        '加固 Keystore 凭据仓库与会话 Cookie 加密存储，暂时性异常不再误删密码，备份支持原生单事务原子提交',
+        '移除课表明细 5 页截断限制，分页失败改为保留原课表；统一前后台同步合并策略并如实上报后台考试部分失败',
+        '所有更新下载路线强制要求 64 位 SHA-256 校验，验证码探测异常默认保守拦截，关闭无正式密钥的 Release 回退签名',
+      ],
+      titleEn: 'Timezone consistency, Keystore vault, & atomic sync hardening',
+      highlightsEn: [
+        'Standardizes exam and semester dates to explicit +08:00 Beijing ISO and aligns home-screen widget parsing across timezones',
+        'Hardens Android Keystore credential handling, encrypts stored session cookies, and commits Android backup restores atomically',
+        'Removes the 5-page schedule pagination cap, preserves existing timetables on page failure, and unifies foreground/background sync rules',
+        'Enforces mandatory SHA-256 checksums for all APK downloads, fails closed on captcha checks, and blocks unsigned release fallback',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '1.9.5',
       versionCode: 10195,
       title: '备份校验加固与教务同步容错优化',

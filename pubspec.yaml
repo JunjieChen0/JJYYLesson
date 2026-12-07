@@ -1,7 +1,7 @@
 name: njust_schedule
 description: "JJYY课表 - 南京理工大学课表与校园学业助手"
 publish_to: 'none'
-version: 1.9.5+10195
+version: 1.9.6+10196
 
 environment:
   sdk: ^3.14.0
