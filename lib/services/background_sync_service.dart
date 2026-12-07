@@ -156,12 +156,14 @@ class BackgroundSyncOutcome {
 class _FetchedAcademicBundle {
   const _FetchedAcademicBundle({
     required this.schedule,
+    this.jxzlStart,
     required this.scores,
     required this.exams,
     this.examsError,
   });
 
   final ScheduleResult schedule;
+  final DateTime? jxzlStart;
   final List<ScoreEntry> scores;
   final List<ExamEntry> exams;
   final String? examsError;
@@ -307,9 +309,9 @@ class BackgroundSyncService {
     }
 
     try {
-      var nextSchedule = await attempt(() => jwc.fetchSchedule(catalog: catalog));
+      final nextSchedule = await attempt(() => jwc.fetchSchedule(catalog: catalog));
+      DateTime? jxzlStart;
       if (nextSchedule.courses.isNotEmpty) {
-        DateTime? jxzlStart;
         try {
           jxzlStart = await attempt(
             () => jwc.fetchSemesterStartDateFromJxzl(
@@ -320,14 +322,6 @@ class BackgroundSyncService {
           rethrow;
         } catch (e) {
           logIgnoredError('BackgroundSync.fetchSemesterStartDate', e);
-        }
-        if (jxzlStart != null) {
-          nextSchedule = nextSchedule.copyWith(semesterStartDate: jxzlStart);
-        } else if (nextSchedule.semester == prevSchedule.semester &&
-            prevSchedule.semesterStartDate != null) {
-          nextSchedule = nextSchedule.copyWith(
-            semesterStartDate: prevSchedule.semesterStartDate,
-          );
         }
       }
       final nextScores = await attempt(() => jwc.fetchScores());
@@ -350,6 +344,7 @@ class BackgroundSyncService {
         outcome: null,
         bundle: _FetchedAcademicBundle(
           schedule: nextSchedule,
+          jxzlStart: jxzlStart,
           scores: nextScores,
           exams: nextExams,
           examsError: examsError,
@@ -415,6 +410,7 @@ class BackgroundSyncService {
       fetched: bundle.schedule,
       fetchSucceeded: true,
       accountChanged: false,
+      jxzlStart: bundle.jxzlStart,
     );
     final scoresDecision = SyncMergePolicy.decideScores(
       previous: prevScores,

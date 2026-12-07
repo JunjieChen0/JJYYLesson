@@ -54,6 +54,14 @@ class SyncDiffRepository {
     await prefs.remove(_historyKey);
   }
 
+  Future<void> replaceHistory(List<SyncDiffSnapshot> history) async {
+    if (history.isEmpty) {
+      await clearAll();
+      return;
+    }
+    await _saveHistory(history);
+  }
+
   Future<void> _saveHistory(List<SyncDiffSnapshot> history) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(

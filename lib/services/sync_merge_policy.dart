@@ -28,11 +28,34 @@ class SyncMergeDecision<T> {
 class SyncMergePolicy {
   const SyncMergePolicy._();
 
+  /// Resolves the synced semester start date, keeping the previously saved date
+  /// for the same semester when `jxzl_query` returns null or fails, unless
+  /// switching to another account.
+  static ScheduleResult applySemesterStartDate({
+    required ScheduleResult previous,
+    required ScheduleResult fetched,
+    required DateTime? jxzlStart,
+    required bool accountChanged,
+  }) {
+    if (jxzlStart != null) {
+      return fetched.copyWith(semesterStartDate: jxzlStart);
+    }
+    if (!accountChanged &&
+        fetched.semesterStartDate == null &&
+        fetched.semester.isNotEmpty &&
+        fetched.semester == previous.semester &&
+        previous.semesterStartDate != null) {
+      return fetched.copyWith(semesterStartDate: previous.semesterStartDate);
+    }
+    return fetched;
+  }
+
   static SyncMergeDecision<ScheduleResult> decideSchedule({
     required ScheduleResult previous,
     required ScheduleResult? fetched,
     required bool fetchSucceeded,
     required bool accountChanged,
+    DateTime? jxzlStart,
   }) {
     if (!fetchSucceeded || fetched == null || !fetched.isComplete) {
       return SyncMergeDecision(
@@ -41,9 +64,15 @@ class SyncMergePolicy {
       );
     }
     if (fetched.courses.isNotEmpty || accountChanged) {
+      final resolved = applySemesterStartDate(
+        previous: previous,
+        fetched: fetched,
+        jxzlStart: jxzlStart,
+        accountChanged: accountChanged,
+      );
       return SyncMergeDecision(
         action: SyncWriteAction.replaceWithFetched,
-        effectiveValue: fetched,
+        effectiveValue: resolved,
       );
     }
     return SyncMergeDecision(

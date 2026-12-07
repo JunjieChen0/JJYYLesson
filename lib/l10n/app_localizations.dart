@@ -3407,13 +3407,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboard5.
   ///
   /// In zh, this message translates to:
-  /// **'用统一身份认证登录本科教务或研究生系统，自动同步课表、成绩、四六级和考试安排，口令加密保存。'**
+  /// **'用统一身份认证登录本科教务 (bkjw)，自动同步课表、成绩、四六级和考试安排，口令加密保存（研究生系统暂未支持）。'**
   String get onboard5;
 
   /// No description provided for @onboard4.
   ///
   /// In zh, this message translates to:
-  /// **'本科与研究生系统都能用'**
+  /// **'本科教务一键同步'**
   String get onboard4;
 
   /// No description provided for @onboard3.
@@ -7681,6 +7681,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'四六级成绩暂未同步'**
   String get loginVmCetNotSynced;
+
+  /// No description provided for @loginVmJxzlNotSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'教学周历暂未更新'**
+  String get loginVmJxzlNotSynced;
 
   /// No description provided for @loginVmFetchingExams.
   ///

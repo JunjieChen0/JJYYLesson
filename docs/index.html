@@ -251,11 +251,37 @@
         linear-gradient(150deg, var(--sheen-top) 0%, rgba(255, 255, 255, 0.08) 24%, transparent 48%, rgba(167, 139, 250, 0.06) 80%, var(--sheen-bottom) 100%);
     }
 
-    .panel.touch-lit::before {
-      background:
-        radial-gradient(320px circle at var(--mx, 50%) var(--my, 40%), rgba(255, 255, 255, 0.56), transparent 64%),
-        radial-gradient(280px circle at var(--mx, 22%) var(--my, 10%), var(--spot-glow), transparent 65%),
-        linear-gradient(150deg, var(--sheen-top) 0%, rgba(255, 255, 255, 0.08) 24%, transparent 48%, rgba(167, 139, 250, 0.06) 80%, var(--sheen-bottom) 100%);
+    .panel-touch-glow {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      will-change: opacity;
+      background: radial-gradient(
+        300px circle at var(--mx, 50%) var(--my, 40%),
+        rgba(255, 255, 255, 0.48),
+        rgba(186, 230, 253, 0.14) 36%,
+        transparent 66%
+      );
+      transition: opacity 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .panel.touch-lit .panel-touch-glow {
+      opacity: 1;
+      transition-duration: 140ms;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .panel-touch-glow {
+        background: radial-gradient(
+          300px circle at var(--mx, 50%) var(--my, 40%),
+          rgba(255, 255, 255, 0.24),
+          rgba(125, 211, 252, 0.12) 38%,
+          transparent 66%
+        );
+      }
     }
 
     .liquid-pane::after {
@@ -334,7 +360,7 @@
         inset 0 -3px 8px rgba(0, 0, 0, 0.16);
       backdrop-filter: blur(16px) saturate(160%);
       -webkit-backdrop-filter: blur(16px) saturate(160%);
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, box-shadow 150ms ease;
+      transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 140ms ease, box-shadow 180ms ease;
     }
 
     @media (prefers-color-scheme: dark) {
@@ -363,7 +389,7 @@
       backdrop-filter: blur(14px) saturate(150%);
       -webkit-backdrop-filter: blur(14px) saturate(150%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+      transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease;
     }
 
     .wrap {
@@ -407,12 +433,14 @@
       backdrop-filter: blur(14px) saturate(180%);
       -webkit-backdrop-filter: blur(14px) saturate(180%);
       box-shadow: var(--capsule-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), background-color 140ms ease, box-shadow 150ms ease;
+      transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 140ms ease, box-shadow 180ms ease;
     }
 
     .lang-toggle:active,
     .lang-toggle.is-pressed {
-      transform: scale(0.96);
+      transform: scale(0.968);
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .emblem {
@@ -501,7 +529,7 @@
         inset 0 -4px 10px rgba(0, 0, 0, 0.16);
       backdrop-filter: blur(16px) saturate(165%);
       -webkit-backdrop-filter: blur(16px) saturate(165%);
-      transition: background 150ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+      transition: background 150ms ease, transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease;
     }
 
     .btn-primary::before {
@@ -526,7 +554,9 @@
 
     .btn-primary:active,
     .btn-primary.is-pressed {
-      transform: scale(0.96);
+      transform: scale(0.968);
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow:
         var(--cta-shadow),
         inset 0 1px 0 rgba(255, 255, 255, 0.68),
@@ -536,7 +566,9 @@
 
     .guide-copy:active,
     .guide-copy.is-pressed {
-      transform: scale(0.96);
+      transform: scale(0.968);
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow:
         var(--cta-shadow),
         inset 0 1px 0 rgba(255, 255, 255, 0.65),
@@ -545,7 +577,9 @@
 
     .guide-close:active,
     .guide-close.is-pressed {
-      transform: scale(0.96);
+      transform: scale(0.968);
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 0 12px rgba(255, 255, 255, 0.24);
     }
 
@@ -614,7 +648,7 @@
       backdrop-filter: blur(14px) saturate(180%);
       -webkit-backdrop-filter: blur(14px) saturate(180%);
       box-shadow: var(--capsule-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.55);
-      transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), color 140ms ease, border-color 140ms ease, box-shadow 150ms ease;
+      transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1), color 140ms ease, border-color 140ms ease, box-shadow 180ms ease;
     }
 
     .secondary-links a:hover {
@@ -624,7 +658,9 @@
 
     .secondary-links a:active,
     .secondary-links a.is-pressed {
-      transform: scale(0.96);
+      transform: scale(0.968);
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow: var(--capsule-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 0 10px rgba(167, 139, 250, 0.22);
     }
 
@@ -785,39 +821,28 @@
       position: fixed;
       top: 0;
       left: 0;
-      width: 64px;
-      height: 64px;
-      margin: -32px 0 0 -32px;
+      width: 76px;
+      height: 76px;
+      margin: -38px 0 0 -38px;
       border-radius: 50%;
       pointer-events: none;
       z-index: 65;
     }
 
-    .tap-ripple-core {
+    .tap-ripple-glow {
       position: absolute;
       inset: 0;
       border-radius: 50%;
       will-change: transform, opacity;
       background:
         radial-gradient(
-          circle at 38% 34%,
-          rgba(255, 255, 255, 0.34) 0%,
-          rgba(186, 230, 253, 0.16) 44%,
-          rgba(167, 139, 250, 0.14) 76%,
-          rgba(255, 255, 255, 0.26) 100%
+          circle at 38% 36%,
+          rgba(255, 255, 255, 0.44) 0%,
+          rgba(186, 230, 253, 0.24) 38%,
+          rgba(196, 181, 253, 0.16) 66%,
+          rgba(255, 255, 255, 0) 100%
         );
-      backdrop-filter: blur(2px) saturate(1.9) brightness(1.1);
-      -webkit-backdrop-filter: blur(2px) saturate(1.9) brightness(1.1);
-      box-shadow:
-        inset 0 1.5px 4px rgba(255, 255, 255, 0.78),
-        inset 0 -2px 5px rgba(103, 58, 183, 0.20),
-        0 4px 16px rgba(91, 62, 150, 0.16);
-      animation: tap-lens-burst 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-
-    .tap-ripple.has-map .tap-ripple-core {
-      backdrop-filter: url(#tap-refract) saturate(1.38) brightness(1.07);
-      -webkit-backdrop-filter: url(#tap-refract) saturate(1.38) brightness(1.07);
+      animation: tap-bloom 680ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .tap-ripple::before {
@@ -829,16 +854,16 @@
       will-change: transform, opacity;
       background: linear-gradient(
         135deg,
-        rgba(255, 255, 255, 0.96) 0%,
-        rgba(125, 211, 252, 0.82) 38%,
-        rgba(167, 139, 250, 0.78) 72%,
-        rgba(255, 255, 255, 0.92) 100%
+        rgba(255, 255, 255, 0.94) 0%,
+        rgba(125, 211, 252, 0.78) 38%,
+        rgba(167, 139, 250, 0.72) 72%,
+        rgba(255, 255, 255, 0.90) 100%
       );
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       -webkit-mask-composite: xor;
       mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       mask-composite: exclude;
-      animation: tap-ring-outer 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: tap-ring-outer 720ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     .tap-ripple::after {
@@ -850,15 +875,15 @@
       will-change: transform, opacity;
       background: linear-gradient(
         315deg,
-        rgba(255, 255, 255, 0.88) 0%,
-        rgba(167, 139, 250, 0.70) 50%,
-        rgba(125, 211, 252, 0.72) 100%
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(167, 139, 250, 0.64) 50%,
+        rgba(125, 211, 252, 0.68) 100%
       );
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       -webkit-mask-composite: xor;
       mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       mask-composite: exclude;
-      animation: tap-ring-inner 480ms cubic-bezier(0.2, 0.9, 0.3, 1) 70ms both;
+      animation: tap-ring-inner 620ms cubic-bezier(0.2, 0.9, 0.3, 1) 95ms both;
     }
 
     .btn-tap-sheen {
@@ -871,70 +896,49 @@
       z-index: 4;
       background: radial-gradient(
         circle,
-        rgba(255, 255, 255, 0.62) 0%,
-        rgba(186, 230, 253, 0.30) 42%,
-        rgba(255, 255, 255, 0) 72%
+        rgba(255, 255, 255, 0.56) 0%,
+        rgba(186, 230, 253, 0.26) 44%,
+        rgba(255, 255, 255, 0) 74%
       );
       will-change: transform, opacity;
-      animation: btn-sheen-burst 460ms ease-out forwards;
+      animation: btn-sheen-burst 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
     @media (prefers-color-scheme: dark) {
-      .tap-ripple-core {
+      .tap-ripple-glow {
         background:
           radial-gradient(
-            circle at 38% 34%,
-            rgba(255, 255, 255, 0.24) 0%,
-            rgba(125, 211, 252, 0.16) 46%,
-            rgba(167, 139, 250, 0.18) 78%,
-            rgba(255, 255, 255, 0.20) 100%
+            circle at 38% 36%,
+            rgba(255, 255, 255, 0.28) 0%,
+            rgba(125, 211, 252, 0.18) 42%,
+            rgba(167, 139, 250, 0.16) 72%,
+            rgba(255, 255, 255, 0) 100%
           );
-        box-shadow:
-          inset 0 1.5px 4px rgba(255, 255, 255, 0.52),
-          inset 0 -2px 5px rgba(139, 92, 246, 0.28),
-          0 4px 16px rgba(0, 0, 0, 0.38);
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
-      .tap-ripple-core {
-        animation: tap-fade-reduced 280ms ease-out forwards;
-      }
-      .tap-ripple::before {
-        animation: tap-fade-reduced 280ms ease-out forwards;
-      }
-      .tap-ripple::after {
-        display: none;
-      }
-      .btn-tap-sheen {
-        animation: tap-fade-reduced 260ms ease-out forwards;
-      }
-    }
-
-    @keyframes tap-lens-burst {
-      0% { transform: scale(0.32); opacity: 0.96; }
-      55% { opacity: 0.72; }
-      100% { transform: scale(1.32); opacity: 0; }
+    @keyframes tap-bloom {
+      0% { transform: scale(0.25); opacity: 0; }
+      18% { transform: scale(0.62); opacity: 0.72; }
+      100% { transform: scale(1.68); opacity: 0; }
     }
 
     @keyframes tap-ring-outer {
-      0% { transform: scale(0.24); opacity: 0.95; }
-      100% { transform: scale(1.62); opacity: 0; }
+      0% { transform: scale(0.22); opacity: 0; }
+      18% { transform: scale(0.58); opacity: 0.85; }
+      100% { transform: scale(1.92); opacity: 0; }
     }
 
     @keyframes tap-ring-inner {
-      0% { transform: scale(0.16); opacity: 0.78; }
-      100% { transform: scale(1.12); opacity: 0; }
+      0% { transform: scale(0.16); opacity: 0; }
+      22% { opacity: 0.56; }
+      100% { transform: scale(1.36); opacity: 0; }
     }
 
     @keyframes btn-sheen-burst {
-      0% { transform: scale(0.15); opacity: 0.85; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
-
-    @keyframes tap-fade-reduced {
-      0% { transform: scale(0.75); opacity: 0.78; }
-      100% { transform: scale(1); opacity: 0; }
+      0% { transform: scale(0.2); opacity: 0; }
+      22% { opacity: 0.56; }
+      100% { transform: scale(2.5); opacity: 0; }
     }
   </style>
 </head>
@@ -952,10 +956,6 @@
         <feBlend in="red" in2="green" mode="screen" result="rg" />
         <feBlend in="rg" in2="blue" mode="screen" result="refract" />
         <feColorMatrix in="refract" type="saturate" values="1.28" />
-      </filter>
-      <filter id="tap-refract" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" x="0" y="0" width="64" height="64" color-interpolation-filters="sRGB">
-        <feImage id="tap-map" result="tmap" x="0" y="0" width="64" height="64" preserveAspectRatio="none" />
-        <feDisplacementMap in="SourceGraphic" in2="tmap" scale="16" xChannelSelector="R" yChannelSelector="G" />
       </filter>
     </defs>
   </svg>
@@ -988,6 +988,7 @@
 
   <main class="wrap">
     <section class="panel liquid-pane" aria-label="Android 安装包下载" data-i18n-aria="panelLabel">
+      <div class="panel-touch-glow" aria-hidden="true"></div>
       <div class="brand">
         <img class="emblem" src="./njust-emblem.png" alt="南京理工大学校徽" data-i18n-alt="emblemAlt" width="58" height="58">
         <div>
@@ -1035,7 +1036,7 @@
       <div class="divider"></div>
 
       <h2 class="intro-title" data-i18n="introTitle">软件介绍</h2>
-      <p class="intro-lead" data-i18n="introLead">面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。</p>
+      <p class="intro-lead" data-i18n="introLead">面向南京理工大学的轻量 Android 课表与校园学业助手，当前支持本科教务（bkjw）统一身份认证同步与校外免客户端 WebVPN 直连。</p>
       <ul class="intro-list">
         <li data-i18n-html="feature0"><strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课</li>
         <li data-i18n-html="feature1"><strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板</li>
@@ -1091,7 +1092,7 @@
           armv7: '32 位旧机型包',
           released: '{date} 发布',
           introTitle: '软件介绍',
-          introLead: '面向南京理工大学的轻量 Android 课表与校园学业助手，支持本科及研究生统一身份认证与校外免客户端 WebVPN 直连。',
+          introLead: '面向南京理工大学的轻量 Android 课表与校园学业助手，当前支持本科教务（bkjw）统一身份认证同步与校外免客户端 WebVPN 直连。',
           feature0: '<strong>多维课表与自动同步</strong>：日 / 周 / 学期三视图、南理工 13 节 + 午间第 14 节精确作息、手动调课及变动对比，后台静默提醒新成绩与调课',
           feature1: '<strong>成绩分析与考试日程</strong>：4.00 满绩换算与交互式模拟算分、培养方案学分进度、考试倒计时及四六级/等级考试看板',
           feature2: '<strong>原生桌面小组件与提醒</strong>：提供今日课程与考试（4×2）、课程与考试迷你卡（2×2）、本周课表概览（4×3）及课前/考前准点提醒',
@@ -1121,7 +1122,7 @@
           armv7: '32-bit (older phones)',
           released: 'Released {date}',
           introTitle: 'About the app',
-          introLead: 'A lightweight Android schedule and study helper for NJUST, with unified sign-in for undergraduates and graduate students and client-free off-campus WebVPN access.',
+          introLead: 'A lightweight Android schedule and study helper for NJUST, currently supporting undergraduate academic sync (bkjw) via unified sign-in and client-free off-campus WebVPN access.',
           feature0: "<strong>Schedules with auto sync</strong>: day / week / semester views, NJUST's exact 13 sections plus the noon section 14, manual reschedules and change tracking, and quiet background alerts for new grades and schedule changes",
           feature1: '<strong>Grades and exams</strong>: 4.00-scale GPA with an interactive what-if calculator, curriculum credit progress, exam countdowns and a CET / level exam board',
           feature2: "<strong>Native home-screen widgets and reminders</strong>: today's classes & exams (4×2), a class & exam mini card (2×2), this week overview (4×3), plus on-time class and exam reminders",
@@ -1365,71 +1366,15 @@
       var heroPanel = document.querySelector('.panel');
       var cursorLens = document.getElementById('cursor-lens');
       var lensMapEl = document.getElementById('lens-map');
-      var tapMapEl = document.getElementById('tap-map');
       var isTouchOnly = window.matchMedia &&
         window.matchMedia('(hover: none) and (pointer: coarse)').matches;
       var reducedMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var isChromium = (Boolean(window.chrome) || /Chrome|Chromium|Edg\//i.test(ua)) &&
         !/Firefox/i.test(ua);
-      var hasTapMap = false;
       var pressScale = 1;
       var setTargetScale = null;
       var touchLitTimer = 0;
-
-      if (tapMapEl) {
-        try {
-          var tapMapSize = 128;
-          var tapCanvas = document.createElement('canvas');
-          tapCanvas.width = tapMapSize;
-          tapCanvas.height = tapMapSize;
-          var tapCtx = tapCanvas.getContext('2d');
-          if (tapCtx) {
-            var tapImg = tapCtx.createImageData(tapMapSize, tapMapSize);
-            var tapData = tapImg.data;
-            var tapHalf = (tapMapSize - 1) / 2;
-            for (var tpy = 0; tpy < tapMapSize; tpy++) {
-              for (var tpx = 0; tpx < tapMapSize; tpx++) {
-                var tnx = (tpx - tapHalf) / tapHalf;
-                var tny = (tpy - tapHalf) / tapHalf;
-                var tr = Math.hypot(tnx, tny);
-                var tidx = (tpy * tapMapSize + tpx) * 4;
-                if (tr > 0.02 && tr < 1) {
-                  var waveBand = Math.exp(-Math.pow((tr - 0.72) / 0.22, 2));
-                  var innerFade = tr < 0.14 ? tr / 0.14 : 1;
-                  var outerFade = tr > 0.9 ? (1 - tr) / 0.1 : 1;
-                  outerFade = outerFade * outerFade * (3 - 2 * outerFade);
-                  var waveSlope = -Math.sin((tr - 0.72) * Math.PI * 2.2) * waveBand * innerFade * outerFade;
-                  var tdx = (tnx / tr) * waveSlope;
-                  var tdy = (tny / tr) * waveSlope;
-                  tapData[tidx] = Math.max(0, Math.min(255, Math.round(128 + tdx * 127)));
-                  tapData[tidx + 1] = Math.max(0, Math.min(255, Math.round(128 + tdy * 127)));
-                } else {
-                  tapData[tidx] = 128;
-                  tapData[tidx + 1] = 128;
-                }
-                tapData[tidx + 2] = 128;
-                tapData[tidx + 3] = 255;
-              }
-            }
-            tapCtx.putImageData(tapImg, 0, 0);
-            var tapUrl = tapCanvas.toDataURL('image/png');
-            tapMapEl.setAttribute('href', tapUrl);
-            tapMapEl.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', tapUrl);
-            if (isChromium) {
-              var preloadTap = new Image();
-              var enableTapMap = function () {
-                hasTapMap = true;
-              };
-              preloadTap.onload = enableTapMap;
-              preloadTap.src = tapUrl;
-              if (preloadTap.complete) {
-                enableTapMap();
-              }
-            }
-          }
-        } catch (_) {}
-      }
 
       if (!isTouchOnly && cursorLens) {
         if (lensMapEl) {
@@ -1580,20 +1525,26 @@
         window.addEventListener('blur', hideLens);
       }
 
+      var activePressedBtn = null;
+      var pressedAt = 0;
+      var pressStartX = 0;
+      var pressStartY = 0;
+      var pressReleaseTimer = 0;
+
       function spawnTapRipple(clientX, clientY) {
         var active = document.querySelectorAll('.tap-ripple');
         if (active.length >= 6 && active[0].parentNode) {
           active[0].parentNode.removeChild(active[0]);
         }
         var ripple = document.createElement('div');
-        ripple.className = hasTapMap ? 'tap-ripple has-map' : 'tap-ripple';
+        ripple.className = 'tap-ripple';
         ripple.setAttribute('aria-hidden', 'true');
         ripple.style.left = clientX.toFixed(1) + 'px';
         ripple.style.top = clientY.toFixed(1) + 'px';
 
-        var core = document.createElement('span');
-        core.className = 'tap-ripple-core';
-        ripple.appendChild(core);
+        var glow = document.createElement('span');
+        glow.className = 'tap-ripple-glow';
+        ripple.appendChild(glow);
         document.body.appendChild(ripple);
 
         var cleaned = false;
@@ -1604,17 +1555,12 @@
             ripple.parentNode.removeChild(ripple);
           }
         }
-        ripple.addEventListener('animationend', cleanup, { once: true });
-        setTimeout(cleanup, 760);
+        glow.addEventListener('animationend', cleanup, { once: true });
+        setTimeout(cleanup, 860);
       }
 
       function spawnButtonSheen(btn, clientX, clientY) {
         if (!btn) return;
-        btn.classList.add('is-pressed');
-        setTimeout(function () {
-          btn.classList.remove('is-pressed');
-        }, 210);
-
         var rect = btn.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         var sheen = document.createElement('span');
@@ -1633,7 +1579,37 @@
           }
         }
         sheen.addEventListener('animationend', removeSheen, { once: true });
-        setTimeout(removeSheen, 560);
+        setTimeout(removeSheen, 680);
+      }
+
+      function pressButton(btn, clientX, clientY) {
+        if (!btn) return;
+        clearTimeout(pressReleaseTimer);
+        if (activePressedBtn && activePressedBtn !== btn) {
+          activePressedBtn.classList.remove('is-pressed');
+        }
+        activePressedBtn = btn;
+        pressedAt = Date.now();
+        pressStartX = clientX;
+        pressStartY = clientY;
+        btn.classList.add('is-pressed');
+        spawnButtonSheen(btn, clientX, clientY);
+      }
+
+      function releasePressedButton(immediate) {
+        if (!activePressedBtn) return;
+        var btn = activePressedBtn;
+        activePressedBtn = null;
+        clearTimeout(pressReleaseTimer);
+        var elapsed = Date.now() - pressedAt;
+        var delay = immediate ? 0 : Math.max(0, 110 - elapsed);
+        if (delay === 0) {
+          btn.classList.remove('is-pressed');
+        } else {
+          pressReleaseTimer = setTimeout(function () {
+            btn.classList.remove('is-pressed');
+          }, delay);
+        }
       }
 
       function pulsePanelTouch(clientX, clientY) {
@@ -1652,7 +1628,7 @@
         clearTimeout(touchLitTimer);
         touchLitTimer = setTimeout(function () {
           heroPanel.classList.remove('touch-lit');
-        }, 440);
+        }, 420);
       }
 
       function handleTapStart(clientX, clientY, target, isMobileTap) {
@@ -1663,14 +1639,11 @@
           spawnTapRipple(clientX, clientY);
           pulsePanelTouch(clientX, clientY);
           if (btn) {
-            spawnButtonSheen(btn, clientX, clientY);
-            if (navigator.vibrate) {
-              try { navigator.vibrate(8); } catch (_) {}
-            }
+            pressButton(btn, clientX, clientY);
           }
         } else {
           if (setTargetScale) setTargetScale(0.84);
-          if (btn) spawnButtonSheen(btn, clientX, clientY);
+          if (btn) pressButton(btn, clientX, clientY);
         }
       }
 
@@ -1680,16 +1653,33 @@
           handleTapStart(e.clientX, e.clientY, e.target, isMobileTap);
         }, { passive: true });
 
+        document.addEventListener('pointermove', function (e) {
+          if (!activePressedBtn) return;
+          if (Math.hypot(e.clientX - pressStartX, e.clientY - pressStartY) > 10) {
+            releasePressedButton(true);
+          }
+        }, { passive: true });
+
         var resetPress = function () {
           if (setTargetScale) setTargetScale(1);
+          releasePressedButton(false);
         };
         document.addEventListener('pointerup', resetPress, { passive: true });
-        document.addEventListener('pointercancel', resetPress, { passive: true });
+        document.addEventListener('pointercancel', function () {
+          if (setTargetScale) setTargetScale(1);
+          releasePressedButton(true);
+        }, { passive: true });
       } else {
         document.addEventListener('touchstart', function (e) {
           var touch = e.touches && e.touches[0];
           if (!touch) return;
           handleTapStart(touch.clientX, touch.clientY, e.target, true);
+        }, { passive: true });
+        document.addEventListener('touchend', function () {
+          releasePressedButton(false);
+        }, { passive: true });
+        document.addEventListener('touchcancel', function () {
+          releasePressedButton(true);
         }, { passive: true });
       }
     })();

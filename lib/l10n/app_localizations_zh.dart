@@ -1827,10 +1827,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard6 => '校外直接走 WebVPN';
 
   @override
-  String get onboard5 => '用统一身份认证登录本科教务或研究生系统，自动同步课表、成绩、四六级和考试安排，口令加密保存。';
+  String get onboard5 =>
+      '用统一身份认证登录本科教务 (bkjw)，自动同步课表、成绩、四六级和考试安排，口令加密保存（研究生系统暂未支持）。';
 
   @override
-  String get onboard4 => '本科与研究生系统都能用';
+  String get onboard4 => '本科教务一键同步';
 
   @override
   String get onboard3 => '登录一次就能同步整学期的教务数据，断网或在校外也能查看';
@@ -4321,6 +4322,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loginVmCetNotSynced => '四六级成绩暂未同步';
+
+  @override
+  String get loginVmJxzlNotSynced => '教学周历暂未更新';
 
   @override
   String get loginVmFetchingExams => '正在拉取考试安排...';

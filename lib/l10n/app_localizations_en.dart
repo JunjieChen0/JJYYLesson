@@ -1901,10 +1901,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard5 =>
-      'Sign in with unified authentication to the undergraduate or graduate system to sync schedule, grades, CET and exams automatically; your password is stored encrypted.';
+      'Sign in with unified authentication to the undergraduate academic system (bkjw) to sync schedule, grades, CET and exams automatically; your password is stored encrypted (graduate system not yet supported).';
 
   @override
-  String get onboard4 => 'Works for undergraduate and graduate systems';
+  String get onboard4 => 'One-tap undergraduate (bkjw) sync';
 
   @override
   String get onboard3 =>
@@ -4452,6 +4452,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loginVmCetNotSynced => 'CET scores not synced yet';
+
+  @override
+  String get loginVmJxzlNotSynced => 'Academic calendar not updated';
 
   @override
   String get loginVmFetchingExams => 'Fetching exam arrangements...';

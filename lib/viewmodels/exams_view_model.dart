@@ -14,6 +14,9 @@ class ExamsViewModel extends ChangeNotifier {
   List<ExamEntry> _syncedExams = [];
   List<ExamEntry> _customExams = [];
 
+  List<ExamEntry> get syncedExams => List.unmodifiable(_syncedExams);
+  List<ExamEntry> get customExams => List.unmodifiable(_customExams);
+
   /// True while demo data is shown: edits stay in memory and never reach disk.
   bool _inMemoryOnly = false;
 

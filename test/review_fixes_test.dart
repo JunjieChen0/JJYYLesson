@@ -568,5 +568,5 @@ class _StubJwc extends NjustJwcService {
 
   @override
   Future<DateTime?> fetchSemesterStartDateFromJxzl({String? semester}) async =>
-      null;
+      DateTime(2026, 2, 23);
 }

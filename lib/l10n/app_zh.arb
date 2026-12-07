@@ -1113,8 +1113,8 @@
   "onboard8": "本地备份与导出",
   "onboard7": "不用另装 VPN 客户端，在校外切到 WebVPN 模式就能查空教室、校历和失物招领。",
   "onboard6": "校外直接走 WebVPN",
-  "onboard5": "用统一身份认证登录本科教务或研究生系统，自动同步课表、成绩、四六级和考试安排，口令加密保存。",
-  "onboard4": "本科与研究生系统都能用",
+  "onboard5": "用统一身份认证登录本科教务 (bkjw)，自动同步课表、成绩、四六级和考试安排，口令加密保存（研究生系统暂未支持）。",
+  "onboard4": "本科教务一键同步",
   "onboard3": "登录一次就能同步整学期的教务数据，断网或在校外也能查看",
   "onboard2": "教务同步与校外直连",
   "onboard1": "第一步 · 一键同步",
@@ -3154,6 +3154,7 @@
   },
   "loginVmFetchingCet": "正在拉取四六级与等级考试成绩...",
   "loginVmCetNotSynced": "四六级成绩暂未同步",
+  "loginVmJxzlNotSynced": "教学周历暂未更新",
   "loginVmFetchingExams": "正在拉取考试安排...",
   "loginVmExamsNotSynced": "考试安排暂未同步: {p0}",
   "@loginVmExamsNotSynced": {

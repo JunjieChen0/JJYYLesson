@@ -316,6 +316,28 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> replaceAll({
+    required List<ScoreEntry> scores,
+    required List<ScoreEntry> simulated,
+    required List<CetScoreEntry> cetScores,
+  }) async {
+    _scores = List.of(scores);
+    _simulated = List.of(simulated);
+    _cetScores = List.of(cetScores);
+    if (!semesters.contains(_selectedSemester)) {
+      _selectedSemester = allSemesters;
+    }
+    _simulationMode = false;
+    _searchQuery = '';
+    _attributeFilter = ScoreAttributeFilter.all;
+    _sortMode = ScoreSortMode.defaultOrder;
+    _collapsedSemesters.clear();
+    await _persist(() => _repository.saveScores(_scores));
+    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
+    await _persist(() => _repository.saveCetScores(_cetScores));
+    notifyListeners();
+  }
+
   /// Populates temporary demo grades in memory without overwriting real transcripts.
   void setDemoScoresInMemory({
     required List<ScoreEntry> scores,

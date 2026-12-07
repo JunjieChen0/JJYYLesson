@@ -3,7 +3,12 @@ import 'package:flutter/foundation.dart';
 import '../l10n/l10n.dart';
 
 import '../models/account_type.dart';
+import '../models/cet_score_entry.dart';
+import '../models/course_adjustment.dart';
+import '../models/course_block_data.dart';
+import '../models/course_note.dart';
 import '../models/exam_entry.dart';
+import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
 import '../repositories/settings_repository.dart';
@@ -369,13 +374,38 @@ class LoginViewModel extends ChangeNotifier {
     _statusMessage = appL10n.loginVmConnecting;
     notifyListeners();
 
+    final trimmedId = studentId.trim();
+    final savedId = await _settingsRepository.loadLastStudentId();
+    final sameAccount = savedId.isEmpty || savedId == trimmedId;
+
+    final prevLastStudentId = _lastStudentId;
+    final prevIsAuthenticated = _isAuthenticated;
+    final prevIsDemoMode = _isDemoMode;
+    final prevSessionCookiesJson = _session.cookieJar.toJsonString();
+    final prevSessionStudentId = _session.currentStudentId;
+    final prevLastLoginVerified = _session.lastLoginVerifiedCredentials;
+    final prevPersistedCookiesJson =
+        await _settingsRepository.loadSessionCookies();
+    final prevIsLoggedIn = await _settingsRepository.loadIsLoggedIn();
+    var switchedCommitted = false;
+
+    void restoreSessionIdentityInMemory() {
+      _session.cookieJar.clear();
+      if (prevSessionCookiesJson.isNotEmpty) {
+        _session.cookieJar.loadFromJsonString(prevSessionCookiesJson);
+      }
+      _session.currentStudentId = prevSessionStudentId;
+      _session.lastLoginVerifiedCredentials = prevLastLoginVerified;
+      _session.resetPendingLogin();
+      _lastStudentId = prevLastStudentId;
+      _isAuthenticated = prevIsAuthenticated;
+      _isDemoMode = prevIsDemoMode;
+    }
+
     try {
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
       _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
 
-      final trimmedId = studentId.trim();
-      final savedId = await _settingsRepository.loadLastStudentId();
-      final sameAccount = savedId.isEmpty || savedId == trimmedId;
       if (!sameAccount) {
         // The stored session belongs to the previous account; reusing it would
         // sync that account's data under the new student ID.
@@ -390,51 +420,217 @@ class LoginViewModel extends ChangeNotifier {
         forceIdsLogin: forceIdsLogin,
         verifyCredentials: verifyCredentials || !sameAccount,
       );
-      // Leave the demo before syncing so real data is persisted, diffed against
-      // the real baseline, and the user's custom courses/notes come back.
+
+      if (sameAccount) {
+        // Leave the demo before syncing so real data is persisted, diffed against
+        // the real baseline, and the user's custom courses/notes come back.
+        if (_isDemoMode) {
+          await _leaveDemoMode();
+        }
+        _lastStudentId = trimmedId;
+        await _settingsRepository.saveLastStudentId(_lastStudentId);
+        await _settingsRepository.saveSessionCookies(
+          _session.cookieJar.toJsonString(),
+        );
+
+        final syncOk = await _performJwcSync(
+          syncSchedule: syncSchedule,
+          syncScores: syncScores,
+          syncExams: syncExams,
+          successPrefix: appL10n.loginVmLoginSynced,
+          allowScheduleDiff: !_isDemoMode,
+          accountChanged: false,
+        );
+        if (!syncOk) {
+          return false;
+        }
+
+        _isAuthenticated = true;
+        _isDemoMode = false;
+        _sessionEpoch++;
+        await _settingsRepository.saveIsLoggedIn(true);
+        _needsCaptcha = false;
+        _captchaBytes = null;
+        return true;
+      }
+
+      // Account switch: stage all fetched primary data in memory first; never
+      // wipe or overwrite the previous account until every required dataset is
+      // verified ready to persist.
+      final staged = await _fetchJwcStage(
+        syncSchedule: syncSchedule,
+        syncScores: syncScores,
+        syncExams: syncExams,
+        allowScheduleDiff: false,
+        keepExistingOnEmpty: false,
+        accountChanged: true,
+      );
+
+      final scheduleReady =
+          !syncSchedule || (staged.fetchedSchedule && staged.shouldWriteSchedule);
+      final scoresReady =
+          !syncScores || (staged.fetchedScores && staged.shouldWriteScores);
+      final examsOnlyReady =
+          syncSchedule || syncScores || !syncExams || staged.fetchedExams;
+
+      if (!scheduleReady || !scoresReady || !examsOnlyReady) {
+        final msgs = <String>[...staged.errors, ...staged.warnings];
+        _errorMessage = msgs.isEmpty
+            ? appL10n.loginVmSyncFailed('primary data incomplete')
+            : msgs.join(appL10n.loginVmSeparator);
+        restoreSessionIdentityInMemory();
+        return false;
+      }
+
       if (_isDemoMode) {
         await _leaveDemoMode();
       }
-      if (!sameAccount) {
-        // Never let the previous account's data, custom edits, or vaulted
-        // credentials survive under the newly signed-in student ID.
+
+      final snapSchedule = _scheduleVm.schedule;
+      final snapCustomCourses =
+          List<CourseBlockData>.of(_scheduleVm.customCourses);
+      final snapAdjustments =
+          List<CourseAdjustment>.of(_scheduleVm.adjustments);
+      final snapScores = List<ScoreEntry>.of(_scoresVm.baseScores);
+      final snapSimulated = List<ScoreEntry>.of(_scoresVm.simulatedEntries);
+      final snapCetScores = List<CetScoreEntry>.of(_scoresVm.cetScores);
+      final snapSyncedExams = List<ExamEntry>.of(_examsVm.syncedExams);
+      final snapCustomExams = List<ExamEntry>.of(_examsVm.customExams);
+      final snapNotes =
+          List<CourseNoteData>.of(_courseNotesVm?.allNotes ?? const []);
+      final snapDiffHistory = await _syncDiffRepo.loadHistory();
+      final snapLatestDiff = _latestSyncDiff;
+      final snapVaultId =
+          await _systemIntegration?.readVaultSecret('ids_student_id');
+      final snapVaultPwd =
+          await _systemIntegration?.readVaultSecret('ids_password');
+      final snapBalances = savedId.isNotEmpty
+          ? await _settingsRepository.loadCampusBalancesCache(savedId)
+          : null;
+
+      try {
         await _systemIntegration?.deleteVaultSecret('ids_student_id');
         await _systemIntegration?.deleteVaultSecret('ids_password');
         await _settingsRepository.clearCampusBalancesCache(savedId);
-        await _scheduleVm.clearAll();
-        await _scoresVm.clearAll();
-        await _examsVm.clearAll();
+
+        final nextSchedule =
+            staged.schedule ?? const ScheduleResult(semester: '', courses: []);
+        await _scheduleVm.replaceAll(
+          schedule: nextSchedule,
+          customCourses: const [],
+          adjustments: const [],
+          overrideStart: _settingsVm.settings.semesterStartDate,
+          totalWeeks: _settingsVm.settings.totalWeeks,
+          recalculateWeek: true,
+        );
+        await _scoresVm.replaceAll(
+          scores: staged.scores ?? const [],
+          simulated: const [],
+          cetScores: staged.cetScores ?? const [],
+        );
+        await _examsVm.replaceAll(
+          synced: staged.exams ?? const [],
+          custom: const [],
+        );
         await _courseNotesVm?.clearAll();
         await _syncDiffRepo.clearAll();
         _diffHistory = const [];
         _latestSyncDiff = null;
-      }
-      _lastStudentId = trimmedId;
-      await _settingsRepository.saveLastStudentId(_lastStudentId);
-      await _settingsRepository.saveSessionCookies(
-        _session.cookieJar.toJsonString(),
-      );
 
-      final syncOk = await _performJwcSync(
-        syncSchedule: syncSchedule,
-        syncScores: syncScores,
-        syncExams: syncExams,
+        _lastStudentId = trimmedId;
+        await _settingsRepository.saveLastStudentId(_lastStudentId);
+        await _settingsRepository.saveSessionCookies(
+          _session.cookieJar.toJsonString(),
+        );
+        await _settingsRepository.saveIsLoggedIn(true);
+        _isAuthenticated = true;
+        _isDemoMode = false;
+        _sessionEpoch++;
+        switchedCommitted = true;
+      } catch (e) {
+        Future<void> bestEffort(Future<void> Function() action) async {
+          try {
+            await action();
+          } catch (_) {}
+        }
+
+        await bestEffort(
+          () => _scheduleVm.replaceAll(
+            schedule: snapSchedule,
+            customCourses: snapCustomCourses,
+            adjustments: snapAdjustments,
+            overrideStart: _settingsVm.settings.semesterStartDate,
+            totalWeeks: _settingsVm.settings.totalWeeks,
+            recalculateWeek: true,
+          ),
+        );
+        await bestEffort(
+          () => _scoresVm.replaceAll(
+            scores: snapScores,
+            simulated: snapSimulated,
+            cetScores: snapCetScores,
+          ),
+        );
+        await bestEffort(
+          () => _examsVm.replaceAll(
+            synced: snapSyncedExams,
+            custom: snapCustomExams,
+          ),
+        );
+        if (_courseNotesVm != null) {
+          await bestEffort(() => _courseNotesVm.replaceAll(snapNotes));
+        }
+        await bestEffort(() => _syncDiffRepo.replaceHistory(snapDiffHistory));
+        _diffHistory = snapDiffHistory;
+        _latestSyncDiff = snapLatestDiff;
+        if (snapVaultId != null && snapVaultId.isNotEmpty) {
+          await bestEffort(
+            () => _systemIntegration!.saveVaultSecret(
+              'ids_student_id',
+              snapVaultId,
+            ),
+          );
+        }
+        if (snapVaultPwd != null && snapVaultPwd.isNotEmpty) {
+          await bestEffort(
+            () => _systemIntegration!.saveVaultSecret(
+              'ids_password',
+              snapVaultPwd,
+            ),
+          );
+        }
+        if (snapBalances != null && savedId.isNotEmpty) {
+          await bestEffort(
+            () => _settingsRepository.saveCampusBalancesCache(
+              savedId,
+              snapBalances.balances,
+            ),
+          );
+        }
+        await bestEffort(
+          () => _settingsRepository.saveLastStudentId(savedId),
+        );
+        await bestEffort(
+          () => _settingsRepository.saveSessionCookies(prevPersistedCookiesJson),
+        );
+        await bestEffort(
+          () => _settingsRepository.saveIsLoggedIn(prevIsLoggedIn),
+        );
+        restoreSessionIdentityInMemory();
+        rethrow;
+      }
+
+      _applySyncSummary(
+        staged: staged,
         successPrefix: appL10n.loginVmLoginSynced,
-        allowScheduleDiff: sameAccount && !_isDemoMode,
-        accountChanged: !sameAccount,
       );
-      if (!syncOk) {
-        return false;
-      }
-
-      _isAuthenticated = true;
-      _isDemoMode = false;
-      _sessionEpoch++;
-      await _settingsRepository.saveIsLoggedIn(true);
       _needsCaptcha = false;
       _captchaBytes = null;
       return true;
     } on IdsLoginException catch (e) {
+      if (!sameAccount && !switchedCommitted && !e.needsCaptcha) {
+        restoreSessionIdentityInMemory();
+      }
       _errorMessage = e.message;
       _needsCaptcha = e.needsCaptcha;
       if (_needsCaptcha) {
@@ -442,6 +638,9 @@ class LoginViewModel extends ChangeNotifier {
       }
       return false;
     } catch (e) {
+      if (!sameAccount && !switchedCommitted) {
+        restoreSessionIdentityInMemory();
+      }
       _session.log.error('SYNC', '同步异常: $e');
       _errorMessage = appL10n.loginVmSyncFailed('$e');
       return false;
@@ -549,31 +748,65 @@ class LoginViewModel extends ChangeNotifier {
     return latest.hasScoreChanges || latest.hasExamChanges ? latest : null;
   }
 
-  Future<bool> _performJwcSync({
+  Future<({
+    ScheduleResult? schedule,
+    bool shouldWriteSchedule,
+    bool fetchedSchedule,
+    String scheduleSourceTag,
+    List<ScoreEntry>? scores,
+    bool shouldWriteScores,
+    bool fetchedScores,
+    List<CetScoreEntry>? cetScores,
+    bool shouldWriteCet,
+    bool fetchedCet,
+    List<ExamEntry>? exams,
+    SyncWriteAction examsAction,
+    bool fetchedExams,
+    List<ScheduleChangeItem> scheduleDiffs,
+    List<ScoreEntry> newScores,
+    List<ExamEntry> newExams,
+    List<String> errors,
+    List<String> warnings,
+  })> _fetchJwcStage({
     required bool syncSchedule,
     required bool syncScores,
     required bool syncExams,
-    required String successPrefix,
-    bool allowScheduleDiff = true,
-    // 自动刷新时接口返回空列表可能只是异常，保留已有数据不覆盖。
-    bool keepExistingOnEmpty = false,
-    // 换了账号：抓到空结果也必须覆盖，不能保留上一个账号的数据。
-    bool accountChanged = false,
+    required bool allowScheduleDiff,
+    required bool keepExistingOnEmpty,
+    required bool accountChanged,
   }) async {
     final jwc = _jwcFactory(_session);
-    var scheduleCoursesCount = _scheduleVm.schedule.courses.length;
-    var scoresCount = _scoresVm.baseScores.length;
-    var cetScoresCount = _scoresVm.cetScores.length;
-    var fetchedSchedule = false;
-    var fetchedScores = false;
     var scheduleSourceTag = '';
     final errors = <String>[];
     final warnings = <String>[];
 
     final prevSchedule = _scheduleVm.schedule;
-    final prevScores = List<ScoreEntry>.of(_scoresVm.baseScores);
-    final prevExams = List<ExamEntry>.of(_examsVm.allExams);
-    final wasBaselineReady = _isAuthenticated;
+    final prevScores = accountChanged
+        ? const <ScoreEntry>[]
+        : List<ScoreEntry>.of(_scoresVm.baseScores);
+    final prevCetScores = accountChanged
+        ? const <CetScoreEntry>[]
+        : List<CetScoreEntry>.of(_scoresVm.cetScores);
+    final prevExams = accountChanged
+        ? const <ExamEntry>[]
+        : List<ExamEntry>.of(_examsVm.allExams);
+    final wasBaselineReady = !accountChanged && _isAuthenticated;
+
+    ScheduleResult? stagedSchedule;
+    var shouldWriteSchedule = false;
+    var fetchedSchedule = false;
+
+    List<ScoreEntry>? stagedScores;
+    var shouldWriteScores = false;
+    var fetchedScores = false;
+
+    List<CetScoreEntry>? stagedCetScores;
+    var shouldWriteCet = false;
+    var fetchedCet = false;
+
+    List<ExamEntry>? stagedExams;
+    var examsAction = SyncWriteAction.keepPrevious;
+    var fetchedExams = false;
 
     var detectedScheduleDiffs = const <ScheduleChangeItem>[];
     var detectedNewScores = const <ScoreEntry>[];
@@ -583,36 +816,47 @@ class LoginViewModel extends ChangeNotifier {
       _statusMessage = appL10n.loginVmFetchingSchedule;
       notifyListeners();
       try {
-        var schedule = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
-        final jxzlStart = await jwc.fetchSemesterStartDateFromJxzl(
-          semester: schedule.semester,
-        );
-        if (jxzlStart != null) {
-          schedule = schedule.copyWith(semesterStartDate: jxzlStart);
+        final rawSchedule =
+            await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        DateTime? jxzlStart;
+        try {
+          jxzlStart = await jwc.fetchSemesterStartDateFromJxzl(
+            semester: rawSchedule.semester,
+          );
+        } on IdsLoginException {
+          rethrow;
+        } catch (e) {
+          _session.log.warn('SYNC', '教学周历抓取警告: $e');
         }
+        if (jxzlStart == null) {
+          warnings.add(appL10n.loginVmJxzlNotSynced);
+        }
+        final scheduleDecision = SyncMergePolicy.decideSchedule(
+          previous: prevSchedule,
+          fetched: rawSchedule,
+          fetchSucceeded: true,
+          accountChanged: accountChanged,
+          jxzlStart: jxzlStart,
+        );
+        final resolvedSchedule = scheduleDecision.shouldWrite
+            ? scheduleDecision.effectiveValue
+            : SyncMergePolicy.applySemesterStartDate(
+                previous: prevSchedule,
+                fetched: rawSchedule,
+                jxzlStart: jxzlStart,
+                accountChanged: accountChanged,
+              );
+        shouldWriteSchedule = scheduleDecision.shouldWrite ||
+            (prevSchedule.courses.isEmpty && rawSchedule.isComplete);
+        stagedSchedule = resolvedSchedule;
         detectedScheduleDiffs = allowScheduleDiff
             ? ScheduleDiffService.diffSchedules(
                 previous: prevSchedule,
-                next: schedule,
+                next: resolvedSchedule,
               )
             : const [];
-        final scheduleDecision = SyncMergePolicy.decideSchedule(
-          previous: prevSchedule,
-          fetched: schedule,
-          fetchSucceeded: true,
-          accountChanged: accountChanged,
-        );
-        if (scheduleDecision.shouldWrite ||
-            (prevSchedule.courses.isEmpty && schedule.isComplete)) {
-          await _scheduleVm.setSchedule(
-            schedule,
-            overrideStart: _settingsVm.settings.semesterStartDate,
-            totalWeeks: _settingsVm.settings.totalWeeks,
-          );
-        }
         fetchedSchedule = true;
-        scheduleCoursesCount = _scheduleVm.schedule.courses.length;
-        if (_scheduleVm.schedule.source.contains('print')) {
+        if (resolvedSchedule.source.contains('print')) {
           scheduleSourceTag = appL10n.loginVmPrintExportTag;
         }
       } on IdsLoginException {
@@ -639,11 +883,9 @@ class LoginViewModel extends ChangeNotifier {
           fetchSucceeded: true,
           accountChanged: accountChanged,
         );
-        if (scoresDecision.shouldWrite) {
-          await _scoresVm.setScores(scores, keepUserChoices: !accountChanged);
-        }
+        shouldWriteScores = scoresDecision.shouldWrite;
+        stagedScores = scoresDecision.effectiveValue;
         fetchedScores = true;
-        scoresCount = scores.length;
       } on IdsLoginException {
         rethrow;
       } catch (e) {
@@ -656,15 +898,14 @@ class LoginViewModel extends ChangeNotifier {
       try {
         final cetScores = await jwc.fetchCetScores();
         final cetDecision = SyncMergePolicy.decideCetScores(
-          previous: _scoresVm.cetScores,
+          previous: prevCetScores,
           fetched: cetScores,
           fetchSucceeded: true,
           accountChanged: accountChanged,
         );
-        if (cetDecision.shouldWrite) {
-          await _scoresVm.setCetScores(cetDecision.effectiveValue);
-        }
-        cetScoresCount = _scoresVm.cetScores.length;
+        shouldWriteCet = cetDecision.shouldWrite;
+        stagedCetScores = cetDecision.effectiveValue;
+        fetchedCet = true;
       } on IdsLoginException {
         rethrow;
       } catch (e) {
@@ -677,7 +918,10 @@ class LoginViewModel extends ChangeNotifier {
       _statusMessage = appL10n.loginVmFetchingExams;
       notifyListeners();
       try {
-        final examSemester = _scheduleVm.schedule.semester;
+        final examSemester =
+            (stagedSchedule != null && stagedSchedule.semester.isNotEmpty)
+                ? stagedSchedule.semester
+                : (!accountChanged ? prevSchedule.semester : '');
         final rawExams = await jwc.fetchExams(
           semester: examSemester.isNotEmpty ? examSemester : null,
         );
@@ -693,12 +937,9 @@ class LoginViewModel extends ChangeNotifier {
           next: examsDecision.effectiveValue,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        if (examsDecision.action == SyncWriteAction.replaceWithFetched) {
-          await _examsVm.setSyncedExams(examsDecision.effectiveValue);
-        } else if (examsDecision.action ==
-            SyncWriteAction.pruneExpiredPrevious) {
-          await _examsVm.pruneExpiredExams();
-        }
+        examsAction = examsDecision.action;
+        stagedExams = examsDecision.effectiveValue;
+        fetchedExams = true;
       } on IdsLoginException {
         rethrow;
       } catch (e) {
@@ -707,17 +948,126 @@ class LoginViewModel extends ChangeNotifier {
       }
     }
 
-    if (detectedScheduleDiffs.isNotEmpty ||
-        detectedNewScores.isNotEmpty ||
-        detectedNewExams.isNotEmpty) {
+    return (
+      schedule: stagedSchedule,
+      shouldWriteSchedule: shouldWriteSchedule,
+      fetchedSchedule: fetchedSchedule,
+      scheduleSourceTag: scheduleSourceTag,
+      scores: stagedScores,
+      shouldWriteScores: shouldWriteScores,
+      fetchedScores: fetchedScores,
+      cetScores: stagedCetScores,
+      shouldWriteCet: shouldWriteCet,
+      fetchedCet: fetchedCet,
+      exams: stagedExams,
+      examsAction: examsAction,
+      fetchedExams: fetchedExams,
+      scheduleDiffs: detectedScheduleDiffs,
+      newScores: detectedNewScores,
+      newExams: detectedNewExams,
+      errors: errors,
+      warnings: warnings,
+    );
+  }
+
+  void _applySyncSummary({
+    required ({
+      ScheduleResult? schedule,
+      bool shouldWriteSchedule,
+      bool fetchedSchedule,
+      String scheduleSourceTag,
+      List<ScoreEntry>? scores,
+      bool shouldWriteScores,
+      bool fetchedScores,
+      List<CetScoreEntry>? cetScores,
+      bool shouldWriteCet,
+      bool fetchedCet,
+      List<ExamEntry>? exams,
+      SyncWriteAction examsAction,
+      bool fetchedExams,
+      List<ScheduleChangeItem> scheduleDiffs,
+      List<ScoreEntry> newScores,
+      List<ExamEntry> newExams,
+      List<String> errors,
+      List<String> warnings,
+    }) staged,
+    required String successPrefix,
+  }) {
+    final scheduleCoursesCount = _scheduleVm.schedule.courses.length;
+    final scoresCount = staged.fetchedScores
+        ? (staged.scores?.length ?? _scoresVm.baseScores.length)
+        : _scoresVm.baseScores.length;
+    final cetScoresCount = _scoresVm.cetScores.length;
+    final details = <String>[...staged.errors, ...staged.warnings];
+    final sep = appL10n.loginVmSeparator;
+    _errorMessage = staged.errors.isEmpty ? null : staged.errors.join(sep);
+    final suffix = details.isEmpty ? '' : '$sep${details.join(sep)}';
+    final cetPart =
+        cetScoresCount > 0 ? appL10n.loginVmCetPart(cetScoresCount) : '';
+    _statusMessage = appL10n.loginVmSyncSummary(
+      successPrefix,
+      scheduleCoursesCount,
+      staged.scheduleSourceTag,
+      scoresCount,
+      cetPart,
+      suffix,
+    );
+  }
+
+  Future<bool> _performJwcSync({
+    required bool syncSchedule,
+    required bool syncScores,
+    required bool syncExams,
+    required String successPrefix,
+    bool allowScheduleDiff = true,
+    // 自动刷新时接口返回空列表可能只是异常，保留已有数据不覆盖。
+    bool keepExistingOnEmpty = false,
+    // 换了账号：抓到空结果也必须覆盖，不能保留上一个账号的数据。
+    bool accountChanged = false,
+  }) async {
+    final staged = await _fetchJwcStage(
+      syncSchedule: syncSchedule,
+      syncScores: syncScores,
+      syncExams: syncExams,
+      allowScheduleDiff: allowScheduleDiff,
+      keepExistingOnEmpty: keepExistingOnEmpty,
+      accountChanged: accountChanged,
+    );
+
+    if (staged.shouldWriteSchedule && staged.schedule != null) {
+      await _scheduleVm.setSchedule(
+        staged.schedule!,
+        overrideStart: _settingsVm.settings.semesterStartDate,
+        totalWeeks: _settingsVm.settings.totalWeeks,
+      );
+    }
+    if (staged.shouldWriteScores && staged.scores != null) {
+      await _scoresVm.setScores(
+        staged.scores!,
+        keepUserChoices: !accountChanged,
+      );
+    }
+    if (staged.shouldWriteCet && staged.cetScores != null) {
+      await _scoresVm.setCetScores(staged.cetScores!);
+    }
+    if (staged.examsAction == SyncWriteAction.replaceWithFetched &&
+        staged.exams != null) {
+      await _examsVm.setSyncedExams(staged.exams!);
+    } else if (staged.examsAction == SyncWriteAction.pruneExpiredPrevious) {
+      await _examsVm.pruneExpiredExams();
+    }
+
+    if (staged.scheduleDiffs.isNotEmpty ||
+        staged.newScores.isNotEmpty ||
+        staged.newExams.isNotEmpty) {
       final snapshot = SyncDiffSnapshot(
         id: 'diff_${DateTime.now().millisecondsSinceEpoch}',
         detectedAt: DateTime.now(),
         semester: _scheduleVm.schedule.semester,
         source: 'foreground',
-        scheduleChanges: detectedScheduleDiffs,
-        newScores: detectedNewScores,
-        newExams: detectedNewExams,
+        scheduleChanges: staged.scheduleDiffs,
+        newScores: staged.newScores,
+        newExams: staged.newExams,
       );
       _latestSyncDiff = snapshot;
       _diffHistory = await _syncDiffRepo.appendSnapshot(snapshot);
@@ -728,27 +1078,15 @@ class LoginViewModel extends ChangeNotifier {
     );
 
     final requestedPrimaryCount = (syncSchedule ? 1 : 0) + (syncScores ? 1 : 0);
-    final succeededPrimaryCount = (fetchedSchedule ? 1 : 0) + (fetchedScores ? 1 : 0);
+    final succeededPrimaryCount =
+        (staged.fetchedSchedule ? 1 : 0) + (staged.fetchedScores ? 1 : 0);
 
     if (requestedPrimaryCount > 0 && succeededPrimaryCount == 0) {
-      _errorMessage = errors.join(appL10n.loginVmSeparator);
+      _errorMessage = staged.errors.join(appL10n.loginVmSeparator);
       return false;
     }
 
-    final details = <String>[...errors, ...warnings];
-    final sep = appL10n.loginVmSeparator;
-    _errorMessage = errors.isEmpty ? null : errors.join(sep);
-    final suffix = details.isEmpty ? '' : '$sep${details.join(sep)}';
-    final cetPart =
-        cetScoresCount > 0 ? appL10n.loginVmCetPart(cetScoresCount) : '';
-    _statusMessage = appL10n.loginVmSyncSummary(
-      successPrefix,
-      scheduleCoursesCount,
-      scheduleSourceTag,
-      scoresCount,
-      cetPart,
-      suffix,
-    );
+    _applySyncSummary(staged: staged, successPrefix: successPrefix);
     return true;
   }
 }
