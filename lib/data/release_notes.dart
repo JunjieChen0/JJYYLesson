@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.1',
+      versionCode: 10201,
+      title: '全新南理工二月兰液态玻璃图标与全端视觉焕新',
+      highlights: [
+        '全新南理工「二月兰 · 2×2 琉璃课表」应用图标：融合二月兰四瓣花、水杉林影与课表宫格，全面替换桌面图标与多分辨率资源',
+        '新增 Android 8+ 自适应双层图标、Android 13+ Material You 单色主题图标及配套 24dp 通知栏二月兰剪影小图标',
+        '升级深/浅双色启动页（Android 12+ 原生无缝衔接）与关于弹窗、登录页、更新日志弹窗内的统一品牌图标',
+        '下载页同步焕新为圆角二月兰应用图标与标签页图标，并增强版本号对比逻辑避免 CDN 缓存回退',
+      ],
+      titleEn: 'New NJUST February Orchid Liquid Glass icon across all surfaces',
+      highlightsEn: [
+        'Redesigned NJUST February Orchid 2×2 glass schedule app icon with metasequoia foliage across all densities',
+        'Added Android 8+ adaptive layers, Android 13+ Material You monochrome icon, and matching 24dp notification silhouette',
+        'Upgraded light/dark splash screens (Android 12+ seamless) and unified in-app brand icons across About, Login, and What’s New',
+        'Updated the download page icon and favicon along with semver guards against stale CDN caches',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.0',
       versionCode: 10200,
       title: '同步稳定性加固、账号原子切换与液态玻璃体验升级',
