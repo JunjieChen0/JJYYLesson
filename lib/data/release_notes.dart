@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.2',
+      versionCode: 10202,
+      title: '纯白底「活页课表 × 二月兰」新图标全端升级',
+      highlights: [
+        '升级为纯白底「琉璃活页课表 × 右下角四瓣二月兰」全新应用图标：顶部双活页环搭配三列错落课程色块，桌面一眼即可识别为课表应用',
+        'Android 8+ 自适应图标背景改为纯白并优化光学居中安全边距，圆形、超椭圆与圆角矩形桌面裁切均不截断花瓣与活页环',
+        'Android 13+ Material You 单色主题图标与 24dp 状态栏通知小图标同步升级为「活页课表 + 角落二月兰」镂空剪影',
+        '浅色启动页背景同步调整为纯白衔接，下载页与 Web PWA 图标及标签页图标一并更新',
+      ],
+      titleEn: 'White-background February Orchid timetable icon upgrade',
+      highlightsEn: [
+        'Switched to a crisp white-background Liquid Glass timetable card icon with staggered course blocks and a bottom-right 4-petal NJUST February Orchid for instant schedule recognition',
+        'Updated Android 8+ adaptive icon layers to pure white with optically centered safe-zone framing across circle, squircle, and rounded-square masks',
+        'Redesigned Android 13+ monochrome themed icon and 24dp status-bar notification silhouette into a matching timetable + February Orchid glyph',
+        'Aligned light splash background, in-app brand icons, Web PWA icons, and download page visuals',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.1',
       versionCode: 10201,
       title: '全新南理工二月兰液态玻璃图标与全端视觉焕新',
