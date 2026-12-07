@@ -227,4 +227,57 @@ class BackupService {
 
   static BackupPayload decodeBackupBytes(Uint8List bytes) =>
       decodeBackup(utf8.decode(bytes));
+
+  /// Pre-serializes all `SharedPreferences` entries for an atomic native commit
+  /// before modifying any on-disk storage key.
+  static Map<String, String> prepareRestorePrefsMap(
+    BackupPayload payload, {
+    required String preservedProxyBaseUrl,
+    DateTime? now,
+  }) {
+    final safeSettings = payload.settings.copyWith(
+      proxyBaseUrl: preservedProxyBaseUrl,
+    );
+    final clock = now;
+    final activeSyncedExams = ExamEntry.removeFinished(
+      payload.exams.where((e) => !e.isCustom),
+      now: clock,
+    );
+    final activeCustomExams = ExamEntry.removeFinished(
+      payload.exams.where((e) => e.isCustom),
+      now: clock,
+    );
+    final compactNotes = payload.courseNotes
+        .where((n) => n.courseKey.isNotEmpty && !n.isEmpty)
+        .map((n) => n.toJson())
+        .toList();
+
+    return <String, String>{
+      'njust_settings_v1': jsonEncode(safeSettings.toJson()),
+      if (payload.schedule != null)
+        'njust_schedule_result_v1': jsonEncode(payload.schedule!.toJson()),
+      'custom_courses': jsonEncode(
+        payload.customCourses.map((c) => c.toJson()).toList(),
+      ),
+      'course_adjustments': jsonEncode(
+        payload.adjustments.map((a) => a.toJson()).toList(),
+      ),
+      'njust_scores_v1': jsonEncode(
+        payload.scores.map((s) => s.toJson()).toList(),
+      ),
+      'njust_cet_scores_v1': jsonEncode(
+        payload.cetScores.map((c) => c.toJson()).toList(),
+      ),
+      'exam_entries': jsonEncode(
+        activeSyncedExams.map((e) => e.toJson()).toList(),
+      ),
+      'custom_exams': jsonEncode(
+        activeCustomExams.map((e) => e.toJson()).toList(),
+      ),
+      'njust_course_notes_v1': jsonEncode(compactNotes),
+      if (payload.reminderSettings != null)
+        'njust_reminder_settings_v1':
+            jsonEncode(payload.reminderSettings!.toJson()),
+    };
+  }
 }

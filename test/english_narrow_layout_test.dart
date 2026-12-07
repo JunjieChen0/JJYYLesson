@@ -136,7 +136,7 @@ void main() {
       'customCourses': const CustomCoursesPage(),
       'diagnostic': const DiagnosticPage(),
       'report': const SemesterReportPage(),
-      'login': const LoginPage(),
+      'login': const LoginPage(isGate: false),
     };
 
     for (final entry in pages.entries) {

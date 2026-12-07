@@ -11,6 +11,7 @@ class ScheduleResult {
     this.totalWeeks = 20,
     this.syncedAt,
     this.source = 'local',
+    this.isComplete = true,
   });
 
   final String semester;
@@ -20,6 +21,7 @@ class ScheduleResult {
   final List<CourseBlockData> courses;
   final DateTime? syncedAt;
   final String source;
+  final bool isComplete;
 
   static const Map<String, String> knownSemesterStarts = {
     '2024-2025-1': '2024-09-02',
@@ -154,6 +156,7 @@ class ScheduleResult {
     List<CourseBlockData>? courses,
     DateTime? syncedAt,
     String? source,
+    bool? isComplete,
   }) {
     return ScheduleResult(
       semester: semester ?? this.semester,
@@ -163,13 +166,16 @@ class ScheduleResult {
       courses: courses ?? this.courses,
       syncedAt: syncedAt ?? this.syncedAt,
       source: source ?? this.source,
+      isComplete: isComplete ?? this.isComplete,
     );
   }
 
   Map<String, dynamic> toJson() => {
         'semester': semester,
         'availableSemesters': availableSemesters,
-        'semesterStartDate': semesterStartDate?.toIso8601String(),
+        'semesterStartDate': semesterStartDate == null
+            ? null
+            : ScheduleTimeFormat.formatBeijingDateIso(semesterStartDate!),
         'totalWeeks': totalWeeks,
         'courses': courses.map((c) => c.toJson()).toList(),
         'syncedAt': syncedAt?.toIso8601String(),
@@ -184,7 +190,9 @@ class ScheduleResult {
               .toList() ??
           const [],
       semesterStartDate: json['semesterStartDate'] != null
-          ? DateTime.tryParse(json['semesterStartDate'].toString())
+          ? ScheduleTimeFormat.parseBeijingDate(
+              json['semesterStartDate'].toString(),
+            )
           : null,
       totalWeeks: ((json['totalWeeks'] as num?) ?? 20).toInt().clamp(1, 30),
       courses: (json['courses'] as List<dynamic>?)
@@ -196,6 +204,7 @@ class ScheduleResult {
           ? DateTime.tryParse(json['syncedAt'].toString())
           : null,
       source: (json['source'] as String?) ?? 'local',
+      isComplete: (json['isComplete'] as bool?) ?? true,
     );
   }
 }

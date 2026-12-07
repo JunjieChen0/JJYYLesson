@@ -9,7 +9,7 @@ import '../widgets/app_about_dialog.dart';
 import '../l10n/l10n.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key, this.isGate = false});
+  const LoginPage({super.key, this.isGate = true});
 
   /// True when displayed as the mandatory startup authentication gate.
   final bool isGate;

@@ -200,6 +200,13 @@ class NjustSession {
     );
     try {
       final resp = await sendWithRedirects('GET', base);
+      if (resp.statusCode != 200) {
+        log.warn(
+          'IDS',
+          '检查验证码状态返回异常状态码 ${resp.statusCode}，按需验证码处理',
+        );
+        return true;
+      }
       final trimmed = decodeResponseBytes(
         resp.bodyBytes,
         contentType: resp.headers['content-type'],
@@ -209,17 +216,25 @@ class NjustSession {
         if (decoded is Map) {
           final isNeed = decoded['isNeed'];
           if (isNeed is bool) return isNeed;
-          if (isNeed is String) return isNeed.toLowerCase() == 'true';
+          if (isNeed is String) {
+            final lower = isNeed.toLowerCase();
+            if (lower == 'true') return true;
+            if (lower == 'false') return false;
+          }
         } else if (decoded is bool) {
           return decoded;
         }
       } catch (_) {
         // Fall back to plain-text boolean responses from legacy CAS versions.
       }
-      return trimmed.toLowerCase() == 'true';
+      final lower = trimmed.toLowerCase();
+      if (lower == 'true') return true;
+      if (lower == 'false') return false;
+      log.warn('IDS', '检查验证码状态响应无法解析，按需验证码处理');
+      return true;
     } catch (e) {
-      log.warn('IDS', '检查验证码状态失败: $e');
-      return false;
+      log.warn('IDS', '检查验证码状态失败，按需验证码处理: $e');
+      return true;
     }
   }
 

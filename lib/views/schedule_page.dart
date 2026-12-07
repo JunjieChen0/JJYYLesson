@@ -421,7 +421,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       Navigator.push(
                         context,
                         MaterialPageRoute<void>(
-                          builder: (_) => const LoginPage(),
+                          builder: (_) => const LoginPage(isGate: false),
                         ),
                       );
                       break;

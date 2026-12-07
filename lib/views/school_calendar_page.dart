@@ -186,7 +186,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     if (!mounted) return;
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      MaterialPageRoute<void>(builder: (_) => const LoginPage(isGate: false)),
     );
     if (mounted && AppScope.of(context).loginViewModel.hasSessionCookies) {
       await _syncFromJwc();

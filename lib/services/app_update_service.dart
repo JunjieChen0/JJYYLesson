@@ -308,13 +308,14 @@ class AppUpdateService {
       throw FormatException(appL10n.svcUpd4);
     }
 
-    // Third-party mirrors can serve a different file; without a published
-    // 64-hex SHA-256 to verify against, only fetch from first-party hosts.
+    // Every downloaded APK must pass 64-hex SHA-256 verification before
+    // installation, regardless of origin or mirror.
     final hasChecksum =
         RegExp(r'^[0-9a-fA-F]{64}$').hasMatch((info.expectedSha256 ?? '').trim());
-    final candidateUris = buildDownloadCandidateUrls(asset)
-        .where((u) => hasChecksum || !isThirdPartyMirror(u))
-        .toList();
+    if (!hasChecksum) {
+      throw FormatException(appL10n.svcUpdMissingSha256);
+    }
+    final candidateUris = buildDownloadCandidateUrls(asset);
     if (candidateUris.isEmpty) {
       throw FormatException(appL10n.svcUpd5);
     }

@@ -31,6 +31,11 @@ Future<String> downloadApkFileImpl({
     }
   }
 
+  final expected = expectedSha256?.trim().toLowerCase() ?? '';
+  if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(expected)) {
+    throw FormatException(appL10n.svcUpdMissingSha256);
+  }
+
   final safeName = fileName.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
   final partFile = File(p.join(updatesDir.path, '$safeName.part'));
   final finalFile = File(p.join(updatesDir.path, safeName));
@@ -95,8 +100,7 @@ Future<String> downloadApkFileImpl({
   }
 
   final actualHash = digestSink.digest.toString().toLowerCase();
-  final expected = expectedSha256?.trim().toLowerCase();
-  if (expected != null && expected.isNotEmpty && actualHash != expected) {
+  if (actualHash != expected) {
     try {
       await partFile.delete();
     } catch (_) {}

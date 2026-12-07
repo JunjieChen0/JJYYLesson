@@ -34,7 +34,8 @@ class ExamEntry {
   bool isFinishedAt(DateTime now) {
     final end = endDateTime ?? startDateTime;
     if (end == null) return false;
-    return end.isBefore(now);
+    return ScheduleTimeFormat.beijingToUtc(end)
+        .isBefore(ScheduleTimeFormat.beijingToUtc(now));
   }
 
   /// Filters out exams that have already finished at [now] (defaults to Beijing
@@ -51,7 +52,10 @@ class ExamEntry {
     final start = startDateTime;
     final end = endDateTime;
     if (start == null || end == null) return false;
-    return !now.isBefore(start) && !now.isAfter(end);
+    final nowUtc = ScheduleTimeFormat.beijingToUtc(now);
+    final startUtc = ScheduleTimeFormat.beijingToUtc(start);
+    final endUtc = ScheduleTimeFormat.beijingToUtc(end);
+    return !nowUtc.isBefore(startUtc) && !nowUtc.isAfter(endUtc);
   }
 
   int? daysUntil(DateTime now) {
@@ -120,8 +124,12 @@ class ExamEntry {
         'id': id,
         'courseName': courseName,
         'courseCode': courseCode,
-        'startDateTime': startDateTime?.toIso8601String(),
-        'endDateTime': endDateTime?.toIso8601String(),
+        'startDateTime': startDateTime == null
+            ? null
+            : ScheduleTimeFormat.formatBeijingIso(startDateTime!),
+        'endDateTime': endDateTime == null
+            ? null
+            : ScheduleTimeFormat.formatBeijingIso(endDateTime!),
         'room': room,
         'seat': seat,
         'campus': campus,
@@ -137,10 +145,14 @@ class ExamEntry {
       courseName: (json['courseName'] as String?) ?? '',
       courseCode: (json['courseCode'] as String?) ?? '',
       startDateTime: json['startDateTime'] != null
-          ? DateTime.tryParse(json['startDateTime'].toString())
+          ? ScheduleTimeFormat.parseBeijingWallClock(
+              json['startDateTime'].toString(),
+            )
           : null,
       endDateTime: json['endDateTime'] != null
-          ? DateTime.tryParse(json['endDateTime'].toString())
+          ? ScheduleTimeFormat.parseBeijingWallClock(
+              json['endDateTime'].toString(),
+            )
           : null,
       room: (json['room'] as String?) ?? '',
       seat: (json['seat'] as String?) ?? '',

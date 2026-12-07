@@ -350,7 +350,7 @@ void main() {
       expect(info.htmlUrl, AppUpdateService.cnbDistPageUrl);
     });
 
-    test('downloadApk blocks third-party mirrors when sha256 is not a valid 64-hex hash', () async {
+    test('downloadApk rejects missing or invalid sha256 before making any network requests', () async {
       const info = UpdateInfo(
         tagName: 'v2.0.0',
         version: AppVersion(major: 2, minor: 0, patch: 0, build: 10200),
@@ -382,8 +382,8 @@ void main() {
       } catch (e) {
         caught = e;
       }
-      expect(caught, isA<Exception>());
-      expect(seenHosts, ['raw.githubusercontent.com'], reason: 'err=$caught');
+      expect(caught, isA<FormatException>());
+      expect(seenHosts, isEmpty);
     });
   });
 

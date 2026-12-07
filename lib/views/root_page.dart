@@ -287,7 +287,7 @@ class _RootPageState extends State<RootPage>
       case '/login':
         Navigator.push(
           context,
-          MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+          MaterialPageRoute<void>(builder: (_) => const LoginPage(isGate: false)),
         );
         break;
     }

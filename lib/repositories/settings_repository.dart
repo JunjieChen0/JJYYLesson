@@ -1,11 +1,76 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_settings.dart';
 import '../services/campus_balance_service.dart';
+import '../utils/native_platform.dart';
+
+/// Encrypted native backing store for serialized session cookies.
+abstract class SessionCookieVault {
+  Future<String?> readCookies();
+  Future<bool> saveCookies(String rawJson);
+  Future<void> deleteCookies();
+}
+
+class MethodChannelSessionCookieVault implements SessionCookieVault {
+  const MethodChannelSessionCookieVault();
+
+  static const String cookieVaultKey = 'session_cookies_v1';
+  static const MethodChannel _channel = MethodChannel(
+    'com.junjie.jjyylesson/system_integration',
+  );
+
+  bool get _isAndroidNative => isRunningOnAndroidHost;
+
+  @override
+  Future<String?> readCookies() async {
+    if (!_isAndroidNative) return null;
+    try {
+      return await _channel.invokeMethod<String>(
+        'vaultRead',
+        const <String, dynamic>{'key': cookieVaultKey},
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> saveCookies(String rawJson) async {
+    if (!_isAndroidNative) return false;
+    try {
+      final saved = await _channel.invokeMethod<bool>(
+        'vaultSave',
+        <String, dynamic>{'key': cookieVaultKey, 'value': rawJson},
+      );
+      return saved ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> deleteCookies() async {
+    if (!_isAndroidNative) return;
+    try {
+      await _channel.invokeMethod<void>(
+        'vaultDelete',
+        const <String, dynamic>{'key': cookieVaultKey},
+      );
+    } catch (_) {
+      // Best-effort cleanup.
+    }
+  }
+}
 
 class SettingsRepository {
+  SettingsRepository({SessionCookieVault? cookieVault})
+      : _cookieVault = cookieVault ?? const MethodChannelSessionCookieVault();
+
+  final SessionCookieVault _cookieVault;
+
   static const String _keySettings = 'njust_settings_v1';
   static const String _keyCookies = 'njust_session_cookies';
   static const String _keyStudentId = 'njust_student_id';
@@ -30,11 +95,33 @@ class SettingsRepository {
 
   Future<String> loadSessionCookies() async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_keyCookies) ?? '';
+    final vaulted = await _cookieVault.readCookies();
+    if (vaulted != null && vaulted.isNotEmpty) {
+      if (prefs.containsKey(_keyCookies)) {
+        await prefs.remove(_keyCookies);
+      }
+      return vaulted;
+    }
+    final legacy = prefs.getString(_keyCookies) ?? '';
+    if (legacy.isNotEmpty && await _cookieVault.saveCookies(legacy)) {
+      await prefs.remove(_keyCookies);
+    }
+    return legacy;
   }
 
   Future<void> saveSessionCookies(String json) async {
     final prefs = await SharedPreferences.getInstance();
+    if (json.isEmpty) {
+      await _cookieVault.deleteCookies();
+      await prefs.remove(_keyCookies);
+      return;
+    }
+    if (await _cookieVault.saveCookies(json)) {
+      if (prefs.containsKey(_keyCookies)) {
+        await prefs.remove(_keyCookies);
+      }
+      return;
+    }
     await prefs.setString(_keyCookies, json);
   }
 

@@ -37,7 +37,9 @@ class BackgroundSyncWorker(
     override fun doWork(): Result {
         // Periodic and one-time work are separate unique chains and may overlap;
         // only one headless engine may log in and write storage at a time.
-        if (!running.compareAndSet(false, true)) return Result.success()
+        if (!running.compareAndSet(false, true)) {
+            return if (runAttemptCount < 2) Result.retry() else Result.failure()
+        }
         return try {
             runEngineSync()
         } finally {
@@ -85,6 +87,20 @@ class BackgroundSyncWorker(
                                         "password" to (CredentialVault.readSecret(ctx, "ids_password") ?: ""),
                                     ),
                                 )
+                            }
+
+                            "readCookies" -> {
+                                result.success(CredentialVault.readSecret(ctx, "session_cookies_v1") ?: "")
+                            }
+
+                            "saveCookies" -> {
+                                val raw = call.argument<String>("value") ?: ""
+                                if (raw.isEmpty()) {
+                                    CredentialVault.deleteSecret(ctx, "session_cookies_v1")
+                                    result.success(true)
+                                } else {
+                                    result.success(CredentialVault.saveSecret(ctx, "session_cookies_v1", raw))
+                                }
                             }
 
                             "notifyUpdate" -> {
@@ -157,7 +173,7 @@ class BackgroundSyncWorker(
         }
 
         return when {
-            !completed -> Result.retry()
+            !completed -> if (isStopped && runAttemptCount < 3) Result.retry() else Result.failure()
             successFlag.get() -> Result.success()
             else -> Result.failure()
         }

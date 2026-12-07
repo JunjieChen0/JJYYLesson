@@ -1592,5 +1592,19 @@
   "backupImportConfirmCancel": "Cancel",
   "backupImportConfirmAction": "Restore & Overwrite",
   "svcJwcCetTableMissing": "CET/level exam score table not found on JWC page",
-  "svcJwcExamTableMissing": "Exam schedule table not found on JWC page"
+  "svcJwcExamTableMissing": "Exam schedule table not found on JWC page",
+  "svcJwcSchedulePageFailed": "Failed to fetch timetable detail page {p0}/{p1}; existing timetable kept",
+  "@svcJwcSchedulePageFailed": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "svcJwcScheduleTooManyPages": "Timetable detail page count ({p0}) exceeds limit; existing timetable kept",
+  "@svcJwcScheduleTooManyPages": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "svcUpdMissingSha256": "Missing valid SHA-256 checksum for this release; download rejected"
 }

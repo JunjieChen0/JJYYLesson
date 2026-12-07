@@ -22,6 +22,7 @@ import 'library_opac_service.dart';
 import 'njust_jwc_service.dart';
 import 'njust_session.dart';
 import 'schedule_diff_service.dart';
+import 'sync_merge_policy.dart';
 import 'system_integration_service.dart';
 import 'widget_schedule_evaluator.dart';
 
@@ -40,10 +41,39 @@ abstract class BackgroundSyncBridge {
   Future<void> finish({required bool success, required String summary});
 }
 
-class MethodChannelBackgroundSyncBridge implements BackgroundSyncBridge {
+class MethodChannelBackgroundSyncBridge
+    implements BackgroundSyncBridge, SessionCookieVault {
   static const MethodChannel _bgChannel = MethodChannel(
     'com.junjie.jjyylesson/background_sync',
   );
+
+  @override
+  Future<String?> readCookies() async {
+    try {
+      final raw = await _bgChannel.invokeMethod<String>('readCookies');
+      return (raw == null || raw.isEmpty) ? null : raw;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> saveCookies(String rawJson) async {
+    try {
+      final saved = await _bgChannel.invokeMethod<bool>(
+        'saveCookies',
+        <String, dynamic>{'value': rawJson},
+      );
+      return saved ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> deleteCookies() async {
+    await saveCookies('');
+  }
 
   @override
   Future<({String studentId, String password})> readCredentials() async {
@@ -107,6 +137,7 @@ class BackgroundSyncOutcome {
   const BackgroundSyncOutcome({
     required this.success,
     required this.summary,
+    this.wroteData = false,
     this.needsCaptcha = false,
     this.newScoresCount = 0,
     this.newExamsCount = 0,
@@ -115,6 +146,7 @@ class BackgroundSyncOutcome {
 
   final bool success;
   final String summary;
+  final bool wroteData;
   final bool needsCaptcha;
   final int newScoresCount;
   final int newExamsCount;
@@ -126,11 +158,15 @@ class _FetchedAcademicBundle {
     required this.schedule,
     required this.scores,
     required this.exams,
+    this.examsError,
   });
 
   final ScheduleResult schedule;
   final List<ScoreEntry> scores;
   final List<ExamEntry> exams;
+  final String? examsError;
+
+  bool get examsFetchSucceeded => examsError == null;
 }
 
 /// Executes headless periodic academic sync, diffing grades/exams/schedule and alerting the user.
@@ -167,7 +203,10 @@ class BackgroundSyncService {
       logIgnoredError('BackgroundSync.prefs.reload', e);
     }
 
-    final settingsRepo = SettingsRepository();
+    final settingsRepo = SettingsRepository(
+      cookieVault:
+          bridge is SessionCookieVault ? bridge as SessionCookieVault : null,
+    );
     if (!await settingsRepo.loadIsLoggedIn()) {
       final outcome = BackgroundSyncOutcome(
         success: true,
@@ -214,7 +253,7 @@ class BackgroundSyncService {
       prevSchedule: prevSchedule,
       bundle: bundle,
     );
-    if (outcome.success) {
+    if (outcome.wroteData) {
       await prefs.setInt(dataVersionKey, DateTime.now().millisecondsSinceEpoch);
     }
     await bridge.finish(success: outcome.success, summary: outcome.summary);
@@ -277,6 +316,8 @@ class BackgroundSyncService {
               semester: nextSchedule.semester,
             ),
           );
+        } on IdsLoginException {
+          rethrow;
         } catch (e) {
           logIgnoredError('BackgroundSync.fetchSemesterStartDate', e);
         }
@@ -294,6 +335,7 @@ class BackgroundSyncService {
           ? nextSchedule.semester
           : prevSchedule.semester;
       var nextExams = const <ExamEntry>[];
+      String? examsError;
       try {
         nextExams = await attempt(
           () => jwc.fetchExams(semester: semester.isNotEmpty ? semester : null),
@@ -302,6 +344,7 @@ class BackgroundSyncService {
         rethrow;
       } catch (e) {
         logIgnoredError('BackgroundSync.fetchExams', e);
+        examsError = '$e';
       }
       return (
         outcome: null,
@@ -309,6 +352,7 @@ class BackgroundSyncService {
           schedule: nextSchedule,
           scores: nextScores,
           exams: nextExams,
+          examsError: examsError,
         ),
       );
     } on IdsLoginException catch (e) {
@@ -366,10 +410,31 @@ class BackgroundSyncService {
     final prevScores = await scoresRepo.loadScores();
     final prevExams = await examsRepo.loadSyncedExams();
 
-    final scheduleDiffs = bundle.schedule.courses.isNotEmpty
+    final scheduleDecision = SyncMergePolicy.decideSchedule(
+      previous: prevSchedule,
+      fetched: bundle.schedule,
+      fetchSucceeded: true,
+      accountChanged: false,
+    );
+    final scoresDecision = SyncMergePolicy.decideScores(
+      previous: prevScores,
+      fetched: bundle.scores,
+      fetchSucceeded: true,
+      accountChanged: false,
+    );
+    final examsDecision = SyncMergePolicy.decideExams(
+      previous: prevExams,
+      fetched: bundle.examsFetchSucceeded ? bundle.exams : null,
+      fetchSucceeded: bundle.examsFetchSucceeded,
+      accountChanged: false,
+      clearOnConfirmedEmpty: false,
+    );
+
+    final scheduleDiffs = scheduleDecision.action ==
+            SyncWriteAction.replaceWithFetched
         ? ScheduleDiffService.diffSchedules(
             previous: prevSchedule,
-            next: bundle.schedule,
+            next: scheduleDecision.effectiveValue,
           )
         : const <ScheduleChangeItem>[];
     final newScores = ScheduleDiffService.diffNewScores(
@@ -377,35 +442,32 @@ class BackgroundSyncService {
       next: bundle.scores,
       treatEmptyAsBaseline: true,
     );
-    final activeExams = ExamEntry.removeFinished(bundle.exams);
-    final newExams = ScheduleDiffService.diffNewExams(
-      previous: prevExams,
-      next: activeExams,
-      treatEmptyAsBaseline: true,
-    );
+    final newExams = bundle.examsFetchSucceeded
+        ? ScheduleDiffService.diffNewExams(
+            previous: prevExams,
+            next: examsDecision.effectiveValue,
+            treatEmptyAsBaseline: true,
+          )
+        : const <ExamEntry>[];
 
-    if (bundle.schedule.courses.isNotEmpty) {
-      await scheduleRepo.saveSchedule(bundle.schedule);
+    var wroteData = false;
+    if (scheduleDecision.shouldWrite) {
+      await scheduleRepo.saveSchedule(scheduleDecision.effectiveValue);
+      wroteData = true;
     }
-    if (bundle.scores.isNotEmpty) {
-      await scoresRepo.saveScores(
-        ScoreEntry.carryOverInclusion(prevScores, bundle.scores),
-      );
+    if (scoresDecision.shouldWrite) {
+      await scoresRepo.saveScores(scoresDecision.effectiveValue);
+      wroteData = true;
     }
-    var effectiveSyncedExams = activeExams;
-    if (bundle.exams.isNotEmpty) {
-      await examsRepo.saveSyncedExams(activeExams);
-    } else if (prevExams.isNotEmpty) {
-      final activePrevSynced = ExamEntry.removeFinished(prevExams);
-      if (activePrevSynced.length != prevExams.length) {
-        await examsRepo.saveSyncedExams(activePrevSynced);
-      }
-      effectiveSyncedExams = activePrevSynced;
+    if (examsDecision.shouldWrite) {
+      await examsRepo.saveSyncedExams(examsDecision.effectiveValue);
+      wroteData = true;
     }
     final rawCustomExams = await examsRepo.loadCustomExams();
     final activeCustomExams = ExamEntry.removeFinished(rawCustomExams);
     if (activeCustomExams.length != rawCustomExams.length) {
       await examsRepo.saveCustomExams(activeCustomExams);
+      wroteData = true;
     }
 
     if (scheduleDiffs.isNotEmpty || newScores.isNotEmpty || newExams.isNotEmpty) {
@@ -413,13 +475,14 @@ class BackgroundSyncService {
         SyncDiffSnapshot(
           id: 'bg_${DateTime.now().millisecondsSinceEpoch}',
           detectedAt: DateTime.now(),
-          semester: bundle.schedule.semester,
+          semester: scheduleDecision.effectiveValue.semester,
           source: 'background',
           scheduleChanges: scheduleDiffs,
           newScores: newScores,
           newExams: newExams,
         ),
       );
+      wroteData = true;
     }
 
     await _dispatchAlerts(
@@ -433,23 +496,27 @@ class BackgroundSyncService {
       bridge: bridge,
       scheduleRepo: scheduleRepo,
       examsRepo: examsRepo,
-      effectiveSchedule: bundle.schedule.courses.isNotEmpty
-          ? bundle.schedule
-          : prevSchedule,
-      syncedExams: effectiveSyncedExams,
+      effectiveSchedule: scheduleDecision.effectiveValue,
+      syncedExams: examsDecision.effectiveValue,
       appSettings: appSettings,
       reminderSettings: reminderSettings,
     );
 
+    final baseSummary = appL10n.bgSyncSummary(
+      bundle.scores.length,
+      newScores.length,
+      examsDecision.effectiveValue.length,
+      newExams.length,
+      scheduleDiffs.length,
+    );
+    final summary = bundle.examsError == null
+        ? baseSummary
+        : '$baseSummary${appL10n.loginVmSeparator}${appL10n.loginVmExamsNotSynced(bundle.examsError!)}';
+
     return BackgroundSyncOutcome(
-      success: true,
-      summary: appL10n.bgSyncSummary(
-        bundle.scores.length,
-        newScores.length,
-        effectiveSyncedExams.length,
-        newExams.length,
-        scheduleDiffs.length,
-      ),
+      success: bundle.examsError == null,
+      wroteData: wroteData,
+      summary: summary,
       newScoresCount: newScores.length,
       newExamsCount: newExams.length,
       scheduleDiffCount: scheduleDiffs.length,

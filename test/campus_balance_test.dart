@@ -482,6 +482,10 @@ void main() {
       var visitedIds = false;
       var postedCredentials = false;
       final client = MockClient((req) async {
+        if (req.url.host == 'ids.njust.edu.cn' &&
+            req.url.path == '/authserver/checkNeedCaptcha.htl') {
+          return http.Response('{"isNeed":false}', 200);
+        }
         if (req.url.host == 'ids.njust.edu.cn' && req.method == 'GET') {
           visitedIds = true;
           return http.Response.bytes(

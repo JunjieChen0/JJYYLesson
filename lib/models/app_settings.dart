@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/course_color_sets.dart';
+import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
+import 'schedule_result.dart';
 
 enum ScheduleRowHeightMode {
   compact('compact', 46.0),
@@ -101,7 +103,8 @@ class AppSettings {
   /// Map of course name -> hex color override (e.g. "#D1FAE5").
   final Map<String, String> courseColorOverrides;
 
-  static final DateTime defaultSemesterStart = DateTime(2026, 2, 23);
+  static DateTime get defaultSemesterStart =>
+      ScheduleResult.fallbackStartForDate(ScheduleTimeFormat.todayBeijing());
 
   DateTime get effectiveSemesterStart =>
       semesterStartDate ?? defaultSemesterStart;
@@ -179,7 +182,9 @@ class AppSettings {
         'liquidGlass': liquidGlass,
         'backgroundImagePath': backgroundImagePath,
         'backgroundOpacity': backgroundOpacity,
-        'semesterStartDate': semesterStartDate?.toIso8601String(),
+        'semesterStartDate': semesterStartDate == null
+            ? null
+            : ScheduleTimeFormat.formatBeijingDateIso(semesterStartDate!),
         'totalWeeks': totalWeeks,
         'useWebVpn': useWebVpn,
         'rememberPassword': rememberPassword,
@@ -216,7 +221,9 @@ class AppSettings {
       backgroundOpacity:
           ((json['backgroundOpacity'] as num?) ?? 0.22).toDouble().clamp(0.05, 0.8),
       semesterStartDate: json['semesterStartDate'] != null
-          ? DateTime.tryParse(json['semesterStartDate'].toString())
+          ? ScheduleTimeFormat.parseBeijingDate(
+              json['semesterStartDate'].toString(),
+            )
           : null,
       totalWeeks: ((json['totalWeeks'] as num?) ?? 20).toInt().clamp(1, 30),
       useWebVpn: (json['useWebVpn'] as bool?) ?? false,

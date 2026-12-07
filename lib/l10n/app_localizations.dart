@@ -9316,6 +9316,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未在教务页面找到考试安排表格，请稍后重试'**
   String get svcJwcExamTableMissing;
+
+  /// No description provided for @svcJwcSchedulePageFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表明细第 {p0}/{p1} 页抓取失败，已保留原课表'**
+  String svcJwcSchedulePageFailed(Object p0, Object p1);
+
+  /// No description provided for @svcJwcScheduleTooManyPages.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表明细页数（{p0}）超出安全上限，已保留原课表'**
+  String svcJwcScheduleTooManyPages(Object p0);
+
+  /// No description provided for @svcUpdMissingSha256.
+  ///
+  /// In zh, this message translates to:
+  /// **'该版本缺少有效的 SHA-256 校验值，已拒绝下载安装'**
+  String get svcUpdMissingSha256;
 }
 
 class _AppLocalizationsDelegate

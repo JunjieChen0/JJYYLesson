@@ -14,6 +14,7 @@ import '../services/diagnostic_log.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/schedule_diff_service.dart';
+import '../services/sync_merge_policy.dart';
 import '../services/system_integration_service.dart';
 import 'course_notes_view_model.dart';
 import 'exams_view_model.dart';
@@ -595,9 +596,14 @@ class LoginViewModel extends ChangeNotifier {
                 next: schedule,
               )
             : const [];
-        if (schedule.courses.isNotEmpty ||
-            prevSchedule.courses.isEmpty ||
-            accountChanged) {
+        final scheduleDecision = SyncMergePolicy.decideSchedule(
+          previous: prevSchedule,
+          fetched: schedule,
+          fetchSucceeded: true,
+          accountChanged: accountChanged,
+        );
+        if (scheduleDecision.shouldWrite ||
+            (prevSchedule.courses.isEmpty && schedule.isComplete)) {
           await _scheduleVm.setSchedule(
             schedule,
             overrideStart: _settingsVm.settings.semesterStartDate,
@@ -605,8 +611,8 @@ class LoginViewModel extends ChangeNotifier {
           );
         }
         fetchedSchedule = true;
-        scheduleCoursesCount = schedule.courses.length;
-        if (schedule.source.contains('print')) {
+        scheduleCoursesCount = _scheduleVm.schedule.courses.length;
+        if (_scheduleVm.schedule.source.contains('print')) {
           scheduleSourceTag = appL10n.loginVmPrintExportTag;
         }
       } on IdsLoginException {
@@ -627,7 +633,13 @@ class LoginViewModel extends ChangeNotifier {
           next: scores,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        if (scores.isNotEmpty || accountChanged) {
+        final scoresDecision = SyncMergePolicy.decideScores(
+          previous: prevScores,
+          fetched: scores,
+          fetchSucceeded: true,
+          accountChanged: accountChanged,
+        );
+        if (scoresDecision.shouldWrite) {
           await _scoresVm.setScores(scores, keepUserChoices: !accountChanged);
         }
         fetchedScores = true;
@@ -643,8 +655,14 @@ class LoginViewModel extends ChangeNotifier {
       notifyListeners();
       try {
         final cetScores = await jwc.fetchCetScores();
-        if (cetScores.isNotEmpty || accountChanged) {
-          await _scoresVm.setCetScores(cetScores);
+        final cetDecision = SyncMergePolicy.decideCetScores(
+          previous: _scoresVm.cetScores,
+          fetched: cetScores,
+          fetchSucceeded: true,
+          accountChanged: accountChanged,
+        );
+        if (cetDecision.shouldWrite) {
+          await _scoresVm.setCetScores(cetDecision.effectiveValue);
         }
         cetScoresCount = _scoresVm.cetScores.length;
       } on IdsLoginException {
@@ -663,15 +681,22 @@ class LoginViewModel extends ChangeNotifier {
         final rawExams = await jwc.fetchExams(
           semester: examSemester.isNotEmpty ? examSemester : null,
         );
-        final exams = ExamEntry.removeFinished(rawExams);
+        final examsDecision = SyncMergePolicy.decideExams(
+          previous: prevExams,
+          fetched: rawExams,
+          fetchSucceeded: true,
+          accountChanged: accountChanged,
+          clearOnConfirmedEmpty: !keepExistingOnEmpty,
+        );
         detectedNewExams = ScheduleDiffService.diffNewExams(
           previous: prevExams,
-          next: exams,
+          next: examsDecision.effectiveValue,
           treatEmptyAsBaseline: wasBaselineReady,
         );
-        if (rawExams.isNotEmpty || !keepExistingOnEmpty || accountChanged) {
-          await _examsVm.setSyncedExams(exams);
-        } else {
+        if (examsDecision.action == SyncWriteAction.replaceWithFetched) {
+          await _examsVm.setSyncedExams(examsDecision.effectiveValue);
+        } else if (examsDecision.action ==
+            SyncWriteAction.pruneExpiredPrevious) {
           await _examsVm.pruneExpiredExams();
         }
       } on IdsLoginException {

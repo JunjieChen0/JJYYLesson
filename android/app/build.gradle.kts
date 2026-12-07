@@ -34,6 +34,10 @@ val hasReleaseSigning = releaseStoreFile != null &&
     !releaseKeyAlias.isNullOrBlank() &&
     !releaseKeyPassword.isNullOrBlank()
 
+val allowDebugReleaseSigning =
+    (project.findProperty("allowDebugReleaseSigning")?.toString()?.toBooleanStrictOrNull() == true) ||
+        (System.getenv("JJYY_ALLOW_DEBUG_RELEASE_SIGNING") == "true")
+
 android {
     namespace = "com.njustschedule.njust_schedule"
     compileSdk = 36
@@ -65,16 +69,33 @@ android {
 
     buildTypes {
         release {
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (allowDebugReleaseSigning) {
+                signingConfig = signingConfigs.getByName("debug")
             }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
         }
+    }
+}
+
+gradle.taskGraph.whenReady {
+    val needsRelease = allTasks.any {
+        val name = it.name.lowercase()
+        name.contains("release") &&
+            (name.contains("assemble") ||
+                name.contains("bundle") ||
+                name.contains("package") ||
+                name.contains("validatesigning"))
+    }
+    if (needsRelease && !hasReleaseSigning && !allowDebugReleaseSigning) {
+        throw org.gradle.api.GradleException(
+            "Release signing keystore is required for release builds " +
+                "(configure android/key.properties or JJYY_KEYSTORE_* env vars).",
+        )
     }
 }
 

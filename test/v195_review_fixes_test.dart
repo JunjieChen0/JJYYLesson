@@ -676,8 +676,12 @@ void main() {
         jwcOverride: jwc,
       );
 
-      expect(outcome.success, isTrue);
+      expect(outcome.success, isFalse);
+      expect(outcome.wroteData, isTrue);
+      expect(bridge.finished, isTrue);
+      expect(bridge.finishSuccess, isFalse);
       expect(outcome.summary, contains('考试 1 场'));
+      expect(outcome.summary, contains('考试安排暂未同步'));
       final stored = await ExamsRepository().loadSyncedExams();
       expect(stored.single.courseName, '数据库系统');
 

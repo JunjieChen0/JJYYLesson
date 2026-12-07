@@ -281,7 +281,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
   Future<void> _openLogin() async {
     await Navigator.push(
       context,
-      MaterialPageRoute<void>(builder: (_) => const LoginPage()),
+      MaterialPageRoute<void>(builder: (_) => const LoginPage(isGate: false)),
     );
     if (mounted && AppScope.of(context).loginViewModel.hasSessionCookies) {
       await _loadMetaAndBuildings();

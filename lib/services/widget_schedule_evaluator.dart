@@ -490,15 +490,27 @@ class WidgetScheduleEvaluator {
       ..sort(_compareByStart);
     final examsJson = [
       for (final e in upcomingExams)
-          <String, dynamic>{
-            'id': e.id,
-            'courseName': e.courseName,
-            'startIso': e.startDateTime?.toIso8601String() ?? '',
-            'endIso': e.endDateTime?.toIso8601String() ?? '',
-            'room': e.room,
-            'seat': e.seat,
-            'timeText': e.clockRangeText,
-          },
+        <String, dynamic>{
+          'id': e.id,
+          'courseName': e.courseName,
+          'startIso': e.startDateTime == null
+              ? ''
+              : ScheduleTimeFormat.formatBeijingIso(e.startDateTime!),
+          'endIso': e.endDateTime == null
+              ? ''
+              : ScheduleTimeFormat.formatBeijingIso(e.endDateTime!),
+          if (e.startDateTime != null)
+            'startEpochMs':
+                ScheduleTimeFormat.beijingToUtc(e.startDateTime!)
+                    .millisecondsSinceEpoch,
+          if (e.endDateTime != null)
+            'endEpochMs':
+                ScheduleTimeFormat.beijingToUtc(e.endDateTime!)
+                    .millisecondsSinceEpoch,
+          'room': e.room,
+          'seat': e.seat,
+          'timeText': e.clockRangeText,
+        },
     ];
 
     final reminders = buildReminderQueue(
@@ -513,8 +525,7 @@ class WidgetScheduleEvaluator {
       now: clock,
     );
 
-    final startIso =
-        '${effectiveStart.year.toString().padLeft(4, '0')}-${effectiveStart.month.toString().padLeft(2, '0')}-${effectiveStart.day.toString().padLeft(2, '0')}';
+    final startIso = ScheduleTimeFormat.formatBeijingDateIso(effectiveStart);
 
     return {
       'schemaVersion': snapshotSchemaVersion,

@@ -117,11 +117,12 @@ object WidgetSnapshotStore {
 
         return try {
             val obj = JSONObject(raw)
-            val startIso = obj.optString("semesterStartIso", "2026-02-23")
-            val parts = startIso.split("-")
-            val y = parts.getOrNull(0)?.toIntOrNull() ?: 2026
-            val m = parts.getOrNull(1)?.toIntOrNull() ?: 2
-            val d = parts.getOrNull(2)?.toIntOrNull() ?: 23
+            val fallbackStart = defaultSemesterStartTriple()
+            val startIso = obj.optString("semesterStartIso", "").trim()
+            val parts = if (startIso.isEmpty()) emptyList() else startIso.split("-")
+            val y = parts.getOrNull(0)?.toIntOrNull() ?: fallbackStart.first
+            val m = parts.getOrNull(1)?.toIntOrNull() ?: fallbackStart.second
+            val d = parts.getOrNull(2)?.toIntOrNull() ?: fallbackStart.third
 
             val coursesArr = obj.optJSONArray("courses") ?: JSONArray()
             val courses = ArrayList<SnapshotCourse>(coursesArr.length())
@@ -157,6 +158,16 @@ object WidgetSnapshotStore {
                 val e = examsArr.optJSONObject(i) ?: continue
                 val startIsoStr = e.optString("startIso")
                 val endIsoStr = e.optString("endIso")
+                val startEpochMs = if (e.has("startEpochMs") && !e.isNull("startEpochMs")) {
+                    e.optLong("startEpochMs")
+                } else {
+                    parseBeijingIsoEpochMs(startIsoStr)
+                }
+                val endEpochMs = if (e.has("endEpochMs") && !e.isNull("endEpochMs")) {
+                    e.optLong("endEpochMs")
+                } else {
+                    parseBeijingIsoEpochMs(endIsoStr)
+                }
                 exams.add(
                     SnapshotExam(
                         id = e.optString("id"),
@@ -166,8 +177,8 @@ object WidgetSnapshotStore {
                         room = e.optString("room"),
                         seat = e.optString("seat"),
                         timeText = e.optString("timeText"),
-                        startEpochMs = parseBeijingIsoEpochMs(startIsoStr),
-                        endEpochMs = parseBeijingIsoEpochMs(endIsoStr),
+                        startEpochMs = startEpochMs,
+                        endEpochMs = endEpochMs,
                     ),
                 )
             }
@@ -470,16 +481,44 @@ object WidgetSnapshotStore {
         return cal.timeInMillis
     }
 
+    private fun defaultSemesterStartTriple(): Triple<Int, Int, Int> {
+        val now = beijingCalendarNow()
+        val year = now.get(Calendar.YEAR)
+        val month = now.get(Calendar.MONTH) + 1
+        return when {
+            month >= 8 -> Triple(year, 9, 1)
+            month == 1 -> Triple(year - 1, 9, 1)
+            else -> Triple(year, 2, 23)
+        }
+    }
+
     private fun parseBeijingIsoEpochMs(iso: String): Long? {
-        if (iso.isBlank()) return null
+        val trimmed = iso.trim()
+        if (trimmed.isBlank()) return null
         return try {
-            val clean = iso.trim().substringBefore('.')
+            var body = trimmed
+            var offsetMinutes = 8 * 60
+            val tzMatch = Regex("""([zZ]|[+-]\d{2}:?\d{2})$""").find(body)
+            if (tzMatch != null) {
+                val tz = tzMatch.value
+                body = body.substring(0, tzMatch.range.first)
+                if (tz.equals("Z", ignoreCase = true)) {
+                    offsetMinutes = 0
+                } else {
+                    val sign = if (tz[0] == '-') -1 else 1
+                    val digits = tz.substring(1).replace(":", "")
+                    val oh = digits.substring(0, 2).toInt()
+                    val om = digits.substring(2, 4).toInt()
+                    offsetMinutes = sign * (oh * 60 + om)
+                }
+            }
+            val clean = body.substringBefore('.')
             val datePart = clean.substringBefore('T')
             val timePart = clean.substringAfter('T', "00:00:00")
             val dParts = datePart.split('-')
             val tParts = timePart.split(':')
             if (dParts.size < 3) return null
-            val cal = Calendar.getInstance(BEIJING_TZ, Locale.CHINA).apply {
+            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"), Locale.US).apply {
                 clear()
                 set(
                     dParts[0].toInt(),
@@ -490,7 +529,7 @@ object WidgetSnapshotStore {
                     tParts.getOrNull(2)?.toIntOrNull() ?: 0,
                 )
             }
-            cal.timeInMillis
+            cal.timeInMillis - offsetMinutes * 60_000L
         } catch (_: Exception) {
             null
         }

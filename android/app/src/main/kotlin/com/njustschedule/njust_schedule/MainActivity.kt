@@ -374,6 +374,27 @@ class MainActivity : FlutterActivity() {
                         result.success(LiveCourseNotificationManager.sendPreview(applicationContext))
                     }
 
+                    "commitFlutterPrefsBatch" -> {
+                        val rawEntries = call.argument<Map<*, *>>("entries")
+                        if (rawEntries == null) {
+                            result.success(false)
+                        } else {
+                            val prefs = applicationContext.getSharedPreferences(
+                                "FlutterSharedPreferences",
+                                Context.MODE_PRIVATE,
+                            )
+                            val editor = prefs.edit()
+                            for ((k, v) in rawEntries) {
+                                val keyStr = k?.toString()
+                                val valStr = v?.toString()
+                                if (!keyStr.isNullOrEmpty() && valStr != null) {
+                                    editor.putString("flutter.$keyStr", valStr)
+                                }
+                            }
+                            result.success(editor.commit())
+                        }
+                    }
+
                     else -> result.notImplemented()
                 }
             }

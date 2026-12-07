@@ -117,7 +117,6 @@ class AppController {
     }
     final version = prefs.getInt(BackgroundSyncService.dataVersionKey) ?? 0;
     if (_disposed || version == _appliedBgVersion) return;
-    _appliedBgVersion = version;
     // A background re-login may have rotated the session cookies; take them
     // over so the next foreground save does not write the stale ones back.
     final cookiesJson = await SettingsRepository().loadSessionCookies();
@@ -138,6 +137,9 @@ class AppController {
       loginViewModel.reloadDiffHistory(),
       systemIntegrationService.initialize(),
     ]);
+    if (!_disposed) {
+      _appliedBgVersion = version;
+    }
   }
 
   static Future<AppController> create({

@@ -12,6 +12,7 @@ import '../models/exam_entry.dart';
 import '../models/library_models.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
+import '../utils/native_platform.dart';
 import 'library_opac_service.dart';
 import 'widget_schedule_evaluator.dart';
 
@@ -411,6 +412,24 @@ class SystemIntegrationService extends ChangeNotifier {
       return res ?? false;
     } on MissingPluginException {
       return (_fallbackVault[key] ?? '').isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Atomically writes multiple Flutter `SharedPreferences` string keys in one
+  /// native `Editor.commit()` transaction on Android. Returns false when not
+  /// supported on the current platform (tests / non-Android).
+  Future<bool> commitFlutterPrefsBatch(Map<String, String> entries) async {
+    if (entries.isEmpty || kIsWeb || !isRunningOnAndroidHost) return false;
+    try {
+      final res = await _channel.invokeMethod<bool>(
+        'commitFlutterPrefsBatch',
+        <String, dynamic>{'entries': entries},
+      );
+      return res ?? false;
+    } on MissingPluginException {
+      return false;
     } catch (_) {
       return false;
     }

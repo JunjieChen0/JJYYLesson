@@ -147,6 +147,84 @@ class ScheduleTimeFormat {
     return (int.parse(parts[0]), int.parse(parts[1]));
   }
 
+  static DateTime beijingWallClock(
+    int year,
+    int month,
+    int day, [
+    int hour = 0,
+    int minute = 0,
+    int second = 0,
+    int millisecond = 0,
+  ]) =>
+      DateTime(year, month, day, hour, minute, second, millisecond);
+
+  /// Formats [dt] as an explicit `+08:00` Beijing wall-clock ISO-8601 timestamp.
+  static String formatBeijingIso(DateTime dt) {
+    final w = dt.isUtc ? nowBeijing(dt) : dt;
+    final y = w.year.toString().padLeft(4, '0');
+    final mo = w.month.toString().padLeft(2, '0');
+    final d = w.day.toString().padLeft(2, '0');
+    final h = w.hour.toString().padLeft(2, '0');
+    final mi = w.minute.toString().padLeft(2, '0');
+    final s = w.second.toString().padLeft(2, '0');
+    return '$y-$mo-${d}T$h:$mi:$s+08:00';
+  }
+
+  /// Formats [dt] as a calendar date `YYYY-MM-DD` in Beijing wall clock.
+  static String formatBeijingDateIso(DateTime dt) {
+    final w = dt.isUtc ? nowBeijing(dt) : dt;
+    final y = w.year.toString().padLeft(4, '0');
+    final mo = w.month.toString().padLeft(2, '0');
+    final d = w.day.toString().padLeft(2, '0');
+    return '$y-$mo-$d';
+  }
+
+  /// Parses an ISO timestamp into a Beijing wall-clock [DateTime].
+  ///
+  /// Strings with an explicit offset (`Z`, `+08:00`, `-05:00`, etc.) are
+  /// converted to UTC+8; offsetless legacy strings are treated as Beijing clock.
+  static DateTime? parseBeijingWallClock(String? raw) {
+    final trimmed = raw?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    if (RegExp(r'(?:[zZ]|[+-]\d{2}:?\d{2})$').hasMatch(trimmed)) {
+      final parsed = DateTime.tryParse(trimmed);
+      return parsed == null ? null : nowBeijing(parsed);
+    }
+    final m = RegExp(
+      r'^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d+))?)?)?$',
+    ).firstMatch(trimmed);
+    if (m != null) {
+      final y = int.parse(m.group(1)!);
+      final mo = int.parse(m.group(2)!);
+      final d = int.parse(m.group(3)!);
+      final h = int.tryParse(m.group(4) ?? '') ?? 0;
+      final mi = int.tryParse(m.group(5) ?? '') ?? 0;
+      final s = int.tryParse(m.group(6) ?? '') ?? 0;
+      final msRaw = m.group(7) ?? '';
+      final ms = msRaw.isEmpty
+          ? 0
+          : int.parse(msRaw.padRight(3, '0').substring(0, 3));
+      return beijingWallClock(y, mo, d, h, mi, s, ms);
+    }
+    final fallback = DateTime.tryParse(trimmed);
+    if (fallback == null) return null;
+    return beijingWallClock(
+      fallback.year,
+      fallback.month,
+      fallback.day,
+      fallback.hour,
+      fallback.minute,
+      fallback.second,
+      fallback.millisecond,
+    );
+  }
+
+  /// Parses a date or timestamp into a midnight Beijing calendar [DateTime].
+  static DateTime? parseBeijingDate(String? raw) {
+    final dt = parseBeijingWallClock(raw);
+    return dt == null ? null : DateTime(dt.year, dt.month, dt.day);
+  }
+
   /// Current (or converted) wall-clock DateTime in Beijing Time (UTC+8).
   static DateTime nowBeijing([DateTime? clock]) {
     final shifted = (clock ?? DateTime.now()).toUtc().add(beijingOffset);

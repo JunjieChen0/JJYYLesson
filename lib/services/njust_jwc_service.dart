@@ -100,6 +100,13 @@ class NjustJwcService {
 
     final extraDataListHtmls = <String>[];
     final totalPages = _extractDataListTotalPages(doc);
+    if (totalPages > maxDataListPages) {
+      session.log.error(
+        'JWC',
+        '课表明细页数超出限制 (totalPages=$totalPages, max=$maxDataListPages)',
+      );
+      throw FormatException(appL10n.svcJwcScheduleTooManyPages(totalPages));
+    }
     if (totalPages > 1) {
       final listReferer = session.resolveTargetUri(scheduleUri).toString();
       for (var page = 2; page <= totalPages; page++) {
@@ -110,11 +117,19 @@ class NjustJwcService {
             headers: {'Referer': listReferer},
           );
           _assertValidJwcPage(pageHtml, pageLabel: '课表明细第$page页');
+          if (html_parser.parse(pageHtml).querySelector('#dataList') == null) {
+            throw FormatException(
+              appL10n.svcJwcSchedulePageFailed(page, totalPages),
+            );
+          }
           extraDataListHtmls.add(pageHtml);
         } on IdsLoginException {
           rethrow;
         } catch (e) {
-          session.log.warn('JWC', '课表明细第$page页抓取失败，将跳过该页: $e');
+          session.log.error('JWC', '课表明细第$page/$totalPages页抓取失败: $e');
+          throw FormatException(
+            appL10n.svcJwcSchedulePageFailed(page, totalPages),
+          );
         }
       }
     }
@@ -148,13 +163,16 @@ class NjustJwcService {
     return merged;
   }
 
+  static const int maxDataListPages = 20;
+
   static int _extractDataListTotalPages(dom.Document doc) {
     final pagingText = doc.querySelector('#PagingControl1_divOuterClass')?.text ??
         doc.querySelector('form#Form1')?.text ??
         '';
     final m = RegExp(r'共\s*(\d+)\s*页').firstMatch(pagingText);
     if (m == null) return 1;
-    return (int.tryParse(m.group(1)!) ?? 1).clamp(1, 5);
+    final parsed = int.tryParse(m.group(1)!) ?? 1;
+    return parsed < 1 ? 1 : parsed;
   }
 
   static String _extractSelectedSemester(dom.Document doc) {
@@ -411,6 +429,8 @@ class NjustJwcService {
         );
       }
       return start;
+    } on IdsLoginException {
+      rethrow;
     } catch (e) {
       session.log.warn('JWC', '获取教学周历失败: $e');
       return null;
@@ -2004,7 +2024,10 @@ class NjustJwcService {
     final sm = int.parse(m.group(5)!);
     final eh = int.parse(m.group(6)!);
     final em = int.parse(m.group(7)!);
-    return (DateTime(y, mo, d, sh, sm), DateTime(y, mo, d, eh, em));
+    return (
+      ScheduleTimeFormat.beijingWallClock(y, mo, d, sh, sm),
+      ScheduleTimeFormat.beijingWallClock(y, mo, d, eh, em),
+    );
   }
 
   static dom.Element _selectCellContentDiv(dom.Element cell) {

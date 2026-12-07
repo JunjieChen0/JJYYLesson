@@ -5473,4 +5473,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get svcJwcExamTableMissing =>
       'Exam schedule table not found on JWC page';
+
+  @override
+  String svcJwcSchedulePageFailed(Object p0, Object p1) {
+    return 'Failed to fetch timetable detail page $p0/$p1; existing timetable kept';
+  }
+
+  @override
+  String svcJwcScheduleTooManyPages(Object p0) {
+    return 'Timetable detail page count ($p0) exceeds limit; existing timetable kept';
+  }
+
+  @override
+  String get svcUpdMissingSha256 =>
+      'Missing valid SHA-256 checksum for this release; download rejected';
 }

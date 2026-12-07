@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../app/app_scope.dart';
 import '../services/backup_service.dart';
@@ -181,7 +182,7 @@ class BackupPage extends StatelessWidget {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute<void>(
-                                    builder: (_) => const LoginPage(),
+                                    builder: (_) => const LoginPage(isGate: false),
                                   ),
                                 );
                               },
@@ -223,7 +224,9 @@ class BackupPage extends StatelessWidget {
                                                       context,
                                                       MaterialPageRoute<void>(
                                                         builder: (_) =>
-                                                            const LoginPage(),
+                                                            const LoginPage(
+                                                          isGate: false,
+                                                        ),
                                                       ),
                                                     );
                                                   },
@@ -388,6 +391,29 @@ class BackupPage extends StatelessWidget {
     final safeSettings = payload.settings.copyWith(
       proxyBaseUrl: prevSettings.proxyBaseUrl,
     );
+    final batch = BackupService.prepareRestorePrefsMap(
+      payload,
+      preservedProxyBaseUrl: prevSettings.proxyBaseUrl,
+    );
+
+    if (await controller.systemIntegrationService.commitFlutterPrefsBatch(batch)) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
+      await controller.settingsViewModel.initialize();
+      final appliedSettings = controller.settingsViewModel.settings;
+      await Future.wait([
+        controller.scheduleViewModel.initialize(
+          overrideStart: appliedSettings.semesterStartDate,
+          totalWeeks: appliedSettings.totalWeeks,
+          preserveSelection: false,
+        ),
+        controller.scoresViewModel.initialize(),
+        controller.examsViewModel.initialize(),
+        controller.courseNotesViewModel.initialize(),
+        controller.systemIntegrationService.initialize(),
+      ]);
+      return;
+    }
 
     try {
       await controller.settingsViewModel.update(safeSettings);
