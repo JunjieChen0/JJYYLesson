@@ -1290,18 +1290,44 @@
         return y + '-' + m + '-' + day;
       }
 
+      var currentDisplayedTag = (document.getElementById('version-chip').textContent || '').trim();
+
+      function parseSemver(tag) {
+        var cleaned = String(tag || '').trim().replace(/^[vV]/, '').split('-')[0];
+        var parts = cleaned.split('.');
+        var nums = [0, 0, 0];
+        for (var i = 0; i < 3; i++) {
+          var m = parts[i] && parts[i].match(/\d+/);
+          nums[i] = m ? parseInt(m[0], 10) : 0;
+        }
+        return nums;
+      }
+
+      function compareSemver(a, b) {
+        var pa = parseSemver(a);
+        var pb = parseSemver(b);
+        for (var i = 0; i < 3; i++) {
+          if (pa[i] !== pb[i]) return pa[i] - pb[i];
+        }
+        return 0;
+      }
+
       function renderRelease(data, isApiFallback) {
-        var tag = data.tag_name || '';
+        var tag = data && data.tag_name ? String(data.tag_name).trim() : '';
+        if (tag && currentDisplayedTag && compareSemver(tag, currentDisplayedTag) < 0) {
+          return false;
+        }
         if (tag) {
+          currentDisplayedTag = tag;
           document.getElementById('version-chip').textContent = tag;
         }
-        var dateStr = formatBeijingDate(data.published_at);
+        var dateStr = formatBeijingDate(data && data.published_at);
         if (dateStr) {
           releaseDate = dateStr;
           renderDate();
         }
 
-        var assets = Array.isArray(data.assets) ? data.assets : [];
+        var assets = data && Array.isArray(data.assets) ? data.assets : [];
         var arm64 = assets.find(function (a) {
           return a.name && a.name.indexOf('arm64-v8a') !== -1;
         });
@@ -1331,6 +1357,7 @@
             armv7Link.href = CNB_ARMV7_URL;
           }
         }
+        return true;
       }
 
       fetch(GITHUB_RAW_MANIFEST, { cache: 'no-store' })
@@ -1339,25 +1366,25 @@
           return res.json();
         })
         .then(function (manifest) {
-          renderRelease(manifest, false);
+          if (!renderRelease(manifest, false)) throw new Error('stale');
         })
         .catch(function () {
-          return fetch(JSDELIVR_MANIFEST, { cache: 'no-store' })
+          return fetch(GITHUB_LATEST_API, { cache: 'no-store' })
             .then(function (res) {
               if (!res.ok) throw new Error('HTTP ' + res.status);
               return res.json();
             })
-            .then(function (manifest) {
-              renderRelease(manifest, false);
+            .then(function (release) {
+              if (!renderRelease(release, true)) throw new Error('stale');
             })
             .catch(function () {
-              return fetch(GITHUB_LATEST_API, { cache: 'no-store' })
+              return fetch(JSDELIVR_MANIFEST, { cache: 'no-store' })
                 .then(function (res) {
                   if (!res.ok) throw new Error('HTTP ' + res.status);
                   return res.json();
                 })
-                .then(function (release) {
-                  renderRelease(release, true);
+                .then(function (manifest) {
+                  renderRelease(manifest, false);
                 })
                 .catch(function () {});
             });
