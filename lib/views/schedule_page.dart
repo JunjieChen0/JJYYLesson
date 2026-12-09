@@ -539,7 +539,16 @@ class _SchedulePageState extends State<SchedulePage> {
                           ),
                   ),
                   Expanded(
-                    child: AnimatedSwitcher(
+                    // Tapping blank space cycles day / week / semester view;
+                    // courses, exams and headers claim their own taps first.
+                    child: GestureDetector(
+                      key: const ValueKey('schedule_blank_tap_area'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        scheduleVm.cycleViewMode();
+                      },
+                      child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 180),
                       switchInCurve: Curves.easeOut,
                       switchOutCurve: Curves.easeIn,
@@ -620,6 +629,7 @@ class _SchedulePageState extends State<SchedulePage> {
                             ),
                         },
                       ),
+                    ),
                     ),
                   ),
                 ],

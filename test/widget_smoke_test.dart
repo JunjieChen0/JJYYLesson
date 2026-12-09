@@ -410,6 +410,60 @@ void main() {
     expect(find.text('第1周'), findsNothing);
   });
 
+  testWidgets('tapping blank schedule space cycles views; course taps do not', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    final controller = await AppController.create(loadAssets: false);
+    addTearDown(controller.dispose);
+    await controller.scheduleViewModel.setSchedule(
+      ScheduleResult(
+        semester: '2026-2027-1',
+        semesterStartDate: DateTime(2026, 8, 31),
+        courses: [
+          CourseBlockData(
+            id: 'c_ml',
+            name: '机器学习',
+            weekday: 1,
+            startSection: 1,
+            endSection: 2,
+            weekSpec: WeekSpec.parse('1-20(周)'),
+            classroom: 'Ⅳ-A301',
+          ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(
+      AppScope(
+        controller: controller,
+        child: const MaterialApp(home: SchedulePage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final vm = controller.scheduleViewModel;
+    final area = find.byKey(const ValueKey('schedule_blank_tap_area'));
+    Future<void> tapBlank() async {
+      await tester.tapAt(tester.getBottomRight(area) - const Offset(8, 8));
+      await tester.pumpAndSettle();
+    }
+
+    expect(vm.viewMode, ScheduleViewMode.week);
+    await tester.tap(find.text('机器学习').first);
+    await tester.pumpAndSettle();
+    expect(vm.viewMode, ScheduleViewMode.week);
+    await tester.tapAt(const Offset(5, 5)); // dismiss the detail sheet
+    await tester.pumpAndSettle();
+
+    await tapBlank();
+    expect(vm.viewMode, ScheduleViewMode.semester);
+    await tapBlank();
+    expect(vm.viewMode, ScheduleViewMode.day);
+    await tapBlank();
+    expect(vm.viewMode, ScheduleViewMode.week);
+  });
+
   testWidgets('Liquid Glass toggle, 10 palettes, and ScheduleGrid glass mode work cleanly', (
     tester,
   ) async {
