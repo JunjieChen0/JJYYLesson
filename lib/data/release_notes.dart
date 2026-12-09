@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.4',
+      versionCode: 10204,
+      title: '点击课表空白处切换日 / 周 / 学期视图',
+      highlights: [
+        '课表页点击空白处即可在周课表、学期课表、当日课程之间循环切换，单手操作更方便',
+        '点击课程、考试和星期表头仍打开原有详情或跳转，不会误切换视图',
+      ],
+      titleEn: 'Tap blank space to switch day / week / semester view',
+      highlightsEn: [
+        'Tap any blank area of the schedule to cycle between Week, Semester and Day views',
+        'Tapping a course, exam or weekday header still opens its details, so views never switch by accident',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.3',
       versionCode: 10203,
       title: '4×2 小组件支持滑动查看全部日程与默认周课表',
