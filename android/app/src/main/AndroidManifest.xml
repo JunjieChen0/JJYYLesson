@@ -61,6 +61,11 @@
                 android:resource="@xml/widget_today_list_info"/>
         </receiver>
 
+        <service
+            android:name=".widget.TodayListWidgetService"
+            android:exported="true"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <receiver
             android:name=".widget.NextCourseWidgetProvider"
             android:label="@string/widget_next_course_label"

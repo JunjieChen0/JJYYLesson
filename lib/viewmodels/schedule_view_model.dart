@@ -36,7 +36,7 @@ class ScheduleViewModel extends ChangeNotifier {
   List<CourseBlockData> _customCourses = [];
   List<CourseAdjustment> _adjustments = [];
   int _selectedWeek = 1;
-  ScheduleViewMode _viewMode = ScheduleViewMode.day;
+  ScheduleViewMode _viewMode = ScheduleViewMode.week;
   int _selectedWeekday = ScheduleTimeFormat.todayBeijing().weekday.clamp(1, 7);
 
   /// True while demo data is shown: edits stay in memory and never reach disk.

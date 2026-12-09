@@ -267,11 +267,11 @@ class _RootPageState extends State<RootPage>
         setState(() => _selectedIndex = 2);
         break;
       case 'schedule_week':
+      case '/schedule':
         controller.scheduleViewModel.setViewMode(ScheduleViewMode.week);
         setState(() => _selectedIndex = 0);
         break;
       case 'schedule_day':
-      case '/schedule':
         controller.scheduleViewModel.setViewMode(ScheduleViewMode.day);
         setState(() => _selectedIndex = 0);
         break;

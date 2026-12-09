@@ -830,12 +830,12 @@ void main() {
       expect(start, DateTime(2026, 8, 24));
     });
 
-    test('ScheduleViewModel defaults to day view and navigates across weeks smoothly', () async {
+    test('ScheduleViewModel defaults to week view and navigates across weeks smoothly', () async {
       SharedPreferences.setMockInitialValues({});
       final vm = ScheduleViewModel(repository: ScheduleRepository());
       addTearDown(vm.dispose);
 
-      expect(vm.isDayView, isTrue);
+      expect(vm.isWeekView, isTrue);
 
       await vm.setSchedule(
         const ScheduleResult(semester: '2026-2027-1', courses: []),

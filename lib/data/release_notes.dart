@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.3',
+      versionCode: 10203,
+      title: '4×2 小组件支持滑动查看全部日程与默认周课表',
+      highlights: [
+        '4×2「今日课程与考试」桌面小组件升级为可上下滑动列表：当日课程或考试超过 4 项时可直接滑动查看全部日程，不再截断隐藏',
+        '课表页默认视图调整为「周课表」，打开应用即可总览整周课程安排（仍支持一键切换当日课程与学期课表）',
+      ],
+      titleEn: 'Scrollable 4×2 today widget & default weekly schedule view',
+      highlightsEn: [
+        'Upgraded the 4×2 Today Classes & Exams home-screen widget into a vertically scrollable list so days with more than 4 courses or exams can be browsed directly',
+        'Changed the default schedule view mode to Weekly View so launching the app opens your full week timetable immediately',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.2',
       versionCode: 10202,
       title: '纯白底「活页课表 × 二月兰」新图标全端升级',

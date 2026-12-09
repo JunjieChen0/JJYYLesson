@@ -42,204 +42,33 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-    <LinearLayout
-        android:id="@+id/ll_rows_container"
+    <FrameLayout
+        android:id="@+id/fl_rows_container"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:layout_weight="1">
 
-        <LinearLayout
-            android:id="@+id/ll_row_1"
+        <ListView
+            android:id="@+id/lv_today_items"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/widget_item_light"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="8dp"
-            android:paddingTop="5dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/tv_row_1_time"
-                android:layout_width="46dp"
-                android:layout_height="wrap_content"
-                android:text="08:00"
-                android:textColor="#FF2563EB"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_1_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="6dp"
-                android:textColor="#FF0F172A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_1_room"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxWidth="96dp"
-                android:maxLines="1"
-                android:textColor="#FF475569"
-                android:textSize="10.5sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ll_row_2"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/widget_item_light"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="8dp"
-            android:paddingTop="5dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/tv_row_2_time"
-                android:layout_width="46dp"
-                android:layout_height="wrap_content"
-                android:text="10:40"
-                android:textColor="#FF2563EB"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_2_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="6dp"
-                android:textColor="#FF0F172A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_2_room"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxWidth="96dp"
-                android:maxLines="1"
-                android:textColor="#FF475569"
-                android:textSize="10.5sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ll_row_3"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="4dp"
-            android:background="@drawable/widget_item_light"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="8dp"
-            android:paddingTop="5dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/tv_row_3_time"
-                android:layout_width="46dp"
-                android:layout_height="wrap_content"
-                android:text="14:00"
-                android:textColor="#FF2563EB"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_3_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="6dp"
-                android:textColor="#FF0F172A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_3_room"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxWidth="96dp"
-                android:maxLines="1"
-                android:textColor="#FF475569"
-                android:textSize="10.5sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/ll_row_4"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/widget_item_light"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingLeft="8dp"
-            android:paddingTop="5dp"
-            android:paddingRight="8dp"
-            android:paddingBottom="5dp">
-
-            <TextView
-                android:id="@+id/tv_row_4_time"
-                android:layout_width="46dp"
-                android:layout_height="wrap_content"
-                android:text="19:00"
-                android:textColor="#FF2563EB"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_4_name"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingRight="6dp"
-                android:textColor="#FF0F172A"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tv_row_4_room"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxWidth="96dp"
-                android:maxLines="1"
-                android:textColor="#FF475569"
-                android:textSize="10.5sp" />
-        </LinearLayout>
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="4dp"
+            android:overScrollMode="ifContentScrolls"
+            android:scrollbars="none" />
 
         <TextView
             android:id="@+id/tv_empty_state"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="match_parent"
             android:gravity="center"
             android:lineSpacingExtra="3dp"
             android:text="@string/w_no_events"
             android:textColor="#FF64748B"
             android:textSize="12.5sp"
             android:visibility="gone" />
-    </LinearLayout>
+    </FrameLayout>
 
     <TextView
         android:id="@+id/tv_today_footer"

@@ -44,7 +44,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('切换日 / 周 / 学期课表'), findsOneWidget);
-      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.day);
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
 
       // Persist completion immediately on display so force-close won't re-trigger.
       final prefs = await SharedPreferences.getInstance();
@@ -54,15 +54,15 @@ void main() {
       final switchBtn = find.byKey(const ValueKey('schedule_view_switch_btn'));
       await tester.tap(switchBtn);
       await tester.pumpAndSettle();
-      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.week);
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
       // Should stay on Step 1 instead of jumping away while the user explores.
       await tester.pump(const Duration(milliseconds: 800));
       expect(find.text('切换日 / 周 / 学期课表'), findsOneWidget);
 
-      // Tap again to preview Semester view cleanly.
+      // Tap again to preview Day view cleanly.
       await tester.tap(switchBtn);
       await tester.pumpAndSettle();
-      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.semester);
+      expect(controller.scheduleViewModel.viewMode, ScheduleViewMode.day);
       expect(find.text('下一步'), findsOneWidget);
 
       // Advance smoothly to Step 2 when user is ready.
