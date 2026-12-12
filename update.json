@@ -1,0 +1,28 @@
+{
+    "tag_name": "v2.0.7",
+    "version_code": 10207,
+    "name": "JJYY课表 v2.0.7",
+    "body": "### JJYY课表 v2.0.7 更新内容（更新提示排版优化）\n- 发现新版本时，更新说明按标题和列表排版显示，不再出现 ### 等原始符号\n- 更新提示中不再显示冗长的安装包校验码（下载后仍会自动校验）\n\n### APK 校验 (SHA-256)\n```text\nbe274e719cccb1dadb913467b71482659679b4d5b7772b4c5187aaf385ed65cf  app-arm64-v8a-release.apk\n3576160204f7b9bb8abf3b6c419f0aadf5197f51219bc80bdd5476168cf9f04a  app-armeabi-v7a-release.apk\n```",
+    "html_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/tree/dist",
+    "published_at": "2026-12-12T04:34:22Z",
+    "assets": [
+        {
+            "name": "app-arm64-v8a-release.apk",
+            "browser_download_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-arm64-v8a-release.apk",
+            "mirror_urls": [
+                "https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-arm64-v8a-release.apk"
+            ],
+            "size": 25451030,
+            "sha256": "be274e719cccb1dadb913467b71482659679b4d5b7772b4c5187aaf385ed65cf"
+        },
+        {
+            "name": "app-armeabi-v7a-release.apk",
+            "browser_download_url": "https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk",
+            "mirror_urls": [
+                "https://raw.githubusercontent.com/JunjieChen0/JJYYLesson/dist/app-armeabi-v7a-release.apk"
+            ],
+            "size": 23844014,
+            "sha256": "3576160204f7b9bb8abf3b6c419f0aadf5197f51219bc80bdd5476168cf9f04a"
+        }
+    ]
+}
