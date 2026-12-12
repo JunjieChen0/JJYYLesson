@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.5',
+      versionCode: 10205,
+      title: '修复成绩搜索无法输入，完善教师 / 开课查询',
+      highlights: [
+        '修复成绩页搜索框：弹出键盘后输入内容被清空、键盘自动收起的问题，现在可以正常搜索课程',
+        '教师 / 开课查询：切换查询方式或重新查询时不再残留上一次的结果，演示模式下给出明确提示',
+        '教师 / 开课查询的模式名称与输入提示支持英文界面',
+      ],
+      titleEn: 'Grades search fixed, teacher / course lookup polished',
+      highlightsEn: [
+        'Fixed the grades search box clearing itself and closing the keyboard as soon as you started typing',
+        'Teacher / course lookup no longer keeps old results after switching mode or searching again, and explains clearly that it is unavailable in demo mode',
+        'Lookup modes and input hints in teacher / course lookup are now translated in the English UI',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.4',
       versionCode: 10204,
       title: '点击课表空白处切换日 / 周 / 学期视图',
