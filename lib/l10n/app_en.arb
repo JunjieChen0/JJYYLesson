@@ -910,6 +910,8 @@
   "teacherQHintTeacher": "Teacher name, e.g. Zhang Wei",
   "teacherQHintCourse": "Course name, e.g. Operating Systems",
   "teacherQDemo": "Timetable lookup is unavailable in demo mode. Exit demo and sign in to the academic system to use it.",
+  "teacherQNoTeacher": "No teacher named \"{p0}\" was found in the academic system",
+  "teacherQPickTeacher": "{p0} matching teachers found. Pick one:",
   "libraryDueDate": "Due: {p0}",
   "libraryRenewed": " · renewed {p0}×",
   "semReportGpaSemester": "This term GPA {p0}",

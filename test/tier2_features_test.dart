@@ -5,12 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
-import 'package:njust_schedule/models/public_course_query.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/services/library_opac_service.dart';
-import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/peer_schedule_codec.dart';
 import 'package:njust_schedule/services/webdav_backup_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
@@ -216,47 +214,6 @@ void main() {
   });
 
   group('Teacher/Course public schedule parser & Library OPAC', () {
-    test('parses QiangZhi teacher timetable matrix cleanly', () {
-      const html = '''
-        <table id="kbtable">
-          <tr>
-            <th rowspan="2">教师</th>
-            <th colspan="5">星期一</th>
-            <th colspan="5">星期二</th>
-          </tr>
-          <tr>
-            <th>1-3节</th><th>4-5节</th><th>6-7节</th><th>8-10节</th><th>11-13节</th>
-            <th>1-3节</th><th>4-5节</th><th>6-7节</th><th>8-10节</th><th>11-13节</th>
-          </tr>
-          <tr>
-            <td>张教授</td>
-            <td>操作系统<br/>1-16(周)<br/>四工A203</td>
-            <td></td><td></td><td></td><td></td>
-            <td></td>
-            <td>计算机网络<br/>1-12周<br/>二工202</td>
-            <td></td><td></td><td></td>
-          </tr>
-        </table>
-      ''';
-
-      final courses = NjustJwcService.parsePublicScheduleMatrixHtml(
-        html,
-        mode: PublicScheduleQueryMode.teacher,
-        fallbackKeyword: '张教授',
-      );
-
-      expect(courses.length, 2);
-      expect(courses[0].name, '操作系统');
-      expect(courses[0].teacher, '张教授');
-      expect(courses[0].weekday, 1);
-      expect(courses[0].startSection, 1);
-      expect(courses[0].endSection, 3);
-      expect(courses[1].name, '计算机网络');
-      expect(courses[1].weekday, 2);
-      expect(courses[1].startSection, 4);
-      expect(courses[1].endSection, 5);
-    });
-
     test('parses Huiwen OPAC catalog search and reader loan list HTML + schedules reminders', () {
       const searchHtml = '''
         <ol id="search_book_list">

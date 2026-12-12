@@ -3066,6 +3066,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get teacherQDemo => '演示模式下无法查询全校课表，请退出演示并登录教务账号后使用';
 
   @override
+  String teacherQNoTeacher(Object p0) {
+    return '教务系统中没有姓名包含「$p0」的教师';
+  }
+
+  @override
+  String teacherQPickTeacher(Object p0) {
+    return '找到 $p0 位匹配的教师，请选择：';
+  }
+
+  @override
   String libraryDueDate(Object p0) {
     return '应还日期：$p0';
   }

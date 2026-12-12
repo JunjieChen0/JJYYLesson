@@ -5565,6 +5565,18 @@ abstract class AppLocalizations {
   /// **'演示模式下无法查询全校课表，请退出演示并登录教务账号后使用'**
   String get teacherQDemo;
 
+  /// No description provided for @teacherQNoTeacher.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务系统中没有姓名包含「{p0}」的教师'**
+  String teacherQNoTeacher(Object p0);
+
+  /// No description provided for @teacherQPickTeacher.
+  ///
+  /// In zh, this message translates to:
+  /// **'找到 {p0} 位匹配的教师，请选择：'**
+  String teacherQPickTeacher(Object p0);
+
   /// No description provided for @libraryDueDate.
   ///
   /// In zh, this message translates to:

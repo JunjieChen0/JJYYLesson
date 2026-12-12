@@ -2110,6 +2110,22 @@
   "teacherQHintTeacher": "输入教师姓名，如：张伟",
   "teacherQHintCourse": "输入课程名称，如：操作系统",
   "teacherQDemo": "演示模式下无法查询全校课表，请退出演示并登录教务账号后使用",
+  "teacherQNoTeacher": "教务系统中没有姓名包含「{p0}」的教师",
+  "@teacherQNoTeacher": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "teacherQPickTeacher": "找到 {p0} 位匹配的教师，请选择：",
+  "@teacherQPickTeacher": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
   "libraryDueDate": "应还日期：{p0}",
   "@libraryDueDate": {
     "placeholders": {

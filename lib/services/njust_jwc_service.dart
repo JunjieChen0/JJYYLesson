@@ -11,7 +11,6 @@ import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
 import '../models/curriculum_progress.dart';
 import '../models/exam_entry.dart';
-import '../models/public_course_query.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/teaching_calendar.dart';
@@ -1051,21 +1050,9 @@ class NjustJwcService {
   static List<String> expandRowHeaders(dom.Element row) =>
       _expandRowHeaders(row);
 
-  static List<String> expandSecondHeaderRow(
-    dom.Element firstRow,
-    dom.Element secondRow,
-  ) =>
-      _expandSecondHeaderRow(firstRow, secondRow);
-
   static String cleanCellText(String raw) => _cleanCellText(raw);
 
   static int? parseWeekdayLabel(String text) => _parseWeekdayLabel(text);
-
-  static int mapPeriodToBigSlotIndex(String label, {required int fallbackPos}) =>
-      _mapPeriodToBigSlotIndex(label, fallbackPos: fallbackPos);
-
-  static String extractSelectedSemester(dom.Document doc) =>
-      _extractSelectedSemester(doc);
 
   static void assertValidJwcPage(String html, {required String pageLabel}) =>
       _assertValidJwcPage(html, pageLabel: pageLabel);
@@ -2589,28 +2576,6 @@ class NjustJwcService {
 
   static CurriculumTargetConfig? parseCurriculumPlanHtml(String html) =>
       NjustPublicQueryService.parseCurriculumPlanHtml(html);
-
-  Future<PublicScheduleQueryResult> queryPublicSchedules({
-    required PublicScheduleQueryMode mode,
-    required String keyword,
-    String? semester,
-  }) =>
-      NjustPublicQueryService(session).queryPublicSchedules(
-        mode: mode,
-        keyword: keyword,
-        semester: semester,
-      );
-
-  static List<CourseBlockData> parsePublicScheduleMatrixHtml(
-    String html, {
-    required PublicScheduleQueryMode mode,
-    required String fallbackKeyword,
-  }) =>
-      NjustPublicQueryService.parsePublicScheduleMatrixHtml(
-        html,
-        mode: mode,
-        fallbackKeyword: fallbackKeyword,
-      );
 }
 
 class _DataListSlot {

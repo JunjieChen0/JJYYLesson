@@ -3169,6 +3169,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'Timetable lookup is unavailable in demo mode. Exit demo and sign in to the academic system to use it.';
 
   @override
+  String teacherQNoTeacher(Object p0) {
+    return 'No teacher named \"$p0\" was found in the academic system';
+  }
+
+  @override
+  String teacherQPickTeacher(Object p0) {
+    return '$p0 matching teachers found. Pick one:';
+  }
+
+  @override
   String libraryDueDate(Object p0) {
     return 'Due: $p0';
   }

@@ -4,7 +4,7 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/public_course_query.dart';
-import '../services/njust_jwc_service.dart';
+import '../services/njust_public_query_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
@@ -24,6 +24,9 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
   bool _loading = false;
   String? _error;
   PublicScheduleQueryResult? _result;
+  /// Teacher list from JWC, fetched once per page visit.
+  TeacherDirectory? _directory;
+  List<TeacherRef> _candidates = const [];
 
   List<String> get _dayLabels =>
       [for (var d = 1; d <= 7; d++) context.l10n.weekdayChip(d)];
@@ -44,25 +47,97 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
     if (controller.loginViewModel.isDemoMode) {
       setState(() {
         _result = null;
+        _candidates = const [];
         _error = context.l10n.teacherQDemo;
       });
       return;
     }
+    await _runQuery(() async {
+      final service = NjustPublicQueryService(controller.session);
+      final sem = controller.scheduleViewModel.schedule.semester;
+      if (_mode == PublicScheduleQueryMode.course) {
+        return service.queryCourseSchedule(
+          keyword: kw,
+          semester: sem.isNotEmpty ? sem : null,
+        );
+      }
+      final directory =
+          _directory ??= await service.fetchTeacherDirectory();
+      final matches =
+          NjustPublicQueryService.matchTeachers(directory.teachers, kw);
+      final exact = matches
+          .where((t) => t.name.toLowerCase() == kw.toLowerCase())
+          .toList();
+      // A full name goes straight to the timetable (same-name teachers are
+      // merged); a fragment matching several people needs a pick first.
+      final targets = exact.isNotEmpty
+          ? exact
+          : (matches.length == 1 ? matches : const <TeacherRef>[]);
+      if (targets.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _candidates = matches.take(_maxCandidates).toList();
+            if (matches.isEmpty) _error = context.l10n.teacherQNoTeacher(kw);
+          });
+        }
+        return null;
+      }
+      return _queryTeachers(service, targets, sem, directory.semester);
+    });
+  }
+
+  /// Max teachers offered when a name fragment matches several people.
+  static const int _maxCandidates = 30;
+
+  Future<PublicScheduleQueryResult> _queryTeachers(
+    NjustPublicQueryService service,
+    List<TeacherRef> teachers,
+    String scheduleSemester,
+    String formSemester,
+  ) async {
+    final semester =
+        scheduleSemester.isNotEmpty ? scheduleSemester : formSemester;
+    final courses = <CourseBlockData>[];
+    for (final t in teachers) {
+      final res =
+          await service.queryTeacherSchedule(teacher: t, semester: semester);
+      courses.addAll(res.courses);
+    }
+    return PublicScheduleQueryResult(
+      mode: PublicScheduleQueryMode.teacher,
+      keyword: teachers.first.name,
+      semester: semester,
+      courses: courses,
+    );
+  }
+
+  Future<void> _pickTeacher(TeacherRef teacher) async {
+    final controller = AppScope.of(context);
+    await _runQuery(
+      () => _queryTeachers(
+        NjustPublicQueryService(controller.session),
+        [teacher],
+        controller.scheduleViewModel.schedule.semester,
+        _directory?.semester ?? '',
+      ),
+    );
+  }
+
+  /// Runs [query] with loading/error handling. A null result means the query
+  /// already set its own state (e.g. teacher candidates to pick from).
+  Future<void> _runQuery(
+    Future<PublicScheduleQueryResult?> Function() query,
+  ) async {
     setState(() {
       _loading = true;
       _error = null;
+      _candidates = const [];
       // Drop the previous lookup so a failed search never shows stale rows.
       _result = null;
     });
     try {
-      final jwc = NjustJwcService(controller.session);
-      final sem = controller.scheduleViewModel.schedule.semester;
-      final res = await jwc.queryPublicSchedules(
-        mode: _mode,
-        keyword: kw,
-        semester: sem.isNotEmpty ? sem : null,
-      );
-      if (!mounted) return;
+      final res = await query();
+      if (!mounted || res == null) return;
       setState(() {
         _result = res;
         if (res.courses.isEmpty) {
@@ -149,6 +224,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                 onSelectionChanged: (s) => setState(() {
                   _mode = s.first;
                   _error = null;
+                  _candidates = const [];
                   // Results belong to the old mode; adding them would tag
                   // the course with the wrong audit note.
                   _result = null;
@@ -201,6 +277,28 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                       style: TextStyle(color: scheme.onErrorContainer),
                     ),
                   ),
+                ),
+              ],
+              if (_candidates.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(
+                  context.l10n.teacherQPickTeacher(_candidates.length),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final t in _candidates)
+                      ActionChip(
+                        label: Text(t.name),
+                        onPressed: _loading ? null : () => _pickTeacher(t),
+                      ),
+                  ],
                 ),
               ],
               if (courses.isNotEmpty) ...[
