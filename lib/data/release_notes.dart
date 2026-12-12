@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.7',
+      versionCode: 10207,
+      title: '更新提示排版优化',
+      highlights: [
+        '发现新版本时，更新说明按标题和列表排版显示，不再出现 ### 等原始符号',
+        '更新提示中不再显示冗长的安装包校验码（下载后仍会自动校验）',
+      ],
+      titleEn: 'Cleaner update prompt',
+      highlightsEn: [
+        'Release notes in the update prompt are now laid out as headings and bullet lists instead of raw ### symbols',
+        'The long package checksums are no longer shown in the prompt (downloads are still verified automatically)',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.6',
       versionCode: 10206,
       title: '教师 / 开课查询重写，查询结果终于准确了',
