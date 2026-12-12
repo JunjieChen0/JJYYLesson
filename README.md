@@ -87,14 +87,81 @@ njust_schedule/
 
 ## 本地开发与构建
 
+### 环境要求
+
+- **Flutter 3.50.1（stable）**：项目要求 Dart ≥ 3.14，旧版本 Flutter 无法 `pub get`
+- **Android SDK** 与 **JDK 17**（与 CI 一致）
+
+### 日常开发
+
 ```bash
 flutter pub get
 flutter analyze --no-fatal-infos
 flutter test -r expanded
-flutter build apk --release --split-per-abi
+flutter run
 ```
 
-> 若需启用内置意见反馈环境变量，可附加 `--dart-define-from-file=feedback_secrets.json`（该敏感配置文件仅保留在本地，不纳入 Git 追踪）。
+开发与测试不需要教务账号：登录页可一键进入**演示模式**（内置示例数据）。中英文文案在 `lib/l10n/app_zh.arb`（模板）与 `app_en.arb`，修改后运行 `flutter gen-l10n` 重新生成 `app_localizations*.dart`（生成文件已纳入 Git）。
+
+### 不在仓库中的本地文件
+
+以下文件已被 `.gitignore` 排除，需要向维护者单独获取或自行创建：
+
+| 文件 | 用途 | 缺少时 |
+|---|---|---|
+| `android/key.properties` + `android/app/jjyy_release.jks` | 正式版签名 | `flutter build apk --release` 直接报错 |
+| `feedback_secrets.json` | 内置意见反馈（WxPusher） | 应用正常运行，仅反馈无法发送 |
+
+`android/key.properties` 格式：
+
+```properties
+storePassword=...
+keyPassword=...
+keyAlias=jjyy_release
+storeFile=jjyy_release.jks
+```
+
+也可改用环境变量 `JJYY_KEYSTORE_PATH` / `JJYY_KEYSTORE_PASSWORD` / `JJYY_KEY_ALIAS` / `JJYY_KEY_PASSWORD`。
+
+`feedback_secrets.json` 格式：
+
+```json
+{ "WXPUSHER_APP_TOKEN": "...", "WXPUSHER_UID": "..." }
+```
+
+> **签名密钥务必妥善保管，切勿提交到仓库。** 已安装的用户只能升级到同一密钥签名的版本；密钥丢失后所有用户都需卸载重装。没有正式密钥时，可设置 `JJYY_ALLOW_DEBUG_RELEASE_SIGNING=true` 用调试签名打 release 包做本地验证，但这种包不能发布。
+
+### 构建正式版
+
+```bash
+flutter build apk --release --split-per-abi \
+  --target-platform android-arm,android-arm64 \
+  --dart-define-from-file=feedback_secrets.json
+```
+
+产物位于 `build/app/outputs/flutter-apk/`（`app-arm64-v8a-release.apk`、`app-armeabi-v7a-release.apk`）。
+
+### 发布新版本
+
+**1. 升版本号**，以下四处保持一致（前三处由 `test/app_update_service_test.dart` 校验）：
+
+- `pubspec.yaml` 的 `version: x.y.z+code`（code = 10000 + 主版本×100 + 次版本×10 + 修订号，如 1.9.6 → `10196`、2.0.5 → `10205`；code 必须单调递增）
+- `lib/services/app_update_service.dart` 的 `fallbackVersionName` / `fallbackVersionCode`
+- `lib/data/release_notes.dart` 的 `entries` 开头新增一条 `ReleaseNoteEntry`（中英文标题与 2–3 条要点，首次打开新版本时弹窗展示）
+- `docs/index.html` 下载页的 `version-chip`
+
+**2. 提交并推送** 到 GitHub（`origin`）与 CNB（`cnb`）两个仓库，并打 `vX.Y.Z` 标签。
+
+**3. 打包并发布**，二选一：
+
+- **CI 发布**：在 GitHub Actions 手动触发 `Build and Release APK`（`.github/workflows/release.yml`）。需要仓库 Secrets：`JJYY_KEYSTORE_BASE64`、`JJYY_KEYSTORE_PASSWORD`、`JJYY_KEY_ALIAS`、`JJYY_KEY_PASSWORD`、`CNB_TOKEN`、`WXPUSHER_APP_TOKEN`、`WXPUSHER_UID`。
+- **本地发布**（CI 缺少密钥时）：
+  1. 按上文构建正式版 APK
+  2. `python tool/release/build_release_meta.py --apk-dir build/app/outputs/flutter-apk --out-dir <临时目录> --tag vX.Y.Z`，生成 `release_notes.md` 与 `update.json`
+  3. `gh release create vX.Y.Z --verify-tag --title "JJYY课表 vX.Y.Z" --notes-file <临时目录>/release_notes.md --latest` 并附上两个 APK
+  4. 在一个**空的临时目录**里放入两个 APK 与 `update.json`，`git init -b dist` 后提交，强制推送到两个仓库的 `dist` 分支（该分支始终只保留一个提交）
+
+应用内检查更新读取 `dist` 分支的 `update.json`（CNB 优先，GitHub 作镜像），推送后老用户即可收到更新。
 
 ---
 
