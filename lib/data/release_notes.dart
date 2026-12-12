@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.6',
+      versionCode: 10206,
+      title: '教师 / 开课查询重写，查询结果终于准确了',
+      highlights: [
+        '教师查询改为按教务系统的教师名单精确查找：输入全名直接出结果，同名老师自动合并，只输入部分姓名时可从候选中选择',
+        '开课查询修正查询条件，只返回你搜索的课程，不再混入全校课表',
+        '同一时段的多个教学班分开显示，第 14 节（中午）等时间也能正确识别',
+      ],
+      titleEn: 'Teacher / course lookup rebuilt with accurate results',
+      highlightsEn: [
+        'Teacher lookup now finds teachers in the academic system\'s own directory: a full name shows results right away, same-name teachers are merged, and partial names let you pick from matches',
+        'Course lookup now sends the right search field and only returns the course you searched for instead of the whole school\'s timetable',
+        'Different class sections in the same time slot are listed separately, and the noon period (section 14) is recognised correctly',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.5',
       versionCode: 10205,
       title: '修复成绩搜索无法输入，完善教师 / 开课查询',
