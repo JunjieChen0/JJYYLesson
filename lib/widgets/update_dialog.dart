@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/update_info.dart';
 import '../services/app_update_service.dart';
 import '../l10n/l10n.dart';
+import 'release_notes_view.dart';
 
 class UpdateDialog extends StatefulWidget {
   const UpdateDialog({
@@ -204,12 +205,13 @@ class _UpdateDialogState extends State<UpdateDialog> {
                 ),
               ],
               const SizedBox(height: 12),
-              Text(
-                _info.releaseNotes.isNotEmpty
-                    ? _info.releaseNotes
-                    : context.l10n.updateDialog3,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
+              if (_info.releaseNotes.isNotEmpty)
+                ReleaseNotesView(markdown: _info.releaseNotes)
+              else
+                Text(
+                  context.l10n.updateDialog3,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
               if (_phase == _UpdatePhase.downloading) ...[
                 const SizedBox(height: 16),
                 LinearProgressIndicator(value: progress),
