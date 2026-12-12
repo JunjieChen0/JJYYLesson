@@ -3153,6 +3153,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teacherQ7 => 'Enter a keyword first';
 
   @override
+  String get teacherQModeTeacher => 'By teacher';
+
+  @override
+  String get teacherQModeCourse => 'By course';
+
+  @override
+  String get teacherQHintTeacher => 'Teacher name, e.g. Zhang Wei';
+
+  @override
+  String get teacherQHintCourse => 'Course name, e.g. Operating Systems';
+
+  @override
+  String get teacherQDemo =>
+      'Timetable lookup is unavailable in demo mode. Exit demo and sign in to the academic system to use it.';
+
+  @override
   String libraryDueDate(Object p0) {
     return 'Due: $p0';
   }

@@ -3051,6 +3051,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get teacherQ7 => '请输入关键词后再查询';
 
   @override
+  String get teacherQModeTeacher => '按教师查课表';
+
+  @override
+  String get teacherQModeCourse => '按课程查开课';
+
+  @override
+  String get teacherQHintTeacher => '输入教师姓名，如：张伟';
+
+  @override
+  String get teacherQHintCourse => '输入课程名称，如：操作系统';
+
+  @override
+  String get teacherQDemo => '演示模式下无法查询全校课表，请退出演示并登录教务账号后使用';
+
+  @override
   String libraryDueDate(Object p0) {
     return '应还日期：$p0';
   }

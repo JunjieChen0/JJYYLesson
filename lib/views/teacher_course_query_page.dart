@@ -41,9 +41,18 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
       return;
     }
     final controller = AppScope.of(context);
+    if (controller.loginViewModel.isDemoMode) {
+      setState(() {
+        _result = null;
+        _error = context.l10n.teacherQDemo;
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;
+      // Drop the previous lookup so a failed search never shows stale rows.
+      _result = null;
     });
     try {
       final jwc = NjustJwcService(controller.session);
@@ -140,6 +149,9 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                 onSelectionChanged: (s) => setState(() {
                   _mode = s.first;
                   _error = null;
+                  // Results belong to the old mode; adding them would tag
+                  // the course with the wrong audit note.
+                  _result = null;
                 }),
               ),
               const SizedBox(height: 12),

@@ -24,7 +24,9 @@ class FloatingNavBodyInsets extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
     final bottom = math.max(media.viewPadding.bottom, media.padding.bottom);
-    if (bottom == media.viewPadding.bottom) return child;
+    // Always wrap, even when nothing changes: returning the bare child on
+    // some frames changes the tree shape, and the keyboard opening flips it,
+    // which would remount every tab page and drop text-field focus and input.
     return MediaQuery(
       data: media.copyWith(
         viewPadding: media.viewPadding.copyWith(bottom: bottom),

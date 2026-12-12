@@ -5535,6 +5535,36 @@ abstract class AppLocalizations {
   /// **'请输入关键词后再查询'**
   String get teacherQ7;
 
+  /// No description provided for @teacherQModeTeacher.
+  ///
+  /// In zh, this message translates to:
+  /// **'按教师查课表'**
+  String get teacherQModeTeacher;
+
+  /// No description provided for @teacherQModeCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'按课程查开课'**
+  String get teacherQModeCourse;
+
+  /// No description provided for @teacherQHintTeacher.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入教师姓名，如：张伟'**
+  String get teacherQHintTeacher;
+
+  /// No description provided for @teacherQHintCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入课程名称，如：操作系统'**
+  String get teacherQHintCourse;
+
+  /// No description provided for @teacherQDemo.
+  ///
+  /// In zh, this message translates to:
+  /// **'演示模式下无法查询全校课表，请退出演示并登录教务账号后使用'**
+  String get teacherQDemo;
+
   /// No description provided for @libraryDueDate.
   ///
   /// In zh, this message translates to:

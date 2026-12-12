@@ -1,13 +1,19 @@
+import '../l10n/l10n.dart';
 import 'course_block_data.dart';
 
 enum PublicScheduleQueryMode {
-  teacher('按教师查课表', '输入教师姓名，如：张伟'),
-  course('按课程查开课', '输入课程名称，如：操作系统');
+  teacher,
+  course;
 
-  const PublicScheduleQueryMode(this.label, this.hint);
+  String get label => switch (this) {
+        PublicScheduleQueryMode.teacher => appL10n.teacherQModeTeacher,
+        PublicScheduleQueryMode.course => appL10n.teacherQModeCourse,
+      };
 
-  final String label;
-  final String hint;
+  String get hint => switch (this) {
+        PublicScheduleQueryMode.teacher => appL10n.teacherQHintTeacher,
+        PublicScheduleQueryMode.course => appL10n.teacherQHintCourse,
+      };
 }
 
 /// Aggregated result from QiangZhi public timetable lookup (`kbxx_teacher` / `kbxx_kc`).
