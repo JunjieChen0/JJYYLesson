@@ -2684,6 +2684,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get peerQrOverflowHint =>
+      'Too much course data for one QR code. Turn on “Share only busy/free slots” below or tap “Copy code”.';
+
+  @override
   String emptyRoomNameWithSeats(Object p0, Object p1) {
     return '$p0 ($p1 seats)';
   }

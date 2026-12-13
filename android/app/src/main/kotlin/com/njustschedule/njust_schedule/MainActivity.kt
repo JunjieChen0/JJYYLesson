@@ -363,11 +363,20 @@ class MainActivity : FlutterActivity() {
                     "scanQrCode" -> {
                         pendingQrResult?.success(null)
                         pendingQrResult = result
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(
-                            Intent(this, QrScannerActivity::class.java),
-                            REQ_QR_SCAN,
-                        )
+                        try {
+                            @Suppress("DEPRECATION")
+                            startActivityForResult(
+                                Intent(this, QrScannerActivity::class.java),
+                                REQ_QR_SCAN,
+                            )
+                        } catch (e: Throwable) {
+                            pendingQrResult = null
+                            result.error(
+                                "SCAN_LAUNCH_FAILED",
+                                e.message ?: "Failed to launch QR scanner",
+                                null,
+                            )
+                        }
                     }
 
                     "previewLiveCourseNotification" -> {

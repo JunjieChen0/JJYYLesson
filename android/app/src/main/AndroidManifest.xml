@@ -42,7 +42,7 @@
             android:name=".qr.QrScannerActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"/>
+            android:theme="@style/QrScannerTheme"/>
 
         <receiver
             android:name=".widget.TodayListWidgetProvider"

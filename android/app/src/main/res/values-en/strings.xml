@@ -114,6 +114,7 @@
     <string name="qr_read_failed">Couldn\'t read the selected image</string>
     <string name="qr_no_valid">No valid QR code found in the image</string>
     <string name="qr_not_found">No QR code recognized. Make sure it is clear and complete.</string>
+    <string name="qr_not_peer_code">Not a JJYY schedule QR code — point at a friend\'s share QR</string>
     <string name="w_no_events">No classes or exams</string>
     <string name="preview_calculus">Calculus I</string>
     <string name="preview_next_meta">10:40-12:15\nBldg 4 A201</string>

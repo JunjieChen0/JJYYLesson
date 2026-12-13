@@ -778,6 +778,7 @@
   "portalLinkLabel": "link",
   "peerClassmate": "Classmate",
   "peerCompareCode": "{p0} · JJYY compare code",
+  "peerQrOverflowHint": "Too much course data for one QR code. Turn on “Share only busy/free slots” below or tap “Copy code”.",
   "emptyRoomNameWithSeats": "{p0} ({p1} seats)",
   "schoolCalSynced": "Synced the {p0} calendar (term starts Monday {p1})",
   "schoolCalDayInSemester": "{p0} {p1} · week {p2}",

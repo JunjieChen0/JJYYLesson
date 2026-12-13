@@ -4766,6 +4766,12 @@ abstract class AppLocalizations {
   /// **'{p0} · JJYY课表对比码'**
   String peerCompareCode(Object p0);
 
+  /// No description provided for @peerQrOverflowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程信息过多超出二维码容量，请开启下方“仅分享忙闲时段”或点击“复制口令”发送'**
+  String get peerQrOverflowHint;
+
   /// No description provided for @emptyRoomNameWithSeats.
   ///
   /// In zh, this message translates to:

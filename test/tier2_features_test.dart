@@ -1,9 +1,14 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/l10n/l10n.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
@@ -12,6 +17,7 @@ import 'package:njust_schedule/services/library_opac_service.dart';
 import 'package:njust_schedule/services/peer_schedule_codec.dart';
 import 'package:njust_schedule/services/webdav_backup_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
+import 'package:njust_schedule/views/peer_schedule_page.dart';
 import 'package:njust_schedule/widgets/peer_qr_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -262,5 +268,136 @@ void main() {
       expect(reminders.where((r) => r.kind == 'library').length, 2);
       expect(reminders.first.launchRoute, 'library');
     });
+  });
+
+  group('Peer QR widget & scanner channel integration', () {
+    test('computeQuietPadding guarantees >= 4 modules for low and dense QRs', () {
+      const lowModules = 29;
+      const size = 216.0;
+      final lowPadding = QrMatrixWidget.computeQuietPadding(size, lowModules);
+      final lowModulePx = (size - lowPadding * 2) / lowModules;
+      expect(lowPadding, greaterThanOrEqualTo(lowModulePx * 4 - 1e-6));
+
+      const denseModules = 81;
+      final densePadding =
+          QrMatrixWidget.computeQuietPadding(size, denseModules);
+      final denseModulePx = (size - densePadding * 2) / denseModules;
+      expect(densePadding, greaterThanOrEqualTo(12.0));
+      expect(densePadding, greaterThanOrEqualTo(denseModulePx * 4 - 1e-6));
+    });
+
+    testWidgets(
+      'QrMatrixWidget handles payloads exceeding QR Version 40 without throwing',
+      (tester) async {
+        final rng = math.Random(42);
+        const chars =
+            'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+        final oversized = List.generate(
+          3600,
+          (_) => chars[rng.nextInt(chars.length)],
+        ).join();
+        expect(QrMatrixWidget.canEncode(oversized), isFalse);
+
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: Center(
+                child: QrMatrixWidget(data: oversized, size: 216),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text(appL10n.peerQrOverflowHint), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'PeerSchedulePage handles valid scan, user cancel, and PlatformException',
+      (tester) async {
+        const channel =
+            MethodChannel('com.junjie.jjyylesson/system_integration');
+        String? nextScanResult;
+        PlatformException? nextScanError;
+
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(channel, (call) async {
+          if (call.method == 'scanQrCode') {
+            final err = nextScanError;
+            if (err != null) throw err;
+            return nextScanResult;
+          }
+          return null;
+        });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(channel, null);
+        });
+
+        debugDefaultTargetPlatformOverride = TargetPlatform.android;
+        addTearDown(() {
+          debugDefaultTargetPlatformOverride = null;
+        });
+
+        final controller = await AppController.create(loadAssets: false);
+        addTearDown(controller.dispose);
+
+        await tester.pumpWidget(
+          AppScope(
+            controller: controller,
+            child: const MaterialApp(home: PeerSchedulePage()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // 1. User cancels scanner -> returns null, no error SnackBar shown.
+        nextScanResult = null;
+        nextScanError = null;
+        await tester.tap(find.byKey(const ValueKey('peer_scan_qr_btn')));
+        await tester.pumpAndSettle();
+        expect(find.byType(SnackBar), findsNothing);
+        expect(find.text('对比成员 (1人已参与)'), findsOneWidget);
+
+        // 2. Native scanner throws PlatformException -> surfaces peer16 SnackBar.
+        nextScanError = PlatformException(
+          code: 'SCAN_LAUNCH_FAILED',
+          message: 'camera unavailable',
+        );
+        await tester.tap(find.byKey(const ValueKey('peer_scan_qr_btn')));
+        await tester.pumpAndSettle();
+        expect(find.textContaining('camera unavailable'), findsOneWidget);
+        ScaffoldMessenger.of(
+          tester.element(find.byType(Scaffold)),
+        ).clearSnackBars();
+        await tester.pumpAndSettle();
+
+        // 3. Valid JJYY-PEER-v2 token -> imports classmate profile.
+        nextScanError = null;
+        nextScanResult = PeerScheduleCodec.encodeCompactV2(
+          nickname: '扫码同学',
+          semester: '2026-2027-1',
+          baseCourses: [
+            CourseBlockData(
+              id: 'qr1',
+              name: '计算机网络',
+              classroom: '四工A302',
+              weekday: 3,
+              startSection: 3,
+              endSection: 4,
+              weekSpec: WeekSpec.parse('1-16(周)'),
+            ),
+          ],
+          totalWeeks: 20,
+          privacyOnly: false,
+        );
+        await tester.tap(find.byKey(const ValueKey('peer_scan_qr_btn')));
+        await tester.pumpAndSettle();
+        expect(find.text('扫码同学'), findsOneWidget);
+        expect(find.text('对比成员 (2人已参与)'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 }

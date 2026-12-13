@@ -2591,6 +2591,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get peerQrOverflowHint => '课程信息过多超出二维码容量，请开启下方“仅分享忙闲时段”或点击“复制口令”发送';
+
+  @override
   String emptyRoomNameWithSeats(Object p0, Object p1) {
     return '$p0 ($p1座)';
   }

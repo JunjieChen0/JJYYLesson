@@ -190,11 +190,20 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
 
   Future<void> _scanQrAndImport() async {
     final sys = AppScope.of(context).systemIntegrationService;
-    final raw = await sys.scanQrCode();
-    if (raw == null || !mounted) return;
     try {
+      final raw = await sys.scanQrCode();
+      if (raw == null || !mounted) return;
       final profile = PeerScheduleCodec.decode(raw);
       await _addImportedProfile(profile);
+    } on PlatformException catch (e) {
+      if (mounted) {
+        final msg = (e.message ?? '').trim().isNotEmpty
+            ? e.message!.trim()
+            : e.code;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.peer16(msg))),
+        );
+      }
     } on FormatException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -928,6 +937,7 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
       token: token,
       privacyOnly: _privacyOnly,
     );
+    final canEncodeQr = QrMatrixWidget.canEncode(token);
     final scheme = Theme.of(context).colorScheme;
 
     return SingleChildScrollView(
@@ -968,8 +978,8 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    QrMatrixWidget(data: token, size: 196),
-                    const SizedBox(height: 6),
+                    QrMatrixWidget(data: token, size: 216),
+                    const SizedBox(height: 8),
                     Text(
                       context.l10n.peerCompareCode(_nameCtrl.text.trim().isEmpty ? context.l10n.peerClassmate : _nameCtrl.text.trim()),
                       style: const TextStyle(
@@ -1007,7 +1017,8 @@ class _PeerShareSheetState extends State<_PeerShareSheet> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: _savingQr ? null : _saveQrToGallery,
+                  onPressed:
+                      (_savingQr || !canEncodeQr) ? null : _saveQrToGallery,
                   icon: _savingQr
                       ? const SizedBox(
                           width: 14,

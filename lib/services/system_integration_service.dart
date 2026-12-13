@@ -509,7 +509,10 @@ class SystemIntegrationService extends ChangeNotifier {
       return raw.trim();
     } on MissingPluginException {
       return null;
-    } catch (_) {
+    } on PlatformException {
+      rethrow;
+    } catch (e) {
+      logIgnoredError('SystemIntegration.scanQrCode', e);
       return null;
     }
   }

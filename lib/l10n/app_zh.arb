@@ -1678,6 +1678,7 @@
       }
     }
   },
+  "peerQrOverflowHint": "课程信息过多超出二维码容量，请开启下方“仅分享忙闲时段”或点击“复制口令”发送",
   "emptyRoomNameWithSeats": "{p0} ({p1}座)",
   "@emptyRoomNameWithSeats": {
     "placeholders": {

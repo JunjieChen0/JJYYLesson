@@ -1,8 +1,11 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:qr/qr.dart';
+
+import '../l10n/l10n.dart';
 
 /// Crisp offline QR matrix renderer built on top of `package:qr`.
 class QrMatrixWidget extends StatelessWidget {
@@ -19,18 +22,73 @@ class QrMatrixWidget extends StatelessWidget {
   final Color foregroundColor;
   final Color backgroundColor;
 
+  /// Builds a [QrImage] preferring ECC-M and falling back to ECC-L when data
+  /// approaches Version 40 limits; returns `null` if [data] exceeds QR capacity.
+  static QrImage? tryBuildQrImage(String data) {
+    for (final level in const [QrErrorCorrectLevel.M, QrErrorCorrectLevel.L]) {
+      try {
+        final qrCode = QrCode.fromData(
+          data: data,
+          errorCorrectLevel: level,
+        );
+        return QrImage(qrCode);
+      } catch (_) {
+        // Retry with lower error correction or report overflow below.
+      }
+    }
+    return null;
+  }
+
+  /// Whether [data] fits within QR Code Version 40 capacity.
+  static bool canEncode(String data) => tryBuildQrImage(data) != null;
+
+  /// ISO/IEC 18004 recommends at least a 4-module quiet zone around the matrix.
+  @visibleForTesting
+  static double computeQuietPadding(double size, int moduleCount) {
+    if (size <= 0 || moduleCount <= 0) return 12.0;
+    return math.max(12.0, size * 4.0 / (moduleCount + 8));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final qrCode = QrCode.fromData(
-      data: data,
-      errorCorrectLevel: QrErrorCorrectLevel.M,
-    );
-    final qrImage = QrImage(qrCode);
+    final qrImage = tryBuildQrImage(data);
+    if (qrImage == null) {
+      return Container(
+        width: size,
+        height: size,
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.qr_code_2_rounded,
+              size: 40,
+              color: Colors.black45,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              context.l10n.peerQrOverflowHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.black87,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
+    final quietPadding = computeQuietPadding(size, qrImage.moduleCount);
     return Container(
       width: size,
       height: size,
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(quietPadding),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(16),
@@ -61,21 +119,26 @@ class _QrCodePainter extends CustomPainter {
     final moduleSize = size.width / count;
     final paint = Paint()
       ..color = foregroundColor
-      ..style = PaintingStyle.fill;
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = false;
 
     for (var y = 0; y < count; y++) {
-      for (var x = 0; x < count; x++) {
-        if (qrImage.isDark(y, x)) {
-          canvas.drawRect(
-            Rect.fromLTWH(
-              x * moduleSize,
-              y * moduleSize,
-              moduleSize + 0.35,
-              moduleSize + 0.35,
-            ),
-            paint,
-          );
+      final top = y * moduleSize;
+      final bottom = (y + 1) * moduleSize;
+      var x = 0;
+      while (x < count) {
+        if (!qrImage.isDark(y, x)) {
+          x++;
+          continue;
         }
+        final startX = x;
+        while (x < count && qrImage.isDark(y, x)) {
+          x++;
+        }
+        canvas.drawRect(
+          Rect.fromLTRB(startX * moduleSize, top, x * moduleSize, bottom),
+          paint,
+        );
       }
     }
   }

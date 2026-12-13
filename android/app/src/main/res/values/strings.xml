@@ -114,6 +114,7 @@
     <string name="qr_read_failed">未能读取所选图片</string>
     <string name="qr_no_valid">图片中未识别到有效二维码</string>
     <string name="qr_not_found">未能从图片识别到二维码，请确保二维码清晰完整</string>
+    <string name="qr_not_peer_code">识别到非 JJYY 课表二维码，请对准好友分享码</string>
     <string name="w_no_events">暂无课程与考试</string>
     <string name="preview_calculus">高等数学 (一)</string>
     <string name="preview_next_meta">10:40-12:15\n四工 A201</string>
