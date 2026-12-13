@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.8',
+      versionCode: 10208,
+      title: '好友课表扫码与相册识图增强',
+      highlights: [
+        '实时扫码升级高清分析帧并支持点击对焦，包含完整课程与教室的高密度二维码也能快速扫出',
+        '从相册选图支持直接识别手机整屏长截图，不再因压缩丢细节而报未识别到二维码',
+        '适配全面屏状态栏与导航栏避让，误扫普通二维码时提示重对准而不会直接退出相机',
+      ],
+      titleEn: 'More reliable friend schedule QR scanning',
+      highlightsEn: [
+        'Live scanning now uses high-resolution frames with tap-to-focus so dense QR codes with course names and rooms scan reliably',
+        'Picking from gallery now recognizes full-screen phone screenshots without losing detail to downsampling',
+        'Fixed status and navigation bar overlap on edge-to-edge screens and kept the camera open when a non-JJYY QR code is seen',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.7',
       versionCode: 10207,
       title: '更新提示排版优化',
