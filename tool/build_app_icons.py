@@ -149,6 +149,20 @@ def render_white_adaptive_background(size: int) -> Image.Image:
     return Image.new("RGB", (size, size), (255, 255, 255))
 
 
+def render_monochrome_foreground(master: Image.Image, size: int, content_scale: float = 0.66) -> Image.Image:
+    """White silhouette of the motif for Android 13+ themed icons.
+
+    Launchers tint the monochrome layer from its alpha only, so alpha is the
+    motif's distance from white (boosted so light accents still read).
+    """
+    darkness = place_on_white(master, size, content_scale=content_scale).convert("L").point(
+        lambda v: min(255, int(round((255 - v) * 1.8)))
+    )
+    out = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+    out.putalpha(darkness)
+    return out
+
+
 def render_maskable_icon(master: Image.Image, size: int, content_scale: float = 0.78) -> Image.Image:
     """Pad white-background master into PWA maskable safe zone on pure #FFFFFF."""
     return place_on_white(master, size, content_scale=content_scale).convert("RGB")
@@ -276,6 +290,8 @@ def generate_all(master_path: Path, repo_root: Path, preview_path: Path | None) 
         save_png(render_round_icon(master, legacy_px, content_scale=0.90), mipmap_dir / "ic_launcher_round.png")
         save_png(render_white_adaptive_foreground(master, adaptive_px, content_scale=0.66), mipmap_dir / "ic_launcher_foreground.png")
         save_png(render_white_adaptive_background(adaptive_px), mipmap_dir / "ic_launcher_background.png")
+        # Referenced by drawable/ic_launcher_monochrome.xml (adaptive <monochrome> layer).
+        save_png(render_monochrome_foreground(master, adaptive_px, content_scale=0.66), mipmap_dir / "ic_launcher_monochrome.png")
         save_png(render_squircle_icon(master, splash_px, radius_ratio=0.23, content_scale=0.96), mipmap_dir / "launch_image.png")
 
     if preview_path is not None:
