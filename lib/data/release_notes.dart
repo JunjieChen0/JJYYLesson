@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.0.9',
+      versionCode: 10209,
+      title: '全新应用图标',
+      highlights: [
+        '更换全新应用图标：桌面图标、启动页、应用内图标与下载页统一为新设计',
+        '安卓 13 及以上开启主题图标时，也会显示新图标的单色样式',
+      ],
+      titleEn: 'Brand-new app icon',
+      highlightsEn: [
+        'A brand-new app icon across the home screen, splash screen, in-app branding and the download page',
+        'Themed icons on Android 13+ now show a monochrome version of the new icon',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.8',
       versionCode: 10208,
       title: '好友课表扫码与相册识图增强',
