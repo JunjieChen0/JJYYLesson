@@ -5740,4 +5740,70 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get evalDraftNotReturned =>
       'The draft was saved, but JWC did not return its answers, so it cannot be batch submitted; check the JWC website';
+
+  @override
+  String get webImportTitle => 'Import timetable';
+
+  @override
+  String get webImportIntro =>
+      'The web version cannot sign in to JWC. Sign in on the official site in Safari, capture your timetable with the shortcut, then paste it here. Your password goes only to the school site; the timetable passes through the clipboard and is never uploaded.\n\nAdd this page to your Home Screen first and import from there: the Home Screen app and Safari do not share data.';
+
+  @override
+  String get webImportStep1 => '1. Open JWC in Safari and sign in';
+
+  @override
+  String get webImportOpenJwc => 'Open JWC';
+
+  @override
+  String get webImportStep2 =>
+      '2. On the JWC page tap Share, choose \"导入到 JJYY课表\" and wait until it says copied';
+
+  @override
+  String get webImportStep3 => '3. Come back here and paste';
+
+  @override
+  String get webImportPaste => 'Paste and import';
+
+  @override
+  String webImportDone(Object p0, Object p1, Object p2) {
+    return 'Imported $p0: $p1 class entries (captured $p2)';
+  }
+
+  @override
+  String get webImportInvalid =>
+      'The clipboard has no timetable data. Run the shortcut on the JWC page first';
+
+  @override
+  String get webImportNotLoggedIn =>
+      'Your JWC session has expired. Sign in again and rerun the shortcut';
+
+  @override
+  String get webImportClipboardDenied =>
+      'Cannot read the clipboard. Choose Paste when prompted';
+
+  @override
+  String get webImportSetupTitle => 'First time: add the shortcut';
+
+  @override
+  String get webImportSetupBody =>
+      '1. In Settings > Apps > Shortcuts > Advanced (Settings > Shortcuts > Advanced on older systems) turn on Allow Running Scripts.\n2. In the Shortcuts app create a shortcut named \"导入到 JJYY课表\".\n3. In its details turn on Show in Share Sheet and accept only Safari web pages.\n4. Add \"Run JavaScript on Web Page\" and replace its code with the script copied below.\n5. Add \"Copy to Clipboard\" and \"Show Notification\" with a text such as \"Copied, go back and paste\".\n6. On the first run, allow access to the JWC site.';
+
+  @override
+  String get webImportCopyScript => 'Copy script';
+
+  @override
+  String get webImportScriptCopied => 'Script copied';
+
+  @override
+  String get webImportFailed =>
+      'Import failed. Rerun the shortcut and try again';
+
+  @override
+  String get webImportCopyFailed => 'Copy failed, tap again';
+
+  @override
+  String get webImportSettingsTitle => 'Web version (imported data)';
+
+  @override
+  String get webImportAgain => 'Import again';
 }

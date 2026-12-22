@@ -9736,6 +9736,120 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'草稿已保存，但教务没有带回所选答案，无法批量提交，请到教务网页检查'**
   String get evalDraftNotReturned;
+
+  /// No description provided for @webImportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入教务课表'**
+  String get webImportTitle;
+
+  /// No description provided for @webImportIntro.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页版不能直接登录教务。请在 Safari 登录教务官网，用快捷指令读取课表，再回到这里粘贴。密码只输给学校官网；课表经剪贴板带过来，网页版不会上传。\n\n请先把本页添加到主屏幕，再从主屏幕打开导入：主屏幕版和 Safari 里的数据不互通。'**
+  String get webImportIntro;
+
+  /// No description provided for @webImportStep1.
+  ///
+  /// In zh, this message translates to:
+  /// **'1. 在 Safari 打开教务系统并登录'**
+  String get webImportStep1;
+
+  /// No description provided for @webImportOpenJwc.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开教务系统'**
+  String get webImportOpenJwc;
+
+  /// No description provided for @webImportStep2.
+  ///
+  /// In zh, this message translates to:
+  /// **'2. 在教务页面点「分享」，选择「导入到 JJYY课表」，等待提示已复制'**
+  String get webImportStep2;
+
+  /// No description provided for @webImportStep3.
+  ///
+  /// In zh, this message translates to:
+  /// **'3. 回到这里粘贴'**
+  String get webImportStep3;
+
+  /// No description provided for @webImportPaste.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴导入'**
+  String get webImportPaste;
+
+  /// No description provided for @webImportDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 {p0}，共 {p1} 条课程安排（读取于 {p2}）'**
+  String webImportDone(Object p0, Object p1, Object p2);
+
+  /// No description provided for @webImportInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'剪贴板里不是课表数据，请先在教务页面运行快捷指令'**
+  String get webImportInvalid;
+
+  /// No description provided for @webImportNotLoggedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务登录已过期，请重新登录后再运行快捷指令'**
+  String get webImportNotLoggedIn;
+
+  /// No description provided for @webImportClipboardDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法读取剪贴板，请在弹出提示时选择「粘贴」'**
+  String get webImportClipboardDenied;
+
+  /// No description provided for @webImportSetupTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'第一次使用：添加快捷指令'**
+  String get webImportSetupTitle;
+
+  /// No description provided for @webImportSetupBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'1. 打开「设置 > App > 快捷指令 > 高级」（较早的系统在「设置 > 快捷指令 > 高级」），开启「允许运行脚本」。\n2. 在「快捷指令」App 新建一个，命名为「导入到 JJYY课表」。\n3. 在详细信息里打开「在共享表单中显示」，接收类型只选「Safari 网页」。\n4. 添加操作「在网页上运行 JavaScript」，把下面复制的脚本全部粘贴进去。\n5. 再添加「拷贝至剪贴板」和「显示通知」，通知内容写「已复制，回到 JJYY课表 粘贴」。\n6. 第一次运行时，允许它访问教务网站。'**
+  String get webImportSetupBody;
+
+  /// No description provided for @webImportCopyScript.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制脚本'**
+  String get webImportCopyScript;
+
+  /// No description provided for @webImportScriptCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'脚本已复制'**
+  String get webImportScriptCopied;
+
+  /// No description provided for @webImportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入失败，请重新运行快捷指令再试'**
+  String get webImportFailed;
+
+  /// No description provided for @webImportCopyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制失败，请再点一次'**
+  String get webImportCopyFailed;
+
+  /// No description provided for @webImportSettingsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页版（课表来自导入）'**
+  String get webImportSettingsTitle;
+
+  /// No description provided for @webImportAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新导入'**
+  String get webImportAgain;
 }
 
 class _AppLocalizationsDelegate

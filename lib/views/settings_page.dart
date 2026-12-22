@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +21,7 @@ import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
 import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
+import 'web_import_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -123,7 +125,9 @@ class SettingsPage extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            loginVm.isDemoMode
+                            kIsWeb
+                                ? context.l10n.webImportSettingsTitle
+                                : loginVm.isDemoMode
                                 ? context.l10n.settingsDemoModeTitle
                                 : (loginVm.lastStudentId.isNotEmpty
                                     ? context.l10n.settingsStudentId(loginVm.lastStudentId)
@@ -147,7 +151,14 @@ class SettingsPage extends StatelessWidget {
                       ),
                       trailing: TextButton(
                         onPressed: () {
-                          if (loginVm.isDemoMode) {
+                          if (kIsWeb) {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute<void>(
+                                builder: (_) => const WebImportPage(isGate: false),
+                              ),
+                            );
+                          } else if (loginVm.isDemoMode) {
                             loginVm.logout(clearCachedData: false);
                           } else {
                             _confirmLogout(context);
@@ -162,9 +173,11 @@ class SettingsPage extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          loginVm.isDemoMode ? context.l10n.settingsExitDemo : context.l10n.settingsLogout,
+                          kIsWeb ? context.l10n.webImportAgain : loginVm.isDemoMode ? context.l10n.settingsExitDemo : context.l10n.settingsLogout,
                           style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
+                            color: kIsWeb
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.error,
                           ),
                         ),
                       ),

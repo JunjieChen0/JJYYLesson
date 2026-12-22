@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -8,6 +9,7 @@ import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/app_brand_icon.dart';
 import '../l10n/l10n.dart';
+import 'web_import_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.isGate = true});
@@ -108,6 +110,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) return WebImportPage(isGate: widget.isGate);
     final controller = AppScope.of(context);
     final loginVm = controller.loginViewModel;
     final settingsVm = controller.settingsViewModel;

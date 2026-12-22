@@ -5551,4 +5551,65 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get evalDraftNotReturned => '草稿已保存，但教务没有带回所选答案，无法批量提交，请到教务网页检查';
+
+  @override
+  String get webImportTitle => '导入教务课表';
+
+  @override
+  String get webImportIntro =>
+      '网页版不能直接登录教务。请在 Safari 登录教务官网，用快捷指令读取课表，再回到这里粘贴。密码只输给学校官网；课表经剪贴板带过来，网页版不会上传。\n\n请先把本页添加到主屏幕，再从主屏幕打开导入：主屏幕版和 Safari 里的数据不互通。';
+
+  @override
+  String get webImportStep1 => '1. 在 Safari 打开教务系统并登录';
+
+  @override
+  String get webImportOpenJwc => '打开教务系统';
+
+  @override
+  String get webImportStep2 => '2. 在教务页面点「分享」，选择「导入到 JJYY课表」，等待提示已复制';
+
+  @override
+  String get webImportStep3 => '3. 回到这里粘贴';
+
+  @override
+  String get webImportPaste => '粘贴导入';
+
+  @override
+  String webImportDone(Object p0, Object p1, Object p2) {
+    return '已导入 $p0，共 $p1 条课程安排（读取于 $p2）';
+  }
+
+  @override
+  String get webImportInvalid => '剪贴板里不是课表数据，请先在教务页面运行快捷指令';
+
+  @override
+  String get webImportNotLoggedIn => '教务登录已过期，请重新登录后再运行快捷指令';
+
+  @override
+  String get webImportClipboardDenied => '无法读取剪贴板，请在弹出提示时选择「粘贴」';
+
+  @override
+  String get webImportSetupTitle => '第一次使用：添加快捷指令';
+
+  @override
+  String get webImportSetupBody =>
+      '1. 打开「设置 > App > 快捷指令 > 高级」（较早的系统在「设置 > 快捷指令 > 高级」），开启「允许运行脚本」。\n2. 在「快捷指令」App 新建一个，命名为「导入到 JJYY课表」。\n3. 在详细信息里打开「在共享表单中显示」，接收类型只选「Safari 网页」。\n4. 添加操作「在网页上运行 JavaScript」，把下面复制的脚本全部粘贴进去。\n5. 再添加「拷贝至剪贴板」和「显示通知」，通知内容写「已复制，回到 JJYY课表 粘贴」。\n6. 第一次运行时，允许它访问教务网站。';
+
+  @override
+  String get webImportCopyScript => '复制脚本';
+
+  @override
+  String get webImportScriptCopied => '脚本已复制';
+
+  @override
+  String get webImportFailed => '导入失败，请重新运行快捷指令再试';
+
+  @override
+  String get webImportCopyFailed => '复制失败，请再点一次';
+
+  @override
+  String get webImportSettingsTitle => '网页版（课表来自导入）';
+
+  @override
+  String get webImportAgain => '重新导入';
 }

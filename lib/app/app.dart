@@ -5,6 +5,7 @@ import '../data/course_color_sets.dart';
 import '../l10n/l10n.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
+import '../views/web_import_page.dart';
 import '../widgets/liquid_glass.dart';
 import 'app_scope.dart';
 
@@ -14,9 +15,16 @@ const bool _kLocalUiDebugBypassGate = bool.fromEnvironment(
 );
 
 class NjustScheduleApp extends StatelessWidget {
-  const NjustScheduleApp({super.key, required this.controller});
+  const NjustScheduleApp({
+    super.key,
+    required this.controller,
+    this.webImport = kIsWeb,
+  });
 
   final AppController controller;
+
+  /// Browsers cannot sign in to JWC: start from an imported timetable instead.
+  final bool webImport;
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +34,7 @@ class NjustScheduleApp extends StatelessWidget {
         listenable: Listenable.merge([
           controller.settingsViewModel,
           controller.loginViewModel,
+          if (webImport) controller.scheduleViewModel,
         ]),
         builder: (context, _) {
           final settings = controller.settingsViewModel.settings;
@@ -68,9 +77,15 @@ class NjustScheduleApp extends StatelessWidget {
               Brightness.dark,
               settings.liquidGlass,
             ),
-            home: (isAuthenticated || (kDebugMode && _kLocalUiDebugBypassGate))
+            home: (isAuthenticated ||
+                    (kDebugMode && _kLocalUiDebugBypassGate) ||
+                    (webImport &&
+                        controller
+                            .scheduleViewModel.schedule.courses.isNotEmpty))
                 ? const RootPage()
-                : const LoginPage(isGate: true),
+                : webImport
+                    ? const WebImportPage()
+                    : const LoginPage(isGate: true),
           );
         },
       ),
