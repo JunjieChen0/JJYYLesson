@@ -1032,8 +1032,19 @@
           href="https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk"
           download="app-armeabi-v7a-release.apk"
         ><span data-i18n="armv7">32 位旧机型包</span></a>
-        <a id="link-web" href="./app/"><span data-i18n="webApp">iPhone 网页版（测试）</span></a>
+        <a id="link-web" href="https://115.29.229.178:5100/"><span data-i18n="webApp">iPhone 网页版（测试）</span></a>
+        <a id="link-web-paste" href="./app/"><span data-i18n="webPaste">粘贴导入版</span></a>
       </nav>
+
+      <div class="divider"></div>
+
+      <h2 class="intro-title" data-i18n="webTitle">iPhone 网页版（测试）</h2>
+      <p class="intro-lead" data-i18n="webLead">用邮箱验证后登录教务，就能同步课表、成绩和考试。名额有限，注册满了请过段时间再试。</p>
+      <ul class="intro-list">
+        <li data-i18n-html="webStep0">点上方<strong>「iPhone 网页版」</strong>复制链接，到 Safari 粘贴打开，再点「分享 → 添加到主屏幕」</li>
+        <li data-i18n-html="webStep1"><strong>从主屏幕图标打开</strong>，填邮箱和收到的验证码，再登录教务</li>
+        <li data-i18n-html="webStep2">学号和密码由作者的服务器转发给学校，<strong>不会保存</strong>；不放心的话，可以用「粘贴导入版」，密码只在学校网站输入</li>
+      </ul>
 
       <div class="divider"></div>
 
@@ -1072,6 +1083,7 @@
       var primaryBtn = document.getElementById('btn-primary');
       var githubLink = document.getElementById('link-github');
       var armv7Link = document.getElementById('link-armv7');
+      var webLink = document.getElementById('link-web');
       var statusNote = document.getElementById('status-note');
       var langToggle = document.getElementById('lang-toggle');
 
@@ -1093,6 +1105,13 @@
           githubMirror: 'GitHub 备用线路',
           armv7: '32 位旧机型包',
           webApp: 'iPhone 网页版（测试）',
+          webPaste: '粘贴导入版',
+          webCopied: '链接已复制，请到 Safari 等浏览器中粘贴打开：',
+          webTitle: 'iPhone 网页版（测试）',
+          webLead: '用邮箱验证后登录教务，就能同步课表、成绩和考试。名额有限，注册满了请过段时间再试。',
+          webStep0: '点上方<strong>「iPhone 网页版」</strong>复制链接，到 Safari 粘贴打开，再点「分享 → 添加到主屏幕」',
+          webStep1: '<strong>从主屏幕图标打开</strong>，填邮箱和收到的验证码，再登录教务',
+          webStep2: '学号和密码由作者的服务器转发给学校，<strong>不会保存</strong>；不放心的话，可以用「粘贴导入版」，密码只在学校网站输入',
           released: '{date} 发布',
           introTitle: '软件介绍',
           introLead: '面向南京理工大学的轻量 Android 课表与校园学业助手，当前支持本科教务（bkjw）统一身份认证同步与校外免客户端 WebVPN 直连。',
@@ -1124,6 +1143,13 @@
           githubMirror: 'GitHub mirror',
           armv7: '32-bit (older phones)',
           webApp: 'iPhone web app (beta)',
+          webPaste: 'Paste-import version',
+          webCopied: 'Link copied. Paste it into Safari or another browser: ',
+          webTitle: 'iPhone web app (beta)',
+          webLead: 'Verify your email, then sign in to sync your schedule, grades and exams. Places are limited; if sign-ups are full, try again later.',
+          webStep0: 'Tap <strong>iPhone web app</strong> above to copy the link, open it in Safari, then tap Share → Add to Home Screen',
+          webStep1: '<strong>Open it from the Home Screen</strong>, enter your email and the code you receive, then sign in',
+          webStep2: "Your student ID and password pass through the author's server to the school and are <strong>not stored</strong>. If you prefer, use the paste-import version, where you type your password only on the school's site",
           released: 'Released {date}',
           introTitle: 'About the app',
           introLead: 'A lightweight Android schedule and study helper for NJUST, currently supporting undergraduate academic sync (bkjw) via unified sign-in and client-free off-campus WebVPN access.',
@@ -1268,6 +1294,14 @@
       primaryBtn.addEventListener('click', handleDownloadClick);
       githubLink.addEventListener('click', handleDownloadClick);
       armv7Link.addEventListener('click', handleDownloadClick);
+
+      webLink.addEventListener('click', function (e) {
+        e.preventDefault();
+        copyToClipboard(webLink.href, function () {
+          // The address is shown too, in case the browser blocked copying.
+          statusNote.textContent = t('webCopied') + webLink.href;
+        });
+      });
 
       if (!isInAppBrowser && (params.get('download') === '1' || params.get('auto') === '1')) {
         window.addEventListener('load', function () {
