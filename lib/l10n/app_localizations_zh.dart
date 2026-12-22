@@ -5733,4 +5733,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get donateOpenFailed => '打不开，请用支付宝扫描上面的二维码';
+
+  @override
+  String get featureSearchHint => '搜索功能，如空教室、桌面卡片';
+
+  @override
+  String get featureSearchClear => '清空搜索';
+
+  @override
+  String get featureSearchEmpty => '没有找到相关功能，换个说法试试';
+
+  @override
+  String get featureSearchInScheduleMenu => '课表 › 更多操作';
+
+  @override
+  String get featureSearchInSettings => '设置';
 }

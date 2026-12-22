@@ -10078,6 +10078,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'打不开，请用支付宝扫描上面的二维码'**
   String get donateOpenFailed;
+
+  /// No description provided for @featureSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索功能，如空教室、桌面卡片'**
+  String get featureSearchHint;
+
+  /// No description provided for @featureSearchClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空搜索'**
+  String get featureSearchClear;
+
+  /// No description provided for @featureSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关功能，换个说法试试'**
+  String get featureSearchEmpty;
+
+  /// No description provided for @featureSearchInScheduleMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表 › 更多操作'**
+  String get featureSearchInScheduleMenu;
+
+  /// No description provided for @featureSearchInSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置'**
+  String get featureSearchInSettings;
 }
 
 class _AppLocalizationsDelegate

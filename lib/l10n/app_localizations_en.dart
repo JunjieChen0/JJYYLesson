@@ -5941,4 +5941,19 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get donateOpenFailed =>
       'Could not open it. Scan the code above with Alipay';
+
+  @override
+  String get featureSearchHint => 'Search features, e.g. classroom, widget';
+
+  @override
+  String get featureSearchClear => 'Clear search';
+
+  @override
+  String get featureSearchEmpty => 'No matching feature. Try another word';
+
+  @override
+  String get featureSearchInScheduleMenu => 'Schedule › More actions';
+
+  @override
+  String get featureSearchInSettings => 'Settings';
 }

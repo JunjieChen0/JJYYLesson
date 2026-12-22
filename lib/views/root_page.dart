@@ -373,12 +373,14 @@ class _RootPageState extends State<RootPage>
                   // 课表页横滑用于切换周/日，需长按后左右拖动才切换页面
                   longPressOnlyIndexes: const {0},
                   trackingPosition: _pagePosition,
-                  children: const [
-                    SchedulePage(),
-                    ScoresPage(),
-                    ExamsPage(),
-                    FeaturesPage(),
-                    SettingsPage(),
+                  children: [
+                    const SchedulePage(),
+                    const ScoresPage(),
+                    const ExamsPage(),
+                    FeaturesPage(
+                      onOpenSettings: () => setState(() => _selectedIndex = 4),
+                    ),
+                    const SettingsPage(),
                   ],
                 ),
               ),

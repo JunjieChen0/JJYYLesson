@@ -1836,5 +1836,10 @@
   "donateWechatHint": "After saving, open Scan in WeChat and pick this image from your album",
   "donateWechatWebHint": "Open the image and long-press to save it, then pick it from your album in WeChat Scan",
   "donateAlipayHint": "You can also scan it with Alipay on another phone",
-  "donateOpenFailed": "Could not open it. Scan the code above with Alipay"
+  "donateOpenFailed": "Could not open it. Scan the code above with Alipay",
+  "featureSearchHint": "Search features, e.g. classroom, widget",
+  "featureSearchClear": "Clear search",
+  "featureSearchEmpty": "No matching feature. Try another word",
+  "featureSearchInScheduleMenu": "Schedule › More actions",
+  "featureSearchInSettings": "Settings"
 }

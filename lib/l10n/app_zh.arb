@@ -4129,5 +4129,10 @@
   "donateWechatHint": "保存后打开微信「扫一扫」，从相册选择这张图片",
   "donateWechatWebHint": "打开图片后长按保存，再用微信「扫一扫」从相册选择",
   "donateAlipayHint": "也可以用另一台手机的支付宝扫码",
-  "donateOpenFailed": "打不开，请用支付宝扫描上面的二维码"
+  "donateOpenFailed": "打不开，请用支付宝扫描上面的二维码",
+  "featureSearchHint": "搜索功能，如空教室、桌面卡片",
+  "featureSearchClear": "清空搜索",
+  "featureSearchEmpty": "没有找到相关功能，换个说法试试",
+  "featureSearchInScheduleMenu": "课表 › 更多操作",
+  "featureSearchInSettings": "设置"
 }
