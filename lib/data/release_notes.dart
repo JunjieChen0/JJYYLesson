@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.2.1',
+      versionCode: 10221,
+      title: '减少教学评价的等待',
+      highlights: [
+        '打开教学评价时，各类评价同时加载，不再逐个等待',
+        '保存或提交后只刷新对应的一类评价',
+        '评价提交后不能修改，建议先保存一份草稿，确认无误再提交',
+      ],
+      titleEn: 'Less waiting in course evaluation',
+      highlightsEn: [
+        'Evaluation categories now load at the same time instead of one after another',
+        'Saving or submitting refreshes only the category that changed',
+        'Submitted evaluations cannot be changed, so save a draft and check it before submitting',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.2.0',
       versionCode: 10220,
       title: '在 App 里完成教学评价',
