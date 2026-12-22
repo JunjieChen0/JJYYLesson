@@ -9850,6 +9850,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'重新导入'**
   String get webImportAgain;
+
+  /// No description provided for @webRelayNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。'**
+  String get webRelayNotice;
 }
 
 class _AppLocalizationsDelegate

@@ -4081,5 +4081,6 @@
   "webImportFailed": "导入失败，请重新运行快捷指令再试",
   "webImportCopyFailed": "复制失败，请再点一次",
   "webImportSettingsTitle": "网页版（课表来自导入）",
-  "webImportAgain": "重新导入"
+  "webImportAgain": "重新导入",
+  "webRelayNotice": "试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。"
 }

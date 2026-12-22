@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -12,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
+import '../services/relay_client.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/feedback_dialog.dart';
@@ -125,7 +125,7 @@ class SettingsPage extends StatelessWidget {
                           fit: BoxFit.scaleDown,
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            kIsWeb
+                            isImportOnlyWeb
                                 ? context.l10n.webImportSettingsTitle
                                 : loginVm.isDemoMode
                                 ? context.l10n.settingsDemoModeTitle
@@ -151,7 +151,7 @@ class SettingsPage extends StatelessWidget {
                       ),
                       trailing: TextButton(
                         onPressed: () {
-                          if (kIsWeb) {
+                          if (isImportOnlyWeb) {
                             Navigator.push(
                               context,
                               MaterialPageRoute<void>(
@@ -173,9 +173,9 @@ class SettingsPage extends StatelessWidget {
                           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                         ),
                         child: Text(
-                          kIsWeb ? context.l10n.webImportAgain : loginVm.isDemoMode ? context.l10n.settingsExitDemo : context.l10n.settingsLogout,
+                          isImportOnlyWeb ? context.l10n.webImportAgain : loginVm.isDemoMode ? context.l10n.settingsExitDemo : context.l10n.settingsLogout,
                           style: TextStyle(
-                            color: kIsWeb
+                            color: isImportOnlyWeb
                                 ? Theme.of(context).colorScheme.primary
                                 : Theme.of(context).colorScheme.error,
                           ),

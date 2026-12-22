@@ -5806,4 +5806,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webImportAgain => 'Import again';
+
+  @override
+  String get webRelayNotice =>
+      'Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust.';
 }

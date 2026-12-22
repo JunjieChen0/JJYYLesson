@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -9,6 +8,7 @@ import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/app_brand_icon.dart';
 import '../l10n/l10n.dart';
+import '../services/relay_client.dart';
 import 'web_import_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -110,7 +110,7 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (kIsWeb) return WebImportPage(isGate: widget.isGate);
+    if (isImportOnlyWeb) return WebImportPage(isGate: widget.isGate);
     final controller = AppScope.of(context);
     final loginVm = controller.loginViewModel;
     final settingsVm = controller.settingsViewModel;
@@ -283,72 +283,79 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
               const SizedBox(height: 8),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: const VisualDensity(vertical: -3),
-                title: Text(context.l10n.login12),
-                subtitle: Text(context.l10n.login13),
-                value: settings.useWebVpn,
-                onChanged: (v) {
-                  settingsVm.update(settings.copyWith(useWebVpn: v));
-                },
-              ),
-              CheckboxListTile(
-                key: const ValueKey('remember_password_checkbox'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: const VisualDensity(vertical: -3),
-                value: settings.rememberPassword,
-                onChanged: (v) async {
-                  final next = v ?? false;
-                  await settingsVm.update(
-                    settings.copyWith(rememberPassword: next),
-                  );
-                  if (!mounted) return;
-                  if (!next) {
-                    setState(() {
-                      _savePasswordForBgSync = false;
-                      if (_passwordCtrl.text == _loadedSavedPassword) {
-                        _passwordCtrl.clear();
-                      }
-                      _loadedSavedPassword = '';
-                    });
-                    await loginVm.clearSavedCredentials();
-                  }
-                },
-                title: Text(context.l10n.loginRememberPassword),
-                subtitle: Text(
-                  context.l10n.loginRememberPasswordHint,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+              if (isWebRelay)
+                Text(
+                  context.l10n.webRelayNotice,
+                  style: Theme.of(context).textTheme.bodySmall,
+                )
+              else ...[
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  visualDensity: const VisualDensity(vertical: -3),
+                  title: Text(context.l10n.login12),
+                  subtitle: Text(context.l10n.login13),
+                  value: settings.useWebVpn,
+                  onChanged: (v) {
+                    settingsVm.update(settings.copyWith(useWebVpn: v));
+                  },
                 ),
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
-              CheckboxListTile(
-                key: const ValueKey('bg_sync_checkbox'),
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                visualDensity: const VisualDensity(vertical: -3),
-                value: settings.rememberPassword && _savePasswordForBgSync,
-                onChanged: (v) async {
-                  final next = v ?? false;
-                  if (next && !settings.rememberPassword) {
+                CheckboxListTile(
+                  key: const ValueKey('remember_password_checkbox'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  visualDensity: const VisualDensity(vertical: -3),
+                  value: settings.rememberPassword,
+                  onChanged: (v) async {
+                    final next = v ?? false;
                     await settingsVm.update(
-                      settings.copyWith(rememberPassword: true),
+                      settings.copyWith(rememberPassword: next),
                     );
                     if (!mounted) return;
-                  }
-                  setState(() => _savePasswordForBgSync = next);
-                },
-                title: Text(context.l10n.login14),
-                subtitle: Text(
-                  context.l10n.login15,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
+                    if (!next) {
+                      setState(() {
+                        _savePasswordForBgSync = false;
+                        if (_passwordCtrl.text == _loadedSavedPassword) {
+                          _passwordCtrl.clear();
+                        }
+                        _loadedSavedPassword = '';
+                      });
+                      await loginVm.clearSavedCredentials();
+                    }
+                  },
+                  title: Text(context.l10n.loginRememberPassword),
+                  subtitle: Text(
+                    context.l10n.loginRememberPasswordHint,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
                 ),
-                controlAffinity: ListTileControlAffinity.leading,
-              ),
+                CheckboxListTile(
+                  key: const ValueKey('bg_sync_checkbox'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  visualDensity: const VisualDensity(vertical: -3),
+                  value: settings.rememberPassword && _savePasswordForBgSync,
+                  onChanged: (v) async {
+                    final next = v ?? false;
+                    if (next && !settings.rememberPassword) {
+                      await settingsVm.update(
+                        settings.copyWith(rememberPassword: true),
+                      );
+                      if (!mounted) return;
+                    }
+                    setState(() => _savePasswordForBgSync = next);
+                  },
+                  title: Text(context.l10n.login14),
+                  subtitle: Text(
+                    context.l10n.login15,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  controlAffinity: ListTileControlAffinity.leading,
+                ),
+              ],
               const SizedBox(height: 4),
               Wrap(
                 spacing: 8,
@@ -530,34 +537,35 @@ class _LoginPageState extends State<LoginPage> {
                 ),
               ],
               const SizedBox(height: 12),
-              ExpansionTile(
-                tilePadding: EdgeInsets.zero,
-                title: Text(context.l10n.login25),
-                children: [
-                  const SizedBox(height: 6),
-                  TextField(
-                    controller: _proxyCtrl,
-                    decoration: InputDecoration(
-                      labelText: context.l10n.login26,
-                      hintText: 'https://...',
-                      border: OutlineInputBorder(),
+              if (!isWebRelay)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  title: Text(context.l10n.login25),
+                  children: [
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _proxyCtrl,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.login26,
+                        hintText: 'https://...',
+                        border: OutlineInputBorder(),
+                      ),
+                      // Saving rewrites settings and rebuilds every listener, so
+                      // wait until typing pauses instead of saving per keystroke.
+                      onChanged: (v) {
+                        _proxySaveDebounce?.cancel();
+                        _proxySaveDebounce = Timer(
+                          const Duration(milliseconds: 600),
+                          () => _saveProxy(v),
+                        );
+                      },
+                      onSubmitted: (v) {
+                        _proxySaveDebounce?.cancel();
+                        _saveProxy(v);
+                      },
                     ),
-                    // Saving rewrites settings and rebuilds every listener, so
-                    // wait until typing pauses instead of saving per keystroke.
-                    onChanged: (v) {
-                      _proxySaveDebounce?.cancel();
-                      _proxySaveDebounce = Timer(
-                        const Duration(milliseconds: 600),
-                        () => _saveProxy(v),
-                      );
-                    },
-                    onSubmitted: (v) {
-                      _proxySaveDebounce?.cancel();
-                      _saveProxy(v);
-                    },
-                  ),
-                ],
-              ),
+                  ],
+                ),
               if (!widget.isGate) ...[
                 const Divider(height: 24),
                 Text(

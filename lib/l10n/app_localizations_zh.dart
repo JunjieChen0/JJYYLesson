@@ -5612,4 +5612,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webImportAgain => '重新导入';
+
+  @override
+  String get webRelayNotice =>
+      '试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。';
 }

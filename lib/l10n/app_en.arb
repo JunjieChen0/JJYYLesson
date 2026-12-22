@@ -1793,5 +1793,6 @@
   "webImportFailed": "Import failed. Rerun the shortcut and try again",
   "webImportCopyFailed": "Copy failed, tap again",
   "webImportSettingsTitle": "Web version (imported data)",
-  "webImportAgain": "Import again"
+  "webImportAgain": "Import again",
+  "webRelayNotice": "Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust."
 }

@@ -18,6 +18,7 @@ import '../services/demo_mode_service.dart';
 import '../services/diagnostic_log.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
+import '../services/relay_client.dart';
 import '../services/schedule_diff_service.dart';
 import '../services/sync_merge_policy.dart';
 import '../services/system_integration_service.dart';
@@ -118,10 +119,16 @@ class LoginViewModel extends ChangeNotifier {
     if (cookiesJson.isNotEmpty) {
       _session.cookieJar.loadFromJsonString(cookiesJson);
     }
-    _session.useWebVpn = _settingsVm.settings.useWebVpn;
-    _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+    _applyNetworkSettings();
     _diffHistory = await _syncDiffRepo.loadHistory();
     notifyListeners();
+  }
+
+  /// The web relay reaches JWC directly, so WebVPN and proxies do not apply.
+  void _applyNetworkSettings() {
+    final settings = _settingsVm.settings;
+    _session.useWebVpn = !isWebRelay && settings.useWebVpn;
+    _session.proxyBaseUrl = isWebRelay ? '' : settings.proxyBaseUrl;
   }
 
   Future<void> reloadDiffHistory() async {
@@ -269,8 +276,7 @@ class LoginViewModel extends ChangeNotifier {
       final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
       final password = await sys.readVaultSecret('ids_password') ?? '';
       if (studentId.isEmpty || password.isEmpty) return false;
-      _session.useWebVpn = _settingsVm.settings.useWebVpn;
-      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      _applyNetworkSettings();
       _session.resetPendingLogin();
       await _session.login(
         username: studentId,
@@ -456,8 +462,7 @@ class LoginViewModel extends ChangeNotifier {
     }
 
     try {
-      _session.useWebVpn = _settingsVm.settings.useWebVpn;
-      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      _applyNetworkSettings();
 
       if (!sameAccount) {
         // The stored session belongs to the previous account; reusing it would
@@ -720,8 +725,7 @@ class LoginViewModel extends ChangeNotifier {
     _statusMessage = appL10n.loginVmReusingSession;
     notifyListeners();
     try {
-      _session.useWebVpn = _settingsVm.settings.useWebVpn;
-      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      _applyNetworkSettings();
       return await _performJwcSync(
         syncSchedule: syncSchedule,
         syncScores: syncScores,
@@ -784,8 +788,7 @@ class LoginViewModel extends ChangeNotifier {
     _isBusy = true;
     notifyListeners();
     try {
-      _session.useWebVpn = _settingsVm.settings.useWebVpn;
-      _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      _applyNetworkSettings();
       await runWithAutoRelogin(
         () => _performJwcSync(
           syncSchedule: false,

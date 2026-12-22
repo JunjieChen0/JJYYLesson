@@ -17,6 +17,7 @@ import '../services/feedback_service.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/onboarding_service.dart';
+import '../services/relay_client.dart';
 import '../services/system_integration_service.dart';
 import '../services/whats_new_service.dart';
 import '../viewmodels/course_notes_view_model.dart';
@@ -169,7 +170,8 @@ class AppController {
     }
 
     final log = session?.log ?? DiagnosticLog();
-    final effectiveSession = session ?? NjustSession(log: log);
+    final effectiveSession = session ??
+        NjustSession(log: log, client: isWebRelay ? RelayClient() : null);
     final updateService = AppUpdateService();
     final fbService = feedbackService ?? FeedbackService();
     final sysIntegration = SystemIntegrationService();

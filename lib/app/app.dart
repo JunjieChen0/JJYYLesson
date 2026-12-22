@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/course_color_sets.dart';
 import '../l10n/l10n.dart';
+import '../services/relay_client.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import '../views/web_import_page.dart';
@@ -18,7 +19,7 @@ class NjustScheduleApp extends StatelessWidget {
   const NjustScheduleApp({
     super.key,
     required this.controller,
-    this.webImport = kIsWeb,
+    this.webImport = isImportOnlyWeb,
   });
 
   final AppController controller;
