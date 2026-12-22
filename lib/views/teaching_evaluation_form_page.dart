@@ -14,6 +14,7 @@ String describeEvaluationFailure(
   EvaluationSendResult result,
 ) {
   if (result.state == EvaluationSendState.uncertain) return l10n.evalUncertain;
+  if (result.isLocal) return result.message;
   return result.message.isEmpty
       ? l10n.evalRejectedNoReason
       : l10n.evalRejected(result.message);
@@ -262,6 +263,12 @@ class _TeachingEvaluationFormPageState
                 spacing: 8,
                 runSpacing: 4,
                 children: [
+                  ActionChip(
+                    key: const ValueKey('eval_fill_default'),
+                    avatar: const Icon(Icons.auto_fix_high_rounded, size: 18),
+                    label: Text(context.l10n.evalFillDefault),
+                    onPressed: () => _update(form.fillDefault()),
+                  ),
                   for (final (i, option) in form.questions.first.options.indexed)
                     ActionChip(
                       key: ValueKey('eval_fill_$i'),

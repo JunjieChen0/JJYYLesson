@@ -99,24 +99,7 @@ class TeachingEvaluationService {
     if (form.problem != null) {
       throw StateError('Refusing to send an invalid evaluation form');
     }
-    var answered = false;
-    var message = '';
-    try {
-      final res = await session.postEncodedFormResponse(
-        saveUri,
-        form.encode(submit: submit),
-        headers: {'Referer': session.resolveTargetUri(task.editUri).toString()},
-      );
-      answered = res.response.statusCode < 300;
-      message = _alertMessage(
-        NjustSession.decodeResponseBytes(
-          res.response.bodyBytes,
-          contentType: res.response.headers['content-type'],
-        ),
-      );
-    } catch (e) {
-      session.log.warn('EVAL', '评教提交未收到响应，改为查询状态: $e');
-    }
+    final (:answered, :message) = await _post(task, form, submit: submit);
 
     try {
       final now = await refreshTask(task);
@@ -173,22 +156,100 @@ class TeachingEvaluationService {
         final form = await fetchForm(task);
         result = form.problem == null
             ? await send(task, form, submit: true)
-            : EvaluationSendResult(
-                EvaluationSendState.rejected,
-                message: appL10n.evalDraftIncomplete,
-              );
+            : EvaluationSendResult.notSent(appL10n.evalDraftIncomplete);
       } catch (e) {
         // [send] reports its own failures, so nothing was posted for this one.
         session.log.warn('EVAL', '读取草稿失败，停止批量提交: $e');
-        result = EvaluationSendResult(
-          EvaluationSendState.rejected,
-          message: appL10n.evalDraftUnreadable,
-        );
+        result = EvaluationSendResult.notSent(appL10n.evalDraftUnreadable);
       }
       results.add(result);
       if (result.state != EvaluationSendState.confirmed) break;
     }
     return results;
+  }
+
+  /// Fills every pending sheet of [overview] with the default answers and
+  /// saves it as a draft, stopping at the first problem.
+  ///
+  /// `confirmed` means it reached the end, with the last JWC notice as the
+  /// message. Later saves are not read back one by one, so callers must reload
+  /// the lists to learn what was stored.
+  Future<EvaluationSendResult> saveDefaultDrafts(
+    EvaluationOverview overview, {
+    void Function(int index, int total)? onProgress,
+  }) async {
+    final List<EvaluationTask> pending;
+    try {
+      // Sheets may have been saved elsewhere since the list was loaded.
+      pending = (await refreshLists(overview, overview.pending)).pending;
+    } catch (e) {
+      session.log.warn('EVAL', '刷新评教列表失败，未开始批量填写: $e');
+      return EvaluationSendResult.notSent(appL10n.evalFormUnreadable);
+    }
+    var savingWorks = false;
+    var notice = '';
+    for (final (index, task) in pending.indexed) {
+      onProgress?.call(index, pending.length);
+      try {
+        final form = await fetchForm(task);
+        if (form.answeredCount > 0) continue;
+        final filled = form.fillDefault();
+        if (filled.problem != null) {
+          return EvaluationSendResult.notSent(appL10n.svcEvalFormUnsupported);
+        }
+        // A shared row does not tell which of its sheets was saved.
+        if (savingWorks && !task.sharesRow) {
+          final posted = await _post(task, filled, submit: false);
+          if (!posted.answered) {
+            return EvaluationSendResult(
+              EvaluationSendState.uncertain,
+              message: posted.message,
+            );
+          }
+          notice = posted.message;
+          continue;
+        }
+        final result = await send(task, filled, submit: false);
+        if (result.state != EvaluationSendState.confirmed) return result;
+        // Drafts that cannot be read back could never be submitted together.
+        if (!savingWorks && !(await fetchForm(task)).hasSameAnswers(filled)) {
+          return EvaluationSendResult.notSent(appL10n.evalDraftNotReturned);
+        }
+        savingWorks = true;
+      } catch (e) {
+        session.log.warn('EVAL', '读取评价表失败，停止批量填写: $e');
+        return EvaluationSendResult.notSent(appL10n.evalFormUnreadable);
+      }
+    }
+    return EvaluationSendResult(EvaluationSendState.confirmed, message: notice);
+  }
+
+  /// Sends [form] exactly once. `answered` is false when JWC may or may not
+  /// have received it.
+  Future<({bool answered, String message})> _post(
+    EvaluationTask task,
+    EvaluationForm form, {
+    required bool submit,
+  }) async {
+    var answered = false;
+    var message = '';
+    try {
+      final res = await session.postEncodedFormResponse(
+        saveUri,
+        form.encode(submit: submit),
+        headers: {'Referer': session.resolveTargetUri(task.editUri).toString()},
+      );
+      answered = res.response.statusCode < 300;
+      message = _alertMessage(
+        NjustSession.decodeResponseBytes(
+          res.response.bodyBytes,
+          contentType: res.response.headers['content-type'],
+        ),
+      );
+    } catch (e) {
+      session.log.warn('EVAL', '评教提交未收到响应，改为查询状态: $e');
+    }
+    return (answered: answered, message: message);
   }
 
   Future<dom.Document> _fetch(Uri uri, Uri referer) => _read(() async {
@@ -489,6 +550,25 @@ class DemoTeachingEvaluationService implements TeachingEvaluationService {
         for (final task in drafts)
           await send(task, await fetchForm(task), submit: true),
       ];
+
+  @override
+  Future<EvaluationSendResult> saveDefaultDrafts(
+    EvaluationOverview overview, {
+    void Function(int index, int total)? onProgress,
+  }) async {
+    for (final task in overview.pending) {
+      await send(task, (await fetchForm(task)).fillDefault(), submit: false);
+    }
+    return const EvaluationSendResult(EvaluationSendState.confirmed);
+  }
+
+  @override
+  Future<({bool answered, String message})> _post(
+    EvaluationTask task,
+    EvaluationForm form, {
+    required bool submit,
+  }) =>
+      throw UnsupportedError('offline demo');
 
   @override
   Future<dom.Document> _fetch(Uri uri, Uri referer) =>

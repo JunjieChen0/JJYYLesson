@@ -34,8 +34,11 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
   String? _error;
   late bool _filtered = widget.courseName.isNotEmpty;
 
-  /// 1-based position and size of the running batch submission.
+  /// 1-based position and size of the running batch.
   (int, int)? _batch;
+
+  /// The running batch fills in drafts instead of submitting them.
+  bool _filling = false;
 
   @override
   void didChangeDependencies() {
@@ -119,6 +122,74 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
     final loginVm = AppScope.of(context).loginViewModel;
     if (loginVm.isDemoMode || loginVm.isBusy) return;
     await loginVm.syncWithExistingSession(syncSchedule: false, syncExams: false);
+  }
+
+  Future<void> _fillAll(EvaluationOverview overview) async {
+    final pending = overview.pending;
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.evalFillAllTitle(pending.length)),
+        content: Text(l10n.evalFillAllBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.evalCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('eval_fill_all_confirm_btn'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.evalFillAllConfirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _filling = true;
+      _batch = (1, pending.length);
+    });
+    final result = await _service.saveDefaultDrafts(
+      overview,
+      onProgress: (index, total) {
+        if (mounted) setState(() => _batch = (index + 1, total));
+      },
+    );
+    if (!mounted) return;
+    await _load(changed: pending);
+    if (!mounted) return;
+    setState(() {
+      _filling = false;
+      _batch = null;
+    });
+
+    // Count what JWC now shows, not what was sent.
+    final ids = {for (final t in pending) t.id};
+    final left = _overview!.pending.where((t) => ids.contains(t.id)).length;
+    final stopped = result.state != EvaluationSendState.confirmed;
+    final reason = stopped
+        ? describeEvaluationFailure(l10n, result)
+        : result.message.isEmpty || result.message.contains('成功')
+            ? l10n.evalFillNotStored
+            : l10n.evalRejected(result.message);
+    // A shared row looks saved as soon as one of its sheets is.
+    final isCountReliable = !stopped || !pending.any((t) => t.sharesRow);
+    final message = _error != null
+        ? l10n.evalUncertain
+        : !isCountReliable
+            ? reason
+            : left == 0 && !stopped
+                ? l10n.evalFillAllDone(pending.length)
+                : l10n.evalFillAllPartial(
+                    pending.length - left,
+                    pending.length,
+                    reason,
+                  );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
+    );
   }
 
   Future<void> _submitDrafts(List<EvaluationTask> drafts) async {
@@ -322,6 +393,7 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
     );
     final total = overview.tasks.length;
     final drafts = overview.drafts;
+    final pending = overview.pending;
     final batch = _batch;
     return LiquidGlassCard(
       enabled: liquidGlass,
@@ -355,6 +427,20 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
               style: TextStyle(color: theme.colorScheme.error),
             ),
           ],
+          if (pending.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              key: const ValueKey('eval_fill_all_btn'),
+              onPressed:
+                  _loading || batch != null ? null : () => _fillAll(overview),
+              icon: const Icon(Icons.auto_fix_high_rounded, size: 18),
+              label: Text(
+                batch != null && _filling
+                    ? context.l10n.evalFillAllProgress(batch.$1, batch.$2)
+                    : context.l10n.evalFillAll(pending.length),
+              ),
+            ),
+          ],
           if (drafts.isNotEmpty) ...[
             const SizedBox(height: 10),
             FilledButton(
@@ -363,7 +449,7 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
                   ? null
                   : () => _submitDrafts(drafts),
               child: Text(
-                batch != null
+                batch != null && !_filling
                     ? context.l10n.evalBatchProgress(batch.$1, batch.$2)
                     : context.l10n.evalSubmitDrafts(drafts.length),
               ),

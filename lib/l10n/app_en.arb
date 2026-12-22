@@ -1696,7 +1696,7 @@
     }
   },
   "evalQuickFill": "Quick fill",
-  "evalQuickFillHint": "Fill every question with one option, then change at least one. Nothing is sent yet.",
+  "evalQuickFillHint": "Default fills a valid sheet. Or fill every question with one option, then change at least one. Nothing is sent yet.",
   "evalAnswered": "Answered {p0}/{p1}",
   "@evalAnswered": {
     "placeholders": {
@@ -1728,5 +1728,44 @@
   "evalDiscardTitle": "Discard unsaved answers?",
   "evalDiscard": "Discard",
   "svcEvalListMissing": "No evaluation list found; it may not be open yet",
-  "svcEvalFormUnsupported": "Unexpected evaluation form; please use the JWC website"
+  "svcEvalFormUnsupported": "Unexpected evaluation form; please use the JWC website",
+  "evalFillDefault": "Default",
+  "evalFillAll": "Quick fill all {p0} remaining",
+  "@evalFillAll": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllTitle": "Quick fill {p0} evaluations?",
+  "@evalFillAllTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllBody": "In each sheet, question 1 gets the second option and all others the first. They are saved as drafts.\n\nNothing is submitted and you can still edit each one. Saved and submitted sheets are left alone.",
+  "evalFillAllConfirm": "Fill and save",
+  "evalFillAllProgress": "Filling {p0}/{p1}",
+  "@evalFillAllProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalFillAllDone": "{p0} drafts saved; check them, then submit",
+  "@evalFillAllDone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllPartial": "{p0}/{p1} drafts saved: {p2}",
+  "@evalFillAllPartial": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "evalFillNotStored": "JWC did not store the rest; try again",
+  "evalFormUnreadable": "A sheet could not be read, so filling stopped",
+  "evalDraftNotReturned": "The draft was saved, but JWC did not return its answers, so it cannot be batch submitted; check the JWC website"
 }

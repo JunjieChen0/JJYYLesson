@@ -3984,7 +3984,7 @@
     }
   },
   "evalQuickFill": "快速填写",
-  "evalQuickFillHint": "先选一个主要选项填满，再至少改一题。只填表，不会自动提交。",
+  "evalQuickFillHint": "点「默认填写」直接填好；或选一个选项填满，再至少改一题。只填表，不会自动提交。",
   "evalAnswered": "已选 {p0}/{p1}",
   "@evalAnswered": {
     "placeholders": {
@@ -4016,5 +4016,44 @@
   "evalDiscardTitle": "放弃未保存的修改？",
   "evalDiscard": "放弃",
   "svcEvalListMissing": "没有找到评教列表，可能尚未开放评教",
-  "svcEvalFormUnsupported": "评价表与预期不符，请到教务网页填写"
+  "svcEvalFormUnsupported": "评价表与预期不符，请到教务网页填写",
+  "evalFillDefault": "默认填写",
+  "evalFillAll": "快速填写全部未评的 {p0} 份",
+  "@evalFillAll": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllTitle": "快速填写 {p0} 份评价？",
+  "@evalFillAllTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllBody": "每份的第 1 题选第二个选项，其他题都选第一个选项，并保存为草稿。\n\n不会提交，之后还能逐份修改。已保存和已提交的评价不受影响。",
+  "evalFillAllConfirm": "填写并保存",
+  "evalFillAllProgress": "正在填写 {p0}/{p1}",
+  "@evalFillAllProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalFillAllDone": "已保存 {p0} 份草稿，检查后再提交",
+  "@evalFillAllDone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalFillAllPartial": "已保存 {p0}/{p1} 份草稿：{p2}",
+  "@evalFillAllPartial": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "evalFillNotStored": "其余的教务没有保存，请重试",
+  "evalFormUnreadable": "有一份评价表读取失败，已停止",
+  "evalDraftNotReturned": "草稿已保存，但教务没有带回所选答案，无法批量提交，请到教务网页检查"
 }

@@ -42,6 +42,12 @@ class _FakeJwcServer {
   final listRequests = <String>[];
   bool secondCategory = false;
   int pageCount = 1;
+
+  /// Saves beyond this many are answered but not stored.
+  int acceptedSaves = 1000;
+
+  /// Edit pages do not mark saved answers.
+  bool hideAnswers = false;
   int _listsInFlight = 0;
   int maxListsInFlight = 0;
   bool dropResponse = false;
@@ -125,7 +131,7 @@ ${secondCategory ? '[<a href="/njlgdx/xspj/xspj_list.do?pj0502id=B1&amp;xnxq01id
         '<tr><td>题目$q<input type="hidden" name="pj06xh" value="$q"></td><td>${[
           for (final (i, label) in ['很符合', '较符合', '一般'].indexed)
             '<input type="radio" name="pj0601id_$q" value="Q$q$i" '
-                '${course.answers['pj0601id_$q'] == 'Q$q$i' ? 'checked' : ''}> $label'
+                '${!hideAnswers && course.answers['pj0601id_$q'] == 'Q$q$i' ? 'checked' : ''}> $label'
                 '<input type="hidden" name="pj0601fz_${q}_Q$q$i" value="${_scores[i]}">',
         ].join()}</td></tr>',
     ].join();
@@ -153,7 +159,7 @@ $extraControl
       return http.Response('', 307, headers: {'location': 'xspj_save.do'});
     }
     final fields = Uri.splitQueryString(body);
-    if (!ignoreSave) {
+    if (!ignoreSave && posts.length <= acceptedSaves) {
       final course =
           courses.firstWhere((c) => 'T${c.code}' == fields['jx0404id']);
       course
@@ -463,6 +469,98 @@ void main() {
     });
   });
 
+  group('filling everything', () {
+    test('saves drafts with the second option first, then all first options',
+        () async {
+      final result = await service.saveDefaultDrafts(await service.fetchOverview());
+
+      expect(result.state, EvaluationSendState.confirmed);
+      expect(server.posts, hasLength(3));
+      expect(server.posts, everyElement(startsWith('issubmit=0&')));
+      for (final c in server.courses) {
+        expect(c.submitted, isFalse);
+        expect(c.answers, {
+          'pj0601id_1': 'Q11',
+          'pj0601id_2': 'Q20',
+          'pj0601id_3': 'Q30',
+        });
+      }
+    });
+
+    test('never overwrites answers saved in the meantime', () async {
+      final overview = await service.fetchOverview();
+      const mine = {'pj0601id_1': 'Q12', 'pj0601id_2': 'Q22', 'pj0601id_3': 'Q31'};
+      server.courses.first
+        ..saved = true
+        ..answers = mine;
+      await service.saveDefaultDrafts(overview);
+
+      expect(server.courses.first.answers, mine);
+      expect(server.posts, hasLength(2));
+    });
+
+    test('never overwrites a draft whose answers JWC does not show', () async {
+      final overview = await service.fetchOverview();
+      const mine = {'pj0601id_1': 'Q12', 'pj0601id_2': 'Q22', 'pj0601id_3': 'Q31'};
+      server
+        ..hideAnswers = true
+        ..courses.first.saved = true
+        ..courses.first.answers = mine;
+      await service.saveDefaultDrafts(overview);
+
+      expect(server.courses.first.answers, mine);
+    });
+
+    test('stops after one draft when its answers do not come back', () async {
+      server.hideAnswers = true;
+      final result =
+          await service.saveDefaultDrafts(await service.fetchOverview());
+
+      expect(result.isLocal, isTrue);
+      expect(result.message, contains('没有带回'));
+      expect(server.posts, hasLength(1));
+    });
+
+    test('sends nothing when the list cannot be refreshed', () async {
+      final overview = await service.fetchOverview();
+      server.listDown = true;
+      final result = await service.saveDefaultDrafts(overview);
+
+      expect(result.isLocal, isTrue);
+      expect(server.posts, isEmpty);
+    });
+
+    test('stops after the first sheet when JWC does not store it', () async {
+      server
+        ..ignoreSave = true
+        ..saveAlert = '评教时间已过';
+      final result = await service.saveDefaultDrafts(await service.fetchOverview());
+
+      expect(result.message, '评教时间已过');
+      expect(server.posts, hasLength(1));
+    });
+
+    test('stops when a sheet cannot be read', () async {
+      final overview = await service.fetchOverview();
+      server.brokenEdit = 'T002';
+      final result = await service.saveDefaultDrafts(overview);
+
+      expect(result.state, EvaluationSendState.rejected);
+      expect(server.posts, hasLength(1));
+    });
+
+    test('stops when a later save gets no answer', () async {
+      final overview = await service.fetchOverview();
+      final result = await service.saveDefaultDrafts(
+        overview,
+        onProgress: (index, _) => server.dropResponse = index == 1,
+      );
+
+      expect(result.state, EvaluationSendState.uncertain);
+      expect(server.posts, hasLength(2));
+    });
+  });
+
   group('pages', () {
     Future<AppController> pump(WidgetTester tester, Widget home) async {
       await tester.binding.setSurfaceSize(const Size(390, 1400));
@@ -503,6 +601,63 @@ void main() {
       expect(find.text('已提交 1/6'), findsOneWidget);
       // One read to confirm the submission, one to update the list.
       expect(server.listRequests, ['C1', 'C1']);
+    });
+
+    group('fill everything', () {
+      Future<void> fillAll(WidgetTester tester) async {
+        await pump(tester, const TeachingEvaluationPage());
+        await tester.tap(find.byKey(const ValueKey('eval_fill_all_btn')));
+        await tester.pumpAndSettle();
+        expect(server.posts, isEmpty, reason: 'must ask before saving');
+        await tester
+            .tap(find.byKey(const ValueKey('eval_fill_all_confirm_btn')));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('saves drafts and offers submitting them', (tester) async {
+        await fillAll(tester);
+        expect(server.posts, hasLength(3));
+        expect(server.courses.any((c) => c.submitted), isFalse);
+        expect(find.textContaining('已保存 3 份草稿'), findsOneWidget);
+        expect(find.byKey(const ValueKey('eval_fill_all_btn')), findsNothing);
+        expect(find.byKey(const ValueKey('eval_batch_btn')), findsOneWidget);
+      });
+
+      testWidgets('reports what JWC really stored', (tester) async {
+        server
+          ..acceptedSaves = 1
+          ..saveAlert = '评教时间已过';
+        await fillAll(tester);
+        expect(
+          find.text('已保存 1/3 份草稿：教务未接受：评教时间已过'),
+          findsOneWidget,
+        );
+      });
+
+      testWidgets('claims no count when a shared row hides the truth',
+          (tester) async {
+        server
+          ..shareRow = true
+          ..brokenEdit = 'other';
+        await fillAll(tester);
+        expect(server.posts, hasLength(1));
+        expect(find.textContaining('份草稿'), findsNothing);
+        expect(find.text('有一份评价表读取失败，已停止'), findsOneWidget);
+      });
+    });
+
+    testWidgets('default fill of one sheet can be sent right away',
+        (tester) async {
+      await pump(tester, const TeachingEvaluationPage());
+      await tester.tap(find.text('测试课程甲'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('eval_fill_default')));
+      await tester.pumpAndSettle();
+      expect(server.posts, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('eval_save_btn')));
+      await tester.pumpAndSettle();
+      expect(server.courses.first.answers['pj0601id_1'], 'Q11');
+      expect(server.courses.first.answers['pj0601id_2'], 'Q20');
     });
 
     group('batch submission', () {

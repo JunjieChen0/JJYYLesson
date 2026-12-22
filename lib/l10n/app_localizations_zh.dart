@@ -5452,7 +5452,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get evalQuickFill => '快速填写';
 
   @override
-  String get evalQuickFillHint => '先选一个主要选项填满，再至少改一题。只填表，不会自动提交。';
+  String get evalQuickFillHint => '点「默认填写」直接填好；或选一个选项填满，再至少改一题。只填表，不会自动提交。';
 
   @override
   String evalAnswered(Object p0, Object p1) {
@@ -5507,4 +5507,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcEvalFormUnsupported => '评价表与预期不符，请到教务网页填写';
+
+  @override
+  String get evalFillDefault => '默认填写';
+
+  @override
+  String evalFillAll(Object p0) {
+    return '快速填写全部未评的 $p0 份';
+  }
+
+  @override
+  String evalFillAllTitle(Object p0) {
+    return '快速填写 $p0 份评价？';
+  }
+
+  @override
+  String get evalFillAllBody =>
+      '每份的第 1 题选第二个选项，其他题都选第一个选项，并保存为草稿。\n\n不会提交，之后还能逐份修改。已保存和已提交的评价不受影响。';
+
+  @override
+  String get evalFillAllConfirm => '填写并保存';
+
+  @override
+  String evalFillAllProgress(Object p0, Object p1) {
+    return '正在填写 $p0/$p1';
+  }
+
+  @override
+  String evalFillAllDone(Object p0) {
+    return '已保存 $p0 份草稿，检查后再提交';
+  }
+
+  @override
+  String evalFillAllPartial(Object p0, Object p1, Object p2) {
+    return '已保存 $p0/$p1 份草稿：$p2';
+  }
+
+  @override
+  String get evalFillNotStored => '其余的教务没有保存，请重试';
+
+  @override
+  String get evalFormUnreadable => '有一份评价表读取失败，已停止';
+
+  @override
+  String get evalDraftNotReturned => '草稿已保存，但教务没有带回所选答案，无法批量提交，请到教务网页检查';
 }

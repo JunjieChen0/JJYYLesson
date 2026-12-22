@@ -9572,7 +9572,7 @@ abstract class AppLocalizations {
   /// No description provided for @evalQuickFillHint.
   ///
   /// In zh, this message translates to:
-  /// **'先选一个主要选项填满，再至少改一题。只填表，不会自动提交。'**
+  /// **'点「默认填写」直接填好；或选一个选项填满，再至少改一题。只填表，不会自动提交。'**
   String get evalQuickFillHint;
 
   /// No description provided for @evalAnswered.
@@ -9670,6 +9670,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'评价表与预期不符，请到教务网页填写'**
   String get svcEvalFormUnsupported;
+
+  /// No description provided for @evalFillDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认填写'**
+  String get evalFillDefault;
+
+  /// No description provided for @evalFillAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速填写全部未评的 {p0} 份'**
+  String evalFillAll(Object p0);
+
+  /// No description provided for @evalFillAllTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速填写 {p0} 份评价？'**
+  String evalFillAllTitle(Object p0);
+
+  /// No description provided for @evalFillAllBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'每份的第 1 题选第二个选项，其他题都选第一个选项，并保存为草稿。\n\n不会提交，之后还能逐份修改。已保存和已提交的评价不受影响。'**
+  String get evalFillAllBody;
+
+  /// No description provided for @evalFillAllConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写并保存'**
+  String get evalFillAllConfirm;
+
+  /// No description provided for @evalFillAllProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在填写 {p0}/{p1}'**
+  String evalFillAllProgress(Object p0, Object p1);
+
+  /// No description provided for @evalFillAllDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {p0} 份草稿，检查后再提交'**
+  String evalFillAllDone(Object p0);
+
+  /// No description provided for @evalFillAllPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存 {p0}/{p1} 份草稿：{p2}'**
+  String evalFillAllPartial(Object p0, Object p1, Object p2);
+
+  /// No description provided for @evalFillNotStored.
+  ///
+  /// In zh, this message translates to:
+  /// **'其余的教务没有保存，请重试'**
+  String get evalFillNotStored;
+
+  /// No description provided for @evalFormUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'有一份评价表读取失败，已停止'**
+  String get evalFormUnreadable;
+
+  /// No description provided for @evalDraftNotReturned.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿已保存，但教务没有带回所选答案，无法批量提交，请到教务网页检查'**
+  String get evalDraftNotReturned;
 }
 
 class _AppLocalizationsDelegate

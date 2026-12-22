@@ -5634,7 +5634,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get evalQuickFillHint =>
-      'Fill every question with one option, then change at least one. Nothing is sent yet.';
+      'Default fills a valid sheet. Or fill every question with one option, then change at least one. Nothing is sent yet.';
 
   @override
   String evalAnswered(Object p0, Object p1) {
@@ -5694,4 +5694,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get svcEvalFormUnsupported =>
       'Unexpected evaluation form; please use the JWC website';
+
+  @override
+  String get evalFillDefault => 'Default';
+
+  @override
+  String evalFillAll(Object p0) {
+    return 'Quick fill all $p0 remaining';
+  }
+
+  @override
+  String evalFillAllTitle(Object p0) {
+    return 'Quick fill $p0 evaluations?';
+  }
+
+  @override
+  String get evalFillAllBody =>
+      'In each sheet, question 1 gets the second option and all others the first. They are saved as drafts.\n\nNothing is submitted and you can still edit each one. Saved and submitted sheets are left alone.';
+
+  @override
+  String get evalFillAllConfirm => 'Fill and save';
+
+  @override
+  String evalFillAllProgress(Object p0, Object p1) {
+    return 'Filling $p0/$p1';
+  }
+
+  @override
+  String evalFillAllDone(Object p0) {
+    return '$p0 drafts saved; check them, then submit';
+  }
+
+  @override
+  String evalFillAllPartial(Object p0, Object p1, Object p2) {
+    return '$p0/$p1 drafts saved: $p2';
+  }
+
+  @override
+  String get evalFillNotStored => 'JWC did not store the rest; try again';
+
+  @override
+  String get evalFormUnreadable =>
+      'A sheet could not be read, so filling stopped';
+
+  @override
+  String get evalDraftNotReturned =>
+      'The draft was saved, but JWC did not return its answers, so it cannot be batch submitted; check the JWC website';
 }

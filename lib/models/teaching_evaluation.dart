@@ -62,6 +62,9 @@ class EvaluationOverview {
   List<EvaluationTask> get drafts =>
       tasks.where((t) => t.status == EvaluationStatus.saved).toList();
 
+  List<EvaluationTask> get pending =>
+      tasks.where((t) => t.status == EvaluationStatus.pending).toList();
+
   EvaluationOverview withTasks(
     List<EvaluationTask> tasks, {
     required bool incomplete,
@@ -157,6 +160,10 @@ class EvaluationForm {
         ],
       );
 
+  /// Second option for the first question, first option for all others: the
+  /// top answers JWC accepts, as it rejects one identical column.
+  EvaluationForm fillDefault() => fillAll(0).select(questions.first.id, 1);
+
   bool hasSameAnswers(EvaluationForm other) {
     final mine = {for (final q in questions) q.id: q.selected};
     return other.questions.length == questions.length &&
@@ -191,10 +198,17 @@ enum EvaluationSendState {
 }
 
 class EvaluationSendResult {
-  const EvaluationSendResult(this.state, {this.message = ''});
+  const EvaluationSendResult(this.state, {this.message = ''})
+      : isLocal = false;
+
+  /// Nothing was sent: the app itself stopped, for the reason in [message].
+  const EvaluationSendResult.notSent(this.message)
+      : state = EvaluationSendState.rejected,
+        isLocal = true;
 
   final EvaluationSendState state;
 
-  /// Reason given by JWC, if any.
+  /// Reason given by JWC, if any, or by the app when [isLocal].
   final String message;
+  final bool isLocal;
 }
