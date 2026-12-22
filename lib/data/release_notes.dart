@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.1.0',
+      versionCode: 10210,
+      title: '登录过期自动恢复',
+      highlights: [
+        '记住密码后，登录过期时会自动重新登录并继续刚才的操作，不用再手动登录',
+        '支持成绩与考试自动刷新、空教室、失物招领、校历、培养方案导入和教师/课程查询',
+        '需要验证码或密码已修改时，仍会提示你手动登录',
+      ],
+      titleEn: 'Automatic sign-in when your session expires',
+      highlightsEn: [
+        'With your password remembered, an expired session now signs in again and continues what you were doing',
+        'Works for score and exam auto refresh, empty classrooms, lost and found, the school calendar, curriculum plan import and teacher/course lookup',
+        'You are still asked to sign in yourself when a captcha is needed or your password has changed',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.0.9',
       versionCode: 10209,
       title: '全新应用图标',
