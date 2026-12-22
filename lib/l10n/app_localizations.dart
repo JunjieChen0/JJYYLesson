@@ -10006,6 +10006,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请先退出并重新登录一次教务，完成身份验证'**
   String get relayUnverified;
+
+  /// No description provided for @donateTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'支持作者'**
+  String get donateTitle;
+
+  /// No description provided for @donateSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'自愿打赏，用于服务器、流量和后期维护'**
+  String get donateSubtitle;
+
+  /// No description provided for @donateBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'JJYY课表免费使用。打赏完全自愿，会用于服务器费用、流量费用和后期维护，打赏与否都不影响任何功能。感谢你的支持！'**
+  String get donateBody;
+
+  /// No description provided for @donateWechat.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信'**
+  String get donateWechat;
+
+  /// No description provided for @donateAlipay.
+  ///
+  /// In zh, this message translates to:
+  /// **'支付宝'**
+  String get donateAlipay;
+
+  /// No description provided for @donateSaveImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存赞赏码'**
+  String get donateSaveImage;
+
+  /// No description provided for @donateOpenImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开赞赏码图片'**
+  String get donateOpenImage;
+
+  /// No description provided for @donateOpenAlipay.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开支付宝付款'**
+  String get donateOpenAlipay;
+
+  /// No description provided for @donateWechatHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存后打开微信「扫一扫」，从相册选择这张图片'**
+  String get donateWechatHint;
+
+  /// No description provided for @donateWechatWebHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开图片后长按保存，再用微信「扫一扫」从相册选择'**
+  String get donateWechatWebHint;
+
+  /// No description provided for @donateAlipayHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'也可以用另一台手机的支付宝扫码'**
+  String get donateAlipayHint;
+
+  /// No description provided for @donateOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打不开，请用支付宝扫描上面的二维码'**
+  String get donateOpenFailed;
 }
 
 class _AppLocalizationsDelegate

@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/app_update_service.dart';
 import '../l10n/l10n.dart';
+import '../views/donate_page.dart';
 import 'app_brand_icon.dart';
 
 /// Top-right action button opening the unified application & developer dialog.
@@ -271,6 +272,13 @@ class AppAboutDialog extends StatelessWidget {
               ),
 
               const SizedBox(height: 20),
+              FilledButton.icon(
+                key: const ValueKey('about_donate_btn'),
+                onPressed: () => openDonatePage(context),
+                icon: const Icon(Icons.favorite_rounded, size: 18),
+                label: Text(context.l10n.donateTitle),
+              ),
+              const SizedBox(height: 8),
               FilledButton.tonal(
                 key: const ValueKey('about_close_btn'),
                 onPressed: () => Navigator.pop(context),

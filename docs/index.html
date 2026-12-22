@@ -677,6 +677,46 @@
       margin: 22px 0 18px;
     }
 
+    .secondary-links a.donate-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: #D6336C;
+      font-weight: 650;
+      border-color: rgba(214, 51, 108, 0.45);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .secondary-links a.donate-link {
+        color: #FF8FB1;
+      }
+    }
+
+    .donate-codes {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .donate-codes figure {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      text-align: center;
+      color: var(--ink-muted);
+    }
+
+    .donate-codes img {
+      display: block;
+      width: 100%;
+      height: auto;
+      padding: 6px;
+      margin-bottom: 6px;
+      border-radius: 12px;
+      background: #FFFFFF;
+    }
+
     a.lang-toggle {
       text-decoration: none;
     }
@@ -1031,7 +1071,7 @@
       </div>
 
       <div class="meta-row">
-        <span id="version-chip" class="version-chip">v2.2.2</span>
+        <span id="version-chip" class="version-chip">v2.2.3</span>
         <span id="size-meta" class="meta-item">24.3 MB</span>
         <span id="date-meta" class="meta-item">2026-12-13 发布</span>
       </div>
@@ -1072,6 +1112,7 @@
           href="https://cnb.cool/CJJJYY/JJYYLesson/-/git/raw/dist/app-armeabi-v7a-release.apk"
           download="app-armeabi-v7a-release.apk"
         ><span data-i18n="armv7">32 位旧机型包</span></a>
+        <a class="donate-link" href="#donate"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.3 2 4 6 4c2.5 0 4.5 1.5 6 3.5C13.5 5.5 15.5 4 18 4c4 0 5.6 4.3 4 7.7C19.5 16.3 12 21 12 21z"/></svg><span data-i18n="donate">支持作者</span></a>
       </nav>
 
       <div class="divider"></div>
@@ -1089,7 +1130,7 @@
     <section id="ios-page" class="panel liquid-pane" aria-labelledby="ios-title" hidden>
       <div class="brand">
         <h1 id="ios-title" class="brand-title" data-i18n="webTitle">iOS 版（测试）</h1>
-        <a id="ios-back" class="lang-toggle" href="#" data-i18n="back">返回</a>
+        <a class="lang-toggle back-link" href="#" data-i18n="back">返回</a>
       </div>
       <p class="intro-lead ios-lead" data-i18n="webLead">用邮箱验证后登录教务，就能同步课表、成绩和考试。</p>
       <p class="intro-lead"><strong data-i18n="webTip">请先添加到主屏幕，再用邮箱申请并登录，避免重复申请或登录。</strong></p>
@@ -1101,6 +1142,28 @@
         <button id="ios-copy-btn" class="guide-copy" type="button" data-i18n="copyAgain">再次复制链接</button>
       </div>
       <p class="status-note" data-i18n-html="webStep2">学号和密码由作者的服务器转发给学校，<strong>不会保存</strong></p>
+      <nav class="secondary-links">
+        <a class="donate-link" href="#donate"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.7-10-9.3C.4 8.3 2 4 6 4c2.5 0 4.5 1.5 6 3.5C13.5 5.5 15.5 4 18 4c4 0 5.6 4.3 4 7.7C19.5 16.3 12 21 12 21z"/></svg><span data-i18n="donate">支持作者</span></a>
+      </nav>
+    </section>
+
+    <section id="donate-page" class="panel liquid-pane" aria-labelledby="donate-title" hidden>
+      <div class="brand">
+        <h1 id="donate-title" class="brand-title" data-i18n="donate">支持作者</h1>
+        <a class="lang-toggle back-link" href="#" data-i18n="back">返回</a>
+      </div>
+      <p class="intro-lead ios-lead" data-i18n="donateLead">JJYY课表免费使用。打赏完全自愿，会用于服务器费用、流量费用和后期维护，打赏与否都不影响任何功能。感谢你的支持！</p>
+      <div class="donate-codes">
+        <figure>
+          <img src="./donate/wechat.png" alt="微信赞赏码" data-i18n-alt="donateWechatAlt" width="640" height="640" loading="lazy">
+          <figcaption data-i18n="donateWechat">微信：在微信里长按识别，或保存后扫一扫</figcaption>
+        </figure>
+        <figure>
+          <img src="./donate/alipay.png" alt="支付宝收款码" data-i18n-alt="donateAlipayAlt" width="640" height="640" loading="lazy">
+          <figcaption data-i18n="donateAlipay">支付宝：扫码，或点下面的按钮</figcaption>
+        </figure>
+      </div>
+      <a class="btn-primary" href="https://qr.alipay.com/fkx174267sxcrqpmuxrgc49" target="_blank" rel="noopener"><span data-i18n="donateOpen">打开支付宝付款</span></a>
     </section>
 
     <footer>
@@ -1151,6 +1214,13 @@
           armv7: '32 位旧机型包',
           webApp: 'iOS 版',
           back: '返回',
+          donate: '支持作者',
+          donateLead: 'JJYY课表免费使用。打赏完全自愿，会用于服务器费用、流量费用和后期维护，打赏与否都不影响任何功能。感谢你的支持！',
+          donateWechat: '微信：在微信里长按识别，或保存后扫一扫',
+          donateAlipay: '支付宝：扫码，或点下面的按钮',
+          donateWechatAlt: '微信赞赏码',
+          donateAlipayAlt: '支付宝收款码',
+          donateOpen: '打开支付宝付款',
           copyAgain: '再次复制链接',
           webCopied: '链接已复制',
           webCopiedHint: '请打开 Safari 等浏览器，粘贴到地址栏打开。',
@@ -1192,6 +1262,13 @@
           armv7: '32-bit (older phones)',
           webApp: 'iOS',
           back: 'Back',
+          donate: 'Support the author',
+          donateLead: 'JJYY Schedule is free. Tips are entirely optional and go towards server, traffic and upkeep costs; every feature stays the same either way. Thank you!',
+          donateWechat: 'WeChat: long-press inside WeChat, or save and scan',
+          donateAlipay: 'Alipay: scan, or use the button below',
+          donateWechatAlt: 'WeChat tip code',
+          donateAlipayAlt: 'Alipay payment code',
+          donateOpen: 'Pay with Alipay',
           copyAgain: 'Copy the link again',
           webCopied: 'Link copied',
           webCopiedHint: 'Open Safari or another browser and paste it into the address bar.',
@@ -1372,30 +1449,36 @@
         });
       }
 
-      // The iOS guide is a second view of this page, at #ios, so that the
-      // phone's back button returns to the downloads.
-      var cameFromHome = false;
+      // The other views of this page live at #ios and #donate, so that the
+      // phone's back button returns to the previous one.
+      if (!window.history.state) window.history.replaceState('first', '');
 
       function showPage() {
-        var isIos = window.location.hash === '#ios';
-        document.getElementById('home-page').hidden = isIos;
-        document.getElementById('ios-page').hidden = !isIos;
+        var name = window.location.hash.slice(1);
+        var shown = name === 'ios' || name === 'donate' ? name : 'home';
+        ['home', 'ios', 'donate'].forEach(function (page) {
+          document.getElementById(page + '-page').hidden = page !== shown;
+        });
         window.scrollTo(0, 0);
       }
 
       webLink.addEventListener('click', function (e) {
         e.preventDefault();
         copyWebLink();
-        cameFromHome = true;
         window.location.hash = 'ios';
       });
       document.getElementById('ios-copy-btn').addEventListener('click', copyWebLink);
-      document.getElementById('ios-back').addEventListener('click', function (e) {
-        if (!cameFromHome) return;
-        e.preventDefault();
-        window.history.back();
+      document.querySelectorAll('.back-link').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+          // Opened directly: there is nothing of ours to go back to.
+          if (window.history.state !== 'inner') return;
+          e.preventDefault();
+          window.history.back();
+        });
       });
       window.addEventListener('hashchange', function () {
+        // Marks the views reached from within this page.
+        if (!window.history.state) window.history.replaceState('inner', '');
         if (window.location.hash !== '#ios') closeCopiedDialog();
         showPage();
       });

@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.2.3',
+      versionCode: 10223,
+      title: '新增「支持作者」',
+      highlights: [
+        '设置页和关于页新增「支持作者」，可自愿打赏，用于服务器费用、流量费用和后期维护',
+        '打赏完全自愿，所有功能照常免费使用',
+        'iOS 用户现在可以使用网页版，使用方法见下载页',
+      ],
+      titleEn: 'Support the author',
+      highlightsEn: [
+        'Settings and About now have "Support the author" for optional tips towards server, traffic and upkeep costs',
+        'Tips are entirely optional; every feature stays free',
+        'iOS users can now use the web version; see the download page for how',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.2.2',
       versionCode: 10222,
       title: '评教快速填写全部',

@@ -5696,4 +5696,41 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get relayUnverified => '请先退出并重新登录一次教务，完成身份验证';
+
+  @override
+  String get donateTitle => '支持作者';
+
+  @override
+  String get donateSubtitle => '自愿打赏，用于服务器、流量和后期维护';
+
+  @override
+  String get donateBody =>
+      'JJYY课表免费使用。打赏完全自愿，会用于服务器费用、流量费用和后期维护，打赏与否都不影响任何功能。感谢你的支持！';
+
+  @override
+  String get donateWechat => '微信';
+
+  @override
+  String get donateAlipay => '支付宝';
+
+  @override
+  String get donateSaveImage => '保存赞赏码';
+
+  @override
+  String get donateOpenImage => '打开赞赏码图片';
+
+  @override
+  String get donateOpenAlipay => '打开支付宝付款';
+
+  @override
+  String get donateWechatHint => '保存后打开微信「扫一扫」，从相册选择这张图片';
+
+  @override
+  String get donateWechatWebHint => '打开图片后长按保存，再用微信「扫一扫」从相册选择';
+
+  @override
+  String get donateAlipayHint => '也可以用另一台手机的支付宝扫码';
+
+  @override
+  String get donateOpenFailed => '打不开，请用支付宝扫描上面的二维码';
 }

@@ -20,6 +20,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
+import 'donate_page.dart';
 import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
 import 'web_import_page.dart';
@@ -223,6 +224,8 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 14),
+              const _DonateCard(),
               const SizedBox(height: 14),
               Text(context.l10n.settingsSectionSemester, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
@@ -895,5 +898,34 @@ class SettingsPage extends StatelessWidget {
         SnackBar(content: Text(context.l10n.settingsFeedbackSent)),
       );
     }
+  }
+}
+
+class _DonateCard extends StatelessWidget {
+  const _DonateCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.primaryContainer,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: ListTile(
+        key: const ValueKey('settings_donate_tile'),
+        textColor: scheme.onPrimaryContainer,
+        iconColor: scheme.onPrimaryContainer,
+        leading: const Icon(Icons.favorite_rounded, color: Color(0xFFE5484D)),
+        title: Text(
+          context.l10n.donateTitle,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: Text(context.l10n.donateSubtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openDonatePage(context),
+      ),
+    );
   }
 }

@@ -1824,5 +1824,17 @@
   "signUpExpired": "This code is no longer valid. Request a new one",
   "signUpBlocked": "This mailbox has been disabled",
   "relayTrialUsedUp": "No sign-in attempts left; this mailbox has been disabled",
-  "relayUnverified": "Sign out and sign in to the academic system again to finish verification"
+  "relayUnverified": "Sign out and sign in to the academic system again to finish verification",
+  "donateTitle": "Support the author",
+  "donateSubtitle": "Optional tips for server, traffic and upkeep costs",
+  "donateBody": "JJYY Schedule is free. Tips are entirely optional and go towards server, traffic and upkeep costs; every feature stays the same either way. Thank you!",
+  "donateWechat": "WeChat",
+  "donateAlipay": "Alipay",
+  "donateSaveImage": "Save the code",
+  "donateOpenImage": "Open the code image",
+  "donateOpenAlipay": "Pay with Alipay",
+  "donateWechatHint": "After saving, open Scan in WeChat and pick this image from your album",
+  "donateWechatWebHint": "Open the image and long-press to save it, then pick it from your album in WeChat Scan",
+  "donateAlipayHint": "You can also scan it with Alipay on another phone",
+  "donateOpenFailed": "Could not open it. Scan the code above with Alipay"
 }

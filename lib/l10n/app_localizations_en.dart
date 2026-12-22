@@ -5899,4 +5899,46 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get relayUnverified =>
       'Sign out and sign in to the academic system again to finish verification';
+
+  @override
+  String get donateTitle => 'Support the author';
+
+  @override
+  String get donateSubtitle =>
+      'Optional tips for server, traffic and upkeep costs';
+
+  @override
+  String get donateBody =>
+      'JJYY Schedule is free. Tips are entirely optional and go towards server, traffic and upkeep costs; every feature stays the same either way. Thank you!';
+
+  @override
+  String get donateWechat => 'WeChat';
+
+  @override
+  String get donateAlipay => 'Alipay';
+
+  @override
+  String get donateSaveImage => 'Save the code';
+
+  @override
+  String get donateOpenImage => 'Open the code image';
+
+  @override
+  String get donateOpenAlipay => 'Pay with Alipay';
+
+  @override
+  String get donateWechatHint =>
+      'After saving, open Scan in WeChat and pick this image from your album';
+
+  @override
+  String get donateWechatWebHint =>
+      'Open the image and long-press to save it, then pick it from your album in WeChat Scan';
+
+  @override
+  String get donateAlipayHint =>
+      'You can also scan it with Alipay on another phone';
+
+  @override
+  String get donateOpenFailed =>
+      'Could not open it. Scan the code above with Alipay';
 }
