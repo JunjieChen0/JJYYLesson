@@ -35,8 +35,9 @@ const _newScore = ScoreEntry(
 final _newExam = ExamEntry(
   id: 'e1',
   courseName: '线性代数',
-  startDateTime: DateTime(2026, 12, 20, 9),
-  endDateTime: DateTime(2026, 12, 20, 11),
+  // Far future: past exams are pruned against the real clock.
+  startDateTime: DateTime(2099, 12, 20, 9),
+  endDateTime: DateTime(2099, 12, 20, 11),
   room: '四工 101',
 );
 
