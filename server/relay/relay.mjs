@@ -16,6 +16,10 @@ const ALLOWED_ORIGINS = new Set([
   'https://ids.njust.edu.cn',
   'https://bkjw.njust.edu.cn',
   'http://bkjw.njust.edu.cn',
+  // 办事大厅：校园余额（ehall2）和失物招领（ehall，登录后先跳到 http）。
+  'https://ehall2.njust.edu.cn',
+  'https://ehall.njust.edu.cn',
+  'http://ehall.njust.edu.cn',
 ]);
 const REQUEST_HEADERS = new Set([
   'accept', 'accept-language', 'content-type', 'cookie', 'origin', 'referer',
