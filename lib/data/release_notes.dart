@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.2.2',
+      versionCode: 10222,
+      title: '评教快速填写全部',
+      highlights: [
+        '教学评价新增「快速填写全部」，一次填好所有未评的评价并存为草稿',
+        '默认第 1 题选第二个选项，其他题选第一个，之后仍可逐份修改；单门课也能用「默认填写」',
+        '快速填写不会自动提交；提交后不能修改，请检查草稿后再提交',
+      ],
+      titleEn: 'Quick fill for all evaluations',
+      highlightsEn: [
+        'New "Quick fill all" completes every remaining evaluation and saves them as drafts',
+        'By default question 1 gets the second option and the rest get the first; you can still edit each one, and single sheets have a "Default" fill too',
+        'Quick fill never submits. Submitted evaluations cannot be changed, so check your drafts first',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.2.1',
       versionCode: 10221,
       title: '减少教学评价的等待',
