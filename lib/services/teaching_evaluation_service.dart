@@ -38,8 +38,7 @@ class TeachingEvaluationService {
   Future<EvaluationOverview> fetchOverview() async {
     final doc = await _fetch(findUri, NjustJwcService.xsMainUri);
     final table = _tableWithHeaders(doc, const ['评价分类', '操作']);
-    final tasks = <EvaluationTask>[];
-    var incomplete = false;
+    final lists = <({Uri uri, String category})>[];
     var startDate = '';
     var endDate = '';
     for (final cells in table.rows) {
@@ -51,16 +50,40 @@ class TeachingEvaluationService {
           startDate = _cell(table, cells, '开始时间');
           endDate = _cell(table, cells, '结束时间');
         }
-        final page = await _fetchTasks(listUri, _clean(link.text));
-        tasks.addAll(page.tasks);
-        incomplete = incomplete || page.incomplete;
+        lists.add((uri: listUri, category: _clean(link.text)));
       }
     }
+    final pages = await Future.wait([
+      for (final list in lists) _fetchTasks(list.uri, list.category),
+    ]);
     return EvaluationOverview(
-      tasks: tasks,
+      tasks: [for (final page in pages) ...page.tasks],
       startDate: startDate,
       endDate: endDate,
-      incomplete: incomplete,
+      incomplete: pages.any((page) => page.incomplete),
+    );
+  }
+
+  /// Re-reads only the lists that contain [changed].
+  Future<EvaluationOverview> refreshLists(
+    EvaluationOverview overview,
+    List<EvaluationTask> changed,
+  ) async {
+    final categories = {for (final t in changed) t.listUri: t.categoryName};
+    final fresh = Map.fromIterables(
+      categories.keys,
+      await Future.wait([
+        for (final MapEntry(:key, :value) in categories.entries)
+          _fetchTasks(key, value),
+      ]),
+    );
+    return overview.withTasks(
+      [
+        for (final uri in {for (final t in overview.tasks) t.listUri})
+          ...fresh[uri]?.tasks ?? overview.tasks.where((t) => t.listUri == uri),
+      ],
+      incomplete:
+          overview.incomplete || fresh.values.any((page) => page.incomplete),
     );
   }
 
@@ -395,6 +418,13 @@ class DemoTeachingEvaluationService implements TeachingEvaluationService {
             _task(code, name, teacher),
         ],
       );
+
+  @override
+  Future<EvaluationOverview> refreshLists(
+    EvaluationOverview overview,
+    List<EvaluationTask> changed,
+  ) =>
+      fetchOverview();
 
   EvaluationTask _task(String code, String name, String teacher) {
     final editUri = TeachingEvaluationService._base

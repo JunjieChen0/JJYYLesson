@@ -37,6 +37,13 @@ class _FakeJwcServer {
 
   /// Raw bodies of every POST to `xspj_save.do`.
   final posts = <String>[];
+
+  /// Category ids whose list was requested, in order.
+  final listRequests = <String>[];
+  bool secondCategory = false;
+  int pageCount = 1;
+  int _listsInFlight = 0;
+  int maxListsInFlight = 0;
   bool dropResponse = false;
   bool ignoreSave = false;
   bool listDown = false;
@@ -63,7 +70,16 @@ class _FakeJwcServer {
     if (path.endsWith('xspj_find.do')) return _html(_find());
     if (path.endsWith('xspj_list.do')) {
       if (listDown) throw http.ClientException('offline');
-      return _html(_list());
+      final category = req.url.queryParameters['pj01id']!;
+      listRequests.add(category);
+      _listsInFlight++;
+      if (_listsInFlight > maxListsInFlight) maxListsInFlight = _listsInFlight;
+      // The first category answers last, so order cannot depend on timing.
+      await Future<void>.delayed(
+        Duration(milliseconds: category == 'C1' ? 20 : 5),
+      );
+      _listsInFlight--;
+      return _html(_list().replaceAll('pj01id=C1', 'pj01id=$category'));
     }
     if (path.endsWith('xspj_edit.do')) {
       final id = req.url.queryParameters['jx0404id']!;
@@ -79,7 +95,8 @@ class _FakeJwcServer {
 <th>开始时间</th><th>结束时间</th><th>是否已完成</th><th>操作</th></tr>
 <tr><td>1</td><td>2026-2027-1</td><td>学生评教</td><td>期末评教</td>
 <td>2026-12-21</td><td>2027-02-26</td><td><font color="red">否</font></td>
-<td>[<a href="/njlgdx/xspj/xspj_list.do?pj0502id=B1&amp;xnxq01id=2026-2027-1&amp;pj01id=C1" title="点击进入评价">理论课评教</a>]</td>
+<td>[<a href="/njlgdx/xspj/xspj_list.do?pj0502id=B1&amp;xnxq01id=2026-2027-1&amp;pj01id=C1" title="点击进入评价">理论课评教</a>]
+${secondCategory ? '[<a href="/njlgdx/xspj/xspj_list.do?pj0502id=B1&amp;xnxq01id=2026-2027-1&amp;pj01id=C2">理论课评课</a>]' : ''}</td>
 </tr></table>''';
 
   String _list() {
@@ -98,7 +115,7 @@ class _FakeJwcServer {
     ].join();
     return '<table id="dataList"><tr><th>序号</th><th>课程编号</th>'
         '<th>课程名称</th><th>授课教师</th><th>总评分</th><th>已评</th>'
-        '<th>是否提交</th><th>操作</th></tr>$rows</table>共1页 ${courses.length}条';
+        '<th>是否提交</th><th>操作</th></tr>$rows</table>共$pageCount页 ${courses.length}条';
   }
 
   String _edit(String classId) {
@@ -217,6 +234,38 @@ void main() {
       ]);
       expect(overview.tasks.first.categoryName, '理论课评教');
       expect(overview.tasks.first.teacher, '教师甲');
+    });
+
+    test('loads categories at the same time and keeps their order', () async {
+      server.secondCategory = true;
+      final overview = await service.fetchOverview();
+
+      expect(server.maxListsInFlight, 2);
+      expect(overview.tasks.map((t) => t.categoryName), [
+        ...List.filled(3, '理论课评教'),
+        ...List.filled(3, '理论课评课'),
+      ]);
+    });
+
+    test('refreshes only the lists that changed', () async {
+      server.secondCategory = true;
+      final overview = await service.fetchOverview();
+      server.listRequests.clear();
+      server.courses.first.submitted = true;
+      final fresh =
+          await service.refreshLists(overview, [overview.tasks.first]);
+
+      expect(server.listRequests, ['C1']);
+      expect(fresh.tasks.map((t) => t.id), overview.tasks.map((t) => t.id));
+      expect(fresh.tasks[0].status, EvaluationStatus.submitted);
+      expect(fresh.tasks[3].status, EvaluationStatus.pending);
+      expect(fresh.startDate, '2026-12-21');
+      expect(fresh.incomplete, isFalse);
+
+      server.pageCount = 2;
+      final longer =
+          await service.refreshLists(overview, [overview.tasks.first]);
+      expect(longer.incomplete, isTrue);
     });
 
     test('reads questions, options and scores', () async {
@@ -429,8 +478,10 @@ void main() {
     }
 
     testWidgets('fill, adjust and submit one course', (tester) async {
+      server.secondCategory = true;
       await pump(tester, const TeachingEvaluationPage());
-      await tester.tap(find.text('测试课程甲'));
+      server.listRequests.clear();
+      await tester.tap(find.text('测试课程甲').first);
       await tester.pumpAndSettle();
 
       await tester.tap(find.byKey(const ValueKey('eval_fill_0')));
@@ -449,7 +500,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(server.posts, hasLength(1));
       expect(server.courses.first.submitted, isTrue);
-      expect(find.text('已提交 1/3'), findsOneWidget);
+      expect(find.text('已提交 1/6'), findsOneWidget);
+      // One read to confirm the submission, one to update the list.
+      expect(server.listRequests, ['C1', 'C1']);
     });
 
     group('batch submission', () {

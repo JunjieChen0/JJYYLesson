@@ -55,14 +55,18 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
     });
   }
 
-  Future<void> _load() async {
+  /// Loads everything, or just the lists holding [changed] sheets.
+  Future<void> _load({List<EvaluationTask> changed = const []}) async {
+    final previous = _overview;
     setState(() {
       _loading = true;
       _needsLogin = false;
       _error = null;
     });
     try {
-      final overview = await _service.fetchOverview();
+      final overview = previous == null || changed.isEmpty
+          ? await _service.fetchOverview()
+          : await _service.refreshLists(previous, changed);
       if (mounted) setState(() => _overview = overview);
     } on IdsLoginException catch (e) {
       if (!mounted) return;
@@ -105,7 +109,7 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
       ),
     );
     if (!mounted || sent == null) return;
-    await _load();
+    await _load(changed: [task]);
     if (sent == EvaluationSent.submitted) await _refreshScores();
   }
 
@@ -186,7 +190,7 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), duration: const Duration(seconds: 6)),
     );
-    await _load();
+    await _load(changed: drafts);
     await _refreshScores();
   }
 

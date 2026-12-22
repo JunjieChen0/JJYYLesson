@@ -62,6 +62,17 @@ class EvaluationOverview {
   List<EvaluationTask> get drafts =>
       tasks.where((t) => t.status == EvaluationStatus.saved).toList();
 
+  EvaluationOverview withTasks(
+    List<EvaluationTask> tasks, {
+    required bool incomplete,
+  }) =>
+      EvaluationOverview(
+        tasks: tasks,
+        startDate: startDate,
+        endDate: endDate,
+        incomplete: incomplete,
+      );
+
   int get submittedCount =>
       tasks.where((t) => t.status == EvaluationStatus.submitted).length;
 }
