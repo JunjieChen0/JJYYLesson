@@ -112,8 +112,15 @@ class AppAboutDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 居中的应用标识：大图标 + 名称 + 版本 + 简介。
-              const Center(
-                child: AppBrandIcon(size: 72, borderRadius: 20),
+              const Stack(
+                children: [
+                  Center(child: AppBrandIcon(size: 72, borderRadius: 20)),
+                  Positioned(
+                    top: 0,
+                    right: 0,
+                    child: CloseButton(key: ValueKey('about_close_icon')),
+                  ),
+                ],
               ),
               const SizedBox(height: 12),
               Text(

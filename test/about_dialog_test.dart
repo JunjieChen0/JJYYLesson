@@ -31,6 +31,12 @@ Future<void> _verifyAndCloseAboutDialog(
   await tester.tap(find.byKey(const ValueKey('about_close_btn')));
   await tester.pumpAndSettle();
   expect(find.byKey(const ValueKey('about_close_btn')), findsNothing);
+
+  await tester.tap(find.byKey(buttonKey));
+  await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const ValueKey('about_close_icon')));
+  await tester.pumpAndSettle();
+  expect(find.byType(AppAboutDialog), findsNothing);
 }
 
 void main() {
