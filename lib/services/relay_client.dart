@@ -10,6 +10,10 @@ const bool isWebRelay = kIsWeb && bool.fromEnvironment('WEB_RELAY');
 /// The browser cannot sign in to JWC; timetables are pasted in instead.
 const bool isImportOnlyWeb = kIsWeb && !isWebRelay;
 
+/// Chinese font that `tool/release/build_web_relay.py` adds to the page, so
+/// text does not show as boxes while the engine downloads fallback fonts.
+const List<String>? relayFontFallback = isWebRelay ? ['JJYY Sans SC'] : null;
+
 /// Sends every request through the relay that served this page.
 ///
 /// Browsers forbid setting headers such as `Cookie`, and hide redirects and

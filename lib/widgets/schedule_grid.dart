@@ -123,7 +123,7 @@ class ScheduleGrid extends StatelessWidget {
       children: [
         // Day header row
         ClipRect(
-          child: liquidGlass
+          child: liquidGlass && LiquidGlassQuality.of(context).usesBackdrop
               ? BackdropFilter(
                   filter: liquidGlassFilter(18, isDark: isDark),
                   child: _buildDayHeaderBar(

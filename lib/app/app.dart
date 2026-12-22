@@ -104,11 +104,16 @@ class NjustScheduleApp extends StatelessWidget {
       brightness: brightness,
     );
     if (!liquidGlass) {
-      return ThemeData(useMaterial3: true, colorScheme: scheme);
+      return ThemeData(
+        useMaterial3: true,
+        colorScheme: scheme,
+        fontFamilyFallback: relayFontFallback,
+      );
     }
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      fontFamilyFallback: relayFontFallback,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,

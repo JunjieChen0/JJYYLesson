@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises';
 import { readFileSync, watchFile } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const ALLOWED_ORIGINS = new Set([
@@ -158,6 +158,7 @@ export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }
     const entry = {
       type: MIME[ext] ?? 'application/octet-stream',
       content,
+      etag: `"${createHash('sha256').update(content).digest('hex').slice(0, 32)}"`,
       gzip: COMPRESSIBLE.has(ext) ? gzipSync(content) : null,
     };
     files.set(path, entry);
@@ -175,9 +176,15 @@ export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }
     } catch {
       throw new RelayError(404, 'not found');
     }
+    // Always revalidate: updates show at once and unchanged files cost nothing.
+    const caching = { 'Cache-Control': 'private, no-cache', ETag: file.etag };
+    if (req.headers['if-none-match'] === file.etag) {
+      res.writeHead(304, caching).end();
+      return;
+    }
     const useGzip = file.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
     reply(res, 200, file.type, useGzip ? file.gzip : file.content, {
-      'Cache-Control': 'private, max-age=300',
+      ...caching,
       Vary: 'Accept-Encoding',
       ...(useGzip && { 'Content-Encoding': 'gzip' }),
     });

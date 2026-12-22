@@ -119,6 +119,15 @@ test('serves the web app only below the secret path', async () => {
   assert.equal((await fetch(`${base}/relay`)).status, 405);
 });
 
+test('does not resend unchanged files', async () => {
+  const first = await fetch(`${base}/`);
+  const etag = first.headers.get('etag');
+  const again = await fetch(`${base}/`, { headers: { 'If-None-Match': etag } });
+  assert.equal(again.status, 304);
+  const stale = await fetch(`${base}/`, { headers: { 'If-None-Match': '"old"' } });
+  assert.equal(stale.status, 200);
+});
+
 test('rejects a short key', () => {
   assert.throws(() => createHandler({ key: 'short', webRoot: '.' }));
 });

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 const double _kLightSaturation = 1.8;
@@ -76,8 +77,12 @@ enum LiquidGlassQuality {
   /// accessibility setting is on. Honouring it is not optional polish: the
   /// system setting is a promise to motion-sensitive users that blur and
   /// sliding animations will stop, and a glass UI is exactly what it targets.
+  ///
+  /// Browsers also get [LiquidGlassQuality.flat]: re-blurring dozens of tiles
+  /// on every frame makes phones stutter there.
   static LiquidGlassQuality of(BuildContext context) {
-    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+    if (kIsWeb ||
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
       return LiquidGlassQuality.flat;
     }
     return LiquidGlassQuality.full;

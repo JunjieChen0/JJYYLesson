@@ -215,6 +215,10 @@ class FloatingNavBar extends StatelessWidget {
         child: LiquidGlassSurface(
           borderRadius: 34,
           blurSigma: 30,
+          // Without a blur, list text behind the bar would show through.
+          tintColor: LiquidGlassQuality.of(context).usesBackdrop
+              ? null
+              : scheme.surface.withValues(alpha: 0.94),
           accentColor: scheme.primary,
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           child: Material(
