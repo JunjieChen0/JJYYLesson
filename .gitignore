@@ -63,3 +63,6 @@ feedback_secrets.json
 
 # Relay server
 /server/relay/node_modules/
+
+# Git Bash crash dumps
+*.stackdump
