@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
@@ -641,16 +642,19 @@ class SettingsPage extends StatelessWidget {
                       ),
                     ),
                     const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(Icons.system_update_outlined),
-                      title: Text(context.l10n.settingsCheckUpdate),
-                      subtitle: Text(
-                        context.l10n.settingsCurrentVersion(AppUpdateService.fallbackVersionName),
+                    // Web pages update by themselves; this offers an APK.
+                    if (!kIsWeb) ...[
+                      ListTile(
+                        leading: const Icon(Icons.system_update_outlined),
+                        title: Text(context.l10n.settingsCheckUpdate),
+                        subtitle: Text(
+                          context.l10n.settingsCurrentVersion(AppUpdateService.fallbackVersionName),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _checkForUpdates(context),
                       ),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => _checkForUpdates(context),
-                    ),
-                    const Divider(height: 1),
+                      const Divider(height: 1),
+                    ],
                     ListTile(
                       key: const ValueKey('settings_whats_new_tile'),
                       leading: const Icon(Icons.new_releases_outlined),
