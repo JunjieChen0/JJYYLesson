@@ -70,13 +70,16 @@ class _LostFoundPageState extends State<LostFoundPage> {
       _errorMessage = null;
     });
     try {
-      final cats = await _ehall.fetchCategories();
-      final res = await _ehall.fetchItems(
-        postType: _postType,
-        itemType: _selectedCategoryId,
-        searchText: _searchCtrl.text,
-        pageNumber: 1,
-        pageSize: 15,
+      final cats = await controller.loginViewModel
+          .runWithAutoRelogin(_ehall.fetchCategories);
+      final res = await controller.loginViewModel.runWithAutoRelogin(
+        () => _ehall.fetchItems(
+          postType: _postType,
+          itemType: _selectedCategoryId,
+          searchText: _searchCtrl.text,
+          pageNumber: 1,
+          pageSize: 15,
+        ),
       );
       if (!mounted) return;
       setState(() {
@@ -107,6 +110,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
   }
 
   Future<void> _fetchPage({required int page}) async {
+    final loginVm = AppScope.of(context).loginViewModel;
     if (page == 1) {
       setState(() {
         _loading = true;
@@ -118,12 +122,14 @@ class _LostFoundPageState extends State<LostFoundPage> {
     }
 
     try {
-      final res = await _ehall.fetchItems(
-        postType: _postType,
-        itemType: _selectedCategoryId,
-        searchText: _searchCtrl.text,
-        pageNumber: page,
-        pageSize: 15,
+      final res = await loginVm.runWithAutoRelogin(
+        () => _ehall.fetchItems(
+          postType: _postType,
+          itemType: _selectedCategoryId,
+          searchText: _searchCtrl.text,
+          pageNumber: page,
+          pageSize: 15,
+        ),
       );
       if (!mounted) return;
       setState(() {

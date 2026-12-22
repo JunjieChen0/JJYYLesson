@@ -128,6 +128,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
   Future<void> _runQuery(
     Future<PublicScheduleQueryResult?> Function() query,
   ) async {
+    final loginVm = AppScope.of(context).loginViewModel;
     setState(() {
       _loading = true;
       _error = null;
@@ -136,7 +137,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
       _result = null;
     });
     try {
-      final res = await query();
+      final res = await loginVm.runWithAutoRelogin(query);
       if (!mounted || res == null) return;
       setState(() {
         _result = res;

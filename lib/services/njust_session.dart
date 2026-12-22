@@ -14,10 +14,17 @@ import 'webvpn_service.dart';
 import '../l10n/l10n.dart';
 
 class IdsLoginException implements Exception {
-  const IdsLoginException(this.message, {this.needsCaptcha = false});
+  const IdsLoginException(
+    this.message, {
+    this.needsCaptcha = false,
+    this.credentialsRejected = false,
+  });
 
   final String message;
   final bool needsCaptcha;
+
+  /// True when the password was actually submitted and CAS refused it.
+  final bool credentialsRejected;
 
   @override
   String toString() => message;
@@ -498,7 +505,12 @@ class NjustSession {
           _pendingForm?.captchaVisible == true ||
           await checkNeedCaptcha(user);
       log.error('IDS', msg);
-      throw IdsLoginException(msg, needsCaptcha: triggerCaptcha);
+      throw IdsLoginException(
+        msg,
+        needsCaptcha: triggerCaptcha,
+        // Being asked for a captcha says nothing about the password.
+        credentialsRejected: !msg.contains('验证码'),
+      );
     }
 
     if (isTrustedIdsUri(postResult.finalUri)) {

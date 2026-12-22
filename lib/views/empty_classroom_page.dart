@@ -130,13 +130,15 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
 
     try {
       final jwc = NjustJwcService(controller.session);
-      final meta = await jwc.fetchClassroomQueryMeta();
+      final meta = await controller.loginViewModel
+          .runWithAutoRelogin(jwc.fetchClassroomQueryMeta);
       if (!mounted) return;
       final campuses = meta.campuses;
       final campusId = campuses.any((c) => c.id == _selectedCampusId)
           ? _selectedCampusId
           : campuses.first.id;
-      final buildings = await jwc.fetchBuildingsForCampus(campusId);
+      final buildings = await controller.loginViewModel
+          .runWithAutoRelogin(() => jwc.fetchBuildingsForCampus(campusId));
       if (!mounted) return;
       final validBuildingId = buildings.any((b) => b.id == _selectedBuildingId)
           ? _selectedBuildingId
@@ -181,8 +183,10 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     await _persistSelection();
     if (!mounted) return;
     try {
-      final jwc = NjustJwcService(AppScope.of(context).session);
-      final buildings = await jwc.fetchBuildingsForCampus(campusId);
+      final controller = AppScope.of(context);
+      final jwc = NjustJwcService(controller.session);
+      final buildings = await controller.loginViewModel
+          .runWithAutoRelogin(() => jwc.fetchBuildingsForCampus(campusId));
       if (!mounted) return;
       setState(() {
         _buildings = buildings;
@@ -220,26 +224,31 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     });
     try {
       final jwc = NjustJwcService(controller.session);
-      var rooms = await jwc.fetchClassroomOccupancy(
-        semester: _selectedSemester,
-        campusId: _selectedCampusId,
-        buildingId: _selectedBuildingId,
-        week: _selectedWeek,
-        weekday: _selectedWeekday,
+      var rooms = await controller.loginViewModel.runWithAutoRelogin(
+        () => jwc.fetchClassroomOccupancy(
+          semester: _selectedSemester,
+          campusId: _selectedCampusId,
+          buildingId: _selectedBuildingId,
+          week: _selectedWeek,
+          weekday: _selectedWeekday,
+        ),
       );
 
       if (_periodFilterIndex >= 0 &&
           _periodFilterIndex < ClassroomStatus.bigSectionDefs.length) {
         final def = ClassroomStatus.bigSectionDefs[_periodFilterIndex];
         try {
-          final supplementary = await jwc.fetchFreeClassroomsViaJsjy(
-            semester: _selectedSemester,
-            campusId: _selectedCampusId,
-            buildingId: _selectedBuildingId,
-            week: _selectedWeek,
-            weekday: _selectedWeekday,
-            startSection: def.start,
-            endSection: def.end,
+          final supplementary =
+              await controller.loginViewModel.runWithAutoRelogin(
+            () => jwc.fetchFreeClassroomsViaJsjy(
+              semester: _selectedSemester,
+              campusId: _selectedCampusId,
+              buildingId: _selectedBuildingId,
+              week: _selectedWeek,
+              weekday: _selectedWeekday,
+              startSection: def.start,
+              endSection: def.end,
+            ),
           );
           if (supplementary.isNotEmpty) {
             final known = rooms.map((r) => r.name.trim().toLowerCase()).toSet();

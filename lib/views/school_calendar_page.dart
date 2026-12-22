@@ -101,7 +101,9 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     setState(() => _syncing = true);
     try {
       final jwc = NjustJwcService(controller.session);
-      final cal = await jwc.fetchTeachingCalendar(semester: semester);
+      final cal = await controller.loginViewModel.runWithAutoRelogin(
+        () => jwc.fetchTeachingCalendar(semester: semester),
+      );
       await _saveCalendarCache(cal);
       if (!mounted) return;
       setState(() {

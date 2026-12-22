@@ -62,7 +62,8 @@ class _ScoresPageState extends State<ScoresPage> {
     setState(() => _syncingPlan = true);
     try {
       final jwc = NjustJwcService(controller.session);
-      final parsed = await jwc.fetchCurriculumPlanTargets();
+      final parsed = await controller.loginViewModel
+          .runWithAutoRelogin(jwc.fetchCurriculumPlanTargets);
       if (parsed != null) {
         await CurriculumProgressService.saveTargets(parsed);
         if (mounted) {

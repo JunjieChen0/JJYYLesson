@@ -70,6 +70,12 @@ class LoginViewModel extends ChangeNotifier {
   String? _errorMessage;
   bool _sessionExpired = false;
   int _sessionEpoch = 0;
+  bool _manualLoginInProgress = false;
+  Future<bool>? _silentReloginInFlight;
+  int _silentReloginCount = 0;
+
+  /// 已保存的密码被认证系统拒绝，手动登录成功前不再自动提交。
+  bool _savedPasswordRejected = false;
   List<SyncDiffSnapshot> _diffHistory = const [];
   SyncDiffSnapshot? _latestSyncDiff;
 
@@ -155,6 +161,8 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   Future<void> importRawCookies(String cookieHeader) async {
+    // 避免导入的 Cookie 被进行中的自动登录覆盖。
+    await _silentReloginInFlight;
     _session.cookieJar.importRawCookieHeader(
       cookieHeader,
       domain: _settingsVm.settings.useWebVpn
@@ -218,32 +226,73 @@ class LoginViewModel extends ChangeNotifier {
 
   /// 使用本机安全区保存的统一身份认证凭证静默刷新会话（需要验证码时直接放弃）。
   Future<bool> trySilentIdsRelogin() async {
-    if (_isDemoMode || _isBusy) return false;
+    // 请求期间用户可能已退出登录，此时不能再登录回去。
+    if (!_isAuthenticated) return false;
     return _silentIdsReloginInternal();
   }
 
-  Future<bool> _silentIdsReloginInternal() async {
-    if (_isDemoMode) return false;
+  /// 执行 [action]；会话过期时用已保存的密码自动登录一次并重试一次。
+  /// 无法自动登录时抛出原来的 [IdsLoginException]，由调用方提示用户登录。
+  Future<T> runWithAutoRelogin<T>(Future<T> Function() action) async {
+    final epoch = _sessionEpoch;
+    final reloginCount = _silentReloginCount;
+    try {
+      return await action();
+    } on IdsLoginException catch (e) {
+      // 会话版本变化说明请求期间用户已退出或重新登录，不再自动登录。
+      if (e.needsCaptcha || _sessionEpoch != epoch) rethrow;
+      // 请求期间其他页面已经登录成功，直接重试即可。
+      final alreadyRenewed = _silentReloginCount != reloginCount;
+      if (!alreadyRenewed && !await _silentIdsReloginInternal()) rethrow;
+    }
+    return action();
+  }
+
+  /// 同时过期的多个请求共用同一次登录。
+  Future<bool> _silentIdsReloginInternal() {
+    // _needsCaptcha：用户正在手动填写验证码，自动登录会使其失效。
+    if (_isDemoMode ||
+        _manualLoginInProgress ||
+        _needsCaptcha ||
+        _savedPasswordRejected) {
+      return Future.value(false);
+    }
+    return _silentReloginInFlight ??= _performSilentRelogin()
+        .whenComplete(() => _silentReloginInFlight = null);
+  }
+
+  Future<bool> _performSilentRelogin() async {
     final sys = _systemIntegration;
     if (sys == null) return false;
+    final epoch = _sessionEpoch;
     try {
       final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
       final password = await sys.readVaultSecret('ids_password') ?? '';
       if (studentId.isEmpty || password.isEmpty) return false;
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
       _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
+      _session.resetPendingLogin();
       await _session.login(
         username: studentId,
         password: password,
         forceIdsLogin: true,
       );
+      if (_sessionEpoch != epoch) return false;
       await _settingsRepository.saveSessionCookies(
         _session.cookieJar.toJsonString(),
       );
+      _silentReloginCount++;
       return true;
     } catch (e) {
-      _session.log.warn('BALANCE', '静默续登失败: $e');
+      if (e is IdsLoginException) {
+        _savedPasswordRejected = e.credentialsRejected;
+      }
+      _session.resetPendingLogin();
+      _session.log.warn('IDS', '静默续登失败: $e');
       return false;
+    } finally {
+      // 登录期间用户已退出或清除会话，不能把会话恢复回来。
+      if (_sessionEpoch != epoch) _session.cookieJar.clear();
     }
   }
 
@@ -294,8 +343,8 @@ class LoginViewModel extends ChangeNotifier {
   Future<void> clearSession() async {
     _session.cookieJar.clear();
     _session.resetPendingLogin();
-    await _settingsRepository.saveSessionCookies('');
     _sessionEpoch++;
+    await _settingsRepository.saveSessionCookies('');
     _statusMessage = appL10n.loginVmCookieCleared;
     _errorMessage = null;
     notifyListeners();
@@ -321,9 +370,11 @@ class LoginViewModel extends ChangeNotifier {
       return;
     }
 
+    // 在首个 await 之前生效，避免进行中的请求又自动登录。
+    _sessionEpoch++;
+    _isAuthenticated = false;
     await _settingsRepository.saveSessionCookies('');
     await _settingsRepository.saveIsLoggedIn(false);
-    _sessionEpoch++;
     final sys = _systemIntegration;
     if (sys != null) {
       if (clearCachedData || !_settingsVm.settings.rememberPassword) {
@@ -336,7 +387,6 @@ class LoginViewModel extends ChangeNotifier {
         );
       }
     }
-    _isAuthenticated = false;
     if (clearCachedData) {
       await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
       _lastStudentId = '';
@@ -369,10 +419,13 @@ class LoginViewModel extends ChangeNotifier {
     }
 
     _isBusy = true;
+    _manualLoginInProgress = true;
     _errorMessage = null;
     _sessionExpired = false;
     _statusMessage = appL10n.loginVmConnecting;
     notifyListeners();
+    // 两次登录共用同一个会话，先等自动登录结束。
+    await _silentReloginInFlight;
 
     final trimmedId = studentId.trim();
     final savedId = await _settingsRepository.loadLastStudentId();
@@ -449,6 +502,10 @@ class LoginViewModel extends ChangeNotifier {
         _isDemoMode = false;
         _sessionEpoch++;
         await _settingsRepository.saveIsLoggedIn(true);
+        // 登录页只在同步成功后保存新密码，因此到这里才恢复自动登录。
+        if (_session.lastLoginVerifiedCredentials) {
+          _savedPasswordRejected = false;
+        }
         _needsCaptcha = false;
         _captchaBytes = null;
         return true;
@@ -546,6 +603,7 @@ class LoginViewModel extends ChangeNotifier {
         _isAuthenticated = true;
         _isDemoMode = false;
         _sessionEpoch++;
+        _savedPasswordRejected = false;
         switchedCommitted = true;
       } catch (e) {
         Future<void> bestEffort(Future<void> Function() action) async {
@@ -645,6 +703,7 @@ class LoginViewModel extends ChangeNotifier {
       _errorMessage = appL10n.loginVmSyncFailed('$e');
       return false;
     } finally {
+      _manualLoginInProgress = false;
       _isBusy = false;
       notifyListeners();
     }
@@ -711,7 +770,7 @@ class LoginViewModel extends ChangeNotifier {
   /// 进入或回到应用时静默抓取成绩与考试，发现新成绩或新考试时返回本次变动。
   ///
   /// 未登录、演示模式、正在同步或距上次不足 [autoRefreshInterval] 时跳过；
-  /// 会话过期、网络异常等失败不提示用户，也不改动现有状态文字。
+  /// 会话过期时尝试自动登录；仍失败或网络异常时不提示用户，也不改动现有状态文字。
   Future<SyncDiffSnapshot?> autoRefreshScoresAndExams({DateTime? now}) async {
     final at = now ?? DateTime.now();
     if (!_isAuthenticated || _isDemoMode || _isBusy) return null;
@@ -727,12 +786,14 @@ class LoginViewModel extends ChangeNotifier {
     try {
       _session.useWebVpn = _settingsVm.settings.useWebVpn;
       _session.proxyBaseUrl = _settingsVm.settings.proxyBaseUrl;
-      await _performJwcSync(
-        syncSchedule: false,
-        syncScores: true,
-        syncExams: true,
-        successPrefix: appL10n.loginVmAutoRefreshed,
-        keepExistingOnEmpty: true,
+      await runWithAutoRelogin(
+        () => _performJwcSync(
+          syncSchedule: false,
+          syncScores: true,
+          syncExams: true,
+          successPrefix: appL10n.loginVmAutoRefreshed,
+          keepExistingOnEmpty: true,
+        ),
       );
     } catch (e) {
       _session.log.warn('AUTO', '自动刷新成绩/考试跳过: $e');
