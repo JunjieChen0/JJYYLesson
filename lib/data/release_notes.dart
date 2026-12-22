@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.2.0',
+      versionCode: 10220,
+      title: '在 App 里完成教学评价',
+      highlights: [
+        '成绩显示「请评教」时，点课程或学期旁的「去评教」就能直接评价，校园功能里也有入口',
+        '支持逐题填写、快速填写和保存草稿，已保存的草稿确认后可以一次提交',
+        '评价提交后不能修改；这是首个版本，建议先保存一份草稿，确认无误再提交',
+      ],
+      titleEn: 'Course evaluation inside the app',
+      highlightsEn: [
+        'When a grade is locked until you evaluate, tap the course or "Evaluate" next to the term; there is also an entry in Campus tools',
+        'Answer question by question, use quick fill, save drafts, and submit saved drafts together after confirming',
+        'Submitted evaluations cannot be changed. This is the first version, so save a draft and check it before submitting',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.1.0',
       versionCode: 10210,
       title: '登录过期自动恢复',
