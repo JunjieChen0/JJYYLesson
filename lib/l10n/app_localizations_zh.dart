@@ -5651,4 +5651,70 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get relayPassword => '统一认证密码';
+
+  @override
+  String get signUpTitle => '邮箱验证';
+
+  @override
+  String get signUpBody => '输入邮箱获取验证码，验证后就能使用，这台设备只需要做一次。';
+
+  @override
+  String get signUpTrial => '用学校邮箱可以直接使用。用其他邮箱时，需要在 7 天内成功登录一次教务，之前最多尝试 5 次。';
+
+  @override
+  String get signUpPrivacy =>
+      '服务器只保存你的邮箱、注册时间、最近使用日期和当天请求次数，用来管理使用者；不保存学号、密码和课表。想删除记录，请联系分享网址给你的人。';
+
+  @override
+  String get signUpEmail => '邮箱';
+
+  @override
+  String get signUpSend => '获取验证码';
+
+  @override
+  String signUpSent(Object p0) {
+    return '验证码已发到 $p0，10 分钟内有效。没收到时看看垃圾邮件。';
+  }
+
+  @override
+  String get signUpCode => '6 位验证码';
+
+  @override
+  String get signUpVerify => '验证';
+
+  @override
+  String get signUpBack => '换个邮箱或重新发送';
+
+  @override
+  String get signUpUseInvite => '我有邀请码';
+
+  @override
+  String get signUpUseEmail => '用邮箱验证';
+
+  @override
+  String get signUpBadEmail => '请填写学校邮箱，或 QQ、163、Gmail、Outlook 等常用邮箱';
+
+  @override
+  String get signUpClosed => '现在暂停新用户注册，请稍后再试';
+
+  @override
+  String get signUpTooMany => '发送太频繁，请 1 分钟后再试；每个邮箱每天最多 5 次';
+
+  @override
+  String get signUpMailFailed => '验证码暂时发不出去，请稍后再试';
+
+  @override
+  String get signUpWrongCode => '验证码不对，请再检查一下';
+
+  @override
+  String get signUpExpired => '验证码已失效，请重新获取';
+
+  @override
+  String get signUpBlocked => '这个邮箱已停用';
+
+  @override
+  String get relayTrialUsedUp => '登录尝试次数已用完，这个邮箱已停用';
+
+  @override
+  String get relayUnverified => '请先退出并重新登录一次教务，完成身份验证';
 }

@@ -5848,4 +5848,77 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get relayPassword => 'Password (unified auth)';
+
+  @override
+  String get signUpTitle => 'Verify your email';
+
+  @override
+  String get signUpBody =>
+      'Enter your email to get a code. You only need to do this once on this device.';
+
+  @override
+  String get signUpTrial =>
+      'A school mailbox works right away. With any other mailbox, sign in to the academic system successfully within 7 days; you have 5 attempts until then.';
+
+  @override
+  String get signUpPrivacy =>
+      'The server stores only your email, sign-up time, last day of use and today\'s request count, to manage who uses it. It does not store your student ID, password or timetable. To have your record deleted, contact the person who shared this address.';
+
+  @override
+  String get signUpEmail => 'Email';
+
+  @override
+  String get signUpSend => 'Send code';
+
+  @override
+  String signUpSent(Object p0) {
+    return 'A code was sent to $p0 and is valid for 10 minutes. Check your spam folder if it does not arrive.';
+  }
+
+  @override
+  String get signUpCode => '6-digit code';
+
+  @override
+  String get signUpVerify => 'Verify';
+
+  @override
+  String get signUpBack => 'Change email or resend';
+
+  @override
+  String get signUpUseInvite => 'I have an invite code';
+
+  @override
+  String get signUpUseEmail => 'Verify by email';
+
+  @override
+  String get signUpBadEmail =>
+      'Use your school mailbox or a common one such as QQ, 163, Gmail or Outlook';
+
+  @override
+  String get signUpClosed => 'New sign-ups are paused. Try again later';
+
+  @override
+  String get signUpTooMany =>
+      'Too many codes requested. Try again in a minute; each mailbox gets at most 5 a day';
+
+  @override
+  String get signUpMailFailed =>
+      'The code cannot be sent right now. Try again later';
+
+  @override
+  String get signUpWrongCode => 'That code is not correct';
+
+  @override
+  String get signUpExpired => 'This code is no longer valid. Request a new one';
+
+  @override
+  String get signUpBlocked => 'This mailbox has been disabled';
+
+  @override
+  String get relayTrialUsedUp =>
+      'No sign-in attempts left; this mailbox has been disabled';
+
+  @override
+  String get relayUnverified =>
+      'Sign out and sign in to the academic system again to finish verification';
 }

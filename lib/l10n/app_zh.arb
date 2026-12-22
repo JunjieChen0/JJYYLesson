@@ -4098,5 +4098,31 @@
       "p0": {}
     }
   },
-  "relayPassword": "统一认证密码"
+  "relayPassword": "统一认证密码",
+  "signUpTitle": "邮箱验证",
+  "signUpBody": "输入邮箱获取验证码，验证后就能使用，这台设备只需要做一次。",
+  "signUpTrial": "用学校邮箱可以直接使用。用其他邮箱时，需要在 7 天内成功登录一次教务，之前最多尝试 5 次。",
+  "signUpPrivacy": "服务器只保存你的邮箱、注册时间、最近使用日期和当天请求次数，用来管理使用者；不保存学号、密码和课表。想删除记录，请联系分享网址给你的人。",
+  "signUpEmail": "邮箱",
+  "signUpSend": "获取验证码",
+  "signUpSent": "验证码已发到 {p0}，10 分钟内有效。没收到时看看垃圾邮件。",
+  "@signUpSent": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "signUpCode": "6 位验证码",
+  "signUpVerify": "验证",
+  "signUpBack": "换个邮箱或重新发送",
+  "signUpUseInvite": "我有邀请码",
+  "signUpUseEmail": "用邮箱验证",
+  "signUpBadEmail": "请填写学校邮箱，或 QQ、163、Gmail、Outlook 等常用邮箱",
+  "signUpClosed": "现在暂停新用户注册，请稍后再试",
+  "signUpTooMany": "发送太频繁，请 1 分钟后再试；每个邮箱每天最多 5 次",
+  "signUpMailFailed": "验证码暂时发不出去，请稍后再试",
+  "signUpWrongCode": "验证码不对，请再检查一下",
+  "signUpExpired": "验证码已失效，请重新获取",
+  "signUpBlocked": "这个邮箱已停用",
+  "relayTrialUsedUp": "登录尝试次数已用完，这个邮箱已停用",
+  "relayUnverified": "请先退出并重新登录一次教务，完成身份验证"
 }

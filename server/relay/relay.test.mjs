@@ -11,6 +11,7 @@ import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import { createHandler } from './relay.mjs';
+import { openUserStore } from './user_store.mjs';
 
 const CODE = 'GOODCODE22';
 const seen = [];
@@ -54,7 +55,8 @@ before(async () => {
   invitesFile = join(parent, 'invites.json');
   await writeFile(invitesFile, JSON.stringify({ [CODE]: '测试' }));
   relay = await listen(createHandler({
-    invitesFile, webRoot, allowedOrigins: new Set([target]),
+    invitesFile, webRoot, store: openUserStore(':memory:'),
+    allowedOrigins: new Set([target]),
   }));
   base = originOf(relay);
 });
@@ -174,9 +176,11 @@ test('relays nothing without a valid invite code', async () => {
 test('limits requests, logins and wrong codes', async () => {
   const minute = 60_000;
   const limited = await listen(createHandler({
-    invitesFile, webRoot, allowedOrigins: new Set([target]), loginOrigin: target,
+    invitesFile, webRoot, store: openUserStore(':memory:'),
+    allowedOrigins: new Set([target]), loginOrigin: target,
     limits: {
       requests: { max: 4, windowMs: minute },
+      trialRequests: { max: 4, windowMs: minute },
       logins: { max: 1, windowMs: minute },
       wrongCode: { max: 1, windowMs: minute },
     },

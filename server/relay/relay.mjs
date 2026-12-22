@@ -1,9 +1,11 @@
 // JJYY课表网页版的中转服务：浏览器不能跨域访问教务，由这里代发请求。
 // 不保存、不记录密码、Cookie 或页面内容；登录状态只在用户的浏览器里。
 //
-// 网页本身公开；转发请求必须带有效邀请码（用 invite.mjs 管理）。
+// 网页本身公开；转发请求必须带有效凭证：邮箱注册得到的（用 users.mjs 管理），
+// 或手动发放的邀请码（用 invite.mjs 管理）。
 //
-// 环境变量：INVITES_FILE（邀请码文件）、WEB_ROOT（网页目录）、PORT、
+// 环境变量：INVITES_FILE（邀请码文件）、USERS_DB（用户库）、MAIL_CONFIG（发信
+// 设置，缺少时不能注册）、WEB_ROOT（网页目录）、PORT、
 // TLS_CERT / TLS_KEY（证书；缺少时只监听本机）。
 import { createServer as createHttp, request as httpRequest } from 'node:http';
 import { createServer as createHttps, request as httpsRequest } from 'node:https';
@@ -14,6 +16,11 @@ import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
+
+import { createAccounts } from './accounts.mjs';
+import { createLimiter, MINUTE_MS } from './limits.mjs';
+import { createMailer } from './mailer.mjs';
+import { openUserStore } from './user_store.mjs';
 import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
@@ -34,6 +41,7 @@ const RESPONSE_HEADERS = new Set([
   'content-type', 'content-disposition', 'location', 'set-cookie',
 ]);
 const MAX_REQUEST_BYTES = 1024 * 1024;
+const MAX_ACCOUNT_BYTES = 1024;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 20_000;
 const MAX_CONCURRENT = 20;
@@ -41,10 +49,18 @@ const MAX_CONNECTIONS = 300;
 const CHUNK_BYTES = 64 * 1024;
 const CLIENT_TIMEOUT_MS = 30_000;
 const IDS_ORIGIN = 'https://ids.njust.edu.cn';
-const MINUTE_MS = 60_000;
-/** Each limit counts per invite code, except wrongCode: per client address. */
+const CLEANUP_INTERVAL_MS = 60 * MINUTE_MS;
+const LOGIN_PATH = '/authserver/login';
+const MAX_LOGIN_BYTES = 64 * 1024;
+const MAX_DECODE_ROUNDS = 5;
+/** What the app sends. Another charset could hide a password field from us. */
+const REQUEST_TYPE =
+  /^application\/(x-www-form-urlencoded|json)(\s*;\s*charset=utf-8)?\s*$/i;
+const PASSWORD_FIELD = /passw|pwd|encoded/i;
+/** Each limit counts per user, except wrongCode: per client address. */
 const LIMITS = {
   requests: { max: 300, windowMs: MINUTE_MS },
+  trialRequests: { max: 60, windowMs: MINUTE_MS },
   logins: { max: 10, windowMs: 10 * MINUTE_MS },
   wrongCode: { max: 30, windowMs: 10 * MINUTE_MS },
 };
@@ -62,22 +78,6 @@ class RelayError extends Error {
     super(message);
     this.status = status;
   }
-}
-
-/** Returns a function that counts a hit and tells whether it is allowed. */
-function createLimiter({ max, windowMs }) {
-  let windowEnd = 0;
-  let counts = new Map();
-  return (id) => {
-    const now = Date.now();
-    if (now >= windowEnd) {
-      windowEnd = now + windowMs;
-      counts = new Map();
-    }
-    const count = (counts.get(id) ?? 0) + 1;
-    counts.set(id, count);
-    return count <= max;
-  };
 }
 
 async function readBody(stream, limit, status) {
@@ -114,7 +114,47 @@ function parseEnvelope(raw, allowedOrigins) {
       .filter(([name, value]) =>
         REQUEST_HEADERS.has(name) && typeof value === 'string'),
   );
+  if (!REQUEST_TYPE.test(forwarded['content-type'] ?? 'application/json')) {
+    throw new RelayError(415, 'content type not allowed');
+  }
   return { method, target, headers: forwarded, body: Buffer.from(body, 'utf8') };
+}
+
+/** Whether this request could test a password, on whichever school site. */
+function isPasswordAttempt({ method, target, headers, body }, loginOrigin) {
+  const hasPassword = (params) => [...params.keys()].some((k) => PASSWORD_FIELD.test(k));
+  if (hasPassword(target.searchParams)) return true;
+  if (method !== 'POST') return false;
+  const isForm = /^application\/x-www-form-urlencoded\b/i.test(headers['content-type'] ?? '');
+  // Other encodings are not inspected, so they count when sent to the login site.
+  if (!isForm) return target.origin === loginOrigin;
+  return hasPassword(new URLSearchParams(body.toString('utf8')));
+}
+
+/** Whether [text] contains "ticket", even percent-encoded several times. */
+function mentionsTicket(text) {
+  let current = text;
+  for (let round = 0; round < MAX_DECODE_ROUNDS; round++) {
+    const decoded = current.replace(/%([0-9a-f]{2})/gi,
+      (_, hex) => String.fromCharCode(Number.parseInt(hex, 16)));
+    if (decoded === current) return /ticket/i.test(current);
+    current = decoded;
+  }
+  return true;
+}
+
+/**
+ * Whether the login site confirmed a sign-in by issuing a ticket. It also
+ * redirects to addresses taken from the request (logout, gateway), so requests
+ * that bring the word themselves prove nothing.
+ */
+function grantsTicket({ method, target, body }, { status, headers }, loginOrigin) {
+  if (target.origin !== loginOrigin || target.pathname !== LOGIN_PATH) return false;
+  if (status < 300 || status >= 400) return false;
+  const location = headers.find(([name]) => name === 'location')?.[1] ?? '';
+  if (!/[?&]ticket=ST-/.test(location)) return false;
+  return !mentionsTicket(target.href) &&
+    (method === 'GET' || !mentionsTicket(body.toString('utf8')));
 }
 
 function sendUpstream({ method, target, headers, body }) {
@@ -173,22 +213,31 @@ function* chunksOf(buffer) {
   }
 }
 
-/** Creates the request handler. The last three options exist for tests. */
+/** Creates the request handler. The options after [sendCode] exist for tests. */
 export function createHandler({
-  invitesFile, webRoot,
+  invitesFile, webRoot, store, sendCode,
   allowedOrigins = ALLOWED_ORIGINS, loginOrigin = IDS_ORIGIN, limits = LIMITS,
+  accountLimits,
 }) {
   if (!invitesFile || !webRoot) {
     throw new Error('INVITES_FILE and WEB_ROOT are required');
   }
   const files = new Map();
   const allowRequest = createLimiter(limits.requests);
+  const allowTrialRequest = createLimiter(limits.trialRequests);
   const allowLogin = createLimiter(limits.logins);
   const allowWrongCode = createLimiter(limits.wrongCode);
+  const accounts = createAccounts({
+    store, sendCode, limits: accountLimits,
+    fail: (status, message) => new RelayError(status, message),
+  });
   let active = 0;
 
-  /** Returns the caller's invite code. Read every time, so removals are instant. */
-  async function requireInvite(req) {
+  /** Returns who is calling. Looked up every time, so blocking is instant. */
+  async function requireUser(req) {
+    const code = req.headers['x-invite'] ?? '';
+    const user = store.userOf(code);
+    if (user) return { id: user.email, email: user.email, trial: user.status === 'trial' };
     let invites;
     try {
       invites = JSON.parse(await readFile(invitesFile, 'utf8'));
@@ -197,8 +246,7 @@ export function createHandler({
       process.stderr.write('invites file is unreadable\n');
       throw new RelayError(503, 'invites unavailable');
     }
-    const code = req.headers['x-invite'] ?? '';
-    if (Object.hasOwn(invites, code)) return code;
+    if (Object.hasOwn(invites, code)) return { id: code };
     throw new RelayError(401, 'invalid invite');
   }
 
@@ -226,7 +274,7 @@ export function createHandler({
   /** Lets the page check a code that was typed in. */
   async function checkInvite(req, res) {
     try {
-      await requireInvite(req);
+      await requireUser(req);
     } catch (error) {
       if (error.status === 401 && !allowWrongCode(req.socket.remoteAddress)) {
         throw new RelayError(429, 'too many attempts');
@@ -264,20 +312,72 @@ export function createHandler({
     await pipeline(Readable.from(chunksOf(body)), res);
   }
 
+  /** Limits password attempts, and what users may do before they are verified. */
+  function checkAttempt(user, envelope, isAttempt) {
+    const isLoginSite = envelope.target.origin === loginOrigin;
+    if (isLoginSite && envelope.body.length > MAX_LOGIN_BYTES) {
+      throw new RelayError(413, 'too large');
+    }
+    if (user.trial && envelope.method !== 'GET' && !isLoginSite) {
+      throw new RelayError(409, 'not verified yet');
+    }
+    if (!isAttempt) return;
+    if (!allowLogin(user.id)) throw new RelayError(429, 'too many logins');
+    if (user.trial && !store.takeAttempt(user.email)) {
+      store.block(user.email);
+      throw new RelayError(423, 'trial used up');
+    }
+  }
+
+  /** Reads a JSON request; the type check keeps other web sites out. */
+  async function readJson(req) {
+    if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) {
+      throw new RelayError(415, 'JSON only');
+    }
+    const raw = await readBody(req, MAX_ACCOUNT_BYTES, 413);
+    let data;
+    try {
+      data = JSON.parse(raw.toString('utf8'));
+    } catch {
+      data = null;
+    }
+    if (data?.constructor !== Object) throw new RelayError(400, 'invalid JSON');
+    return data;
+  }
+
+  const actions = {
+    relay,
+    invite: checkInvite,
+    register: async (req, res) => {
+      const request = await accounts.requestCode(
+        await readJson(req), req.socket.remoteAddress);
+      replyJson(res, 200, { request });
+    },
+    verify: async (req, res) =>
+      replyJson(res, 200, { token: accounts.verifyCode(await readJson(req)) }),
+  };
+
   async function relay(req, res) {
-    const invite = await requireInvite(req);
-    if (!allowRequest(invite)) throw new RelayError(429, 'too many requests');
+    const user = await requireUser(req);
+    const allow = user.trial ? allowTrialRequest : allowRequest;
+    if (!allow(user.id)) throw new RelayError(429, 'too many requests');
+    if (user.email) store.countRequest(user.email);
     const envelope = parseEnvelope(
       await readBody(req, MAX_REQUEST_BYTES, 413), allowedOrigins);
+    // A slow upload may have outlived the permission.
+    await requireUser(req);
     if (active >= MAX_CONCURRENT) throw new RelayError(503, 'busy');
     active++;
     try {
-      const isLogin = envelope.method === 'POST' &&
-        envelope.target.origin === loginOrigin;
-      if (isLogin && !allowLogin(invite)) {
-        throw new RelayError(429, 'too many logins');
+      const isAttempt = isPasswordAttempt(envelope, loginOrigin);
+      checkAttempt(user, envelope, isAttempt);
+      const result = await sendUpstream(envelope);
+      const isSignedIn = grantsTicket(envelope, result, loginOrigin);
+      if (isSignedIn && user.trial) store.promote(user.email);
+      if (isAttempt && !isSignedIn && envelope.target.origin === loginOrigin) {
+        accounts.noteFailedLogin();
       }
-      replyJson(res, 200, await sendUpstream(envelope));
+      replyJson(res, 200, result);
     } finally {
       active--;
     }
@@ -286,13 +386,9 @@ export function createHandler({
   return async (req, res) => {
     try {
       const path = decodeURIComponent(req.url.split('?')[0].slice(1));
-      if (path === 'relay' || path === 'invite') {
+      if (Object.hasOwn(actions, path)) {
         if (req.method !== 'POST') throw new RelayError(405, 'POST only');
-        if (path === 'relay') {
-          await relay(req, res);
-        } else {
-          await checkInvite(req, res);
-        }
+        await actions[path](req, res);
       } else {
         if (req.method !== 'GET') throw new RelayError(405, 'GET only');
         await serveStatic(req, res, path);
@@ -316,8 +412,16 @@ export function createHandler({
 }
 
 function main() {
-  const { INVITES_FILE, WEB_ROOT, PORT = '8787', TLS_CERT, TLS_KEY } = process.env;
-  const handler = createHandler({ invitesFile: INVITES_FILE, webRoot: WEB_ROOT });
+  const {
+    INVITES_FILE, USERS_DB, MAIL_CONFIG, WEB_ROOT, PORT = '8787', TLS_CERT, TLS_KEY,
+  } = process.env;
+  const store = openUserStore(USERS_DB);
+  store.removeStaleTrials();
+  setInterval(store.removeStaleTrials, CLEANUP_INTERVAL_MS);
+  const handler = createHandler({
+    invitesFile: INVITES_FILE, webRoot: WEB_ROOT, store,
+    sendCode: createMailer(MAIL_CONFIG),
+  });
   if (!TLS_CERT || !TLS_KEY) {
     // Passwords pass through here, so plain HTTP stays on this machine.
     createHttp(handler).listen(Number(PORT), '127.0.0.1');

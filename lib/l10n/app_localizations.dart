@@ -9922,6 +9922,132 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'统一认证密码'**
   String get relayPassword;
+
+  /// No description provided for @signUpTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱验证'**
+  String get signUpTitle;
+
+  /// No description provided for @signUpBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入邮箱获取验证码，验证后就能使用，这台设备只需要做一次。'**
+  String get signUpBody;
+
+  /// No description provided for @signUpTrial.
+  ///
+  /// In zh, this message translates to:
+  /// **'用学校邮箱可以直接使用。用其他邮箱时，需要在 7 天内成功登录一次教务，之前最多尝试 5 次。'**
+  String get signUpTrial;
+
+  /// No description provided for @signUpPrivacy.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器只保存你的邮箱、注册时间、最近使用日期和当天请求次数，用来管理使用者；不保存学号、密码和课表。想删除记录，请联系分享网址给你的人。'**
+  String get signUpPrivacy;
+
+  /// No description provided for @signUpEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'邮箱'**
+  String get signUpEmail;
+
+  /// No description provided for @signUpSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取验证码'**
+  String get signUpSend;
+
+  /// No description provided for @signUpSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码已发到 {p0}，10 分钟内有效。没收到时看看垃圾邮件。'**
+  String signUpSent(Object p0);
+
+  /// No description provided for @signUpCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'6 位验证码'**
+  String get signUpCode;
+
+  /// No description provided for @signUpVerify.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证'**
+  String get signUpVerify;
+
+  /// No description provided for @signUpBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'换个邮箱或重新发送'**
+  String get signUpBack;
+
+  /// No description provided for @signUpUseInvite.
+  ///
+  /// In zh, this message translates to:
+  /// **'我有邀请码'**
+  String get signUpUseInvite;
+
+  /// No description provided for @signUpUseEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'用邮箱验证'**
+  String get signUpUseEmail;
+
+  /// No description provided for @signUpBadEmail.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写学校邮箱，或 QQ、163、Gmail、Outlook 等常用邮箱'**
+  String get signUpBadEmail;
+
+  /// No description provided for @signUpClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'现在暂停新用户注册，请稍后再试'**
+  String get signUpClosed;
+
+  /// No description provided for @signUpTooMany.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送太频繁，请 1 分钟后再试；每个邮箱每天最多 5 次'**
+  String get signUpTooMany;
+
+  /// No description provided for @signUpMailFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码暂时发不出去，请稍后再试'**
+  String get signUpMailFailed;
+
+  /// No description provided for @signUpWrongCode.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码不对，请再检查一下'**
+  String get signUpWrongCode;
+
+  /// No description provided for @signUpExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码已失效，请重新获取'**
+  String get signUpExpired;
+
+  /// No description provided for @signUpBlocked.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个邮箱已停用'**
+  String get signUpBlocked;
+
+  /// No description provided for @relayTrialUsedUp.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录尝试次数已用完，这个邮箱已停用'**
+  String get relayTrialUsedUp;
+
+  /// No description provided for @relayUnverified.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先退出并重新登录一次教务，完成身份验证'**
+  String get relayUnverified;
 }
 
 class _AppLocalizationsDelegate

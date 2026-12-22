@@ -55,11 +55,13 @@ class RelayClient extends http.BaseClient {
     } on http.ClientException {
       throw http.ClientException(appL10n.relayUnreachable, request.url);
     }
-    if (reply.statusCode == 401) await invite.forget(code);
+    if (const [401, 423].contains(reply.statusCode)) await invite.forget(code);
     if (reply.statusCode != 200) {
       throw http.ClientException(
         switch (reply.statusCode) {
           401 => appL10n.inviteRejected,
+          409 => appL10n.relayUnverified,
+          423 => appL10n.relayTrialUsedUp,
           429 => appL10n.relayLimited,
           _ => appL10n.relayFailed(reply.statusCode),
         },

@@ -1810,5 +1810,26 @@
       "p0": {}
     }
   },
-  "relayPassword": "Password (unified auth)"
+  "relayPassword": "Password (unified auth)",
+  "signUpTitle": "Verify your email",
+  "signUpBody": "Enter your email to get a code. You only need to do this once on this device.",
+  "signUpTrial": "A school mailbox works right away. With any other mailbox, sign in to the academic system successfully within 7 days; you have 5 attempts until then.",
+  "signUpPrivacy": "The server stores only your email, sign-up time, last day of use and today's request count, to manage who uses it. It does not store your student ID, password or timetable. To have your record deleted, contact the person who shared this address.",
+  "signUpEmail": "Email",
+  "signUpSend": "Send code",
+  "signUpSent": "A code was sent to {p0} and is valid for 10 minutes. Check your spam folder if it does not arrive.",
+  "signUpCode": "6-digit code",
+  "signUpVerify": "Verify",
+  "signUpBack": "Change email or resend",
+  "signUpUseInvite": "I have an invite code",
+  "signUpUseEmail": "Verify by email",
+  "signUpBadEmail": "Use your school mailbox or a common one such as QQ, 163, Gmail or Outlook",
+  "signUpClosed": "New sign-ups are paused. Try again later",
+  "signUpTooMany": "Too many codes requested. Try again in a minute; each mailbox gets at most 5 a day",
+  "signUpMailFailed": "The code cannot be sent right now. Try again later",
+  "signUpWrongCode": "That code is not correct",
+  "signUpExpired": "This code is no longer valid. Request a new one",
+  "signUpBlocked": "This mailbox has been disabled",
+  "relayTrialUsedUp": "No sign-in attempts left; this mailbox has been disabled",
+  "relayUnverified": "Sign out and sign in to the academic system again to finish verification"
 }

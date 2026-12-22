@@ -60,3 +60,6 @@ android/app/*.keystore
 feedback_secrets.json
 
 
+
+# Relay server
+/server/relay/node_modules/

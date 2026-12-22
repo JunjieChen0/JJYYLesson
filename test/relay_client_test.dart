@@ -145,37 +145,102 @@ void main() {
     expect(prefs.getString(RelayInvite.storageKey), isNull);
   });
 
+  test('explains and forgets a mailbox that used up its attempts', () async {
+    final client = RelayClient(
+      invite: invite,
+      endpoint: endpoint,
+      inner: MockClient((_) async => http.Response('{}', 423)),
+    );
+    await expectLater(
+      client.get(Uri.parse('https://bkjw.njust.edu.cn/')),
+      throwsA(isA<http.ClientException>()),
+    );
+    expect(invite.value, isNull);
+  });
+
+  Future<void> pumpPage(WidgetTester tester, RelayInvite invite) =>
+      tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh', 'CN'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: const [Locale('zh', 'CN')],
+          home: InvitePage(invite: invite),
+        ),
+      );
+
+  Future<void> submit(WidgetTester tester, String field, String text) async {
+    await tester.enterText(find.byKey(ValueKey('invite_${field}_field')), text);
+    await tester.tap(find.byKey(const ValueKey('invite_submit_btn')));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('invite page explains a wrong code and stores a good one',
       (tester) async {
     await invite.forget('GOODCODE22');
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('zh', 'CN'),
-        localizationsDelegates: const [
-          AppLocalizations.delegate,
-          ...GlobalMaterialLocalizations.delegates,
-        ],
-        supportedLocales: const [Locale('zh', 'CN')],
-        home: InvitePage(invite: invite),
-      ),
-    );
-    Future<void> submit(String code) async {
-      await tester.enterText(
-        find.byKey(const ValueKey('invite_code_field')),
-        code,
-      );
-      await tester.tap(find.byKey(const ValueKey('invite_submit_btn')));
-      await tester.pumpAndSettle();
-    }
+    await pumpPage(tester, invite);
+    await tester.tap(find.text('我有邀请码'));
+    await tester.pumpAndSettle();
 
-    await submit('中文');
+    await submit(tester, 'invite', '中文');
     expect(find.text('邀请码无效或已停用'), findsOneWidget);
     inviteStatus = 429;
-    await submit('WRONGCODE2');
+    await submit(tester, 'invite', 'WRONGCODE2');
     expect(find.text('输错次数太多，请 10 分钟后再试'), findsOneWidget);
     expect(invite.value, isNull);
     inviteStatus = 200;
-    await submit(' goodcode 33 ');
+    await submit(tester, 'invite', ' goodcode 33 ');
     expect(invite.value, 'GOODCODE33');
+  });
+
+  testWidgets('a mailbox is verified with the mailed code', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final sent = <(String, Object?)>[];
+    var status = 400;
+    final signUp = await RelayInvite.load(
+      endpoint: Uri.parse('https://relay.example/invite'),
+      client: MockClient((request) async {
+        expect(request.headers['content-type'], contains('application/json'));
+        sent.add((request.url.path, jsonDecode(request.body)));
+        return http.Response('{"request":"R1","token":"TOKEN1"}', status);
+      }),
+    );
+    await pumpPage(tester, signUp);
+
+    await submit(tester, 'email', 'a@example.com');
+    expect(find.textContaining('请填写学校邮箱'), findsOneWidget);
+    status = 200;
+    await submit(tester, 'email', ' a@qq.com ');
+    expect(sent.last.$1, '/register');
+    expect(find.textContaining('已发到 a@qq.com'), findsOneWidget);
+
+    // Reloading the page keeps the step.
+    await tester.pumpWidget(const SizedBox());
+    await pumpPage(
+      tester,
+      await RelayInvite.load(endpoint: Uri.parse('https://relay.example/')),
+    );
+    expect(find.textContaining('已发到 a@qq.com'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await pumpPage(tester, signUp);
+
+    status = 401;
+    await submit(tester, 'mailCode', '000000');
+    expect(find.text('验证码不对，请再检查一下'), findsOneWidget);
+    status = 423;
+    await submit(tester, 'mailCode', '000000');
+    expect(find.text('这个邮箱已停用'), findsOneWidget);
+    expect(signUp.value, isNull);
+
+    status = 200;
+    await submit(tester, 'mailCode', '123 456');
+    expect(sent.last.$1, '/verify');
+    expect(sent.last.$2, {'request': 'R1', 'code': '123456'});
+    expect(signUp.value, 'TOKEN1');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RelayInvite.storageKey), 'TOKEN1');
+    expect(prefs.getStringList(RelayInvite.pendingKey), isNull);
   });
 }
