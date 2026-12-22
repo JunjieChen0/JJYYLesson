@@ -1,15 +1,20 @@
 // JJYY课表网页版的中转服务：浏览器不能跨域访问教务，由这里代发请求。
 // 不保存、不记录密码、Cookie 或页面内容；登录状态只在用户的浏览器里。
 //
-// 环境变量：RELAY_KEY（访问路径，至少 16 位）、WEB_ROOT（网页目录）、
-// PORT、TLS_CERT / TLS_KEY（证书；缺少时只监听本机）。
+// 网页本身公开；转发请求必须带有效邀请码（用 invite.mjs 管理）。
+//
+// 环境变量：INVITES_FILE（邀请码文件）、WEB_ROOT（网页目录）、PORT、
+// TLS_CERT / TLS_KEY（证书；缺少时只监听本机）。
 import { createServer as createHttp, request as httpRequest } from 'node:http';
 import { createServer as createHttps, request as httpsRequest } from 'node:https';
 import { readFile } from 'node:fs/promises';
 import { readFileSync, watchFile } from 'node:fs';
 import { extname, join, normalize, sep } from 'node:path';
-import { gzipSync } from 'node:zlib';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const ALLOWED_ORIGINS = new Set([
@@ -32,8 +37,17 @@ const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 20_000;
 const MAX_CONCURRENT = 20;
+const MAX_CONNECTIONS = 300;
+const CHUNK_BYTES = 64 * 1024;
 const CLIENT_TIMEOUT_MS = 30_000;
-const MIN_KEY_LENGTH = 16;
+const IDS_ORIGIN = 'https://ids.njust.edu.cn';
+const MINUTE_MS = 60_000;
+/** Each limit counts per invite code, except wrongCode: per client address. */
+const LIMITS = {
+  requests: { max: 300, windowMs: MINUTE_MS },
+  logins: { max: 10, windowMs: 10 * MINUTE_MS },
+  wrongCode: { max: 30, windowMs: 10 * MINUTE_MS },
+};
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8', '.wasm': 'application/wasm',
@@ -41,11 +55,29 @@ const MIME = {
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.json', '.wasm', '.otf', '.ttf']);
 
+const compress = promisify(gzip);
+
 class RelayError extends Error {
   constructor(status, message) {
     super(message);
     this.status = status;
   }
+}
+
+/** Returns a function that counts a hit and tells whether it is allowed. */
+function createLimiter({ max, windowMs }) {
+  let windowEnd = 0;
+  let counts = new Map();
+  return (id) => {
+    const now = Date.now();
+    if (now >= windowEnd) {
+      windowEnd = now + windowMs;
+      counts = new Map();
+    }
+    const count = (counts.get(id) ?? 0) + 1;
+    counts.set(id, count);
+    return count <= max;
+  };
 }
 
 async function readBody(stream, limit, status) {
@@ -116,10 +148,10 @@ function sendUpstream({ method, target, headers, body }) {
   });
 }
 
-function reply(res, status, type, body, extra = {}) {
+function writeHead(res, status, type, length, extra = {}) {
   res.writeHead(status, {
     'Content-Type': type,
-    'Content-Length': Buffer.byteLength(body),
+    'Content-Length': length,
     'Cache-Control': 'no-store',
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
@@ -127,42 +159,81 @@ function reply(res, status, type, body, extra = {}) {
     'X-Robots-Tag': 'noindex',
     ...extra,
   });
+}
+
+function replyJson(res, status, data) {
+  const body = JSON.stringify(data);
+  writeHead(res, status, MIME['.json'], Buffer.byteLength(body));
   res.end(body);
 }
 
-const replyJson = (res, status, data) =>
-  reply(res, status, MIME['.json'], JSON.stringify(data));
-
-function keyMatches(actual, expected) {
-  const a = Buffer.from(actual);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
+function* chunksOf(buffer) {
+  for (let i = 0; i < buffer.length; i += CHUNK_BYTES) {
+    yield buffer.subarray(i, i + CHUNK_BYTES);
+  }
 }
 
-/** Creates the request handler. [allowedOrigins] is replaceable for tests. */
-export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }) {
-  if (!key || !/^[\w-]+$/.test(key) || key.length < MIN_KEY_LENGTH) {
-    throw new Error(`RELAY_KEY must have at least ${MIN_KEY_LENGTH} letters or digits`);
+/** Creates the request handler. The last three options exist for tests. */
+export function createHandler({
+  invitesFile, webRoot,
+  allowedOrigins = ALLOWED_ORIGINS, loginOrigin = IDS_ORIGIN, limits = LIMITS,
+}) {
+  if (!invitesFile || !webRoot) {
+    throw new Error('INVITES_FILE and WEB_ROOT are required');
   }
   const files = new Map();
+  const allowRequest = createLimiter(limits.requests);
+  const allowLogin = createLimiter(limits.logins);
+  const allowWrongCode = createLimiter(limits.wrongCode);
   let active = 0;
 
-  async function loadFile(path) {
-    const cached = files.get(path);
-    if (cached) return cached;
+  /** Returns the caller's invite code. Read every time, so removals are instant. */
+  async function requireInvite(req) {
+    let invites;
+    try {
+      invites = JSON.parse(await readFile(invitesFile, 'utf8'));
+      if (invites?.constructor !== Object) throw new TypeError('not an object');
+    } catch {
+      process.stderr.write('invites file is unreadable\n');
+      throw new RelayError(503, 'invites unavailable');
+    }
+    const code = req.headers['x-invite'] ?? '';
+    if (Object.hasOwn(invites, code)) return code;
+    throw new RelayError(401, 'invalid invite');
+  }
+
+  /** Caches the promise, so simultaneous first requests share the work. */
+  function loadFile(path) {
+    if (!files.has(path)) {
+      const loading = readWebFile(path);
+      files.set(path, loading);
+      loading.catch(() => files.delete(path));
+    }
+    return files.get(path);
+  }
+
+  async function readWebFile(path) {
     const ext = extname(path);
-    const raw = await readFile(join(webRoot, path));
-    const content = path === 'index.html'
-      ? Buffer.from(raw.toString('utf8').replace(/<base href="[^"]*">/, `<base href="/${key}/">`))
-      : raw;
-    const entry = {
+    const content = await readFile(join(webRoot, path));
+    return {
       type: MIME[ext] ?? 'application/octet-stream',
       content,
       etag: `"${createHash('sha256').update(content).digest('hex').slice(0, 32)}"`,
-      gzip: COMPRESSIBLE.has(ext) ? gzipSync(content) : null,
+      gzip: COMPRESSIBLE.has(ext) ? await compress(content) : null,
     };
-    files.set(path, entry);
-    return entry;
+  }
+
+  /** Lets the page check a code that was typed in. */
+  async function checkInvite(req, res) {
+    try {
+      await requireInvite(req);
+    } catch (error) {
+      if (error.status === 401 && !allowWrongCode(req.socket.remoteAddress)) {
+        throw new RelayError(429, 'too many attempts');
+      }
+      throw error;
+    }
+    replyJson(res, 200, { ok: true });
   }
 
   async function serveStatic(req, res, requested) {
@@ -183,19 +254,29 @@ export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }
       return;
     }
     const useGzip = file.gzip && /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
-    reply(res, 200, file.type, useGzip ? file.gzip : file.content, {
+    const body = useGzip ? file.gzip : file.content;
+    writeHead(res, 200, file.type, body.length, {
       ...caching,
       Vary: 'Accept-Encoding',
       ...(useGzip && { 'Content-Encoding': 'gzip' }),
     });
+    // In pieces: a client that stops reading must not hold a copy in memory.
+    await pipeline(Readable.from(chunksOf(body)), res);
   }
 
   async function relay(req, res) {
+    const invite = await requireInvite(req);
+    if (!allowRequest(invite)) throw new RelayError(429, 'too many requests');
+    const envelope = parseEnvelope(
+      await readBody(req, MAX_REQUEST_BYTES, 413), allowedOrigins);
     if (active >= MAX_CONCURRENT) throw new RelayError(503, 'busy');
     active++;
     try {
-      const envelope = parseEnvelope(
-        await readBody(req, MAX_REQUEST_BYTES, 413), allowedOrigins);
+      const isLogin = envelope.method === 'POST' &&
+        envelope.target.origin === loginOrigin;
+      if (isLogin && !allowLogin(invite)) {
+        throw new RelayError(429, 'too many logins');
+      }
       replyJson(res, 200, await sendUpstream(envelope));
     } finally {
       active--;
@@ -204,17 +285,14 @@ export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }
 
   return async (req, res) => {
     try {
-      const pathname = req.url.split('?')[0];
-      const [, actualKey = '', ...rest] = pathname.split('/');
-      if (!keyMatches(actualKey, key)) throw new RelayError(404, 'not found');
-      if (rest.length === 0) {
-        res.writeHead(301, { Location: `/${key}/` }).end();
-        return;
-      }
-      const path = decodeURIComponent(rest.join('/'));
-      if (path === 'relay') {
+      const path = decodeURIComponent(req.url.split('?')[0].slice(1));
+      if (path === 'relay' || path === 'invite') {
         if (req.method !== 'POST') throw new RelayError(405, 'POST only');
-        await relay(req, res);
+        if (path === 'relay') {
+          await relay(req, res);
+        } else {
+          await checkInvite(req, res);
+        }
       } else {
         if (req.method !== 'GET') throw new RelayError(405, 'GET only');
         await serveStatic(req, res, path);
@@ -238,8 +316,8 @@ export function createHandler({ key, webRoot, allowedOrigins = ALLOWED_ORIGINS }
 }
 
 function main() {
-  const { RELAY_KEY, WEB_ROOT, PORT = '8787', TLS_CERT, TLS_KEY } = process.env;
-  const handler = createHandler({ key: RELAY_KEY, webRoot: WEB_ROOT });
+  const { INVITES_FILE, WEB_ROOT, PORT = '8787', TLS_CERT, TLS_KEY } = process.env;
+  const handler = createHandler({ invitesFile: INVITES_FILE, webRoot: WEB_ROOT });
   if (!TLS_CERT || !TLS_KEY) {
     // Passwords pass through here, so plain HTTP stays on this machine.
     createHttp(handler).listen(Number(PORT), '127.0.0.1');
@@ -248,6 +326,9 @@ function main() {
   const readTls = () => ({ cert: readFileSync(TLS_CERT), key: readFileSync(TLS_KEY) });
   const server = createHttps(readTls(), handler).listen(Number(PORT));
   server.requestTimeout = CLIENT_TIMEOUT_MS;
+  server.maxConnections = MAX_CONNECTIONS;
+  // Drops connections on which nothing moves, such as stalled downloads.
+  server.timeout = MINUTE_MS;
   // Certificates for an IP address last only days: pick up renewals.
   // Watch both files, as they are not replaced at the same moment.
   const reload = () => {

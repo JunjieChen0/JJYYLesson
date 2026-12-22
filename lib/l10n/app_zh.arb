@@ -4082,5 +4082,21 @@
   "webImportCopyFailed": "复制失败，请再点一次",
   "webImportSettingsTitle": "网页版（课表来自导入）",
   "webImportAgain": "重新导入",
-  "webRelayNotice": "试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。"
+  "webRelayNotice": "试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。",
+  "inviteTitle": "输入邀请码",
+  "inviteBody": "网页版目前只开放给受邀的同学。请输入分享给你的邀请码，只需要输入一次。",
+  "inviteLabel": "邀请码",
+  "inviteSubmit": "继续",
+  "inviteRejected": "邀请码无效或已停用",
+  "inviteLimited": "输错次数太多，请 10 分钟后再试",
+  "inviteUnreachable": "暂时连不上服务器，请稍后再试",
+  "relayUnreachable": "无法连接中转服务",
+  "relayLimited": "操作太频繁，请稍后再试",
+  "relayFailed": "中转服务返回 {p0}",
+  "@relayFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "relayPassword": "统一认证密码"
 }

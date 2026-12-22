@@ -5616,4 +5616,39 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get webRelayNotice =>
       '试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。';
+
+  @override
+  String get inviteTitle => '输入邀请码';
+
+  @override
+  String get inviteBody => '网页版目前只开放给受邀的同学。请输入分享给你的邀请码，只需要输入一次。';
+
+  @override
+  String get inviteLabel => '邀请码';
+
+  @override
+  String get inviteSubmit => '继续';
+
+  @override
+  String get inviteRejected => '邀请码无效或已停用';
+
+  @override
+  String get inviteLimited => '输错次数太多，请 10 分钟后再试';
+
+  @override
+  String get inviteUnreachable => '暂时连不上服务器，请稍后再试';
+
+  @override
+  String get relayUnreachable => '无法连接中转服务';
+
+  @override
+  String get relayLimited => '操作太频繁，请稍后再试';
+
+  @override
+  String relayFailed(Object p0) {
+    return '中转服务返回 $p0';
+  }
+
+  @override
+  String get relayPassword => '统一认证密码';
 }

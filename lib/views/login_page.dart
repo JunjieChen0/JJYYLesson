@@ -227,7 +227,7 @@ class _LoginPageState extends State<LoginPage> {
                 obscureText: _obscurePassword,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(
-                  labelText: context.l10n.login7,
+                  labelText: isWebRelay ? context.l10n.relayPassword : context.l10n.login7,
                   prefixIcon: const Icon(Icons.lock_outline),
                   border: const OutlineInputBorder(),
                   suffixIcon: IconButton(

@@ -3,11 +3,30 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:njust_schedule/l10n/l10n.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/relay_client.dart';
+import 'package:njust_schedule/services/relay_invite.dart';
+import 'package:njust_schedule/views/invite_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   final endpoint = Uri.parse('https://relay.example/key/relay');
+
+  late RelayInvite invite;
+  var inviteStatus = 200;
+
+  setUp(() async {
+    inviteStatus = 200;
+    SharedPreferences.setMockInitialValues(
+      {RelayInvite.storageKey: 'GOODCODE22'},
+    );
+    invite = await RelayInvite.load(
+      endpoint: Uri.parse('https://relay.example/invite'),
+      client: MockClient((_) async => http.Response('{}', inviteStatus)),
+    );
+  });
 
   http.Response envelope(
     int status, {
@@ -26,11 +45,14 @@ void main() {
   test('session keeps cookies and follows redirects through the relay',
       () async {
     final sent = <Map<String, dynamic>>[];
+    final invites = <String?>[];
     final session = NjustSession(
       client: RelayClient(
+      invite: invite,
         endpoint: endpoint,
         inner: MockClient((request) async {
           expect(request.url, endpoint);
+          invites.add(request.headers['X-Invite']);
           sent.add(jsonDecode(request.body) as Map<String, dynamic>);
           if (sent.length == 1) {
             return envelope(302, headers: [
@@ -59,6 +81,7 @@ void main() {
       formBody: {'name': '课表'},
     );
 
+    expect(invites, everyElement('GOODCODE22'));
     expect(sent.first['method'], 'POST');
     expect(sent.first['body'], 'name=${Uri.encodeQueryComponent('课表')}');
     expect(sent.last['method'], 'GET');
@@ -76,6 +99,7 @@ void main() {
 
   test('never shows the relay address when the network fails', () {
     final client = RelayClient(
+      invite: invite,
       endpoint: endpoint,
       inner: MockClient(
         (_) async => throw http.ClientException('offline', endpoint),
@@ -92,6 +116,7 @@ void main() {
 
   test('reports a relay failure as a network error', () {
     final client = RelayClient(
+      invite: invite,
       endpoint: endpoint,
       inner: MockClient((_) async => http.Response('{}', 502)),
     );
@@ -99,5 +124,58 @@ void main() {
       client.get(Uri.parse('https://bkjw.njust.edu.cn/')),
       throwsA(isA<http.ClientException>()),
     );
+  });
+
+  test('forgets a disabled invite code but keeps it on other errors', () async {
+    var status = 429;
+    final client = RelayClient(
+      invite: invite,
+      endpoint: endpoint,
+      inner: MockClient((_) async => http.Response('{}', status)),
+    );
+    final url = Uri.parse('https://bkjw.njust.edu.cn/');
+
+    await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
+    expect(invite.value, 'GOODCODE22');
+
+    status = 401;
+    await expectLater(client.get(url), throwsA(isA<http.ClientException>()));
+    expect(invite.value, isNull);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RelayInvite.storageKey), isNull);
+  });
+
+  testWidgets('invite page explains a wrong code and stores a good one',
+      (tester) async {
+    await invite.forget('GOODCODE22');
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh', 'CN'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          ...GlobalMaterialLocalizations.delegates,
+        ],
+        supportedLocales: const [Locale('zh', 'CN')],
+        home: InvitePage(invite: invite),
+      ),
+    );
+    Future<void> submit(String code) async {
+      await tester.enterText(
+        find.byKey(const ValueKey('invite_code_field')),
+        code,
+      );
+      await tester.tap(find.byKey(const ValueKey('invite_submit_btn')));
+      await tester.pumpAndSettle();
+    }
+
+    await submit('中文');
+    expect(find.text('邀请码无效或已停用'), findsOneWidget);
+    inviteStatus = 429;
+    await submit('WRONGCODE2');
+    expect(find.text('输错次数太多，请 10 分钟后再试'), findsOneWidget);
+    expect(invite.value, isNull);
+    inviteStatus = 200;
+    await submit(' goodcode 33 ');
+    expect(invite.value, 'GOODCODE33');
   });
 }

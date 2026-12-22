@@ -1,9 +1,12 @@
-"""构建中转版网页，并加入自带字体。
+"""构建网页版，并加入自带字体。
 
 网页引擎默认在用到汉字时才从谷歌下载字体，下载完之前显示方块；这里把常用汉字
 裁剪成一个字体随网页一起加载。只影响网页，不增加安卓安装包体积。
 
-    python tool/release/build_web_relay.py --flutter <flutter> --out <目录>
+    # 中转版（server/relay 提供网页，可直接登录）
+    python tool/release/build_web.py --flutter <flutter> --out <目录>
+    # 粘贴导入版（docs/app，发布到 GitHub Pages）
+    python tool/release/build_web.py --flutter <flutter> --out <目录> --pages
 
 需要 fonttools；--font 为 Noto Sans SC 可变字体（SIL OFL 1.1 许可）。
 """
@@ -18,7 +21,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = Path(__file__).resolve().parents[2]
-FAMILY = "JJYY Sans SC"  # lib/services/relay_client.dart: relayFontFallback
+FAMILY = "JJYY Sans SC"  # lib/services/relay_client.dart: webFontFallback
 DEFAULT_FONT = Path("C:/Windows/Fonts/NotoSansSC-VF.ttf")
 
 
@@ -52,12 +55,16 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--flutter", required=True)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--pages", action="store_true")
     parser.add_argument("--font", type=Path, default=DEFAULT_FONT)
     args = parser.parse_args()
 
+    # Pages loads the 37 MB engine from a CDN to keep it out of the repository.
+    variant = (["--base-href=/JJYYLesson/app/"] if args.pages else
+               ["--no-web-resources-cdn", "--dart-define=WEB_RELAY=true"])
     subprocess.run(
-        [args.flutter, "build", "web", "--release", "--no-web-resources-cdn",
-         "--dart-define=WEB_RELAY=true", "--output", str(args.out.resolve())],
+        [args.flutter, "build", "web", "--release", *variant,
+         "--output", str(args.out.resolve())],
         cwd=ROOT, check=True)
 
     assets = args.out / "assets"

@@ -9856,6 +9856,72 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。'**
   String get webRelayNotice;
+
+  /// No description provided for @inviteTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入邀请码'**
+  String get inviteTitle;
+
+  /// No description provided for @inviteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页版目前只开放给受邀的同学。请输入分享给你的邀请码，只需要输入一次。'**
+  String get inviteBody;
+
+  /// No description provided for @inviteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码'**
+  String get inviteLabel;
+
+  /// No description provided for @inviteSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get inviteSubmit;
+
+  /// No description provided for @inviteRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'邀请码无效或已停用'**
+  String get inviteRejected;
+
+  /// No description provided for @inviteLimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'输错次数太多，请 10 分钟后再试'**
+  String get inviteLimited;
+
+  /// No description provided for @inviteUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂时连不上服务器，请稍后再试'**
+  String get inviteUnreachable;
+
+  /// No description provided for @relayUnreachable.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接中转服务'**
+  String get relayUnreachable;
+
+  /// No description provided for @relayLimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作太频繁，请稍后再试'**
+  String get relayLimited;
+
+  /// No description provided for @relayFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'中转服务返回 {p0}'**
+  String relayFailed(Object p0);
+
+  /// No description provided for @relayPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一认证密码'**
+  String get relayPassword;
 }
 
 class _AppLocalizationsDelegate

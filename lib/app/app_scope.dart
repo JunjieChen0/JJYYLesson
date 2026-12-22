@@ -18,6 +18,7 @@ import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/onboarding_service.dart';
 import '../services/relay_client.dart';
+import '../services/relay_invite.dart';
 import '../services/system_integration_service.dart';
 import '../services/whats_new_service.dart';
 import '../viewmodels/course_notes_view_model.dart';
@@ -33,6 +34,7 @@ class AppController {
   AppController._({
     required this.diagnosticLog,
     required this.session,
+    required this.relayInvite,
     required this.updateService,
     required this.feedbackService,
     required this.systemIntegrationService,
@@ -55,6 +57,9 @@ class AppController {
 
   final DiagnosticLog diagnosticLog;
   final NjustSession session;
+
+  /// Only set in the web build that signs in through the relay.
+  final RelayInvite? relayInvite;
   final AppUpdateService updateService;
   final FeedbackService feedbackService;
   final SystemIntegrationService systemIntegrationService;
@@ -170,8 +175,13 @@ class AppController {
     }
 
     final log = session?.log ?? DiagnosticLog();
+    final relayInvite = isWebRelay ? await RelayInvite.load() : null;
     final effectiveSession = session ??
-        NjustSession(log: log, client: isWebRelay ? RelayClient() : null);
+        NjustSession(
+          log: log,
+          client:
+              relayInvite == null ? null : RelayClient(invite: relayInvite),
+        );
     final updateService = AppUpdateService();
     final fbService = feedbackService ?? FeedbackService();
     final sysIntegration = SystemIntegrationService();
@@ -224,6 +234,7 @@ class AppController {
     final controller = AppController._(
       diagnosticLog: log,
       session: effectiveSession,
+      relayInvite: relayInvite,
       updateService: updateService,
       feedbackService: fbService,
       systemIntegrationService: sysIntegration,
@@ -253,6 +264,7 @@ class AppController {
     courseNotesViewModel.removeListener(_scheduleNativeSync);
     systemIntegrationService.removeListener(_scheduleNativeSync);
     session.dispose();
+    relayInvite?.dispose();
     updateService.dispose();
     feedbackService.dispose();
     systemIntegrationService.dispose();

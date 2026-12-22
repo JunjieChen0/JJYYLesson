@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/course_color_sets.dart';
 import '../l10n/l10n.dart';
 import '../services/relay_client.dart';
+import '../views/invite_page.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import '../views/web_import_page.dart';
@@ -36,11 +37,13 @@ class NjustScheduleApp extends StatelessWidget {
           controller.settingsViewModel,
           controller.loginViewModel,
           if (webImport) controller.scheduleViewModel,
+          ?controller.relayInvite,
         ]),
         builder: (context, _) {
           final settings = controller.settingsViewModel.settings;
           final colorSet = CourseColorSets.byId(settings.colorSetId);
           final isAuthenticated = controller.loginViewModel.isAuthenticated;
+          final invite = controller.relayInvite;
 
           return MaterialApp(
             onGenerateTitle: (context) => context.l10n.appTitle,
@@ -78,7 +81,9 @@ class NjustScheduleApp extends StatelessWidget {
               Brightness.dark,
               settings.liquidGlass,
             ),
-            home: (isAuthenticated ||
+            home: invite != null && invite.value == null
+                ? InvitePage(invite: invite)
+                : (isAuthenticated ||
                     (kDebugMode && _kLocalUiDebugBypassGate) ||
                     (webImport &&
                         controller
@@ -107,13 +112,13 @@ class NjustScheduleApp extends StatelessWidget {
       return ThemeData(
         useMaterial3: true,
         colorScheme: scheme,
-        fontFamilyFallback: relayFontFallback,
+        fontFamilyFallback: webFontFallback,
       );
     }
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamilyFallback: relayFontFallback,
+      fontFamilyFallback: webFontFallback,
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,

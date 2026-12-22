@@ -1794,5 +1794,21 @@
   "webImportCopyFailed": "Copy failed, tap again",
   "webImportSettingsTitle": "Web version (imported data)",
   "webImportAgain": "Import again",
-  "webRelayNotice": "Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust."
+  "webRelayNotice": "Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust.",
+  "inviteTitle": "Enter invite code",
+  "inviteBody": "The web version is invite-only for now. Enter the code you were given; you only need to do this once.",
+  "inviteLabel": "Invite code",
+  "inviteSubmit": "Continue",
+  "inviteRejected": "This invite code is invalid or has been disabled",
+  "inviteLimited": "Too many wrong codes. Try again in 10 minutes",
+  "inviteUnreachable": "The server cannot be reached right now. Try again later",
+  "relayUnreachable": "Cannot reach the relay server",
+  "relayLimited": "Too many requests. Try again later",
+  "relayFailed": "The relay server returned {p0}",
+  "@relayFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "relayPassword": "Password (unified auth)"
 }

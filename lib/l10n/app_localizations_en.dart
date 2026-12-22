@@ -5810,4 +5810,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webRelayNotice =>
       'Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust.';
+
+  @override
+  String get inviteTitle => 'Enter invite code';
+
+  @override
+  String get inviteBody =>
+      'The web version is invite-only for now. Enter the code you were given; you only need to do this once.';
+
+  @override
+  String get inviteLabel => 'Invite code';
+
+  @override
+  String get inviteSubmit => 'Continue';
+
+  @override
+  String get inviteRejected =>
+      'This invite code is invalid or has been disabled';
+
+  @override
+  String get inviteLimited => 'Too many wrong codes. Try again in 10 minutes';
+
+  @override
+  String get inviteUnreachable =>
+      'The server cannot be reached right now. Try again later';
+
+  @override
+  String get relayUnreachable => 'Cannot reach the relay server';
+
+  @override
+  String get relayLimited => 'Too many requests. Try again later';
+
+  @override
+  String relayFailed(Object p0) {
+    return 'The relay server returned $p0';
+  }
+
+  @override
+  String get relayPassword => 'Password (unified auth)';
 }
