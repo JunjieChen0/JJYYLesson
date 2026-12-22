@@ -987,6 +987,19 @@
     </div>
   </div>
 
+  <div id="copied-dialog" class="guide-overlay" role="dialog" aria-modal="true" aria-labelledby="copied-title" aria-hidden="true">
+    <div class="guide-card liquid-pane">
+      <h2 id="copied-title" class="guide-title" data-i18n="webCopied">链接已复制</h2>
+      <ul class="guide-steps">
+        <li data-i18n="webCopiedHint">请打开 Safari 等浏览器，粘贴到地址栏打开。</li>
+        <li id="copied-url" style="user-select: all; -webkit-user-select: all; overflow-wrap: anywhere"></li>
+      </ul>
+      <div class="guide-actions">
+        <button id="copied-close-btn" class="guide-close" type="button" data-i18n="guideClose">我知道了</button>
+      </div>
+    </div>
+  </div>
+
   <main class="wrap">
     <section class="panel liquid-pane" aria-label="Android 安装包下载" data-i18n-aria="panelLabel">
       <div class="panel-touch-glow" aria-hidden="true"></div>
@@ -1104,7 +1117,8 @@
           githubMirror: 'GitHub 备用线路',
           armv7: '32 位旧机型包',
           webApp: 'iPhone 网页版（测试）',
-          webCopied: '链接已复制，请到 Safari 等浏览器中粘贴打开：',
+          webCopied: '链接已复制',
+          webCopiedHint: '请打开 Safari 等浏览器，粘贴到地址栏打开。',
           webTitle: 'iPhone 网页版（测试）',
           webLead: '用邮箱验证后登录教务，就能同步课表、成绩和考试。名额有限，注册满了请过段时间再试。',
           webStep0: '点上方<strong>「iPhone 网页版」</strong>复制链接，到 Safari 粘贴打开，再点「分享 → 添加到主屏幕」',
@@ -1141,7 +1155,8 @@
           githubMirror: 'GitHub mirror',
           armv7: '32-bit (older phones)',
           webApp: 'iPhone web app (beta)',
-          webCopied: 'Link copied. Paste it into Safari or another browser: ',
+          webCopied: 'Link copied',
+          webCopiedHint: 'Open Safari or another browser and paste it into the address bar.',
           webTitle: 'iPhone web app (beta)',
           webLead: 'Verify your email, then sign in to sync your schedule, grades and exams. Places are limited; if sign-ups are full, try again later.',
           webStep0: 'Tap <strong>iPhone web app</strong> above to copy the link, open it in Safari, then tap Share → Add to Home Screen',
@@ -1292,11 +1307,30 @@
       githubLink.addEventListener('click', handleDownloadClick);
       armv7Link.addEventListener('click', handleDownloadClick);
 
+      var copiedDialog = document.getElementById('copied-dialog');
+      var copiedCloseBtn = document.getElementById('copied-close-btn');
+
+      function closeCopiedDialog() {
+        copiedDialog.classList.remove('open');
+        copiedDialog.setAttribute('aria-hidden', 'true');
+      }
+
+      copiedCloseBtn.addEventListener('click', closeCopiedDialog);
+      copiedDialog.addEventListener('click', function (e) {
+        if (e.target === copiedDialog) closeCopiedDialog();
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeCopiedDialog();
+      });
+
       webLink.addEventListener('click', function (e) {
         e.preventDefault();
         copyToClipboard(webLink.href, function () {
           // The address is shown too, in case the browser blocked copying.
-          statusNote.textContent = t('webCopied') + webLink.href;
+          document.getElementById('copied-url').textContent = webLink.href;
+          copiedDialog.classList.add('open');
+          copiedDialog.setAttribute('aria-hidden', 'false');
+          copiedCloseBtn.focus();
         });
       });
 
