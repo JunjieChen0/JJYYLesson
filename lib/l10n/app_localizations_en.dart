@@ -5812,24 +5812,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Trial: a relay server contacts the school sites for you. Your password passes through it but is not stored. Only use a server you trust.';
 
   @override
-  String get inviteTitle => 'Enter invite code';
-
-  @override
-  String get inviteBody =>
-      'The web version is invite-only for now. Enter the code you were given; you only need to do this once.';
-
-  @override
-  String get inviteLabel => 'Invite code';
-
-  @override
-  String get inviteSubmit => 'Continue';
-
-  @override
   String get inviteRejected =>
-      'This invite code is invalid or has been disabled';
-
-  @override
-  String get inviteLimited => 'Too many wrong codes. Try again in 10 minutes';
+      'This sign-in is no longer valid. Verify your email again';
 
   @override
   String get inviteUnreachable =>
@@ -5883,12 +5867,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signUpBack => 'Change email or resend';
-
-  @override
-  String get signUpUseInvite => 'I have an invite code';
-
-  @override
-  String get signUpUseEmail => 'Verify by email';
 
   @override
   String get signUpBadEmail =>

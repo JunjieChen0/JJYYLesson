@@ -67,6 +67,15 @@ def main() -> None:
          "--output", str(args.out.resolve())],
         cwd=ROOT, check=True)
 
+    if not args.pages:
+        # Without start_url the home screen icon keeps the full address, with
+        # the one-time key of lib/services/relay_invite.dart.
+        app_manifest = args.out / "manifest.json"
+        data = json.loads(app_manifest.read_text(encoding="utf-8"))
+        del data["start_url"]
+        app_manifest.write_text(json.dumps(data, ensure_ascii=False),
+                                encoding="utf-8")
+
     assets = args.out / "assets"
     build_font(args.font, assets / "fonts" / "JJYYSansSC.ttf")
     manifest_path = assets / "FontManifest.json"

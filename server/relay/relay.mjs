@@ -354,7 +354,9 @@ export function createHandler({
       replyJson(res, 200, { request });
     },
     verify: async (req, res) =>
-      replyJson(res, 200, { token: accounts.verifyCode(await readJson(req)) }),
+      replyJson(res, 200, accounts.verifyCode(await readJson(req))),
+    redeem: async (req, res) =>
+      replyJson(res, 200, accounts.redeemHandoff(await readJson(req))),
   };
 
   async function relay(req, res) {

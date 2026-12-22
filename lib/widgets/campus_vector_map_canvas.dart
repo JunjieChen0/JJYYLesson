@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/campus_vector_map.dart';
 import '../l10n/l10n.dart';
+import '../services/relay_client.dart';
 
 /// Pre-compiled [ui.Path] geometry cache for 60-120fps vector map pan/zoom.
 class CampusCompiledMap {
@@ -512,6 +513,7 @@ class CampusVectorMapPainter extends CustomPainter {
           text: displayText,
           style: TextStyle(
             fontFamily: labelFontFamily,
+            fontFamilyFallback: webFontFallback,
             fontSize: fontSize * labelScaleMultiplier,
             fontWeight: fontWeight,
             color: isSelected

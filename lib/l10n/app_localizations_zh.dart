@@ -5618,22 +5618,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。';
 
   @override
-  String get inviteTitle => '输入邀请码';
-
-  @override
-  String get inviteBody => '网页版目前只开放给受邀的同学。请输入分享给你的邀请码，只需要输入一次。';
-
-  @override
-  String get inviteLabel => '邀请码';
-
-  @override
-  String get inviteSubmit => '继续';
-
-  @override
-  String get inviteRejected => '邀请码无效或已停用';
-
-  @override
-  String get inviteLimited => '输错次数太多，请 10 分钟后再试';
+  String get inviteRejected => '验证已失效，请重新验证邮箱';
 
   @override
   String get inviteUnreachable => '暂时连不上服务器，请稍后再试';
@@ -5684,12 +5669,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signUpBack => '换个邮箱或重新发送';
-
-  @override
-  String get signUpUseInvite => '我有邀请码';
-
-  @override
-  String get signUpUseEmail => '用邮箱验证';
 
   @override
   String get signUpBadEmail => '请填写学校邮箱，或 QQ、163、Gmail、Outlook 等常用邮箱';

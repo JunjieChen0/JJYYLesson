@@ -9857,41 +9857,11 @@ abstract class AppLocalizations {
   /// **'试用版：登录和同步由中转服务器代为访问学校网站，密码会经过这台服务器，但不会保存。请只使用自己信任的服务器。'**
   String get webRelayNotice;
 
-  /// No description provided for @inviteTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'输入邀请码'**
-  String get inviteTitle;
-
-  /// No description provided for @inviteBody.
-  ///
-  /// In zh, this message translates to:
-  /// **'网页版目前只开放给受邀的同学。请输入分享给你的邀请码，只需要输入一次。'**
-  String get inviteBody;
-
-  /// No description provided for @inviteLabel.
-  ///
-  /// In zh, this message translates to:
-  /// **'邀请码'**
-  String get inviteLabel;
-
-  /// No description provided for @inviteSubmit.
-  ///
-  /// In zh, this message translates to:
-  /// **'继续'**
-  String get inviteSubmit;
-
   /// No description provided for @inviteRejected.
   ///
   /// In zh, this message translates to:
-  /// **'邀请码无效或已停用'**
+  /// **'验证已失效，请重新验证邮箱'**
   String get inviteRejected;
-
-  /// No description provided for @inviteLimited.
-  ///
-  /// In zh, this message translates to:
-  /// **'输错次数太多，请 10 分钟后再试'**
-  String get inviteLimited;
 
   /// No description provided for @inviteUnreachable.
   ///
@@ -9982,18 +9952,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'换个邮箱或重新发送'**
   String get signUpBack;
-
-  /// No description provided for @signUpUseInvite.
-  ///
-  /// In zh, this message translates to:
-  /// **'我有邀请码'**
-  String get signUpUseInvite;
-
-  /// No description provided for @signUpUseEmail.
-  ///
-  /// In zh, this message translates to:
-  /// **'用邮箱验证'**
-  String get signUpUseEmail;
 
   /// No description provided for @signUpBadEmail.
   ///

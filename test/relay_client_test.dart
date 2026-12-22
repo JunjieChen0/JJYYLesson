@@ -15,16 +15,14 @@ void main() {
   final endpoint = Uri.parse('https://relay.example/key/relay');
 
   late RelayInvite invite;
-  var inviteStatus = 200;
 
   setUp(() async {
-    inviteStatus = 200;
     SharedPreferences.setMockInitialValues(
       {RelayInvite.storageKey: 'GOODCODE22'},
     );
     invite = await RelayInvite.load(
-      endpoint: Uri.parse('https://relay.example/invite'),
-      client: MockClient((_) async => http.Response('{}', inviteStatus)),
+      page: Uri.parse('https://relay.example/?k=UNUSED'),
+      client: MockClient((_) async => fail('no request expected')),
     );
   });
 
@@ -177,34 +175,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('invite page explains a wrong code and stores a good one',
-      (tester) async {
-    await invite.forget('GOODCODE22');
-    await pumpPage(tester, invite);
-    await tester.tap(find.text('我有邀请码'));
-    await tester.pumpAndSettle();
-
-    await submit(tester, 'invite', '中文');
-    expect(find.text('邀请码无效或已停用'), findsOneWidget);
-    inviteStatus = 429;
-    await submit(tester, 'invite', 'WRONGCODE2');
-    expect(find.text('输错次数太多，请 10 分钟后再试'), findsOneWidget);
-    expect(invite.value, isNull);
-    inviteStatus = 200;
-    await submit(tester, 'invite', ' goodcode 33 ');
-    expect(invite.value, 'GOODCODE33');
-  });
-
   testWidgets('a mailbox is verified with the mailed code', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final sent = <(String, Object?)>[];
     var status = 400;
+    final opened = <Uri>[];
     final signUp = await RelayInvite.load(
-      endpoint: Uri.parse('https://relay.example/invite'),
+      page: Uri.parse('https://relay.example/'),
+      openPage: (page) async => opened.add(page),
       client: MockClient((request) async {
         expect(request.headers['content-type'], contains('application/json'));
         sent.add((request.url.path, jsonDecode(request.body)));
-        return http.Response('{"request":"R1","token":"TOKEN1"}', status);
+        return http.Response('{"request":"R1","token":"TOKEN1","handoff":"H1"}', status);
       }),
     );
     await pumpPage(tester, signUp);
@@ -220,7 +202,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await pumpPage(
       tester,
-      await RelayInvite.load(endpoint: Uri.parse('https://relay.example/')),
+      await RelayInvite.load(page: Uri.parse('https://relay.example/')),
     );
     expect(find.textContaining('已发到 a@qq.com'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
@@ -239,8 +221,28 @@ void main() {
     expect(sent.last.$1, '/verify');
     expect(sent.last.$2, {'request': 'R1', 'code': '123456'});
     expect(signUp.value, 'TOKEN1');
+    expect('${opened.single}', 'https://relay.example/?k=H1');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString(RelayInvite.storageKey), 'TOKEN1');
     expect(prefs.getStringList(RelayInvite.pendingKey), isNull);
+  });
+
+  test('a home screen icon redeems the key in its address', () async {
+    SharedPreferences.setMockInitialValues({});
+    var status = 410;
+    Future<RelayInvite> open() => RelayInvite.load(
+          page: Uri.parse('https://relay.example/?k=H1#/'),
+          client: MockClient((request) async {
+            expect('${request.url}', 'https://relay.example/redeem');
+            expect(jsonDecode(request.body), {'handoff': 'H1'});
+            return http.Response('{"token":"TOKEN2"}', status);
+          }),
+        );
+
+    expect((await open()).value, isNull);
+    status = 200;
+    expect((await open()).value, 'TOKEN2');
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(RelayInvite.storageKey), 'TOKEN2');
   });
 }

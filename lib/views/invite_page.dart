@@ -3,9 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../l10n/l10n.dart';
 import '../services/relay_invite.dart';
 
-enum _Step { email, mailCode, invite }
+enum _Step { email, mailCode }
 
-/// Asks for a mailbox or an invite code before the web relay can be used.
+/// Asks for a mailbox before the web relay can be used.
 class InvitePage extends StatefulWidget {
   const InvitePage({super.key, required this.invite});
 
@@ -51,9 +51,9 @@ class _InvitePageState extends State<InvitePage> {
     });
   }
 
-  void _switchStep() {
-    if (_step == _Step.mailCode) widget.invite.cancelMailCode();
-    _goTo(_step == _Step.email ? _Step.invite : _Step.email);
+  void _backToEmail() {
+    widget.invite.cancelMailCode();
+    _goTo(_Step.email);
   }
 
   Future<void> _submit() async {
@@ -83,13 +83,6 @@ class _InvitePageState extends State<InvitePage> {
         return _mailError(l10n, result);
       case _Step.mailCode:
         return _mailError(l10n, await invite.verifyMailCode(_codeCtrl.text));
-      case _Step.invite:
-        return switch (await invite.submit(_codeCtrl.text)) {
-          InviteResult.accepted => null,
-          InviteResult.rejected => l10n.inviteRejected,
-          InviteResult.limited => l10n.inviteLimited,
-          InviteResult.unreachable => l10n.inviteUnreachable,
-        };
     }
   }
 
@@ -109,42 +102,33 @@ class _InvitePageState extends State<InvitePage> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isInvite = _step == _Step.invite;
+    final isEmail = _step == _Step.email;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(isInvite ? l10n.inviteTitle : l10n.signUpTitle),
-      ),
+      appBar: AppBar(title: Text(l10n.signUpTitle)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(switch (_step) {
-            _Step.email => l10n.signUpBody,
-            _Step.mailCode => l10n.signUpSent(_emailCtrl.text.trim()),
-            _Step.invite => l10n.inviteBody,
-          }),
+          Text(
+            isEmail
+                ? l10n.signUpBody
+                : l10n.signUpSent(_emailCtrl.text.trim()),
+          ),
           const SizedBox(height: 16),
           _buildField(l10n),
           const SizedBox(height: 16),
           FilledButton(
             key: const ValueKey('invite_submit_btn'),
             onPressed: _busy ? null : _submit,
-            child: Text(switch (_step) {
-              _Step.email => l10n.signUpSend,
-              _Step.mailCode => l10n.signUpVerify,
-              _Step.invite => l10n.inviteSubmit,
-            }),
+            child: Text(isEmail ? l10n.signUpSend : l10n.signUpVerify),
           ),
-          const SizedBox(height: 8),
-          TextButton(
-            key: const ValueKey('invite_switch_btn'),
-            onPressed: _busy ? null : _switchStep,
-            child: Text(switch (_step) {
-              _Step.email => l10n.signUpUseInvite,
-              _Step.mailCode => l10n.signUpBack,
-              _Step.invite => l10n.signUpUseEmail,
-            }),
-          ),
-          if (_step == _Step.email) ...[
+          if (!isEmail) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              key: const ValueKey('invite_back_btn'),
+              onPressed: _busy ? null : _backToEmail,
+              child: Text(l10n.signUpBack),
+            ),
+          ] else ...[
             const SizedBox(height: 16),
             Text(l10n.signUpTrial),
             const SizedBox(height: 12),
@@ -166,22 +150,12 @@ class _InvitePageState extends State<InvitePage> {
       controller: isEmail ? _emailCtrl : _codeCtrl,
       autocorrect: false,
       enableSuggestions: false,
-      keyboardType: switch (_step) {
-        _Step.email => TextInputType.emailAddress,
-        _Step.mailCode => TextInputType.number,
-        _Step.invite => TextInputType.text,
-      },
-      textCapitalization: _step == _Step.invite
-          ? TextCapitalization.characters
-          : TextCapitalization.none,
+      keyboardType:
+          isEmail ? TextInputType.emailAddress : TextInputType.number,
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => _submit(),
       decoration: InputDecoration(
-        labelText: switch (_step) {
-          _Step.email => l10n.signUpEmail,
-          _Step.mailCode => l10n.signUpCode,
-          _Step.invite => l10n.inviteLabel,
-        },
+        labelText: isEmail ? l10n.signUpEmail : l10n.signUpCode,
         border: const OutlineInputBorder(),
         errorMaxLines: 3,
         errorText: _error,

@@ -12,6 +12,7 @@ const DOMAINS = new Set([
   'icloud.com', 'me.com',
 ]);
 const CODE_LIFETIME_MS = 10 * MINUTE_MS;
+const HANDOFF_LIFETIME_MS = 60 * MINUTE_MS;
 const MAX_CODE_TRIES = 5;
 const PAUSE_MS = 60 * MINUTE_MS;
 
@@ -48,11 +49,18 @@ export function createAccounts({ store, sendCode, fail, limits = ACCOUNT_LIMITS 
     Object.entries(limits).map(([name, limit]) => [name, createLimiter(limit)]));
   /** Request id to mailbox and code: only the device that asked can try codes. */
   const pending = new Map();
+  /**
+   * One-time key to mailbox. The page puts it in its address, so that an icon
+   * added to the home screen, which has its own storage, is signed in as well.
+   */
+  const handoffs = new Map();
 
   function dropExpired() {
     const now = Date.now();
-    for (const [request, entry] of pending) {
-      if (entry.expires <= now) pending.delete(request);
+    for (const map of [pending, handoffs]) {
+      for (const [id, entry] of map) {
+        if (entry.expires <= now) map.delete(id);
+      }
     }
   }
 
@@ -95,6 +103,7 @@ export function createAccounts({ store, sendCode, fail, limits = ACCOUNT_LIMITS 
       }
     },
 
+    /** Returns a token, and a key that gets one more. */
     verifyCode({ request, code }) {
       const entry = pending.get(request);
       if (!entry || entry.expires <= Date.now()) throw fail(410, 'code expired');
@@ -109,7 +118,17 @@ export function createAccounts({ store, sendCode, fail, limits = ACCOUNT_LIMITS 
       // Only the owner of the mailbox gets to know this.
       if (store.find(email)?.status === 'blocked') throw fail(423, 'blocked');
       if (!store.admits(email, { trusted })) throw fail(403, 'registration closed');
-      return store.signIn(email, { trusted });
+      const handoff = randomUUID();
+      handoffs.set(handoff, { email, expires: Date.now() + HANDOFF_LIFETIME_MS });
+      return { token: store.signIn(email, { trusted }), handoff };
+    },
+
+    redeemHandoff({ handoff }) {
+      const entry = handoffs.get(handoff);
+      handoffs.delete(handoff);
+      const user = entry && entry.expires > Date.now() && store.find(entry.email);
+      if (!user || user.status === 'blocked') throw fail(410, 'key expired');
+      return { token: store.signIn(user.email, { trusted: isSchool(user.email) }) };
     },
 
     /** Pauses registration for a while when many logins fail, as in password guessing. */

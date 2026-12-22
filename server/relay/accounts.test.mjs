@@ -193,6 +193,36 @@ test('codes work once, for the device that asked, with five tries', async () => 
   assert.equal(await statusOf('verify', other), 410);
 });
 
+test('the home screen icon is signed in once with the handoff key', async () => {
+  await startRelay({ mailPerMinute: { max: 9, windowMs: 60_000 } });
+  const verify = async () =>
+    (await post('verify', await askCode('a@njust.edu.cn'))).json();
+  const { token, handoff } = await verify();
+  const response = await post('redeem', { handoff });
+  assert.equal(response.status, 200);
+  const second = (await response.json()).token;
+  assert.notEqual(second, token);
+  assert.equal(await statusOf('invite', {}, { 'X-Invite': second }), 200);
+  assert.equal(await statusOf('redeem', { handoff }), 410);
+  assert.equal(await statusOf('redeem', {}), 410);
+
+  const late = await verify();
+  const realNow = Date.now;
+  Date.now = () => realNow() + 61 * 60_000;
+  try {
+    assert.equal(await statusOf('redeem', late), 410);
+  } finally {
+    Date.now = realNow;
+  }
+  const blocked = await verify();
+  store.block('a@njust.edu.cn');
+  assert.equal(await statusOf('redeem', blocked), 410);
+  store.unblock('a@njust.edu.cn');
+  const removed = await verify();
+  store.remove('a@njust.edu.cn');
+  assert.equal(await statusOf('redeem', removed), 410);
+});
+
 test('limits mails and hides failures of the mail service', async () => {
   assert.equal(await register('a@qq.com'), 200);
   assert.equal(await register('a@qq.com'), 429);
