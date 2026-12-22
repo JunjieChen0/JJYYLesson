@@ -131,97 +131,22 @@ class LiquidGlassScrollBehavior extends MaterialScrollBehavior {
       const BouncingScrollPhysics(parent: RangeMaintainingScrollPhysics());
 }
 
-/// Soft ambient aurora canvas placed behind transparent screens when Liquid Glass is active.
+/// Plain, faintly theme-tinted canvas behind transparent screens when Liquid
+/// Glass is active; it stays even so that text on top is easy to read.
 class LiquidGlassBackdrop extends StatelessWidget {
   const LiquidGlassBackdrop({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    // Dark: near-black neutral base (iOS), colour comes from the orbs only.
-    final baseTop = isDark
-        ? Color.lerp(const Color(0xFF050506), scheme.primaryContainer, 0.16)!
-        : Color.lerp(const Color(0xFFEEF4FB), scheme.primaryContainer, 0.36)!;
-    final baseMid = isDark
-        ? const Color(0xFF070708)
-        : Color.lerp(const Color(0xFFF6F8FC), scheme.surface, 0.65)!;
-    final baseBottom = isDark
-        ? Color.lerp(const Color(0xFF09090B), scheme.tertiaryContainer, 0.18)!
-        : Color.lerp(const Color(0xFFF5F1FB), scheme.secondaryContainer, 0.38)!;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [baseTop, baseMid, baseBottom],
-        ),
-      ),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned(
-            top: -85,
-            left: -70,
-            child: _GlowOrb(
-              size: 300,
-              color: scheme.primary.withValues(alpha: isDark ? 0.34 : 0.24),
-            ),
-          ),
-          Positioned(
-            top: 170,
-            right: -85,
-            child: _GlowOrb(
-              size: 260,
-              color: scheme.tertiary.withValues(alpha: isDark ? 0.30 : 0.20),
-            ),
-          ),
-          Positioned(
-            bottom: 70,
-            left: -60,
-            child: _GlowOrb(
-              size: 250,
-              color: scheme.secondary.withValues(alpha: isDark ? 0.30 : 0.22),
-            ),
-          ),
-          Positioned(
-            bottom: -60,
-            left: 40,
-            right: 40,
-            child: Center(
-              child: _GlowOrb(
-                size: 260,
-                color: Color.lerp(scheme.primary, scheme.tertiary, 0.45)!
-                    .withValues(alpha: isDark ? 0.34 : 0.26),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _GlowOrb extends StatelessWidget {
-  const _GlowOrb({required this.size, required this.color});
-
-  final double size;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: RadialGradient(
-            colors: [color, color.withValues(alpha: 0)],
-          ),
-        ),
-      ),
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return ColoredBox(
+      color: Color.lerp(
+        isDark ? const Color(0xFF070708) : const Color(0xFFF4F6FA),
+        theme.colorScheme.primaryContainer,
+        isDark ? 0.10 : 0.22,
+      )!,
+      child: const SizedBox.expand(),
     );
   }
 }

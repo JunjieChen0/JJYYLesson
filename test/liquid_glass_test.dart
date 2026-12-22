@@ -130,4 +130,34 @@ void main() {
       expect(refreshed, 1);
     });
   });
+
+  testWidgets('backdrop is one even colour in light and dark', (tester) async {
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(brightness),
+          theme: ThemeData(brightness: brightness),
+          home: const LiquidGlassBackdrop(),
+        ),
+      );
+      final inside = find.descendant(
+        of: find.byType(LiquidGlassBackdrop),
+        matching: find.byType(DecoratedBox),
+      );
+      expect(inside, findsNothing);
+      final color = tester
+          .widget<ColoredBox>(
+            find.descendant(
+              of: find.byType(LiquidGlassBackdrop),
+              matching: find.byType(ColoredBox),
+            ),
+          )
+          .color;
+      expect(color.a, 1);
+      expect(
+        color.computeLuminance(),
+        brightness == Brightness.light ? greaterThan(0.75) : lessThan(0.05),
+      );
+    }
+  });
 }
