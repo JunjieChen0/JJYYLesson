@@ -5342,4 +5342,169 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get svcUpdMissingSha256 => '该版本缺少有效的 SHA-256 校验值，已拒绝下载安装';
+
+  @override
+  String get featureEvalTitle => '教学评价';
+
+  @override
+  String get featureEvalSubtitle => '完成评教后即可查看成绩';
+
+  @override
+  String get featureEvalBadge => '期末评教';
+
+  @override
+  String get scoresGoEvaluate => '去评教';
+
+  @override
+  String get evalTitle => '教学评价';
+
+  @override
+  String get evalRefresh => '刷新';
+
+  @override
+  String evalProgress(Object p0, Object p1) {
+    return '已提交 $p0/$p1';
+  }
+
+  @override
+  String evalPeriod(Object p0, Object p1) {
+    return '评教时间：$p0 至 $p1';
+  }
+
+  @override
+  String get evalHint => '同一门课可能有多份评价（评老师、评课程），提交后不能修改。';
+
+  @override
+  String get evalIncomplete => '课程较多，未能全部显示，其余请到教务网页评价';
+
+  @override
+  String evalSubmitDrafts(Object p0) {
+    return '提交已保存的 $p0 份';
+  }
+
+  @override
+  String get evalStatusPending => '未评';
+
+  @override
+  String get evalStatusSaved => '已保存';
+
+  @override
+  String get evalStatusSubmitted => '已提交';
+
+  @override
+  String evalLoadFailed(Object p0) {
+    return '加载失败：$p0';
+  }
+
+  @override
+  String get evalGoLogin => '去登录';
+
+  @override
+  String get evalRetry => '重试';
+
+  @override
+  String get evalEmpty => '当前没有需要评价的课程';
+
+  @override
+  String evalOnlyCourse(Object p0) {
+    return '只看：$p0';
+  }
+
+  @override
+  String get evalCourseNotFound => '没有找到这门课的评价，已显示全部课程';
+
+  @override
+  String evalConfirmBatchTitle(Object p0) {
+    return '提交 $p0 份评价？';
+  }
+
+  @override
+  String get evalConfirmSubmitTitle => '提交这份评价？';
+
+  @override
+  String get evalIrreversible => '提交后不能修改。';
+
+  @override
+  String get evalCancel => '取消';
+
+  @override
+  String get evalSubmit => '提交';
+
+  @override
+  String get evalSave => '保存草稿';
+
+  @override
+  String evalBatchProgress(Object p0, Object p1) {
+    return '正在提交 $p0/$p1';
+  }
+
+  @override
+  String evalBatchDone(Object p0) {
+    return '已提交 $p0 份评价';
+  }
+
+  @override
+  String evalBatchStopped(Object p0, Object p1, Object p2) {
+    return '已提交 $p0 份，停在「$p1」：$p2';
+  }
+
+  @override
+  String get evalQuickFill => '快速填写';
+
+  @override
+  String get evalQuickFillHint => '先选一个主要选项填满，再至少改一题。只填表，不会自动提交。';
+
+  @override
+  String evalAnswered(Object p0, Object p1) {
+    return '已选 $p0/$p1';
+  }
+
+  @override
+  String evalTotal(Object p0) {
+    return '总分 $p0';
+  }
+
+  @override
+  String get evalProblemUnanswered => '还有题目没有选择';
+
+  @override
+  String get evalProblemSameColumn => '教务不允许全部选同一档，请至少改一题';
+
+  @override
+  String get evalSending => '正在处理，请不要退出…';
+
+  @override
+  String get evalSaved => '草稿已保存，还需要提交';
+
+  @override
+  String get evalSubmitted => '评价已提交';
+
+  @override
+  String evalRejected(Object p0) {
+    return '教务未接受：$p0';
+  }
+
+  @override
+  String get evalRejectedNoReason => '教务未接受，请重试或到教务网页处理';
+
+  @override
+  String get evalUncertain => '结果待核实，请稍后刷新列表确认';
+
+  @override
+  String get evalDraftIncomplete => '草稿不完整，请打开检查';
+
+  @override
+  String get evalDraftUnreadable => '读取草稿失败，这份没有提交';
+
+  @override
+  String get evalDiscardTitle => '放弃未保存的修改？';
+
+  @override
+  String get evalDiscard => '放弃';
+
+  @override
+  String get svcEvalListMissing => '没有找到评教列表，可能尚未开放评教';
+
+  @override
+  String get svcEvalFormUnsupported => '评价表与预期不符，请到教务网页填写';
 }

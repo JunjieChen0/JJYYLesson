@@ -14,6 +14,7 @@ import '../widgets/credit_progress_view.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/score_edit_dialog.dart';
 import '../views/semester_report_page.dart';
+import '../views/teaching_evaluation_page.dart';
 
 class ScoresPage extends StatefulWidget {
   const ScoresPage({super.key});
@@ -962,6 +963,18 @@ class _ScoresPageState extends State<ScoresPage> {
     );
   }
 
+  void _openEvaluation(BuildContext context, {ScoreEntry? entry}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => TeachingEvaluationPage(
+          courseCode: entry?.courseCode ?? '',
+          courseName: entry?.courseName ?? '',
+        ),
+      ),
+    );
+  }
+
   Widget _buildSemesterSectionHeader(
     BuildContext context, {
     required ScoresViewModel vm,
@@ -971,6 +984,7 @@ class _ScoresPageState extends State<ScoresPage> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     final semSummary = vm.summaryFor(entries);
+    final needsEvaluation = entries.any((e) => e.isAwaitingEvaluation);
     final collapsed = vm.isSemesterCollapsed(semester);
 
     final statsText = [
@@ -981,7 +995,7 @@ class _ScoresPageState extends State<ScoresPage> {
       context.l10n.scoresCreditsValue(_formatCredit(semSummary.passedCredits)),
     ].join(' · ');
 
-    return Padding(
+    final header = Padding(
       padding: const EdgeInsets.only(top: 6, bottom: 4),
       child: Material(
         color: liquidGlass
@@ -1028,6 +1042,10 @@ class _ScoresPageState extends State<ScoresPage> {
                     ),
                   ),
                 ),
+                if (needsEvaluation) ...[
+                  const SizedBox(width: 6),
+                  _buildEvaluateButton(context, semester),
+                ],
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -1043,6 +1061,34 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
                 ),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+    // One line has to hold the button too, so huge fonts are capped here.
+    return needsEvaluation
+        ? MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: header)
+        : header;
+  }
+
+  Widget _buildEvaluateButton(BuildContext context, String semester) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.primary,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        key: ValueKey('scores_evaluate_$semester'),
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _openEvaluation(context),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+          child: Text(
+            context.l10n.scoresGoEvaluate,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: scheme.onPrimary,
             ),
           ),
         ),
@@ -1071,7 +1117,9 @@ class _ScoresPageState extends State<ScoresPage> {
             ? context.l10n.scoresNoGpa
             : entry.isDeferred
                 ? context.l10n.scoresDeferred
-                : context.l10n.scoresGpaDash;
+                : entry.isAwaitingEvaluation
+                    ? context.l10n.scoresGoEvaluate
+                    : context.l10n.scoresGpaDash;
 
     final scoreLen = entry.scoreText.trim().length;
     final scoreFontSize = scoreLen >= 4
@@ -1097,7 +1145,9 @@ class _ScoresPageState extends State<ScoresPage> {
                   await vm.updateEntryScore(entry.id, next);
                 }
               }
-            : () => _showScoreDetailSheet(context, vm, entry),
+            : entry.isAwaitingEvaluation
+                ? () => _openEvaluation(context, entry: entry)
+                : () => _showScoreDetailSheet(context, vm, entry),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
           child: IntrinsicHeight(

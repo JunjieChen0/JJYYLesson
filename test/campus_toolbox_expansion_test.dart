@@ -13,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets(
-    'FeaturesPage displays all 8 toolbox cards with strictly identical dimensions in Material and Liquid Glass modes',
+    'FeaturesPage displays all 9 toolbox cards with strictly identical dimensions in Material and Liquid Glass modes',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       await tester.binding.setSurfaceSize(const Size(360, 800));
@@ -39,6 +39,7 @@ void main() {
         ValueKey('feature_card_campus_portal'),
         ValueKey('feature_card_teacher_course'),
         ValueKey('feature_card_library'),
+        ValueKey('feature_card_evaluation'),
       ];
 
       final materialSizes = <Size>[

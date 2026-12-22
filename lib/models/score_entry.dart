@@ -97,6 +97,9 @@ class ScoreEntry {
 
   bool get isDeferred => GpaCalculator.isDeferred(scoreText);
 
+  /// JWC shows `请评教` instead of the grade until the course is evaluated.
+  bool get isAwaitingEvaluation => scoreText.contains('评教');
+
   bool get isPassed {
     if (isDeferred) return false;
     if (GpaCalculator.isTwoLevelPass(scoreText)) return true;

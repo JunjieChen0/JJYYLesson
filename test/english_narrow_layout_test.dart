@@ -21,6 +21,7 @@ import 'package:njust_schedule/views/reminder_widget_settings_page.dart';
 import 'package:njust_schedule/views/school_calendar_page.dart';
 import 'package:njust_schedule/views/semester_report_page.dart';
 import 'package:njust_schedule/views/teacher_course_query_page.dart';
+import 'package:njust_schedule/views/teaching_evaluation_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// English copy is often 1.5–2.5x longer than Chinese, so these tests render
@@ -128,6 +129,7 @@ void main() {
       'lostFound': const LostFoundPage(),
       'peer': const PeerSchedulePage(),
       'teacher': const TeacherCourseQueryPage(),
+      'evaluation': const TeachingEvaluationPage(),
       'library': const LibraryPage(),
       'portal': const CampusPortalPage(),
       'backup': const BackupPage(),

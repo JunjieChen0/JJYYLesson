@@ -9388,6 +9388,288 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'该版本缺少有效的 SHA-256 校验值，已拒绝下载安装'**
   String get svcUpdMissingSha256;
+
+  /// No description provided for @featureEvalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'教学评价'**
+  String get featureEvalTitle;
+
+  /// No description provided for @featureEvalSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'完成评教后即可查看成绩'**
+  String get featureEvalSubtitle;
+
+  /// No description provided for @featureEvalBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'期末评教'**
+  String get featureEvalBadge;
+
+  /// No description provided for @scoresGoEvaluate.
+  ///
+  /// In zh, this message translates to:
+  /// **'去评教'**
+  String get scoresGoEvaluate;
+
+  /// No description provided for @evalTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'教学评价'**
+  String get evalTitle;
+
+  /// No description provided for @evalRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get evalRefresh;
+
+  /// No description provided for @evalProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交 {p0}/{p1}'**
+  String evalProgress(Object p0, Object p1);
+
+  /// No description provided for @evalPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'评教时间：{p0} 至 {p1}'**
+  String evalPeriod(Object p0, Object p1);
+
+  /// No description provided for @evalHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一门课可能有多份评价（评老师、评课程），提交后不能修改。'**
+  String get evalHint;
+
+  /// No description provided for @evalIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程较多，未能全部显示，其余请到教务网页评价'**
+  String get evalIncomplete;
+
+  /// No description provided for @evalSubmitDrafts.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交已保存的 {p0} 份'**
+  String evalSubmitDrafts(Object p0);
+
+  /// No description provided for @evalStatusPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'未评'**
+  String get evalStatusPending;
+
+  /// No description provided for @evalStatusSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get evalStatusSaved;
+
+  /// No description provided for @evalStatusSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交'**
+  String get evalStatusSubmitted;
+
+  /// No description provided for @evalLoadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载失败：{p0}'**
+  String evalLoadFailed(Object p0);
+
+  /// No description provided for @evalGoLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get evalGoLogin;
+
+  /// No description provided for @evalRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get evalRetry;
+
+  /// No description provided for @evalEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有需要评价的课程'**
+  String get evalEmpty;
+
+  /// No description provided for @evalOnlyCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看：{p0}'**
+  String evalOnlyCourse(Object p0);
+
+  /// No description provided for @evalCourseNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到这门课的评价，已显示全部课程'**
+  String get evalCourseNotFound;
+
+  /// No description provided for @evalConfirmBatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交 {p0} 份评价？'**
+  String evalConfirmBatchTitle(Object p0);
+
+  /// No description provided for @evalConfirmSubmitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交这份评价？'**
+  String get evalConfirmSubmitTitle;
+
+  /// No description provided for @evalIrreversible.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交后不能修改。'**
+  String get evalIrreversible;
+
+  /// No description provided for @evalCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get evalCancel;
+
+  /// No description provided for @evalSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交'**
+  String get evalSubmit;
+
+  /// No description provided for @evalSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存草稿'**
+  String get evalSave;
+
+  /// No description provided for @evalBatchProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提交 {p0}/{p1}'**
+  String evalBatchProgress(Object p0, Object p1);
+
+  /// No description provided for @evalBatchDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交 {p0} 份评价'**
+  String evalBatchDone(Object p0);
+
+  /// No description provided for @evalBatchStopped.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交 {p0} 份，停在「{p1}」：{p2}'**
+  String evalBatchStopped(Object p0, Object p1, Object p2);
+
+  /// No description provided for @evalQuickFill.
+  ///
+  /// In zh, this message translates to:
+  /// **'快速填写'**
+  String get evalQuickFill;
+
+  /// No description provided for @evalQuickFillHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'先选一个主要选项填满，再至少改一题。只填表，不会自动提交。'**
+  String get evalQuickFillHint;
+
+  /// No description provided for @evalAnswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {p0}/{p1}'**
+  String evalAnswered(Object p0, Object p1);
+
+  /// No description provided for @evalTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'总分 {p0}'**
+  String evalTotal(Object p0);
+
+  /// No description provided for @evalProblemUnanswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有题目没有选择'**
+  String get evalProblemUnanswered;
+
+  /// No description provided for @evalProblemSameColumn.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务不允许全部选同一档，请至少改一题'**
+  String get evalProblemSameColumn;
+
+  /// No description provided for @evalSending.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理，请不要退出…'**
+  String get evalSending;
+
+  /// No description provided for @evalSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿已保存，还需要提交'**
+  String get evalSaved;
+
+  /// No description provided for @evalSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'评价已提交'**
+  String get evalSubmitted;
+
+  /// No description provided for @evalRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务未接受：{p0}'**
+  String evalRejected(Object p0);
+
+  /// No description provided for @evalRejectedNoReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务未接受，请重试或到教务网页处理'**
+  String get evalRejectedNoReason;
+
+  /// No description provided for @evalUncertain.
+  ///
+  /// In zh, this message translates to:
+  /// **'结果待核实，请稍后刷新列表确认'**
+  String get evalUncertain;
+
+  /// No description provided for @evalDraftIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'草稿不完整，请打开检查'**
+  String get evalDraftIncomplete;
+
+  /// No description provided for @evalDraftUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'读取草稿失败，这份没有提交'**
+  String get evalDraftUnreadable;
+
+  /// No description provided for @evalDiscardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃未保存的修改？'**
+  String get evalDiscardTitle;
+
+  /// No description provided for @evalDiscard.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get evalDiscard;
+
+  /// No description provided for @svcEvalListMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到评教列表，可能尚未开放评教'**
+  String get svcEvalListMissing;
+
+  /// No description provided for @svcEvalFormUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'评价表与预期不符，请到教务网页填写'**
+  String get svcEvalFormUnsupported;
 }
 
 class _AppLocalizationsDelegate

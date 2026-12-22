@@ -3903,5 +3903,118 @@
       "p0": {}
     }
   },
-  "svcUpdMissingSha256": "该版本缺少有效的 SHA-256 校验值，已拒绝下载安装"
+  "svcUpdMissingSha256": "该版本缺少有效的 SHA-256 校验值，已拒绝下载安装",
+  "featureEvalTitle": "教学评价",
+  "featureEvalSubtitle": "完成评教后即可查看成绩",
+  "featureEvalBadge": "期末评教",
+  "scoresGoEvaluate": "去评教",
+  "evalTitle": "教学评价",
+  "evalRefresh": "刷新",
+  "evalProgress": "已提交 {p0}/{p1}",
+  "@evalProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalPeriod": "评教时间：{p0} 至 {p1}",
+  "@evalPeriod": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalHint": "同一门课可能有多份评价（评老师、评课程），提交后不能修改。",
+  "evalIncomplete": "课程较多，未能全部显示，其余请到教务网页评价",
+  "evalSubmitDrafts": "提交已保存的 {p0} 份",
+  "@evalSubmitDrafts": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalStatusPending": "未评",
+  "evalStatusSaved": "已保存",
+  "evalStatusSubmitted": "已提交",
+  "evalLoadFailed": "加载失败：{p0}",
+  "@evalLoadFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalGoLogin": "去登录",
+  "evalRetry": "重试",
+  "evalEmpty": "当前没有需要评价的课程",
+  "evalOnlyCourse": "只看：{p0}",
+  "@evalOnlyCourse": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalCourseNotFound": "没有找到这门课的评价，已显示全部课程",
+  "evalConfirmBatchTitle": "提交 {p0} 份评价？",
+  "@evalConfirmBatchTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalConfirmSubmitTitle": "提交这份评价？",
+  "evalIrreversible": "提交后不能修改。",
+  "evalCancel": "取消",
+  "evalSubmit": "提交",
+  "evalSave": "保存草稿",
+  "evalBatchProgress": "正在提交 {p0}/{p1}",
+  "@evalBatchProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalBatchDone": "已提交 {p0} 份评价",
+  "@evalBatchDone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalBatchStopped": "已提交 {p0} 份，停在「{p1}」：{p2}",
+  "@evalBatchStopped": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "evalQuickFill": "快速填写",
+  "evalQuickFillHint": "先选一个主要选项填满，再至少改一题。只填表，不会自动提交。",
+  "evalAnswered": "已选 {p0}/{p1}",
+  "@evalAnswered": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalTotal": "总分 {p0}",
+  "@evalTotal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalProblemUnanswered": "还有题目没有选择",
+  "evalProblemSameColumn": "教务不允许全部选同一档，请至少改一题",
+  "evalSending": "正在处理，请不要退出…",
+  "evalSaved": "草稿已保存，还需要提交",
+  "evalSubmitted": "评价已提交",
+  "evalRejected": "教务未接受：{p0}",
+  "@evalRejected": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalRejectedNoReason": "教务未接受，请重试或到教务网页处理",
+  "evalUncertain": "结果待核实，请稍后刷新列表确认",
+  "evalDraftIncomplete": "草稿不完整，请打开检查",
+  "evalDraftUnreadable": "读取草稿失败，这份没有提交",
+  "evalDiscardTitle": "放弃未保存的修改？",
+  "evalDiscard": "放弃",
+  "svcEvalListMissing": "没有找到评教列表，可能尚未开放评教",
+  "svcEvalFormUnsupported": "评价表与预期不符，请到教务网页填写"
 }

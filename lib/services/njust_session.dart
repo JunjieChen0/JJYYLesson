@@ -724,6 +724,26 @@ class NjustSession {
     );
   }
 
+  /// POSTs an already encoded form body, which may repeat field names.
+  ///
+  /// Meant for irreversible forms: the body is sent once, so a 307/308 is
+  /// returned to the caller instead of being followed.
+  Future<HttpFetchResult> postEncodedFormResponse(
+    Uri uri,
+    String encodedBody, {
+    Map<String, String>? headers,
+  }) =>
+      _sendWithRedirectsDetailed(
+        'POST',
+        resolveTargetUri(uri),
+        rawBody: encodedBody,
+        resendBodyOnRedirect: false,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          ...?headers,
+        },
+      );
+
   /// POSTs a JSON body (used by the ehall2 portal `execCardMethod` API).
   Future<HttpFetchResult> postJsonResponse(
     Uri uri,
@@ -817,6 +837,7 @@ class NjustSession {
     Map<String, String>? headers,
     int maxRedirects = 20,
     bool allowWebVpnRewrite = true,
+    bool resendBodyOnRedirect = true,
   }) async {
     var currentUri = initialUri;
     var currentMethod = method.toUpperCase();
@@ -873,7 +894,11 @@ class NjustSession {
 
       if (resp.statusCode >= 300 && resp.statusCode < 400) {
         final location = resp.headers['location'];
-        if (location == null || location.isEmpty) {
+        final wouldResend = currentMethod == 'POST' &&
+            (resp.statusCode == 307 || resp.statusCode == 308);
+        if (location == null ||
+            location.isEmpty ||
+            (wouldResend && !resendBodyOnRedirect)) {
           return HttpFetchResult(
             response: resp,
             finalUri: currentUri,

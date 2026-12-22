@@ -1615,5 +1615,118 @@
       "p0": {}
     }
   },
-  "svcUpdMissingSha256": "Missing valid SHA-256 checksum for this release; download rejected"
+  "svcUpdMissingSha256": "Missing valid SHA-256 checksum for this release; download rejected",
+  "featureEvalTitle": "Course evaluation",
+  "featureEvalSubtitle": "Evaluate teaching to unlock grades",
+  "featureEvalBadge": "Term end",
+  "scoresGoEvaluate": "Evaluate",
+  "evalTitle": "Course evaluation",
+  "evalRefresh": "Refresh",
+  "evalProgress": "Submitted {p0}/{p1}",
+  "@evalProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalPeriod": "Open from {p0} to {p1}",
+  "@evalPeriod": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalHint": "A course may have several sheets (teacher and course). Submitted sheets cannot be changed.",
+  "evalIncomplete": "Not every course could be listed; use the JWC website for the rest",
+  "evalSubmitDrafts": "Submit {p0} saved drafts",
+  "@evalSubmitDrafts": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalStatusPending": "To do",
+  "evalStatusSaved": "Saved",
+  "evalStatusSubmitted": "Submitted",
+  "evalLoadFailed": "Failed to load: {p0}",
+  "@evalLoadFailed": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalGoLogin": "Sign in",
+  "evalRetry": "Retry",
+  "evalEmpty": "Nothing to evaluate right now",
+  "evalOnlyCourse": "Only: {p0}",
+  "@evalOnlyCourse": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalCourseNotFound": "No sheet found for this course; showing all",
+  "evalConfirmBatchTitle": "Submit {p0} evaluations?",
+  "@evalConfirmBatchTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalConfirmSubmitTitle": "Submit this evaluation?",
+  "evalIrreversible": "This cannot be changed after submitting.",
+  "evalCancel": "Cancel",
+  "evalSubmit": "Submit",
+  "evalSave": "Save draft",
+  "evalBatchProgress": "Submitting {p0}/{p1}",
+  "@evalBatchProgress": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalBatchDone": "{p0} evaluations submitted",
+  "@evalBatchDone": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalBatchStopped": "{p0} submitted, stopped at {p1}: {p2}",
+  "@evalBatchStopped": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "evalQuickFill": "Quick fill",
+  "evalQuickFillHint": "Fill every question with one option, then change at least one. Nothing is sent yet.",
+  "evalAnswered": "Answered {p0}/{p1}",
+  "@evalAnswered": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "evalTotal": "Total {p0}",
+  "@evalTotal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalProblemUnanswered": "Some questions are unanswered",
+  "evalProblemSameColumn": "JWC rejects identical answers; change at least one",
+  "evalSending": "Working, please stay on this page…",
+  "evalSaved": "Draft saved; it still needs submitting",
+  "evalSubmitted": "Evaluation submitted",
+  "evalRejected": "JWC refused: {p0}",
+  "@evalRejected": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "evalRejectedNoReason": "JWC refused; try again or use the JWC website",
+  "evalUncertain": "Result unknown; refresh the list later to check",
+  "evalDraftIncomplete": "The draft is incomplete; please open it",
+  "evalDraftUnreadable": "Could not read the draft; this one was not submitted",
+  "evalDiscardTitle": "Discard unsaved answers?",
+  "evalDiscard": "Discard",
+  "svcEvalListMissing": "No evaluation list found; it may not be open yet",
+  "svcEvalFormUnsupported": "Unexpected evaluation form; please use the JWC website"
 }

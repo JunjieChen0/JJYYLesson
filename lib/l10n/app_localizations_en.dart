@@ -5520,4 +5520,178 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get svcUpdMissingSha256 =>
       'Missing valid SHA-256 checksum for this release; download rejected';
+
+  @override
+  String get featureEvalTitle => 'Course evaluation';
+
+  @override
+  String get featureEvalSubtitle => 'Evaluate teaching to unlock grades';
+
+  @override
+  String get featureEvalBadge => 'Term end';
+
+  @override
+  String get scoresGoEvaluate => 'Evaluate';
+
+  @override
+  String get evalTitle => 'Course evaluation';
+
+  @override
+  String get evalRefresh => 'Refresh';
+
+  @override
+  String evalProgress(Object p0, Object p1) {
+    return 'Submitted $p0/$p1';
+  }
+
+  @override
+  String evalPeriod(Object p0, Object p1) {
+    return 'Open from $p0 to $p1';
+  }
+
+  @override
+  String get evalHint =>
+      'A course may have several sheets (teacher and course). Submitted sheets cannot be changed.';
+
+  @override
+  String get evalIncomplete =>
+      'Not every course could be listed; use the JWC website for the rest';
+
+  @override
+  String evalSubmitDrafts(Object p0) {
+    return 'Submit $p0 saved drafts';
+  }
+
+  @override
+  String get evalStatusPending => 'To do';
+
+  @override
+  String get evalStatusSaved => 'Saved';
+
+  @override
+  String get evalStatusSubmitted => 'Submitted';
+
+  @override
+  String evalLoadFailed(Object p0) {
+    return 'Failed to load: $p0';
+  }
+
+  @override
+  String get evalGoLogin => 'Sign in';
+
+  @override
+  String get evalRetry => 'Retry';
+
+  @override
+  String get evalEmpty => 'Nothing to evaluate right now';
+
+  @override
+  String evalOnlyCourse(Object p0) {
+    return 'Only: $p0';
+  }
+
+  @override
+  String get evalCourseNotFound =>
+      'No sheet found for this course; showing all';
+
+  @override
+  String evalConfirmBatchTitle(Object p0) {
+    return 'Submit $p0 evaluations?';
+  }
+
+  @override
+  String get evalConfirmSubmitTitle => 'Submit this evaluation?';
+
+  @override
+  String get evalIrreversible => 'This cannot be changed after submitting.';
+
+  @override
+  String get evalCancel => 'Cancel';
+
+  @override
+  String get evalSubmit => 'Submit';
+
+  @override
+  String get evalSave => 'Save draft';
+
+  @override
+  String evalBatchProgress(Object p0, Object p1) {
+    return 'Submitting $p0/$p1';
+  }
+
+  @override
+  String evalBatchDone(Object p0) {
+    return '$p0 evaluations submitted';
+  }
+
+  @override
+  String evalBatchStopped(Object p0, Object p1, Object p2) {
+    return '$p0 submitted, stopped at $p1: $p2';
+  }
+
+  @override
+  String get evalQuickFill => 'Quick fill';
+
+  @override
+  String get evalQuickFillHint =>
+      'Fill every question with one option, then change at least one. Nothing is sent yet.';
+
+  @override
+  String evalAnswered(Object p0, Object p1) {
+    return 'Answered $p0/$p1';
+  }
+
+  @override
+  String evalTotal(Object p0) {
+    return 'Total $p0';
+  }
+
+  @override
+  String get evalProblemUnanswered => 'Some questions are unanswered';
+
+  @override
+  String get evalProblemSameColumn =>
+      'JWC rejects identical answers; change at least one';
+
+  @override
+  String get evalSending => 'Working, please stay on this page…';
+
+  @override
+  String get evalSaved => 'Draft saved; it still needs submitting';
+
+  @override
+  String get evalSubmitted => 'Evaluation submitted';
+
+  @override
+  String evalRejected(Object p0) {
+    return 'JWC refused: $p0';
+  }
+
+  @override
+  String get evalRejectedNoReason =>
+      'JWC refused; try again or use the JWC website';
+
+  @override
+  String get evalUncertain => 'Result unknown; refresh the list later to check';
+
+  @override
+  String get evalDraftIncomplete => 'The draft is incomplete; please open it';
+
+  @override
+  String get evalDraftUnreadable =>
+      'Could not read the draft; this one was not submitted';
+
+  @override
+  String get evalDiscardTitle => 'Discard unsaved answers?';
+
+  @override
+  String get evalDiscard => 'Discard';
+
+  @override
+  String get svcEvalListMissing =>
+      'No evaluation list found; it may not be open yet';
+
+  @override
+  String get svcEvalFormUnsupported =>
+      'Unexpected evaluation form; please use the JWC website';
 }

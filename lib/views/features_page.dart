@@ -18,6 +18,7 @@ import 'lost_found_page.dart';
 import 'peer_schedule_page.dart';
 import 'school_calendar_page.dart';
 import 'teacher_course_query_page.dart';
+import 'teaching_evaluation_page.dart';
 
 /// 每个登录会话复用一个余额服务，保留已建立的 ehall2 会话与 cardWid。
 final _balanceServices = Expando<CampusBalanceService>();
@@ -93,6 +94,15 @@ class FeaturesPage extends StatelessWidget {
             badge: context.l10n.featureTeacherBadge,
             tint: scheme.primary,
             onTap: () => _openPage(context, const TeacherCourseQueryPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_evaluation'),
+            icon: Icons.rate_review_outlined,
+            title: context.l10n.featureEvalTitle,
+            subtitle: context.l10n.featureEvalSubtitle,
+            badge: context.l10n.featureEvalBadge,
+            tint: scheme.secondary,
+            onTap: () => _openPage(context, const TeachingEvaluationPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_library'),
