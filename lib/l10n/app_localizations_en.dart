@@ -604,9 +604,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresPosterTooltip => 'Create semester recap poster';
 
   @override
-  String get scoresRulesTooltip => 'NJUST grading rules';
-
-  @override
   String get scoresResetSimulation => 'Reset simulation';
 
   @override
@@ -687,9 +684,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String scoresLevelConversion(String standard) {
     return 'Letter grades: $standard';
   }
-
-  @override
-  String get scoresSwitch => 'Switch';
 
   @override
   String get scoresSearchHint => 'Search course, code or grade';

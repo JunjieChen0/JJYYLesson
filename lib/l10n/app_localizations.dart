@@ -1130,12 +1130,6 @@ abstract class AppLocalizations {
   /// **'生成学期总结海报'**
   String get scoresPosterTooltip;
 
-  /// No description provided for @scoresRulesTooltip.
-  ///
-  /// In zh, this message translates to:
-  /// **'南理工成绩换算规则'**
-  String get scoresRulesTooltip;
-
   /// No description provided for @scoresResetSimulation.
   ///
   /// In zh, this message translates to:
@@ -1273,12 +1267,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'等级折算：{standard}'**
   String scoresLevelConversion(String standard);
-
-  /// No description provided for @scoresSwitch.
-  ///
-  /// In zh, this message translates to:
-  /// **'切换'**
-  String get scoresSwitch;
 
   /// No description provided for @scoresSearchHint.
   ///

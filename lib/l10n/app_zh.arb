@@ -359,7 +359,6 @@
   },
   "scoresTitle": "成绩与绩点模拟",
   "scoresPosterTooltip": "生成学期总结海报",
-  "scoresRulesTooltip": "南理工成绩换算规则",
   "scoresResetSimulation": "重置模拟",
   "scoresSimulate": "模拟",
   "scoresAddSimulatedCourse": "模拟加课",
@@ -428,7 +427,6 @@
       }
     }
   },
-  "scoresSwitch": "切换",
   "scoresSearchHint": "搜索课程名、代码或成绩",
   "scoresClearSearch": "清空搜索",
   "scoresSortTooltip": "排序方式",

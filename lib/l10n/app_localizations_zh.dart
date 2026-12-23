@@ -576,9 +576,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresPosterTooltip => '生成学期总结海报';
 
   @override
-  String get scoresRulesTooltip => '南理工成绩换算规则';
-
-  @override
   String get scoresResetSimulation => '重置模拟';
 
   @override
@@ -658,9 +655,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String scoresLevelConversion(String standard) {
     return '等级折算：$standard';
   }
-
-  @override
-  String get scoresSwitch => '切换';
 
   @override
   String get scoresSearchHint => '搜索课程名、代码或成绩';

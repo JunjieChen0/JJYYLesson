@@ -174,18 +174,6 @@ class _ScoresPageState extends State<ScoresPage> {
                     ),
                   ),
                 ),
-                IconButton(
-                  key: const ValueKey('scores_scale_info_btn'),
-                  tooltip: context.l10n.scoresRulesTooltip,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 5),
-                  constraints: const BoxConstraints(
-                    minWidth: 34,
-                    minHeight: 36,
-                  ),
-                  icon: const Icon(Icons.rule_rounded),
-                  onPressed: () => _showGradeScaleSheet(context, vm),
-                ),
                 if (vm.simulationMode)
                   IconButton(
                     tooltip: context.l10n.scoresResetSimulation,
@@ -624,41 +612,26 @@ class _ScoresPageState extends State<ScoresPage> {
               ],
             ),
             const SizedBox(height: 10),
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => _showGradeScaleSheet(context, vm),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.tune_rounded,
-                      size: 13,
-                      color: fg.withValues(alpha: 0.72),
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        context.l10n.scoresLevelConversion(vm.levelStandard.shortLabel),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: fg.withValues(alpha: 0.78),
-                        ),
-                      ),
-                    ),
-                    Text(
-                      context.l10n.scoresSwitch,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: fg.withValues(alpha: 0.9),
-                      ),
-                    ),
-                  ],
+            Row(
+              children: [
+                Icon(
+                  Icons.tune_rounded,
+                  size: 13,
+                  color: fg.withValues(alpha: 0.72),
                 ),
-              ),
+                const SizedBox(width: 5),
+                Expanded(
+                  child: Text(
+                    context.l10n.scoresLevelConversion(vm.levelStandard.shortLabel),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: fg.withValues(alpha: 0.78),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
