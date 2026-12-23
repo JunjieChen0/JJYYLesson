@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.1',
+      versionCode: 10231,
+      title: '选课中心',
+      highlights: [
+        '功能页新增「选课中心」：学校公布选课轮次后，可以查看开放时间和当前状态',
+        '目前只能查看，选课、退课仍需到教务处官网操作',
+      ],
+      titleEn: 'Course selection',
+      highlightsEn: [
+        'New "Course selection" on the Tools page: once the university announces the rounds, see their opening times and status',
+        'View only for now: select or drop courses on the JWC website',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.0',
       versionCode: 10230,
       title: '课表页更清爽',
