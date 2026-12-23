@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.0',
+      versionCode: 10230,
+      title: '课表页更清爽',
+      highlights: [
+        '课表页顶部重新整理，日期、星期和周次在小屏手机上也能完整显示',
+        '「按日期查看」移到右上角「⋮」菜单的第一项',
+      ],
+      titleEn: 'A tidier schedule page',
+      highlightsEn: [
+        'The top of the schedule page is tidier: date, weekday and week number are shown in full on small phones',
+        '"Go to date" is now the first item in the ⋮ menu at the top right',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.2.9',
       versionCode: 10229,
       title: '微信登录',
