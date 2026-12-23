@@ -72,7 +72,6 @@ class _FeatureSearchState extends State<FeatureSearch> {
           controller: _controller,
           textInputAction: TextInputAction.search,
           onChanged: (_) => setState(() {}),
-          onTapOutside: (_) => FocusScope.of(context).unfocus(),
           decoration: InputDecoration(
             hintText: context.l10n.featureSearchHint,
             prefixIcon: const Icon(Icons.search_rounded),
@@ -129,7 +128,7 @@ class _FeatureSearchState extends State<FeatureSearch> {
               subtitle: Text(entry.location),
               trailing: const Icon(Icons.chevron_right),
               onTap: () {
-                FocusScope.of(context).unfocus();
+                FocusManager.instance.primaryFocus?.unfocus();
                 entry.onTap();
               },
             ),

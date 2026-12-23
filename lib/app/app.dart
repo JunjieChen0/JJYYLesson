@@ -49,7 +49,20 @@ class NjustScheduleApp extends StatelessWidget {
             onGenerateTitle: (context) => context.l10n.appTitle,
             builder: (context, child) {
               appL10n = context.l10n;
-              return child ?? const SizedBox.shrink();
+              // Phones keep a field focused on outside taps by default, so the
+              // keyboard would return whenever a dialog or page closes.
+              return Actions(
+                actions: {
+                  EditableTextTapOutsideIntent:
+                      CallbackAction<EditableTextTapOutsideIntent>(
+                    onInvoke: (intent) {
+                      intent.focusNode.unfocus();
+                      return null;
+                    },
+                  ),
+                },
+                child: child ?? const SizedBox.shrink(),
+              );
             },
             debugShowCheckedModeBanner: false,
             navigatorObservers: [controller.routeObserver],
