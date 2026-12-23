@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/course_color_sets.dart';
@@ -132,11 +133,19 @@ class NjustScheduleApp extends StatelessWidget {
       useMaterial3: true,
       colorScheme: scheme,
       fontFamilyFallback: webFontFallback,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // A transparent bar counts as dark, which would turn the clock and
+        // battery white on the light theme.
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarBrightness: brightness,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          systemStatusBarContrastEnforced: false,
+        ),
       ),
       cardTheme: CardThemeData(
         color: scheme.surface.withValues(alpha: isDark ? 0.50 : 0.66),
