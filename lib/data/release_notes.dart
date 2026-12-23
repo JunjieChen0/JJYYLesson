@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.2.6',
+      versionCode: 10226,
+      title: '功能搜索',
+      highlights: [
+        '功能页顶部新增搜索，输入“自习”“小组件”“壁纸”等常用说法就能直接打开对应功能',
+        '液态玻璃背景改为干净的纯色，去掉影响阅读的暗斑',
+        '校园地图中的「嘉新楼」更名为「鼎新楼」，搜旧名也能找到',
+        '「关于」弹窗右上角新增关闭按钮',
+      ],
+      titleEn: 'Feature search',
+      highlightsEn: [
+        'The Tools page now has a search box: type everyday words such as "study room", "widget" or "wallpaper" to open the feature directly',
+        'The Liquid Glass background is now a clean, even colour without dark patches behind text',
+        'Campus map: 嘉新楼 is now 鼎新楼; the old name still finds it',
+        'The About dialog has a close button at the top right',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.2.5',
       versionCode: 10225,
       title: '功能搜索',
