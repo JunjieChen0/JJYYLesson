@@ -8,9 +8,11 @@ import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/app_brand_icon.dart';
 import '../l10n/l10n.dart';
+import '../services/pending_qr_login.dart';
 import '../services/relay_client.dart';
 import '../widgets/donate_action_button.dart';
 import 'web_import_page.dart';
+import 'wechat_login_page.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key, this.isGate = true});
@@ -54,6 +56,7 @@ class _LoginPageState extends State<LoginPage> {
           ? scope.settingsViewModel.settings.rememberPassword
           : scope.systemIntegrationService.reminderSettings.backgroundSyncEnabled;
       _loadSavedCredentials();
+      _resumeWechatLogin();
     }
   }
 
@@ -478,6 +481,15 @@ class _LoginPageState extends State<LoginPage> {
                               : context.l10n.login21),
                 ),
               ),
+              if (loginVm.accountType == AccountType.undergraduate) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('wechat_login_btn'),
+                  onPressed: loginVm.isBusy ? null : _loginWithWechat,
+                  icon: const Icon(Icons.wechat),
+                  label: Text(context.l10n.wechatLoginEntry),
+                ),
+              ],
               if (widget.isGate) ...[
                 const SizedBox(height: 10),
                 OutlinedButton.icon(
@@ -602,6 +614,32 @@ class _LoginPageState extends State<LoginPage> {
         },
       ),
     );
+  }
+
+  Future<void> _resumeWechatLogin() async {
+    final pending = await PendingQrLogin.load();
+    if (pending != null && mounted) await _loginWithWechat(resumed: pending);
+  }
+
+  Future<void> _loginWithWechat({PendingQrLogin? resumed}) async {
+    final loginVm = AppScope.of(context).loginViewModel;
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    await _flushProxy();
+    if (!mounted) return;
+    final ok = await navigator.push<bool>(
+      MaterialPageRoute(
+        builder: (_) => WechatLoginPage(
+          syncSchedule: _syncSchedule,
+          syncScores: _syncScores,
+          syncExams: _syncExams,
+          resumed: resumed,
+        ),
+      ),
+    );
+    if (ok != true) return;
+    messenger.showSnackBar(SnackBar(content: Text(loginVm.statusMessage)));
+    if (!widget.isGate && mounted) navigator.pop();
   }
 
   Future<void> _promptCookieImport(BuildContext context) async {

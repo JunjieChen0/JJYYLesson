@@ -339,8 +339,12 @@ void main() {
         expect(find.text('一键登录并同步'), findsOneWidget);
 
         // Also type into proxy field & tap login immediately (<600ms debounce).
+        // The first sign-in's snack bar would cover the tile.
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
         final advTile = find.text('高级选项');
         await tester.ensureVisible(advTile);
+        await tester.pump();
         await tester.tap(advTile);
         await tester.pumpAndSettle();
         final proxyField = find.byType(TextField).last;

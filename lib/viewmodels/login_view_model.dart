@@ -275,14 +275,18 @@ class LoginViewModel extends ChangeNotifier {
     try {
       final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
       final password = await sys.readVaultSecret('ids_password') ?? '';
-      if (studentId.isEmpty || password.isEmpty) return false;
       _applyNetworkSettings();
-      _session.resetPendingLogin();
-      await _session.login(
-        username: studentId,
-        password: password,
-        forceIdsLogin: true,
-      );
+      if (studentId.isEmpty || password.isEmpty) {
+        // 微信登录没有密码，只能在学校的登录凭证有效期内续期。
+        if (!await _session.renewFromTicket()) return false;
+      } else {
+        _session.resetPendingLogin();
+        await _session.login(
+          username: studentId,
+          password: password,
+          forceIdsLogin: true,
+        );
+      }
       if (_sessionEpoch != epoch) return false;
       await _settingsRepository.saveSessionCookies(
         _session.cookieJar.toJsonString(),
@@ -408,6 +412,13 @@ class LoginViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 微信登录在独立会话中进行，成功后交给 [loginAndSyncAll] 接管。
+  NjustSession createQrSession() {
+    _applyNetworkSettings();
+    return _session.detached();
+  }
+
+  /// [signedInSession]：已通过微信登录的会话，此时不使用密码。
   Future<bool> loginAndSyncAll({
     required String studentId,
     required String password,
@@ -417,6 +428,7 @@ class LoginViewModel extends ChangeNotifier {
     bool syncExams = true,
     bool forceIdsLogin = false,
     bool verifyCredentials = false,
+    NjustSession? signedInSession,
   }) async {
     if (_accountType == AccountType.graduate) {
       _errorMessage = appL10n.loginVmGraduateUnsupported;
@@ -471,13 +483,21 @@ class LoginViewModel extends ChangeNotifier {
         _session.resetPendingLogin();
       }
 
-      await _session.login(
-        username: studentId,
-        password: password,
-        captcha: captcha,
-        forceIdsLogin: forceIdsLogin,
-        verifyCredentials: verifyCredentials || !sameAccount,
-      );
+      if (signedInSession != null) {
+        _session.resetPendingLogin();
+        _session.cookieJar
+            .loadFromJsonString(signedInSession.cookieJar.toJsonString());
+        _session.currentStudentId = trimmedId;
+        _session.lastLoginVerifiedCredentials = false;
+      } else {
+        await _session.login(
+          username: studentId,
+          password: password,
+          captcha: captcha,
+          forceIdsLogin: forceIdsLogin,
+          verifyCredentials: verifyCredentials || !sameAccount,
+        );
+      }
 
       if (sameAccount) {
         // Leave the demo before syncing so real data is persisted, diffed against

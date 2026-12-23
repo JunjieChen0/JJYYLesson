@@ -50,7 +50,7 @@ before(async () => {
   const handler = async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
-    const accepted = Buffer.concat(chunks).toString().includes('password=right');
+    const accepted = /password=right|uuid=QR-confirmed/.test(Buffer.concat(chunks).toString());
     // Like CAS, sends the browser to the given service after a logout.
     const service = new URL(req.url, 'http://x').searchParams.get('service');
     const location = accepted ? 'http://service.example/?ticket=ST-1' : service;
@@ -117,6 +117,17 @@ test('another mailbox becomes a full user by signing in to the school', async ()
   assert.equal(await tryLogin(token, 'right'), 200);
   assert.equal(store.find('a@qq.com').status, 'active');
   assert.equal(await relay(token, 'POST', `${school.other}/x`), 200);
+});
+
+test('a WeChat login verifies a user without using up password attempts', async () => {
+  const token = await signUp('a@qq.com');
+  const signIn = (uuid) => relay(token, 'POST',
+    `${school.login}/authserver/login?service=http%3A%2F%2Fbkjw.njust.edu.cn%2Fnjlgdx%2Findexsso.jsp`,
+    { body: `lt=&uuid=${uuid}&cllt=qrLogin&dllt=generalLogin&execution=e1s1&_eventId=submit&rmShown=1&rememberMe=true` });
+  for (let i = 0; i < 6; i++) assert.equal(await signIn('QR-unknown'), 200);
+  assert.equal(store.find('a@qq.com').status, 'trial');
+  assert.equal(await signIn('QR-confirmed'), 200);
+  assert.equal(store.find('a@qq.com').status, 'active');
 });
 
 test('a ticket that the request brought along proves nothing', async () => {

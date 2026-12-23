@@ -230,6 +230,10 @@ class MainActivity : FlutterActivity() {
                         result.success(true)
                     }
 
+                    "shareTextToWechat" -> {
+                        result.success(shareTextToWechat(call.argument<String>("text") ?: ""))
+                    }
+
                     "refreshWidgets" -> {
                         WidgetUpdater.refreshAll(applicationContext)
                         result.success(true)
@@ -435,6 +439,28 @@ class MainActivity : FlutterActivity() {
                 false
             }
         }
+    }
+
+    /** Tries WeChat's chat picker first, then any WeChat share target. */
+    private fun shareTextToWechat(text: String): Boolean {
+        fun newIntent() = Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, text)
+        val candidates = listOf(
+            newIntent().setComponent(
+                ComponentName("com.tencent.mm", "com.tencent.mm.ui.tools.ShareImgUI"),
+            ),
+            newIntent().setPackage("com.tencent.mm"),
+        )
+        for (intent in candidates) {
+            try {
+                startActivity(intent)
+                return true
+            } catch (_: Exception) {
+                // Not installed or renamed: try the next candidate.
+            }
+        }
+        return false
     }
 
     private fun openAppPermissionSettings() {

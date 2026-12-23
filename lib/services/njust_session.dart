@@ -47,6 +47,29 @@ class PreparedIdsForm {
   final String captchaFieldName;
 }
 
+/// Answers of the school's `qrCode/getStatus.htl`.
+enum QrLoginStatus { waiting, confirmed, scanned, expired }
+
+/// One pending QR / WeChat login created by [NjustSession.startQrLogin].
+class QrLoginRequest {
+  const QrLoginRequest({
+    required this.uuid,
+    required this.loginUri,
+    required this.fields,
+  });
+
+  final String uuid;
+  final Uri loginUri;
+  final Map<String, String> fields;
+
+  /// What the school's QR code contains; opening it in WeChat equals scanning.
+  Uri get link => Uri.https(
+        'ids.njust.edu.cn',
+        '/authserver/qrCode/qrCodeLogin.do',
+        {'uuid': uuid},
+      );
+}
+
 class HttpFetchResult {
   const HttpFetchResult({
     required this.response,
@@ -525,6 +548,165 @@ class NjustSession {
 
     resetPendingLogin();
 
+    await _enterBkjwAfterCas(postResult);
+
+    currentStudentId = user;
+    lastLoginVerifiedCredentials = true;
+  }
+
+  /// A separate session on the same network settings, so that an abandoned QR
+  /// login never touches the cookies in use.
+  NjustSession detached() => NjustSession(log: log, client: _client)
+    ..useWebVpn = useWebVpn
+    ..proxyBaseUrl = proxyBaseUrl;
+
+  /// The school leaves the QR form out of the login page it serves to phones.
+  static const Map<String, String> _qrLoginHeaders = {
+    'User-Agent': desktopUserAgent,
+  };
+
+  /// Asks the school for a login link to be confirmed in WeChat.
+  Future<QrLoginRequest> startQrLogin() async {
+    final entry = await _sendWithRedirectsDetailed(
+      'GET',
+      idsLoginBase.replace(
+        queryParameters: {
+          'service': useWebVpn
+              ? webVpnCasLogin.toString()
+              : 'http://bkjw.njust.edu.cn/njlgdx/indexsso.jsp',
+        },
+      ),
+      headers: _qrLoginHeaders,
+    );
+    final form = isTrustedIdsUri(entry.finalUri)
+        ? html_parser
+            .parse(_decodeResponse(entry.response))
+            .querySelector('#qrLoginForm')
+        : null;
+    if (form == null) throw IdsLoginException(appL10n.svcIds6);
+    final fields = <String, String>{
+      for (final input in form.querySelectorAll('input[name]'))
+        input.attributes['name']!: input.attributes['value'] ?? '',
+    };
+    final uuid = await _idsText('/authserver/qrCode/getToken', const {});
+    if (!RegExp(r'^[\w-]{6,64}$').hasMatch(uuid)) {
+      throw IdsLoginException(appL10n.svcIds6);
+    }
+    return QrLoginRequest(uuid: uuid, loginUri: entry.finalUri, fields: fields);
+  }
+
+  Future<QrLoginStatus> checkQrLogin(QrLoginRequest request) async =>
+      switch (await _idsText(
+        '/authserver/qrCode/getStatus.htl',
+        {'uuid': request.uuid},
+      )) {
+        '1' => QrLoginStatus.confirmed,
+        '2' => QrLoginStatus.scanned,
+        '3' => QrLoginStatus.expired,
+        _ => QrLoginStatus.waiting,
+      };
+
+  Future<String> _idsText(String path, Map<String, String> query) async {
+    final resp = await sendWithRedirects(
+      'GET',
+      Uri.https('ids.njust.edu.cn', path, {
+        'ts': '${DateTime.now().millisecondsSinceEpoch}',
+        ...query,
+      }),
+      headers: _qrLoginHeaders,
+    );
+    return _decodeResponse(resp).trim();
+  }
+
+  /// Finishes a confirmed [request] and enters the JWC. Returns the student ID
+  /// shown there, or null when no page shows it.
+  Future<String?> completeQrLogin(QrLoginRequest request) async {
+    var result = await _sendWithRedirectsDetailed(
+      'POST',
+      request.loginUri,
+      formBody: {
+        ...request.fields,
+        'uuid': request.uuid,
+        // The school's "stay signed in for 7 days" option.
+        'rememberMe': 'true',
+      },
+      headers: {
+        ..._qrLoginHeaders,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Origin': 'https://ids.njust.edu.cn',
+        'Referer': request.loginUri.toString(),
+      },
+    );
+    final body = _decodeResponse(result.response);
+    if (isIdsSingleSessionPage(body, result.finalUri)) {
+      result = await _submitSingleSessionForm(body, result.finalUri);
+    }
+    if (isTrustedIdsUri(result.finalUri)) {
+      log.error('IDS', '微信登录未跳转到教务 (status=${result.response.statusCode})');
+      throw IdsLoginException(appL10n.svcIds17);
+    }
+    final ticketExpiry = cookieJar.cookies
+        .where((c) => c.name == 'CASTGC')
+        .map((c) => '${c.expires}')
+        .join();
+    log.info('IDS', '微信登录成功，统一认证有效期: $ticketExpiry');
+    final mainHtml = await _enterBkjwAfterCas(result);
+    return parseStudentId(mainHtml) ?? await _findStudentId();
+  }
+
+  Future<String?> _findStudentId() async {
+    for (final path in const [
+      'framework/xsMain.jsp',
+      'xskb/xskb_list.do?Ves632DSdyV=NEW_XSD_PYGL',
+      'kscj/cjcx_list',
+    ]) {
+      try {
+        final id = parseStudentId(await getHtml(jwcSsoService.resolve(path)));
+        if (id != null) {
+          log.info('IDS', '已从 $path 识别学号');
+          return id;
+        }
+      } catch (e) {
+        log.warn('IDS', '从 $path 识别学号失败: $e');
+      }
+    }
+    log.warn('IDS', '教务页面中没有识别到学号');
+    return null;
+  }
+
+  @visibleForTesting
+  static String? parseStudentId(String html) {
+    final doc = html_parser.parse(html);
+    final text = doc.body?.text ?? '';
+    final labelled =
+        RegExp(r'(?:学号|学生编号)[\s:：]*(\d{8,13})(?!\d)').firstMatch(text);
+    if (labelled != null) return labelled.group(1);
+    for (final element in doc.querySelectorAll('[id\$="LoginName"]')) {
+      final id = RegExp(r'\d{8,13}').stringMatch(element.text);
+      if (id != null) return id;
+    }
+    return null;
+  }
+
+  /// Re-enters the JWC with the CAS ticket still in the jar, if it is valid.
+  Future<bool> renewFromTicket() async {
+    if (!cookieJar.cookieNamesFor(idsLoginBase).contains('CASTGC')) {
+      return false;
+    }
+    final result = useWebVpn
+        ? await _establishBkjwViaWebVpn()
+        : await _followClientRedirectIfNeeded(
+            await _sendWithRedirectsDetailed('GET', jwcSsoService),
+          );
+    final html = _decodeResponse(result.response);
+    return result.response.statusCode == 200 &&
+        !isTrustedIdsUri(result.finalUri) &&
+        !isUnauthenticatedBkjwHtml(html) &&
+        !_looksLikeCasPageMarkers(html);
+  }
+
+  /// Follows the CAS hand-over into the JWC and returns the page reached.
+  Future<String> _enterBkjwAfterCas(HttpFetchResult postResult) async {
     late HttpFetchResult finalBkjwResult;
     if (useWebVpn) {
       finalBkjwResult = await _establishBkjwViaWebVpn();
@@ -553,12 +735,11 @@ class NjustSession {
       );
     }
 
-    currentStudentId = user;
-    lastLoginVerifiedCredentials = true;
     log.info(
       'IDS',
       '统一身份认证成功，已建立教务会话 (final=${finalBkjwResult.finalUri}, title=$finalTitle, cookies=$finalCookies)',
     );
+    return finalHtml;
   }
 
   Future<HttpFetchResult> _establishBkjwViaWebVpn() async {

@@ -5739,4 +5739,73 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureSearchInSettings => '设置';
+
+  @override
+  String get wechatLoginEntry => '微信登录（不用输密码）';
+
+  @override
+  String get wechatLoginTitle => '微信登录';
+
+  @override
+  String get wechatLoginStep1 => '点「发送到微信」，选择「文件传输助手」发送';
+
+  @override
+  String get wechatLoginStep1Share => '点「发送到微信」，在弹出的菜单里选微信，发给「文件传输助手」';
+
+  @override
+  String get wechatLoginStep2 => '在微信里点开那条链接，确认登录';
+
+  @override
+  String get wechatLoginStep3 => '回到这里，会自动完成登录';
+
+  @override
+  String get wechatLoginSend => '发送到微信';
+
+  @override
+  String get wechatLoginCopy => '复制链接';
+
+  @override
+  String get wechatLoginCopied => '链接已复制，发到微信后点开即可';
+
+  @override
+  String get wechatLoginNotOpened => '没能打开微信，链接已复制，请自己发到微信后点开';
+
+  @override
+  String get wechatLoginScanHint => '手边有另一台设备时，也可以用微信扫一扫';
+
+  @override
+  String get wechatLoginNote => '这是学校的微信登录，微信需要已绑定学校身份。链接只供你自己使用，不要转发给别人。';
+
+  @override
+  String get wechatLoginWaiting => '等待微信确认…';
+
+  @override
+  String get wechatLoginScanned => '已打开，请在微信里点确认登录';
+
+  @override
+  String get wechatLoginLoading => '正在获取登录链接…';
+
+  @override
+  String get wechatLoginSigningIn => '微信已确认，正在登录并同步…';
+
+  @override
+  String get wechatLoginExpired => '登录链接已过期';
+
+  @override
+  String get wechatLoginRetry => '重新获取';
+
+  @override
+  String get wechatLoginNetworkError => '没能连接学校的登录服务，请检查网络后重试';
+
+  @override
+  String get wechatLoginIdTitle => '填写学号';
+
+  @override
+  String get wechatLoginIdHint => '微信登录已成功，但没有自动识别到学号，请填写一次。';
+
+  @override
+  String get wechatLoginIdRequired => '需要学号才能继续，请重新登录';
+
+  @override
+  String get wechatLoginIdOk => '继续';
 }

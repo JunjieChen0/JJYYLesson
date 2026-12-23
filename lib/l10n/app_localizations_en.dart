@@ -5947,4 +5947,84 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureSearchInSettings => 'Settings';
+
+  @override
+  String get wechatLoginEntry => 'Sign in with WeChat (no password)';
+
+  @override
+  String get wechatLoginTitle => 'WeChat sign-in';
+
+  @override
+  String get wechatLoginStep1 =>
+      'Tap \"Send to WeChat\" and choose \"File Transfer\"';
+
+  @override
+  String get wechatLoginStep1Share =>
+      'Tap \"Send to WeChat\", pick WeChat in the menu and choose \"File Transfer\"';
+
+  @override
+  String get wechatLoginStep2 =>
+      'Open the link in WeChat and confirm the sign-in';
+
+  @override
+  String get wechatLoginStep3 => 'Come back here; sign-in finishes by itself';
+
+  @override
+  String get wechatLoginSend => 'Send to WeChat';
+
+  @override
+  String get wechatLoginCopy => 'Copy link';
+
+  @override
+  String get wechatLoginCopied =>
+      'Link copied. Send it in WeChat and open it there';
+
+  @override
+  String get wechatLoginNotOpened =>
+      'Could not open WeChat. The link is copied; send it in WeChat and open it there';
+
+  @override
+  String get wechatLoginScanHint =>
+      'With a second device, you can scan this in WeChat instead';
+
+  @override
+  String get wechatLoginNote =>
+      'This is the school\'s WeChat sign-in; your WeChat must be linked to your school identity. The link is for you only, do not forward it.';
+
+  @override
+  String get wechatLoginWaiting => 'Waiting for WeChat…';
+
+  @override
+  String get wechatLoginScanned =>
+      'Opened. Please confirm the sign-in in WeChat';
+
+  @override
+  String get wechatLoginLoading => 'Getting the sign-in link…';
+
+  @override
+  String get wechatLoginSigningIn => 'Confirmed. Signing in and syncing…';
+
+  @override
+  String get wechatLoginExpired => 'The sign-in link has expired';
+
+  @override
+  String get wechatLoginRetry => 'Get a new link';
+
+  @override
+  String get wechatLoginNetworkError =>
+      'Could not reach the school sign-in service. Check your network and retry';
+
+  @override
+  String get wechatLoginIdTitle => 'Enter your student ID';
+
+  @override
+  String get wechatLoginIdHint =>
+      'WeChat sign-in worked, but your student ID was not detected. Please enter it once.';
+
+  @override
+  String get wechatLoginIdRequired =>
+      'A student ID is needed to continue. Please sign in again';
+
+  @override
+  String get wechatLoginIdOk => 'Continue';
 }

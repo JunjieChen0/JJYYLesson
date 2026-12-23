@@ -13,6 +13,7 @@ import '../models/library_models.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 import '../utils/native_platform.dart';
+import '../utils/web_share.dart';
 import 'library_opac_service.dart';
 import 'widget_schedule_evaluator.dart';
 
@@ -498,6 +499,21 @@ class SystemIntegrationService extends ChangeNotifier {
       // Ignored on non-Android.
     } catch (e) {
       logIgnoredError('SystemIntegration.openBatteryOptimizationSettings', e);
+    }
+  }
+
+  /// Opens WeChat's chat picker (in browsers: the share sheet) with [link];
+  /// false when it is unavailable.
+  Future<bool> shareLinkToWechat(String link) async {
+    if (kIsWeb) return shareLinkInBrowser(link);
+    if (!_isAndroidNative) return false;
+    try {
+      return await _channel
+              .invokeMethod<bool>('shareTextToWechat', {'text': link}) ??
+          false;
+    } catch (e) {
+      logIgnoredError('SystemIntegration.shareLinkToWechat', e);
+      return false;
     }
   }
 

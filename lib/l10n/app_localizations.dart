@@ -10090,6 +10090,144 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'设置'**
   String get featureSearchInSettings;
+
+  /// No description provided for @wechatLoginEntry.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信登录（不用输密码）'**
+  String get wechatLoginEntry;
+
+  /// No description provided for @wechatLoginTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信登录'**
+  String get wechatLoginTitle;
+
+  /// No description provided for @wechatLoginStep1.
+  ///
+  /// In zh, this message translates to:
+  /// **'点「发送到微信」，选择「文件传输助手」发送'**
+  String get wechatLoginStep1;
+
+  /// No description provided for @wechatLoginStep1Share.
+  ///
+  /// In zh, this message translates to:
+  /// **'点「发送到微信」，在弹出的菜单里选微信，发给「文件传输助手」'**
+  String get wechatLoginStep1Share;
+
+  /// No description provided for @wechatLoginStep2.
+  ///
+  /// In zh, this message translates to:
+  /// **'在微信里点开那条链接，确认登录'**
+  String get wechatLoginStep2;
+
+  /// No description provided for @wechatLoginStep3.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到这里，会自动完成登录'**
+  String get wechatLoginStep3;
+
+  /// No description provided for @wechatLoginSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送到微信'**
+  String get wechatLoginSend;
+
+  /// No description provided for @wechatLoginCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制链接'**
+  String get wechatLoginCopy;
+
+  /// No description provided for @wechatLoginCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接已复制，发到微信后点开即可'**
+  String get wechatLoginCopied;
+
+  /// No description provided for @wechatLoginNotOpened.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能打开微信，链接已复制，请自己发到微信后点开'**
+  String get wechatLoginNotOpened;
+
+  /// No description provided for @wechatLoginScanHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手边有另一台设备时，也可以用微信扫一扫'**
+  String get wechatLoginScanHint;
+
+  /// No description provided for @wechatLoginNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'这是学校的微信登录，微信需要已绑定学校身份。链接只供你自己使用，不要转发给别人。'**
+  String get wechatLoginNote;
+
+  /// No description provided for @wechatLoginWaiting.
+  ///
+  /// In zh, this message translates to:
+  /// **'等待微信确认…'**
+  String get wechatLoginWaiting;
+
+  /// No description provided for @wechatLoginScanned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已打开，请在微信里点确认登录'**
+  String get wechatLoginScanned;
+
+  /// No description provided for @wechatLoginLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在获取登录链接…'**
+  String get wechatLoginLoading;
+
+  /// No description provided for @wechatLoginSigningIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信已确认，正在登录并同步…'**
+  String get wechatLoginSigningIn;
+
+  /// No description provided for @wechatLoginExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录链接已过期'**
+  String get wechatLoginExpired;
+
+  /// No description provided for @wechatLoginRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新获取'**
+  String get wechatLoginRetry;
+
+  /// No description provided for @wechatLoginNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能连接学校的登录服务，请检查网络后重试'**
+  String get wechatLoginNetworkError;
+
+  /// No description provided for @wechatLoginIdTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写学号'**
+  String get wechatLoginIdTitle;
+
+  /// No description provided for @wechatLoginIdHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'微信登录已成功，但没有自动识别到学号，请填写一次。'**
+  String get wechatLoginIdHint;
+
+  /// No description provided for @wechatLoginIdRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要学号才能继续，请重新登录'**
+  String get wechatLoginIdRequired;
+
+  /// No description provided for @wechatLoginIdOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续'**
+  String get wechatLoginIdOk;
 }
 
 class _AppLocalizationsDelegate
