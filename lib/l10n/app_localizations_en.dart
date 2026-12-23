@@ -6019,4 +6019,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wechatLoginIdOk => 'Continue';
+
+  @override
+  String get featureSelectionTitle => 'Course selection';
+
+  @override
+  String get featureSelectionSubtitle => 'See rounds and opening times';
+
+  @override
+  String get featureSelectionBadge => 'Rounds';
+
+  @override
+  String get selectionTitle => 'Course selection';
+
+  @override
+  String get selectionEmpty =>
+      'The university has not announced any selection rounds yet';
+
+  @override
+  String get selectionUpcoming => 'Upcoming';
+
+  @override
+  String get selectionOpen => 'Open';
+
+  @override
+  String get selectionEnded => 'Ended';
+
+  @override
+  String selectionPeriod(String p0, String p1) {
+    return '$p0 to $p1';
+  }
+
+  @override
+  String get selectionOpenJwc => 'Select courses on the JWC website';
+
+  @override
+  String get selectionHint =>
+      'This page only shows rounds and times. Select or drop courses on the JWC website.';
+
+  @override
+  String get selectionUnrecognized =>
+      'The selection page could not be read. Please check the JWC website';
 }

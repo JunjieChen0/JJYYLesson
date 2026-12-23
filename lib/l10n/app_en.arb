@@ -1859,5 +1859,17 @@
   "wechatLoginIdTitle": "Enter your student ID",
   "wechatLoginIdHint": "WeChat sign-in worked, but your student ID was not detected. Please enter it once.",
   "wechatLoginIdRequired": "A student ID is needed to continue. Please sign in again",
-  "wechatLoginIdOk": "Continue"
+  "wechatLoginIdOk": "Continue",
+  "featureSelectionTitle": "Course selection",
+  "featureSelectionSubtitle": "See rounds and opening times",
+  "featureSelectionBadge": "Rounds",
+  "selectionTitle": "Course selection",
+  "selectionEmpty": "The university has not announced any selection rounds yet",
+  "selectionUpcoming": "Upcoming",
+  "selectionOpen": "Open",
+  "selectionEnded": "Ended",
+  "selectionPeriod": "{p0} to {p1}",
+  "selectionOpenJwc": "Select courses on the JWC website",
+  "selectionHint": "This page only shows rounds and times. Select or drop courses on the JWC website.",
+  "selectionUnrecognized": "The selection page could not be read. Please check the JWC website"
 }

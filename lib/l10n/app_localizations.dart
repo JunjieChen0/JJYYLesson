@@ -10216,6 +10216,78 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'继续'**
   String get wechatLoginIdOk;
+
+  /// No description provided for @featureSelectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课中心'**
+  String get featureSelectionTitle;
+
+  /// No description provided for @featureSelectionSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课轮次和开放时间'**
+  String get featureSelectionSubtitle;
+
+  /// No description provided for @featureSelectionBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课时间'**
+  String get featureSelectionBadge;
+
+  /// No description provided for @selectionTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课中心'**
+  String get selectionTitle;
+
+  /// No description provided for @selectionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校暂未公布选课轮次'**
+  String get selectionEmpty;
+
+  /// No description provided for @selectionUpcoming.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开始'**
+  String get selectionUpcoming;
+
+  /// No description provided for @selectionOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get selectionOpen;
+
+  /// No description provided for @selectionEnded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束'**
+  String get selectionEnded;
+
+  /// No description provided for @selectionPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 至 {p1}'**
+  String selectionPeriod(String p0, String p1);
+
+  /// No description provided for @selectionOpenJwc.
+  ///
+  /// In zh, this message translates to:
+  /// **'去教务处官网选课'**
+  String get selectionOpenJwc;
+
+  /// No description provided for @selectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里只查看轮次和时间，选课、退课请到教务处官网操作。'**
+  String get selectionHint;
+
+  /// No description provided for @selectionUnrecognized.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能识别学校的选课页面，请到教务处官网查看'**
+  String get selectionUnrecognized;
 }
 
 class _AppLocalizationsDelegate

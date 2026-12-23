@@ -9,6 +9,7 @@ import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/views/backup_page.dart';
 import 'package:njust_schedule/views/campus_map_page.dart';
 import 'package:njust_schedule/views/campus_portal_page.dart';
+import 'package:njust_schedule/views/course_selection_page.dart';
 import 'package:njust_schedule/views/custom_courses_page.dart';
 import 'package:njust_schedule/views/diagnostic_page.dart';
 import 'package:njust_schedule/views/empty_classroom_page.dart';
@@ -129,6 +130,7 @@ void main() {
       'lostFound': const LostFoundPage(),
       'peer': const PeerSchedulePage(),
       'teacher': const TeacherCourseQueryPage(),
+      'selection': const CourseSelectionPage(),
       'evaluation': const TeachingEvaluationPage(),
       'library': const LibraryPage(),
       'portal': const CampusPortalPage(),

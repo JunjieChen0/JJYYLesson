@@ -4142,5 +4142,27 @@
   "wechatLoginIdTitle": "填写学号",
   "wechatLoginIdHint": "微信登录已成功，但没有自动识别到学号，请填写一次。",
   "wechatLoginIdRequired": "需要学号才能继续，请重新登录",
-  "wechatLoginIdOk": "继续"
+  "wechatLoginIdOk": "继续",
+  "featureSelectionTitle": "选课中心",
+  "featureSelectionSubtitle": "选课轮次和开放时间",
+  "featureSelectionBadge": "选课时间",
+  "selectionTitle": "选课中心",
+  "selectionEmpty": "学校暂未公布选课轮次",
+  "selectionUpcoming": "未开始",
+  "selectionOpen": "进行中",
+  "selectionEnded": "已结束",
+  "selectionPeriod": "{p0} 至 {p1}",
+  "@selectionPeriod": {
+    "placeholders": {
+      "p0": {
+        "type": "String"
+      },
+      "p1": {
+        "type": "String"
+      }
+    }
+  },
+  "selectionOpenJwc": "去教务处官网选课",
+  "selectionHint": "这里只查看轮次和时间，选课、退课请到教务处官网操作。",
+  "selectionUnrecognized": "没能识别学校的选课页面，请到教务处官网查看"
 }

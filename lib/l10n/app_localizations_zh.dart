@@ -5800,4 +5800,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wechatLoginIdOk => '继续';
+
+  @override
+  String get featureSelectionTitle => '选课中心';
+
+  @override
+  String get featureSelectionSubtitle => '选课轮次和开放时间';
+
+  @override
+  String get featureSelectionBadge => '选课时间';
+
+  @override
+  String get selectionTitle => '选课中心';
+
+  @override
+  String get selectionEmpty => '学校暂未公布选课轮次';
+
+  @override
+  String get selectionUpcoming => '未开始';
+
+  @override
+  String get selectionOpen => '进行中';
+
+  @override
+  String get selectionEnded => '已结束';
+
+  @override
+  String selectionPeriod(String p0, String p1) {
+    return '$p0 至 $p1';
+  }
+
+  @override
+  String get selectionOpenJwc => '去教务处官网选课';
+
+  @override
+  String get selectionHint => '这里只查看轮次和时间，选课、退课请到教务处官网操作。';
+
+  @override
+  String get selectionUnrecognized => '没能识别学校的选课页面，请到教务处官网查看';
 }

@@ -15,6 +15,7 @@ import '../widgets/sync_diff_sheet.dart';
 import 'backup_page.dart';
 import 'campus_map_page.dart';
 import 'campus_portal_page.dart';
+import 'course_selection_page.dart';
 import 'custom_courses_page.dart';
 import 'donate_page.dart';
 import 'empty_classroom_page.dart';
@@ -113,6 +114,16 @@ class FeaturesPage extends StatelessWidget {
             badge: context.l10n.featureTeacherBadge,
             tint: scheme.primary,
             onTap: () => _openPage(context, const TeacherCourseQueryPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_selection'),
+            keywords: '选课 退课 抢课 轮次 course selection enroll',
+            icon: Icons.playlist_add_check_rounded,
+            title: context.l10n.featureSelectionTitle,
+            subtitle: context.l10n.featureSelectionSubtitle,
+            badge: context.l10n.featureSelectionBadge,
+            tint: scheme.tertiary,
+            onTap: () => _openPage(context, const CourseSelectionPage()),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_evaluation'),
