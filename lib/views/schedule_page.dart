@@ -222,6 +222,10 @@ class _SchedulePageState extends State<SchedulePage> {
                 ? const LiquidGlassAppBarBackground()
                 : null,
             titleSpacing: 14,
+            titleTextStyle: Theme.of(context)
+                .textTheme
+                .titleLarge
+                ?.copyWith(fontSize: 20),
             title: Semantics(
               button: true,
               onTapHint: context.l10n.scheduleTitleTodayHint,
@@ -268,9 +272,7 @@ class _SchedulePageState extends State<SchedulePage> {
                           ],
                         ),
                         Text(
-                          '${context.l10n.scheduleWeekNumber(selectedWeek)}'
-                          '${scheduleVm.schedule.semester.isNotEmpty ? ' · ${scheduleVm.schedule.semester}' : ''}'
-                          '${isViewingToday ? '' : ' · ${context.l10n.scheduleTapToReturnToday}'}',
+                          context.l10n.scheduleWeekNumber(selectedWeek),
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -282,7 +284,7 @@ class _SchedulePageState extends State<SchedulePage> {
                       children: [
                         Text(context.l10n.scheduleWeekNumber(selectedWeek)),
                         Text(
-                          context.l10n.scheduleWeekRangeCurrent('${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day}', currentWeek),
+                          '${weekStart.month}/${weekStart.day}-${weekEnd.month}/${weekEnd.day}',
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -295,7 +297,7 @@ class _SchedulePageState extends State<SchedulePage> {
                         Text(context.l10n.scheduleSemesterView),
                         Text(
                           '${scheduleVm.schedule.semester.isNotEmpty ? '${scheduleVm.schedule.semester} · ' : ''}'
-                          '${context.l10n.scheduleCourseCount(semesterCourseCount)} · ${context.l10n.scheduleSlotCount(scheduleVm.allBaseCourses.length)}',
+                          '${context.l10n.scheduleCourseCount(semesterCourseCount)}',
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
@@ -320,22 +322,6 @@ class _SchedulePageState extends State<SchedulePage> {
                     totalWeeks: totalWeeks,
                   ),
                 ),
-              IconButton(
-                tooltip: context.l10n.scheduleViewByDate,
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                constraints: const BoxConstraints(
-                  minWidth: 36,
-                  minHeight: 36,
-                ),
-                icon: const Icon(Icons.calendar_month_outlined),
-                onPressed: () => _pickDate(
-                  context,
-                  selectedDate: selectedDate,
-                  effectiveStart: effectiveStart,
-                  totalWeeks: totalWeeks,
-                ),
-              ),
               KeyedSubtree(
                 key: controller.tourAnchors.scheduleViewSwitchKey,
                 child: Builder(
@@ -402,6 +388,14 @@ class _SchedulePageState extends State<SchedulePage> {
                   ),
                 onSelected: (value) {
                   switch (value) {
+                    case 'pick_date':
+                      _pickDate(
+                        context,
+                        selectedDate: selectedDate,
+                        effectiveStart: effectiveStart,
+                        totalWeeks: totalWeeks,
+                      );
+                      break;
                     case 'custom':
                       Navigator.push(
                         context,
@@ -450,6 +444,15 @@ class _SchedulePageState extends State<SchedulePage> {
                   }
                 },
                 itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'pick_date',
+                    child: ListTile(
+                      leading: Icon(Icons.calendar_month_outlined),
+                      title: Text(context.l10n.scheduleViewByDate),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
                   PopupMenuItem(
                     value: 'custom',
                     child: ListTile(

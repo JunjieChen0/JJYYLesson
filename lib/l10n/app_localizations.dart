@@ -266,18 +266,6 @@ abstract class AppLocalizations {
   /// **'第 {week} 周'**
   String scheduleWeekNumber(int week);
 
-  /// No description provided for @scheduleTapToReturnToday.
-  ///
-  /// In zh, this message translates to:
-  /// **'点击回今天'**
-  String get scheduleTapToReturnToday;
-
-  /// No description provided for @scheduleWeekRangeCurrent.
-  ///
-  /// In zh, this message translates to:
-  /// **'{range} · 本周第{current}周'**
-  String scheduleWeekRangeCurrent(String range, int current);
-
   /// No description provided for @scheduleSemesterView.
   ///
   /// In zh, this message translates to:

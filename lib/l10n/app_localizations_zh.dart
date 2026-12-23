@@ -98,14 +98,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get scheduleTapToReturnToday => '点击回今天';
-
-  @override
-  String scheduleWeekRangeCurrent(String range, int current) {
-    return '$range · 本周第$current周';
-  }
-
-  @override
   String get scheduleSemesterView => '学期课表';
 
   @override

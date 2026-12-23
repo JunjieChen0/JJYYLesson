@@ -98,14 +98,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scheduleTapToReturnToday => 'tap for today';
-
-  @override
-  String scheduleWeekRangeCurrent(String range, int current) {
-    return '$range · now week $current';
-  }
-
-  @override
   String get scheduleSemesterView => 'Semester view';
 
   @override

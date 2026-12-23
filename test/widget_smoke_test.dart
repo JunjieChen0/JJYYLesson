@@ -402,7 +402,7 @@ void main() {
 
     expect(find.text('学期课表'), findsOneWidget);
     expect(find.text('全学期'), findsOneWidget);
-    expect(find.textContaining('3 门课程 · 3 个时段'), findsOneWidget);
+    expect(find.text('2026-2027-1 · 3 门课程'), findsOneWidget);
     expect(find.text('软件课程设计（Ⅰ）'), findsOneWidget);
     expect(find.text('1周'), findsOneWidget);
     expect(find.text('+1'), findsOneWidget);

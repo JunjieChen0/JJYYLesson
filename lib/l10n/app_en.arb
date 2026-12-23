@@ -28,8 +28,6 @@
   "scheduleToday": "Today",
   "scheduleTodayShort": "Today",
   "scheduleWeekNumber": "Week {week}",
-  "scheduleTapToReturnToday": "tap for today",
-  "scheduleWeekRangeCurrent": "{range} · now week {current}",
   "scheduleSemesterView": "Semester view",
   "scheduleSlotCount": "{count, plural, =1{1 slot} other{{count} slots}}",
   "scheduleCourseCount": "{count, plural, =1{1 course} other{{count} courses}}",

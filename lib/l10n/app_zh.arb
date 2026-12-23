@@ -45,18 +45,6 @@
       }
     }
   },
-  "scheduleTapToReturnToday": "点击回今天",
-  "scheduleWeekRangeCurrent": "{range} · 本周第{current}周",
-  "@scheduleWeekRangeCurrent": {
-    "placeholders": {
-      "range": {
-        "type": "String"
-      },
-      "current": {
-        "type": "int"
-      }
-    }
-  },
   "scheduleSemesterView": "学期课表",
   "scheduleSlotCount": "{count} 个时段",
   "@scheduleSlotCount": {
