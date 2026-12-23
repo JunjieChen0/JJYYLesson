@@ -6,6 +6,7 @@ import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/campus_balance_card.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/feature_search.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
@@ -160,6 +161,7 @@ class FeaturesPage extends StatelessWidget {
                   const FeatureOnboardingPage(isReplay: true),
                 ),
               ),
+              const DonateActionButton(),
               const AppAboutActionButton(key: ValueKey('about_action_features')),
             ],
           ),

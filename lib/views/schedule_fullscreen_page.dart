@@ -6,6 +6,7 @@ import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/schedule_grid.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class ScheduleFullscreenPage extends StatelessWidget {
   const ScheduleFullscreenPage({super.key});
@@ -37,8 +38,12 @@ class ScheduleFullscreenPage extends StatelessWidget {
                 flexibleSpace: settings.liquidGlass
                     ? const LiquidGlassAppBarBackground()
                     : null,
-                title: Text(
-                  scheduleVm.isSemesterView ? context.l10n.fullscr0 : context.l10n.fullscr1(week),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    scheduleVm.isSemesterView ? context.l10n.fullscr0 : context.l10n.fullscr1(week),
+                  ),
                 ),
                 actions: [
                   if (!scheduleVm.isSemesterView) ...[
@@ -61,6 +66,7 @@ class ScheduleFullscreenPage extends StatelessWidget {
                           : null,
                     ),
                   ],
+                  const DonateActionButton(),
                 ],
               ),
               body: ScheduleGrid(

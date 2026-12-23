@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../l10n/l10n.dart';
 import '../services/relay_invite.dart';
+import '../widgets/donate_action_button.dart';
 
 enum _Step { email, mailCode }
 
@@ -104,7 +105,10 @@ class _InvitePageState extends State<InvitePage> {
     final l10n = context.l10n;
     final isEmail = _step == _Step.email;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.signUpTitle)),
+      appBar: AppBar(
+        title: Text(l10n.signUpTitle),
+        actions: const [DonateActionButton()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

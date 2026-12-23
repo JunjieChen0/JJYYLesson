@@ -17,6 +17,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/perpetual_calendar_sheet.dart';
 import 'login_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class SchoolCalendarPage extends StatefulWidget {
   const SchoolCalendarPage({super.key});
@@ -244,7 +245,11 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                 flexibleSpace: liquidGlass
                     ? const LiquidGlassAppBarBackground()
                     : null,
-                title: Text(context.l10n.schoolCal15),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(context.l10n.schoolCal15),
+                ),
                 actions: [
                   IconButton(
                     tooltip: context.l10n.schoolCal16,
@@ -267,6 +272,7 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
                         : const Icon(Icons.sync_rounded),
                     onPressed: _syncing ? null : () => _syncFromJwc(),
                   ),
+                  const DonateActionButton(),
                 ],
               ),
               body: ListView(

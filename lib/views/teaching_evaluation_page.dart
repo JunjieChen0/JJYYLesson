@@ -5,6 +5,7 @@ import '../l10n/l10n.dart';
 import '../models/teaching_evaluation.dart';
 import '../services/njust_session.dart';
 import '../services/teaching_evaluation_service.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 import 'teaching_evaluation_form_page.dart';
@@ -288,6 +289,7 @@ class _TeachingEvaluationPageState extends State<TeachingEvaluationPage> {
                   icon: const Icon(Icons.refresh_rounded),
                   onPressed: _loading || batch != null ? null : _load,
                 ),
+                const DonateActionButton(),
               ],
             ),
             body: Column(

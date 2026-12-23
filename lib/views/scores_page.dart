@@ -15,6 +15,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/score_edit_dialog.dart';
 import '../views/semester_report_page.dart';
 import '../views/teaching_evaluation_page.dart';
+import '../widgets/donate_action_button.dart';
 
 class ScoresPage extends StatefulWidget {
   const ScoresPage({super.key});
@@ -222,6 +223,7 @@ class _ScoresPageState extends State<ScoresPage> {
                   ),
                 ),
               ],
+              const DonateActionButton(compact: true),
               const AppAboutActionButton(
                 key: ValueKey('about_action_scores'),
                 compact: true,

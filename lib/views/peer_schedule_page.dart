@@ -15,6 +15,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/peer_qr_sheet.dart';
 import 'empty_classroom_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class PeerSchedulePage extends StatefulWidget {
   const PeerSchedulePage({super.key});
@@ -457,7 +458,11 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: Text(context.l10n.peer27),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(context.l10n.peer27),
+                ),
                 actions: [
                   IconButton(
                     key: const ValueKey('peer_share_my_btn'),
@@ -477,6 +482,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
                     icon: const Icon(Icons.person_add_alt_1_rounded),
                     onPressed: _openImportPeerDialog,
                   ),
+                  const DonateActionButton(),
                 ],
               ),
               body: ListView(

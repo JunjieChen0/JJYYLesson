@@ -5,6 +5,7 @@ import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/week_spec.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class CustomCoursesPage extends StatefulWidget {
   const CustomCoursesPage({super.key, this.initialEditCourse});
@@ -43,6 +44,7 @@ class _CustomCoursesPageState extends State<CustomCoursesPage> {
               Tab(text: context.l10n.custom2),
             ],
           ),
+          actions: const [DonateActionButton()],
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openCourseEditor(),

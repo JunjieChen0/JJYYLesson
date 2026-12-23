@@ -15,6 +15,7 @@ import '../services/app_update_service.dart';
 import '../services/relay_client.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/update_dialog.dart';
@@ -55,6 +56,7 @@ class SettingsPage extends StatelessWidget {
                 : null,
             title: Text(context.l10n.settingsTitle),
             actions: const [
+              DonateActionButton(),
               AppAboutActionButton(key: ValueKey('about_action_settings')),
             ],
           ),

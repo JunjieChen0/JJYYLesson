@@ -8,6 +8,7 @@ import '../services/njust_public_query_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 /// Queries QiangZhi public teacher (`kbxx_teacher`) or course (`kbxx_kc`) schedules.
 class TeacherCourseQueryPage extends StatefulWidget {
@@ -192,7 +193,11 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
           appBar: AppBar(
             flexibleSpace:
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
-            title: Text(context.l10n.teacherQ13),
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(context.l10n.teacherQ13),
+            ),
             actions: [
               if (courses.isNotEmpty)
                 IconButton(
@@ -204,6 +209,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                   ),
                   onPressed: () => setState(() => _gridView = !_gridView),
                 ),
+              const DonateActionButton(),
             ],
           ),
           body: ListView(

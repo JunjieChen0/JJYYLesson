@@ -7,6 +7,7 @@ import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/exam_editor_dialog.dart';
 import '../widgets/liquid_glass.dart';
@@ -41,6 +42,7 @@ class ExamsPage extends StatelessWidget {
                 liquidGlass ? const LiquidGlassAppBarBackground() : null,
             title: Text(context.l10n.examsTitle),
             actions: const [
+              DonateActionButton(),
               AppAboutActionButton(key: ValueKey('about_action_exams')),
             ],
           ),

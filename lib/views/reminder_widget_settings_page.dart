@@ -4,6 +4,7 @@ import '../app/app_scope.dart';
 import '../services/system_integration_service.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class ReminderWidgetSettingsPage extends StatefulWidget {
   const ReminderWidgetSettingsPage({super.key});
@@ -367,6 +368,7 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
                 title: Text(context.l10n.remind20),
+                actions: const [DonateActionButton()],
               ),
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 48),

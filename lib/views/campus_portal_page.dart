@@ -8,6 +8,7 @@ import '../data/app_type_scale.dart';
 import '../services/webvpn_service.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 enum PortalCategory {
   academic('教务学业'),
@@ -477,6 +478,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
                 title: Text(context.l10n.portal89),
+                actions: const [DonateActionButton()],
               ),
               body: Column(
                 children: [

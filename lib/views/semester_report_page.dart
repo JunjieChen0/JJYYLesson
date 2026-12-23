@@ -8,6 +8,7 @@ import '../services/gallery_saver_service.dart';
 import '../services/semester_report_service.dart';
 import '../widgets/peer_qr_sheet.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 /// Displays an aesthetic 9:16 semester summary card and exports a 3.0x PNG poster.
 class SemesterReportPage extends StatefulWidget {
@@ -79,6 +80,7 @@ class _SemesterReportPageState extends State<SemesterReportPage> {
             onPressed: () =>
                 setState(() => _paletteIndex = (_paletteIndex + 1) % _themes.length),
           ),
+          const DonateActionButton(),
         ],
       ),
       body: ListView(

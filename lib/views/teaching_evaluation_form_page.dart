@@ -4,6 +4,7 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/teaching_evaluation.dart';
 import '../services/teaching_evaluation_service.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/liquid_glass.dart';
 
 /// Returned to the list when JWC may have changed.
@@ -196,6 +197,7 @@ class _TeachingEvaluationFormPageState
               flexibleSpace:
                   liquidGlass ? const LiquidGlassAppBarBackground() : null,
               title: Text(widget.task.courseName),
+              actions: const [DonateActionButton()],
             ),
             body: form == null
                 ? Center(

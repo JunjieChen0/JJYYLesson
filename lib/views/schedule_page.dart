@@ -11,6 +11,7 @@ import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/course_detail_sheet.dart';
+import '../widgets/donate_action_button.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
@@ -512,6 +513,7 @@ class _SchedulePageState extends State<SchedulePage> {
                 ],
                 ),
               ),
+              const DonateActionButton(compact: true),
               const AppAboutActionButton(
                 key: ValueKey('about_action_schedule'),
                 compact: true,

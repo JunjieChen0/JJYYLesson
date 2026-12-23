@@ -8,6 +8,7 @@ import '../services/demo_mode_service.dart';
 import '../services/library_opac_service.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 /// NJUST Huiwen OPAC catalog search and loan return/renewal countdown tracker.
 class LibraryPage extends StatefulWidget {
@@ -171,6 +172,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 icon: const Icon(Icons.open_in_new_rounded),
                 onPressed: () => _openUrl(LibraryOpacService.opacBaseUri),
               ),
+              const DonateActionButton(),
             ],
           ),
           floatingActionButton: _tabIndex == 1

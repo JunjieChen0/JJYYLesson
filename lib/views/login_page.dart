@@ -9,6 +9,7 @@ import '../widgets/app_about_dialog.dart';
 import '../widgets/app_brand_icon.dart';
 import '../l10n/l10n.dart';
 import '../services/relay_client.dart';
+import '../widgets/donate_action_button.dart';
 import 'web_import_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -127,6 +128,7 @@ class _LoginPageState extends State<LoginPage> {
         automaticallyImplyLeading: !widget.isGate,
         title: Text(widget.isGate ? context.l10n.login0 : context.l10n.login1),
         actions: [
+          DonateActionButton(),
           AppAboutActionButton(key: ValueKey('about_action_login')),
         ],
       ),

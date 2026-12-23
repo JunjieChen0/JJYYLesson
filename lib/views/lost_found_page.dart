@@ -10,6 +10,7 @@ import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class LostFoundPage extends StatefulWidget {
   const LostFoundPage({super.key});
@@ -194,7 +195,11 @@ class _LostFoundPageState extends State<LostFoundPage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: Text(context.l10n.lostFound2),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(context.l10n.lostFound2),
+                ),
                 actions: [
                   IconButton(
                     tooltip: context.l10n.lostFound3,
@@ -206,6 +211,7 @@ class _LostFoundPageState extends State<LostFoundPage> {
                     icon: const Icon(Icons.refresh_rounded),
                     onPressed: _loading ? null : _loadInitial,
                   ),
+                  const DonateActionButton(),
                 ],
               ),
               body: Column(

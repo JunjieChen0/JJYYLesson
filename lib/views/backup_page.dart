@@ -13,6 +13,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/webdav_backup_card.dart';
 import 'login_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class BackupPage extends StatelessWidget {
   const BackupPage({super.key});
@@ -62,6 +63,7 @@ class BackupPage extends StatelessWidget {
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
                 title: Text(context.l10n.backup3),
+                actions: const [DonateActionButton()],
               ),
               body: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),

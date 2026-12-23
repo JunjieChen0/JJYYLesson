@@ -9,6 +9,7 @@ import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class EmptyClassroomPage extends StatefulWidget {
   const EmptyClassroomPage({
@@ -388,7 +389,11 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: Text(context.l10n.emptyRoom11),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(context.l10n.emptyRoom11),
+                ),
                 actions: [
                   IconButton(
                     tooltip: context.l10n.emptyRoom12,
@@ -403,6 +408,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                             }
                           },
                   ),
+                  const DonateActionButton(),
                 ],
               ),
               body: ListView(

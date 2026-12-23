@@ -8,6 +8,7 @@ import '../l10n/l10n.dart';
 import '../services/diagnostic_log.dart';
 import '../services/njust_session.dart';
 import '../services/safari_import_service.dart';
+import '../widgets/donate_action_button.dart';
 
 /// Replaces the login page in browsers, where signing in to JWC is impossible:
 /// imports what the iOS shortcut copied from the JWC site.
@@ -123,6 +124,7 @@ class _WebImportPageState extends State<WebImportPage> {
       appBar: AppBar(
         automaticallyImplyLeading: !widget.isGate,
         title: Text(l10n.webImportTitle),
+        actions: const [DonateActionButton()],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),

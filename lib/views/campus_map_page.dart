@@ -14,6 +14,7 @@ import '../widgets/campus_vector_map_canvas.dart';
 import '../widgets/liquid_glass.dart';
 import 'empty_classroom_page.dart';
 import '../l10n/l10n.dart';
+import '../widgets/donate_action_button.dart';
 
 class CampusMapPage extends StatefulWidget {
   const CampusMapPage({super.key, this.initialBundle});
@@ -411,7 +412,11 @@ class _CampusMapPageState extends State<CampusMapPage>
               appBar: AppBar(
                 flexibleSpace:
                     liquidGlass ? const LiquidGlassAppBarBackground() : null,
-                title: Text(context.l10n.campusMap7),
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(context.l10n.campusMap7),
+                ),
                 actions: [
                   if (_bundle != null)
                     IconButton(
@@ -446,6 +451,7 @@ class _CampusMapPageState extends State<CampusMapPage>
                     icon: const Icon(Icons.fit_screen_outlined),
                     onPressed: _resetView,
                   ),
+                  const DonateActionButton(),
                 ],
               ),
               body: Column(
