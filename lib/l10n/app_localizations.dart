@@ -10040,20 +10040,14 @@ abstract class AppLocalizations {
   /// No description provided for @donateSaveImage.
   ///
   /// In zh, this message translates to:
-  /// **'保存赞赏码'**
+  /// **'保存图片'**
   String get donateSaveImage;
 
   /// No description provided for @donateOpenImage.
   ///
   /// In zh, this message translates to:
-  /// **'打开赞赏码图片'**
+  /// **'打开图片'**
   String get donateOpenImage;
-
-  /// No description provided for @donateOpenAlipay.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开支付宝付款'**
-  String get donateOpenAlipay;
 
   /// No description provided for @donateWechatHint.
   ///
@@ -10070,14 +10064,14 @@ abstract class AppLocalizations {
   /// No description provided for @donateAlipayHint.
   ///
   /// In zh, this message translates to:
-  /// **'也可以用另一台手机的支付宝扫码'**
+  /// **'保存后打开支付宝「扫一扫」，从相册选择这张图片'**
   String get donateAlipayHint;
 
-  /// No description provided for @donateOpenFailed.
+  /// No description provided for @donateAlipayWebHint.
   ///
   /// In zh, this message translates to:
-  /// **'打不开，请用支付宝扫描上面的二维码'**
-  String get donateOpenFailed;
+  /// **'打开图片后长按保存，再用支付宝「扫一扫」从相册选择'**
+  String get donateAlipayWebHint;
 
   /// No description provided for @featureSearchHint.
   ///

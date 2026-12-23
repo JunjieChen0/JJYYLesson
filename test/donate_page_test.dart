@@ -31,7 +31,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('打赏完全自愿'), findsOneWidget);
 
-    await tester.tap(find.text('保存赞赏码'));
+    await tester.tap(find.text('保存图片'));
     await tester.pumpAndSettle();
     final arguments = saved.single.arguments as Map;
     expect(saved.single.method, 'saveImageToGallery');
@@ -40,7 +40,13 @@ void main() {
 
     await tester.tap(find.text('支付宝'));
     await tester.pumpAndSettle();
-    expect(find.text('打开支付宝付款'), findsOneWidget);
+    await tester.tap(find.text('保存图片'));
+    await tester.pumpAndSettle();
+    expect(saved.length, 2);
+    final alipay = saved.last.arguments as Map;
+    expect(alipay['fileName'], 'jjyy_alipay_donate.png');
+    expect(alipay['bytes'], isNot(equals(arguments['bytes'])));
+    expect(find.textContaining('打开支付宝「扫一扫」'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

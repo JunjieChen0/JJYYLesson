@@ -5918,13 +5918,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get donateAlipay => 'Alipay';
 
   @override
-  String get donateSaveImage => 'Save the code';
+  String get donateSaveImage => 'Save image';
 
   @override
-  String get donateOpenImage => 'Open the code image';
-
-  @override
-  String get donateOpenAlipay => 'Pay with Alipay';
+  String get donateOpenImage => 'Open image';
 
   @override
   String get donateWechatHint =>
@@ -5936,11 +5933,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get donateAlipayHint =>
-      'You can also scan it with Alipay on another phone';
+      'After saving, open Scan in Alipay and pick this image from your album';
 
   @override
-  String get donateOpenFailed =>
-      'Could not open it. Scan the code above with Alipay';
+  String get donateAlipayWebHint =>
+      'Open the image and long-press to save it, then pick it from your album in Alipay Scan';
 
   @override
   String get featureSearchHint => 'Search features, e.g. classroom, widget';

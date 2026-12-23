@@ -5714,13 +5714,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get donateAlipay => '支付宝';
 
   @override
-  String get donateSaveImage => '保存赞赏码';
+  String get donateSaveImage => '保存图片';
 
   @override
-  String get donateOpenImage => '打开赞赏码图片';
-
-  @override
-  String get donateOpenAlipay => '打开支付宝付款';
+  String get donateOpenImage => '打开图片';
 
   @override
   String get donateWechatHint => '保存后打开微信「扫一扫」，从相册选择这张图片';
@@ -5729,10 +5726,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get donateWechatWebHint => '打开图片后长按保存，再用微信「扫一扫」从相册选择';
 
   @override
-  String get donateAlipayHint => '也可以用另一台手机的支付宝扫码';
+  String get donateAlipayHint => '保存后打开支付宝「扫一扫」，从相册选择这张图片';
 
   @override
-  String get donateOpenFailed => '打不开，请用支付宝扫描上面的二维码';
+  String get donateAlipayWebHint => '打开图片后长按保存，再用支付宝「扫一扫」从相册选择';
 
   @override
   String get featureSearchHint => '搜索功能，如空教室、桌面卡片';

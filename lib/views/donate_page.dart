@@ -9,9 +9,6 @@ import '../services/gallery_saver_service.dart';
 const _wechatAsset = 'assets/donate/wechat.png';
 const _alipayAsset = 'assets/donate/alipay.png';
 
-/// The address inside the Alipay code; opens the app to pay.
-final _alipayUrl = Uri.parse('https://qr.alipay.com/fkx174267sxcrqpmuxrgc49');
-
 void openDonatePage(BuildContext context) => Navigator.push(
       context,
       MaterialPageRoute<void>(builder: (_) => const DonatePage()),
@@ -28,38 +25,25 @@ class DonatePage extends StatefulWidget {
 class _DonatePageState extends State<DonatePage> {
   bool _isAlipay = false;
 
-  void _showMessage(String message) {
+  String get _asset => _isAlipay ? _alipayAsset : _wechatAsset;
+
+  Future<void> _getImage() async {
+    if (kIsWeb) {
+      // The page is one canvas, so only a separate image can be long-pressed.
+      await launchUrl(Uri.base.resolve('assets/$_asset'));
+      return;
+    }
+    final fileName = 'jjyy_${_isAlipay ? 'alipay' : 'wechat'}_donate.png';
+    final data = await rootBundle.load(_asset);
+    final result = await GallerySaverService.saveImage(
+      bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      fileName: fileName,
+      mimeType: 'image/png',
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
-
-  Future<void> _openAlipay() async {
-    final failed = context.l10n.donateOpenFailed;
-    try {
-      if (await launchUrl(_alipayUrl, mode: LaunchMode.externalApplication)) {
-        return;
-      }
-    } on PlatformException {
-      // Reported below.
-    }
-    _showMessage(failed);
-  }
-
-  Future<void> _getWechatImage() async {
-    if (kIsWeb) {
-      // The page is one canvas, so only a separate image can be long-pressed.
-      await launchUrl(Uri.base.resolve('assets/$_wechatAsset'));
-      return;
-    }
-    final data = await rootBundle.load(_wechatAsset);
-    final result = await GallerySaverService.saveImage(
-      bytes: data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-      fileName: 'jjyy_wechat_donate.png',
-      mimeType: 'image/png',
-    );
-    _showMessage(result.message);
+      ..showSnackBar(SnackBar(content: Text(result.message)));
   }
 
   @override
@@ -93,7 +77,7 @@ class _DonatePageState extends State<DonatePage> {
                     color: Colors.white,
                     padding: const EdgeInsets.all(12),
                     child: Image.asset(
-                      _isAlipay ? _alipayAsset : _wechatAsset,
+                      _asset,
                       width: 240,
                       height: 240,
                       semanticLabel:
@@ -104,22 +88,19 @@ class _DonatePageState extends State<DonatePage> {
                 const SizedBox(height: 16),
                 FilledButton(
                   key: const ValueKey('donate_action_btn'),
-                  onPressed: _isAlipay ? _openAlipay : _getWechatImage,
+                  onPressed: _getImage,
                   child: Text(
-                    _isAlipay
-                        ? l10n.donateOpenAlipay
-                        : kIsWeb
-                            ? l10n.donateOpenImage
-                            : l10n.donateSaveImage,
+                    kIsWeb ? l10n.donateOpenImage : l10n.donateSaveImage,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  _isAlipay
-                      ? l10n.donateAlipayHint
-                      : kIsWeb
-                          ? l10n.donateWechatWebHint
-                          : l10n.donateWechatHint,
+                  switch ((_isAlipay, kIsWeb)) {
+                    (true, true) => l10n.donateAlipayWebHint,
+                    (true, false) => l10n.donateAlipayHint,
+                    (false, true) => l10n.donateWechatWebHint,
+                    (false, false) => l10n.donateWechatHint,
+                  },
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall,
                 ),
