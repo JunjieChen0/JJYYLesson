@@ -700,11 +700,21 @@
     }
 
     .donate-codes figure {
+      display: flex;
+      flex-direction: column;
       margin: 0;
       font-size: 12px;
       line-height: 1.5;
       text-align: center;
       color: var(--ink-muted);
+    }
+
+    .donate-codes .btn-primary {
+      margin-top: auto;
+    }
+
+    .donate-codes figcaption {
+      margin-bottom: 10px;
     }
 
     .donate-codes img {
@@ -1157,13 +1167,15 @@
         <figure>
           <img src="./donate/wechat.png" alt="微信赞赏码" data-i18n-alt="donateWechatAlt" width="640" height="640" loading="lazy">
           <figcaption data-i18n="donateWechat">微信：在微信里长按识别，或保存后扫一扫</figcaption>
+          <a class="btn-primary" href="./donate/wechat.png" download="jjyy_wechat_donate.png" data-i18n="donateSave">保存图片</a>
         </figure>
         <figure>
           <img src="./donate/alipay.png" alt="支付宝收款码" data-i18n-alt="donateAlipayAlt" width="640" height="640" loading="lazy">
-          <figcaption data-i18n="donateAlipay">支付宝：扫码，或点下面的按钮</figcaption>
+          <figcaption data-i18n="donateAlipay">支付宝：保存后用扫一扫从相册选择</figcaption>
+          <a class="btn-primary" href="./donate/alipay.png" download="jjyy_alipay_donate.png" data-i18n="donateSave">保存图片</a>
         </figure>
       </div>
-      <a class="btn-primary" href="https://qr.alipay.com/fkx174267sxcrqpmuxrgc49" target="_blank" rel="noopener"><span data-i18n="donateOpen">打开支付宝付款</span></a>
+      <p class="status-note" data-i18n="donateSaveNote">iPhone 请长按图片，选「存储到照片」</p>
     </section>
 
     <footer>
@@ -1217,10 +1229,11 @@
           donate: '支持作者',
           donateLead: 'JJYY课表免费使用。打赏完全自愿，会用于服务器费用、流量费用和后期维护，打赏与否都不影响任何功能。感谢你的支持！',
           donateWechat: '微信：在微信里长按识别，或保存后扫一扫',
-          donateAlipay: '支付宝：扫码，或点下面的按钮',
+          donateAlipay: '支付宝：保存后用扫一扫从相册选择',
           donateWechatAlt: '微信赞赏码',
           donateAlipayAlt: '支付宝收款码',
-          donateOpen: '打开支付宝付款',
+          donateSave: '保存图片',
+          donateSaveNote: 'iPhone 请长按图片，选「存储到照片」',
           copyAgain: '再次复制链接',
           webCopied: '链接已复制',
           webCopiedHint: '请打开 Safari 等浏览器，粘贴到地址栏打开。',
@@ -1265,10 +1278,11 @@
           donate: 'Support the author',
           donateLead: 'JJYY Schedule is free. Tips are entirely optional and go towards server, traffic and upkeep costs; every feature stays the same either way. Thank you!',
           donateWechat: 'WeChat: long-press inside WeChat, or save and scan',
-          donateAlipay: 'Alipay: scan, or use the button below',
+          donateAlipay: 'Alipay: save, then pick it from your album in Scan',
           donateWechatAlt: 'WeChat tip code',
           donateAlipayAlt: 'Alipay payment code',
-          donateOpen: 'Pay with Alipay',
+          donateSave: 'Save image',
+          donateSaveNote: 'On iPhone, long-press the image and save it to Photos',
           copyAgain: 'Copy the link again',
           webCopied: 'Link copied',
           webCopiedHint: 'Open Safari or another browser and paste it into the address bar.',
