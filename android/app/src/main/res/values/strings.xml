@@ -14,6 +14,10 @@
     <string name="w_in_class">上课中</string>
     <string name="w_exam_remain">距离交卷约 %1$d 分钟</string>
     <string name="w_class_remain">距离下课约 %1$d 分钟</string>
+    <string name="w_exam_remain_live">距离交卷 %s</string>
+    <string name="w_class_remain_live">距离下课 %s</string>
+    <string name="w_exam_starts_live">距离开考 %s</string>
+    <string name="w_class_starts_live">距离上课 %s</string>
     <string name="w_next_exam">下一场考试</string>
     <string name="w_next_class">下一节课</string>
     <string name="w_exam_starts_in">%1$s后开考</string>
@@ -77,8 +81,7 @@
     <string name="day_after_tomorrow">后天</string>
     <string name="day_month_date">%1$d月%2$d日</string>
     <string name="live_title">正在上课 · %1$s</string>
-    <string name="live_body">%1$s · %2$s-%3$s（还剩 %4$d 分钟）</string>
-    <string name="live_chip">剩%1$d分</string>
+    <string name="live_body">%1$s · %2$s-%3$s</string>
     <string name="live_preview_course">操作系统</string>
     <string name="live_preview_room">四工A203</string>
     <string name="ch_live_name">实况课程进度（Live Updates）</string>
@@ -118,7 +121,7 @@
     <string name="w_no_events">暂无课程与考试</string>
     <string name="preview_calculus">高等数学 (一)</string>
     <string name="preview_next_meta">10:40-12:15\n四工 A201</string>
-    <string name="preview_next_countdown">18分钟后上课</string>
+    <string name="preview_next_countdown">距离上课 18:00</string>
     <string name="preview_today_header">今日课程与考试 · 周一 第3周</string>
     <string name="preview_today_badge">2课 · 1考</string>
     <string name="preview_room_a201">四工 A201</string>

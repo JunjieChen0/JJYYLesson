@@ -10126,6 +10126,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没能识别学校的选课页面，请到教务处官网查看'**
   String get selectionUnrecognized;
+
+  /// No description provided for @exactAlarmPromptTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒可能不准时'**
+  String get exactAlarmPromptTitle;
+
+  /// No description provided for @exactAlarmPromptBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'你开启了上课或考试提醒，但还没有允许「闹钟和提醒」权限，提醒可能晚几分钟甚至更久。允许后会准点提醒。'**
+  String get exactAlarmPromptBody;
+
+  /// No description provided for @exactAlarmPromptLater.
+  ///
+  /// In zh, this message translates to:
+  /// **'以后再说'**
+  String get exactAlarmPromptLater;
 }
 
 class _AppLocalizationsDelegate

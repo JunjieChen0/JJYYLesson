@@ -86,7 +86,7 @@ class WidgetScheduleEvaluator {
   const WidgetScheduleEvaluator._();
 
   static const int snapshotSchemaVersion = 1;
-  static const int maxQueuedReminders = 40;
+  static const int maxQueuedReminders = 200;
 
   static WidgetDayEvaluation evaluateDay({
     required ScheduleResult schedule,
@@ -245,7 +245,7 @@ class WidgetScheduleEvaluator {
     required ReminderSettings reminderSettings,
     List<LibraryLoanRecord> libraryLoans = const [],
     required DateTime now,
-    int horizonDays = 14,
+    int horizonDays = 30,
   }) {
     final queue = <ScheduledReminderItem>[];
     final today = DateTime(now.year, now.month, now.day);

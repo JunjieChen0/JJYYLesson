@@ -4120,5 +4120,8 @@
   },
   "selectionOpenJwc": "去教务处官网选课",
   "selectionHint": "这里只查看轮次和时间，选课、退课请到教务处官网操作。",
-  "selectionUnrecognized": "没能识别学校的选课页面，请到教务处官网查看"
+  "selectionUnrecognized": "没能识别学校的选课页面，请到教务处官网查看",
+  "exactAlarmPromptTitle": "提醒可能不准时",
+  "exactAlarmPromptBody": "你开启了上课或考试提醒，但还没有允许「闹钟和提醒」权限，提醒可能晚几分钟甚至更久。允许后会准点提醒。",
+  "exactAlarmPromptLater": "以后再说"
 }

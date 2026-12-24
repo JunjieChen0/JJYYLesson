@@ -11,6 +11,7 @@ import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../services/gallery_saver_service.dart';
 import '../services/peer_schedule_codec.dart';
+import '../utils/live_clock.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/peer_qr_sheet.dart';
 import 'empty_classroom_page.dart';
@@ -430,7 +431,7 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm]),
+      listenable: Listenable.merge([scheduleVm, settingsVm, liveClock]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
         final totalWeeks = settingsVm.settings.totalWeeks.clamp(1, 30);

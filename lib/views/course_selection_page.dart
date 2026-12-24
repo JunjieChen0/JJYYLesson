@@ -6,6 +6,7 @@ import '../l10n/l10n.dart';
 import '../models/course_selection.dart';
 import '../services/course_selection_service.dart';
 import '../services/njust_session.dart';
+import '../utils/live_clock.dart';
 import '../widgets/donate_action_button.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
@@ -102,7 +103,12 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
           body: Column(
             children: [
               if (_loading) const LinearProgressIndicator(),
-              Expanded(child: _buildBody(context, liquidGlass)),
+              Expanded(
+                child: ListenableBuilder(
+                  listenable: liveClock,
+                  builder: (context, _) => _buildBody(context, liquidGlass),
+                ),
+              ),
             ],
           ),
         ),

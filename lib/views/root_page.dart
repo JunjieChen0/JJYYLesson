@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
+import '../utils/live_clock.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/academic_updates_dialog.dart';
 import '../widgets/app_about_dialog.dart';
@@ -42,6 +44,7 @@ class _RootPageState extends State<RootPage>
   int _childRouteReturnTick = 0;
   Timer? _childReturnTimer;
   AppController? _controller;
+  DateTime _today = ScheduleTimeFormat.todayBeijing();
 
   /// 启动提示（更新说明、更新检查）是否已走完；之前不弹新成绩/新考试提醒。
   bool _startupPromptsDone = false;
@@ -55,6 +58,23 @@ class _RootPageState extends State<RootPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    liveClock.addListener(_onClockTick);
+  }
+
+  /// 跨过零点后，正在看今天（或本周）的课表自动换到新的一天。
+  void _onClockTick() {
+    final controller = _controller;
+    final today = ScheduleTimeFormat.todayBeijing();
+    if (controller == null || today == _today) return;
+    final previous = _today;
+    _today = today;
+    final settings = controller.settingsViewModel.settings;
+    controller.scheduleViewModel.followDayChange(
+      previousToday: previous,
+      today: today,
+      overrideStart: settings.semesterStartDate,
+      totalWeeks: settings.totalWeeks,
+    );
   }
 
   @override
@@ -65,6 +85,7 @@ class _RootPageState extends State<RootPage>
     _controller?.loginViewModel.removeListener(_onLoginChanged);
     _controller?.routeObserver.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
+    liveClock.removeListener(_onClockTick);
     super.dispose();
   }
 
@@ -185,6 +206,8 @@ class _RootPageState extends State<RootPage>
         }
       }
       if (!mounted || _tourActive) return;
+      await _maybePromptExactAlarm(controller);
+      if (!mounted || _tourActive) return;
       if (_canAutoCheckUpdate(controller)) {
         await _checkPendingLaunchRoute();
         await _autoCheckUpdate(controller);
@@ -194,6 +217,36 @@ class _RootPageState extends State<RootPage>
     }
     if (!mounted || _tourActive) return;
     await _refreshAcademicAndNotify(controller);
+  }
+
+  /// 开了提醒却没有精确闹钟权限时，提醒一次可能不准时。
+  Future<void> _maybePromptExactAlarm(AppController controller) async {
+    final service = controller.systemIntegrationService;
+    if (!await service.consumeExactAlarmPrompt() || !mounted) return;
+    _promptOpen = true;
+    try {
+      final open = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(context.l10n.exactAlarmPromptTitle),
+          content: Text(context.l10n.exactAlarmPromptBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.exactAlarmPromptLater),
+            ),
+            FilledButton(
+              key: const ValueKey('exact_alarm_prompt_open_btn'),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(context.l10n.remind41),
+            ),
+          ],
+        ),
+      );
+      if (open == true) await service.openExactAlarmSettings();
+    } finally {
+      _promptOpen = false;
+    }
   }
 
   @override

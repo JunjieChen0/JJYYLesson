@@ -306,6 +306,22 @@ class SystemIntegrationService extends ChangeNotifier {
     }
   }
 
+  static const String exactAlarmPromptedKey = 'njust_exact_alarm_prompted_v1';
+
+  /// True once, when reminders are on but may arrive late because the exact
+  /// alarm permission is missing.
+  Future<bool> consumeExactAlarmPrompt() async {
+    if (!_reminderSettings.courseReminderEnabled &&
+        !_reminderSettings.examReminderEnabled) {
+      return false;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(exactAlarmPromptedKey) == true) return false;
+    if ((await getPermissionStatus()).exactAlarmGranted) return false;
+    await prefs.setBool(exactAlarmPromptedKey, true);
+    return true;
+  }
+
   Future<bool> requestNotificationPermission() async {
     if (!_isAndroidNative) return false;
     try {

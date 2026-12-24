@@ -5752,4 +5752,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get selectionUnrecognized => '没能识别学校的选课页面，请到教务处官网查看';
+
+  @override
+  String get exactAlarmPromptTitle => '提醒可能不准时';
+
+  @override
+  String get exactAlarmPromptBody =>
+      '你开启了上课或考试提醒，但还没有允许「闹钟和提醒」权限，提醒可能晚几分钟甚至更久。允许后会准点提醒。';
+
+  @override
+  String get exactAlarmPromptLater => '以后再说';
 }

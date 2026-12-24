@@ -5,6 +5,7 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../data/schedule_time_format.dart';
 import '../models/exam_entry.dart';
+import '../utils/live_clock.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/donate_action_button.dart';
@@ -24,7 +25,7 @@ class ExamsPage extends StatelessWidget {
     final fmt = DateFormat('yyyy-MM-dd HH:mm');
 
     return ListenableBuilder(
-      listenable: Listenable.merge([vm, settingsVm]),
+      listenable: Listenable.merge([vm, settingsVm, liveClock]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
         final now = ScheduleTimeFormat.nowBeijing();

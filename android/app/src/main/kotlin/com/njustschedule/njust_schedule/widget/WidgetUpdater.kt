@@ -113,6 +113,12 @@ object WidgetUpdater {
         return PendingIntent.getActivity(context, requestCode, intent, flags)
     }
 
+    fun canTickExactly(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        return alarmManager?.canScheduleExactAlarms() == true
+    }
+
     private fun scheduleNextWidgetTick(context: Context) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             ?: return

@@ -156,10 +156,10 @@ void main() {
       now: now,
     );
 
-    // 体育 is muted, week 1 编译原理 is cancelled -> only week 2 编译原理 + 2 exam reminders!
+    // 体育 is muted, week 1 编译原理 is cancelled -> 编译原理 in weeks 2-4 + 2 exam reminders!
     expect(queue.any((r) => r.title.contains('体育')), isFalse);
     final courseItems = queue.where((r) => r.kind == 'course').toList();
-    expect(courseItems.length, 1);
+    expect(courseItems.length, 3);
     final expectedCourseTrigger =
         ScheduleTimeFormat.beijingToUtc(DateTime(2026, 3, 2, 7, 45))
             .millisecondsSinceEpoch;

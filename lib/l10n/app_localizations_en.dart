@@ -5971,4 +5971,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get selectionUnrecognized =>
       'The selection page could not be read. Please check the JWC website';
+
+  @override
+  String get exactAlarmPromptTitle => 'Reminders may be late';
+
+  @override
+  String get exactAlarmPromptBody =>
+      'Reminders are on, but the \"Alarms & reminders\" permission is not allowed, so they can arrive minutes late or more. Allow it to get them on time.';
+
+  @override
+  String get exactAlarmPromptLater => 'Not now';
 }

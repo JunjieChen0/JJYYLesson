@@ -148,6 +148,28 @@ class ScheduleViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Moves on to [today] after midnight if [previousToday] (or its week, in
+  /// the week view) was on screen; any other selection is left alone.
+  void followDayChange({
+    required DateTime previousToday,
+    required DateTime today,
+    DateTime? overrideStart,
+    int totalWeeks = 20,
+  }) {
+    final previous = _schedule.weekAndDayForDate(
+      previousToday,
+      overrideStart: overrideStart,
+      maxWeeks: totalWeeks,
+    );
+    if (_selectedWeek != previous.week) return;
+    if (isDayView && _selectedWeekday != previous.weekday) return;
+    jumpToToday(
+      overrideStart: overrideStart,
+      totalWeeks: totalWeeks,
+      now: today,
+    );
+  }
+
   void selectDate(
     DateTime date, {
     DateTime? overrideStart,

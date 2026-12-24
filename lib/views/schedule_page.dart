@@ -7,6 +7,7 @@ import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import '../utils/live_clock.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/app_about_dialog.dart';
@@ -150,6 +151,7 @@ class _SchedulePageState extends State<SchedulePage> {
         settingsVm,
         examsVm,
         notesVm,
+        liveClock,
       ]),
       builder: (context, _) {
         final settings = settingsVm.settings;

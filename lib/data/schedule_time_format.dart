@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../l10n/l10n.dart';
 
 /// NJUST section schedule times, 5 big-section groups, and Beijing Time (UTC+8) utilities.
@@ -225,9 +227,13 @@ class ScheduleTimeFormat {
     return dt == null ? null : DateTime(dt.year, dt.month, dt.day);
   }
 
+  /// Source of the current time, replaced only by tests.
+  @visibleForTesting
+  static DateTime Function() systemClock = DateTime.now;
+
   /// Current (or converted) wall-clock DateTime in Beijing Time (UTC+8).
   static DateTime nowBeijing([DateTime? clock]) {
-    final shifted = (clock ?? DateTime.now()).toUtc().add(beijingOffset);
+    final shifted = (clock ?? systemClock()).toUtc().add(beijingOffset);
     return DateTime(
       shifted.year,
       shifted.month,

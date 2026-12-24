@@ -6,6 +6,7 @@ import '../app/app_scope.dart';
 import '../models/library_models.dart';
 import '../services/demo_mode_service.dart';
 import '../services/library_opac_service.dart';
+import '../utils/live_clock.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
@@ -31,6 +32,12 @@ class _LibraryPageState extends State<LibraryPage> {
   bool _loansLoaded = false;
 
   @override
+  void initState() {
+    super.initState();
+    liveClock.addListener(_onClockTick);
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_loansLoaded) {
@@ -39,8 +46,11 @@ class _LibraryPageState extends State<LibraryPage> {
     }
   }
 
+  void _onClockTick() => setState(() {});
+
   @override
   void dispose() {
+    liveClock.removeListener(_onClockTick);
     _searchCtrl.dispose();
     super.dispose();
   }

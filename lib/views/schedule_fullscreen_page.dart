@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
+import '../utils/live_clock.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
@@ -19,7 +20,8 @@ class ScheduleFullscreenPage extends StatelessWidget {
     final examsVm = controller.examsViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm]),
+      listenable:
+          Listenable.merge([scheduleVm, settingsVm, examsVm, liveClock]),
       builder: (context, _) {
         final settings = settingsVm.settings;
         final week = scheduleVm.selectedWeek;

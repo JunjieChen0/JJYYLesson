@@ -4,6 +4,8 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.view.View
 import android.widget.RemoteViews
 import com.njustschedule.njust_schedule.R
 import java.util.Calendar
@@ -97,6 +99,7 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                 views.setInt(R.id.tv_next_badge, "setBackgroundResource", pillRes)
                 views.setTextColor(R.id.tv_next_badge, tint)
                 views.setTextColor(R.id.tv_next_countdown, tint)
+                views.setTextColor(R.id.chrono_next_countdown, tint)
                 views.setOnClickPendingIntent(
                     R.id.widget_next_root,
                     WidgetUpdater.buildLaunchAppIntent(
@@ -114,6 +117,9 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
             )
             views.setTextColor(R.id.tv_next_title, primaryText)
             views.setTextColor(R.id.tv_next_meta, secondaryText)
+            views.setViewVisibility(R.id.tv_next_countdown, View.VISIBLE)
+            views.setViewVisibility(R.id.chrono_next_countdown, View.GONE)
+            views.setChronometer(R.id.chrono_next_countdown, SystemClock.elapsedRealtime(), null, false)
             applyEventStyle(isExam = false)
 
             if (payload == null) {
@@ -176,7 +182,6 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
             val nextToday = todayEvents.firstOrNull { it.startEpochMs > nowMs }
 
             if (ongoing != null) {
-                val remainMin = max(1L, (ongoing.endEpochMs - nowMs) / 60_000L)
                 applyEventStyle(isExam = ongoing.isExam)
                 views.setTextViewText(
                     R.id.tv_next_badge,
@@ -184,13 +189,20 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(R.id.tv_next_title, ongoing.title)
                 views.setTextViewText(R.id.tv_next_meta, "${ongoing.timeRange}\n${ongoing.location}")
-                views.setTextViewText(
-                    R.id.tv_next_countdown,
-                    if (ongoing.isExam) context.getString(R.string.w_exam_remain, remainMin) else context.getString(R.string.w_class_remain, remainMin),
-                )
+                if (!showLiveCountdown(
+                        context,
+                        views,
+                        remainMs = ongoing.endEpochMs - nowMs,
+                        format = context.getString(if (ongoing.isExam) R.string.w_exam_remain_live else R.string.w_class_remain_live),
+                    )
+                ) {
+                    val remainMin = max(1L, (ongoing.endEpochMs - nowMs) / 60_000L)
+                    views.setTextViewText(
+                        R.id.tv_next_countdown,
+                        if (ongoing.isExam) context.getString(R.string.w_exam_remain, remainMin) else context.getString(R.string.w_class_remain, remainMin),
+                    )
+                }
             } else if (nextToday != null) {
-                val waitMin = max(1L, (nextToday.startEpochMs - nowMs) / 60_000L)
-                val waitText = formatWaitMinutes(context, waitMin)
                 applyEventStyle(isExam = nextToday.isExam)
                 views.setTextViewText(
                     R.id.tv_next_badge,
@@ -198,10 +210,20 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                 )
                 views.setTextViewText(R.id.tv_next_title, nextToday.title)
                 views.setTextViewText(R.id.tv_next_meta, "${nextToday.timeRange}\n${nextToday.location}")
-                views.setTextViewText(
-                    R.id.tv_next_countdown,
-                    if (nextToday.isExam) context.getString(R.string.w_exam_starts_in, waitText) else context.getString(R.string.w_class_starts_in, waitText),
-                )
+                if (!showLiveCountdown(
+                        context,
+                        views,
+                        remainMs = nextToday.startEpochMs - nowMs,
+                        format = context.getString(if (nextToday.isExam) R.string.w_exam_starts_live else R.string.w_class_starts_live),
+                    )
+                ) {
+                    val waitMin = max(1L, (nextToday.startEpochMs - nowMs) / 60_000L)
+                    val waitText = formatWaitMinutes(context, waitMin)
+                    views.setTextViewText(
+                        R.id.tv_next_countdown,
+                        if (nextToday.isExam) context.getString(R.string.w_exam_starts_in, waitText) else context.getString(R.string.w_class_starts_in, waitText),
+                    )
+                }
             } else {
                 val tomorrowMidnight = (todayMidnight.clone() as Calendar).apply {
                     add(Calendar.DAY_OF_MONTH, 1)
@@ -272,6 +294,30 @@ class NextCourseWidgetProvider : AppWidgetProvider() {
                 }
             }
             return views
+        }
+
+        /**
+         * Shows a countdown the launcher runs by itself. Without exact alarms the
+         * widget may be refreshed late and the countdown would go below zero, so
+         * this returns false and the caller shows plain text instead.
+         */
+        private fun showLiveCountdown(
+            context: Context,
+            views: RemoteViews,
+            remainMs: Long,
+            format: String,
+        ): Boolean {
+            if (!WidgetUpdater.canTickExactly(context)) return false
+            views.setViewVisibility(R.id.tv_next_countdown, View.GONE)
+            views.setViewVisibility(R.id.chrono_next_countdown, View.VISIBLE)
+            views.setChronometerCountDown(R.id.chrono_next_countdown, true)
+            views.setChronometer(
+                R.id.chrono_next_countdown,
+                SystemClock.elapsedRealtime() + remainMs,
+                format,
+                true,
+            )
+            return true
         }
 
         private fun endedBadgeText(context: Context, courseCount: Int, examCount: Int): String = when {

@@ -12,6 +12,7 @@ import '../models/teaching_calendar.dart';
 import '../services/chinese_calendar_service.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
+import '../utils/live_clock.dart';
 import '../widgets/calendar_day_cell.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/perpetual_calendar_sheet.dart';
@@ -204,7 +205,8 @@ class _SchoolCalendarPageState extends State<SchoolCalendarPage> {
     final examsVm = controller.examsViewModel;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([scheduleVm, settingsVm, examsVm]),
+      listenable:
+          Listenable.merge([scheduleVm, settingsVm, examsVm, liveClock]),
       builder: (context, _) {
         final s = settingsVm.settings;
         final liquidGlass = s.liquidGlass;

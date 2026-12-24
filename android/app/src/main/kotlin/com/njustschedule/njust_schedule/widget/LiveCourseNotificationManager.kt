@@ -13,7 +13,7 @@ import kotlin.math.max
 
 /**
  * Renders ongoing class progress notifications:
- * - On Android 16 (API 36+), uses native Notification.ProgressStyle + setShortCriticalText
+ * - On Android 16 (API 36+), uses native Notification.ProgressStyle and a countdown chip
  *   with promoted ongoing request (`android.requestPromotedOngoing`) for Live Updates.
  * - On Android 7-15, falls back cleanly to a silent ongoing NotificationCompat progress bar.
  */
@@ -52,7 +52,6 @@ object LiveCourseNotificationManager {
         val duration = max(1L, ongoing.endEpochMs - ongoing.startEpochMs)
         val elapsed = (nowMs - ongoing.startEpochMs).coerceIn(0L, duration)
         val progress = ((elapsed * 100.0) / duration).toInt().coerceIn(0, 100)
-        val remainMin = max(1, ((ongoing.endEpochMs - nowMs) / 60_000L).toInt())
         val lc = AppLocale.localized(context)
         val roomPart = ongoing.course.classroom.ifBlank { lc.getString(R.string.room_tbd) }
 
@@ -65,9 +64,8 @@ object LiveCourseNotificationManager {
                 roomPart,
                 ongoing.startTimeText,
                 ongoing.endTimeText,
-                remainMin,
             ),
-            shortChip = lc.getString(R.string.live_chip, remainMin),
+            endEpochMs = ongoing.endEpochMs,
             progress = progress,
         )
     }
@@ -87,9 +85,8 @@ object LiveCourseNotificationManager {
                     lc.getString(R.string.live_preview_room),
                     "08:00",
                     "09:35",
-                    28,
                 ),
-                shortChip = lc.getString(R.string.live_chip, 28),
+                endEpochMs = System.currentTimeMillis() + 28 * 60_000L,
                 progress = 68,
             )
             true
@@ -119,10 +116,12 @@ object LiveCourseNotificationManager {
         nm: NotificationManager,
         title: String,
         body: String,
-        shortChip: String,
+        endEpochMs: Long,
         progress: Int,
     ) {
         ensureChannel(context, nm)
+        // The system counts down by itself and removes the notification at the end.
+        val remainMs = max(1L, endEpochMs - System.currentTimeMillis())
         val launchIntent = WidgetUpdater.buildLaunchAppIntent(
             context = context,
             route = "schedule_day",
@@ -140,7 +139,11 @@ object LiveCourseNotificationManager {
                     .setSmallIcon(R.drawable.ic_stat_schedule)
                     .setContentTitle(title)
                     .setContentText(body)
-                    .setShortCriticalText(shortChip)
+                    .setWhen(endEpochMs)
+                    .setShowWhen(true)
+                    .setUsesChronometer(true)
+                    .setChronometerCountDown(true)
+                    .setTimeoutAfter(remainMs)
                     .setStyle(style)
                     .setOngoing(true)
                     .setOnlyAlertOnce(true)
@@ -158,6 +161,11 @@ object LiveCourseNotificationManager {
             .setContentTitle(title)
             .setContentText(body)
             .setProgress(100, progress, false)
+            .setWhen(endEpochMs)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setTimeoutAfter(remainMs)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

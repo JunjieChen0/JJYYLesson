@@ -1844,5 +1844,8 @@
   "selectionPeriod": "{p0} to {p1}",
   "selectionOpenJwc": "Select courses on the JWC website",
   "selectionHint": "This page only shows rounds and times. Select or drop courses on the JWC website.",
-  "selectionUnrecognized": "The selection page could not be read. Please check the JWC website"
+  "selectionUnrecognized": "The selection page could not be read. Please check the JWC website",
+  "exactAlarmPromptTitle": "Reminders may be late",
+  "exactAlarmPromptBody": "Reminders are on, but the \"Alarms & reminders\" permission is not allowed, so they can arrive minutes late or more. Allow it to get them on time.",
+  "exactAlarmPromptLater": "Not now"
 }

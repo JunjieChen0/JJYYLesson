@@ -30,6 +30,7 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                     }
                     showNotification(context, kind, title, body, route, reminderId.hashCode())
                 }
+                showOtherDueReminders(context, intent.getLongExtra(EXTRA_TRIGGER_AT, Long.MAX_VALUE))
                 scheduleNextReminder(context)
             }
 
@@ -41,6 +42,8 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED,
+            // Sent when the user allows exact alarms: replace the inexact ones.
+            ACTION_EXACT_ALARM_ALLOWED,
             -> {
                 WidgetUpdater.refreshAll(context)
                 scheduleNextReminder(context)
@@ -50,6 +53,9 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_FIRE_REMINDER = "com.junjie.jjyylesson.ACTION_FIRE_REMINDER"
+        private const val ACTION_EXACT_ALARM_ALLOWED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
+        private const val EXTRA_TRIGGER_AT = "reminder_trigger_at"
         private const val EXTRA_REMINDER_ID = "reminder_id"
         private const val EXTRA_KIND = "reminder_kind"
         private const val EXTRA_TITLE = "reminder_title"
@@ -61,6 +67,28 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
         private const val CHANNEL_DIFF_ALERT = "jjyy_schedule_diff"
         private const val CHANNEL_SYNC_STATUS = "jjyy_bg_sync_status"
         private const val CHANNEL_LIBRARY_ALERT = "jjyy_library_due"
+
+        /**
+         * One alarm covers every reminder due since [firstTriggerMs]: those for
+         * the same moment, and those that passed while the alarm was delayed.
+         */
+        private fun showOtherDueReminders(context: Context, firstTriggerMs: Long) {
+            val payload = WidgetSnapshotStore.loadPayload(context) ?: return
+            val nowMs = System.currentTimeMillis()
+            for (item in payload.reminders) {
+                if (item.triggerAtEpochMs < firstTriggerMs || item.triggerAtEpochMs > nowMs) continue
+                if (WidgetSnapshotStore.wasReminderFired(context, item.id)) continue
+                WidgetSnapshotStore.markReminderFired(context, item.id)
+                showNotification(
+                    context,
+                    item.kind,
+                    item.title,
+                    item.body,
+                    item.launchRoute,
+                    item.id.hashCode(),
+                )
+            }
+        }
 
         fun scheduleNextReminder(context: Context) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
@@ -80,13 +108,14 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
             val payload = WidgetSnapshotStore.loadPayload(context) ?: return
             val nowMs = System.currentTimeMillis()
             val next = payload.reminders.firstOrNull {
-                it.triggerAtEpochMs > nowMs + 1000L &&
+                it.triggerAtEpochMs > nowMs &&
                     !WidgetSnapshotStore.wasReminderFired(context, it.id)
             } ?: return
 
             val fireIntent = Intent(context, ScheduleReminderReceiver::class.java).apply {
                 action = ACTION_FIRE_REMINDER
                 putExtra(EXTRA_REMINDER_ID, next.id)
+                putExtra(EXTRA_TRIGGER_AT, next.triggerAtEpochMs)
                 putExtra(EXTRA_KIND, next.kind)
                 putExtra(EXTRA_TITLE, next.title)
                 putExtra(EXTRA_BODY, next.body)
