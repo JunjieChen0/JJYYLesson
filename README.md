@@ -164,6 +164,37 @@ flutter build apk --release --split-per-abi \
 
 应用内检查更新读取 `dist` 分支的 `update.json`（CNB 优先，GitHub 作镜像），推送后老用户即可收到更新。
 
+**4. 更新网页版**。网页版有两份，都由 `tool/release/build_web.py` 构建（需要 `pip install fonttools` 和 Noto Sans SC 可变字体，默认读取 `C:/Windows/Fonts/NotoSansSC-VF.ttf`）；Windows 上 `--flutter` 要写 `flutter.bat` 的完整路径。以下命令在 Git Bash 中运行。
+
+- **中转版**（下载页「网页版」按钮指向的，用户实际在用）：由服务器上的 `jjyy-relay` 服务提供，网页目录是 `/opt/jjyy-relay/relayweb`。
+
+  ```bash
+  # 构建，然后上传到新目录，此时还不影响线上
+  python tool/release/build_web.py --flutter <flutter> --out <中转版目录>
+  tar -C <中转版目录> --owner=0 --group=0 --mode='u=rwX,go=rX' \
+    --exclude='.last_build_id' --exclude='*.symbols' --exclude='*.map' \
+    --exclude='skwasm*' --exclude='wimp*' -czf - . |
+    ssh <服务器> 'mkdir /opt/jjyy-relay/relayweb.new && tar -xzf - -C /opt/jjyy-relay/relayweb.new'
+
+  # 换上新版并重启，旧版改名保留
+  ssh <服务器> 'cd /opt/jjyy-relay && mv relayweb relayweb-<旧版本号> &&
+    mv relayweb.new relayweb && systemctl restart jjyy-relay'
+  ```
+
+  中转服务会一直缓存网页文件，**换完必须重启**才生效；重启约 1 秒，正在等邮箱验证码的用户需要重新获取。出问题时把两个目录名换回来，再重启一次即可。
+
+- **粘贴导入版**（`docs/app`，发布到 GitHub Pages，下载页已不再链接）：画布引擎从 CDN 加载，不放进仓库。
+
+  ```bash
+  python tool/release/build_web.py --flutter <flutter> --out <导入版目录> --pages
+  tar -C <导入版目录> --exclude='.last_build_id' --exclude='*.map' \
+    --exclude='./canvaskit' -cf - . | tar -xf - -C docs/app
+  ```
+
+  提交 `docs/app` 并推送到两个仓库，Pages 约 1 分钟后更新。
+
+更新后分别打开两个网址下的 `version.json`，确认版本号正确，再打开网页看一眼。`server/relay` 下的程序有改动时，还要另外更新服务器上的对应文件。
+
 ---
 
 ## 关于与开发者信息
