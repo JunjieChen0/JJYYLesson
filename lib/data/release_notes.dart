@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.4',
+      versionCode: 10234,
+      title: '成绩页可自选课程算绩点',
+      highlights: [
+        '每门课前新增勾选框，自己决定哪些课计入绩点和均分',
+        '通识选修课（公选）默认不计入，绩点和均分可能因此变化；已获学分不受影响',
+        '每学期成绩默认收起，点学期标题展开；去掉了模拟功能，等级成绩统一按十级制折算',
+        '调整背景不透明度不再卡顿，点「确定」后立即生效',
+      ],
+      titleEn: 'Choose the courses in your GPA',
+      highlightsEn: [
+        'Each course now has a checkbox, so you decide what counts toward GPA and average',
+        'General electives are left out by default, so your GPA and average may change; credits earned do not',
+        'Semesters start collapsed: tap a title to open one. The simulation is gone and letter grades always use the 10-level scale',
+        'Adjusting the background opacity no longer lags: tap "Apply" and it takes effect at once',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.3',
       versionCode: 10233,
       title: '成绩页可自选课程算绩点',
