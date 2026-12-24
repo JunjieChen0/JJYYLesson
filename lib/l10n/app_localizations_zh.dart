@@ -434,13 +434,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLiquidGlass => '液态玻璃效果';
 
   @override
-  String get settingsSectionBackground => '课表背景图';
+  String get settingsSectionBackground => '背景图片';
 
   @override
   String get settingsChooseBackground => '选择背景图片';
 
   @override
   String get settingsNotSet => '未设置';
+
+  @override
+  String get settingsBackgroundSet => '已设置';
+
+  @override
+  String get settingsBackgroundFailed => '背景图片保存失败，请换一张再试';
 
   @override
   String settingsBackgroundOpacity(int percent) {

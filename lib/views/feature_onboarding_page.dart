@@ -246,9 +246,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
           children: [
             if (liquidGlass) const LiquidGlassBackdrop(),
             Scaffold(
-              backgroundColor: liquidGlass
-                  ? Colors.transparent
-                  : scheme.surface,
+              backgroundColor: liquidGlass ? Colors.transparent : null,
               body: SafeArea(
                 child: Column(
                   children: [

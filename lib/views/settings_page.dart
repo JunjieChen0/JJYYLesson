@@ -13,11 +13,14 @@ import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
 import '../services/relay_client.dart';
+import '../utils/background_legibility.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/app_background.dart';
 import '../widgets/donate_action_button.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/local_background_image.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
@@ -44,6 +47,9 @@ class SettingsPage extends StatelessWidget {
         final scheme = Theme.of(context).colorScheme;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final avatarBytes = s.decodeAvatarBytes();
+        // False too when the saved picture is gone, e.g. after a restore.
+        final hasBackground =
+            s.backgroundImagePath != null && AppBackground.isActive(context);
         final activeColorSet = CourseColorSets.byId(s.colorSetId);
         final effectiveStart = scheduleVm.schedule.effectiveSemesterStart(
           overrideStart: s.semesterStartDate,
@@ -564,31 +570,19 @@ class SettingsPage extends StatelessWidget {
                       leading: const Icon(Icons.wallpaper_outlined),
                       title: Text(context.l10n.settingsChooseBackground),
                       subtitle: Text(
-                        s.backgroundImagePath ?? context.l10n.settingsNotSet,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                        hasBackground
+                            ? context.l10n.settingsBackgroundSet
+                            : context.l10n.settingsNotSet,
                       ),
-                      trailing: s.backgroundImagePath != null
+                      trailing: hasBackground
                           ? IconButton(
                               icon: const Icon(Icons.clear),
-                              onPressed: () => settingsVm.update(
-                                s.copyWith(clearBackgroundImage: true),
-                              ),
+                              onPressed: () => _clearBackground(settingsVm),
                             )
                           : null,
-                      onTap: () async {
-                        final picker = ImagePicker();
-                        final picked = await picker.pickImage(
-                          source: ImageSource.gallery,
-                        );
-                        if (picked != null) {
-                          await settingsVm.update(
-                            s.copyWith(backgroundImagePath: picked.path),
-                          );
-                        }
-                      },
+                      onTap: () => _pickBackground(context, settingsVm),
                     ),
-                    if (s.backgroundImagePath != null)
+                    if (hasBackground)
                       ListTile(
                         title: Text(
                           context.l10n.settingsBackgroundOpacity((s.backgroundOpacity * 100).round()),
@@ -596,7 +590,7 @@ class SettingsPage extends StatelessWidget {
                         subtitle: Slider(
                           value: s.backgroundOpacity,
                           min: 0.05,
-                          max: 0.8,
+                          max: maxBackgroundOpacity,
                           onChanged: (v) => settingsVm.update(
                             s.copyWith(backgroundOpacity: v),
                           ),
@@ -751,6 +745,42 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _pickBackground(
+    BuildContext context,
+    SettingsViewModel settingsVm,
+  ) async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1440,
+        maxHeight: 2560,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final path = await saveBackgroundImage(
+        await picked.readAsBytes(),
+        replacing: settingsVm.settings.backgroundImagePath,
+      );
+      await settingsVm.update(
+        settingsVm.settings.copyWith(backgroundImagePath: path),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.settingsBackgroundFailed)),
+        );
+      }
+    }
+  }
+
+  Future<void> _clearBackground(SettingsViewModel settingsVm) async {
+    final path = settingsVm.settings.backgroundImagePath;
+    await settingsVm.update(
+      settingsVm.settings.copyWith(clearBackgroundImage: true),
+    );
+    if (path != null) await deleteBackgroundImage(path);
   }
 
   Future<void> _pickAndSaveAvatar(

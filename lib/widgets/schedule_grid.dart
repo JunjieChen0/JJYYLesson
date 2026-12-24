@@ -7,6 +7,7 @@ import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/exam_entry.dart';
+import 'app_background.dart';
 import 'liquid_glass.dart';
 import 'schedule_time_axis.dart';
 import '../l10n/l10n.dart';
@@ -238,6 +239,7 @@ class ScheduleGrid extends StatelessWidget {
                                       in ScheduleTimeFormat.breakBands)
                                     if (band.afterSection == sec.section)
                                       _buildBreakBandRow(
+                                        context: context,
                                         scheme: scheme,
                                         band: band,
                                         bandHeight: _bandHeightFor(
@@ -446,6 +448,7 @@ class ScheduleGrid extends StatelessWidget {
   }
 
   Widget _buildBreakBandRow({
+    required BuildContext context,
     required ColorScheme scheme,
     required ScheduleBreakBand band,
     required double bandHeight,
@@ -458,7 +461,9 @@ class ScheduleGrid extends StatelessWidget {
       '${band.label} (${band.timeRange})',
       style: TextStyle(
         fontSize: AppTypeScale.micro,
-        color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
+        color: scheme.onSurfaceVariant.withValues(
+          alpha: AppBackground.faintTextAlpha(context, 0.75),
+        ),
       ),
     );
     if (!showColumns) {

@@ -4,12 +4,15 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
+import 'app_background.dart';
+
 const double _kLightSaturation = 1.8;
 const double _kDarkSaturation = 1.6;
 // Light glass lifts what's behind it toward white; dark glass dims it.
 // Both mirror how iOS materials keep foreground content legible.
 const double _kLightLift = 0.12;
 const double _kDarkDim = 0.78;
+const double _kPictureCardOpacity = 0.62;
 
 final ColorFilter _lightVibrancy = ColorFilter.matrix(
   _vibrancyMatrix(
@@ -138,14 +141,10 @@ class LiquidGlassBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    // The page route already drew the user's picture.
+    if (AppBackground.isActive(context)) return const SizedBox.expand();
     return ColoredBox(
-      color: Color.lerp(
-        isDark ? const Color(0xFF070708) : const Color(0xFFF4F6FA),
-        theme.colorScheme.primaryContainer,
-        isDark ? 0.10 : 0.22,
-      )!,
+      color: pageBaseColor(Theme.of(context).colorScheme, liquidGlass: true),
       child: const SizedBox.expand(),
     );
   }
@@ -192,10 +191,20 @@ class LiquidGlassSurface extends StatelessWidget {
     // the default tint stays thin: iOS glass reads as a faintly lit pane, not
     // a coloured sheet. The flat tier has no filter doing that work, so it
     // takes a stronger tint to stay legible.
-    final baseTint = tintColor ??
+    final glassTint = tintColor ??
         (isDark
             ? Colors.white.withValues(alpha: tier.usesBackdrop ? 0.06 : 0.14)
             : Colors.white.withValues(alpha: tier.usesBackdrop ? 0.12 : 0.30));
+    // Over the user's picture the pane turns more solid to keep text readable.
+    final baseTint = AppBackground.isActive(context)
+        ? Color.alphaBlend(
+            glassTint,
+            Theme.of(context)
+                .colorScheme
+                .surface
+                .withValues(alpha: _kPictureCardOpacity),
+          )
+        : glassTint;
 
     final content = padding != null
         ? Padding(padding: padding!, child: child)
@@ -566,12 +575,18 @@ class LiquidGlassAppBarBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final surface = Theme.of(context).colorScheme.surface;
     // iOS 26 bars have no divider: the tint thins out toward the bottom
     // edge so scrolled content dissolves under the bar.
     final gradient = LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
-      colors: isDark
+      colors: AppBackground.isActive(context)
+          ? [
+              surface.withValues(alpha: 0.78),
+              surface.withValues(alpha: 0.50),
+            ]
+          : isDark
           ? [
               Colors.black.withValues(alpha: 0.34),
               Colors.black.withValues(alpha: 0.04),

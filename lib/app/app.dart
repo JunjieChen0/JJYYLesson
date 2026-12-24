@@ -9,6 +9,7 @@ import '../views/invite_page.dart';
 import '../views/login_page.dart';
 import '../views/root_page.dart';
 import '../views/web_import_page.dart';
+import '../widgets/app_background.dart';
 import '../widgets/liquid_glass.dart';
 import 'app_scope.dart';
 
@@ -62,7 +63,12 @@ class NjustScheduleApp extends StatelessWidget {
                     },
                   ),
                 },
-                child: child ?? const SizedBox.shrink(),
+                child: AppBackground(
+                  path: settings.backgroundImagePath,
+                  opacity: settings.backgroundOpacity,
+                  liquidGlass: settings.liquidGlass,
+                  child: child ?? const SizedBox.shrink(),
+                ),
               );
             },
             debugShowCheckedModeBanner: false,

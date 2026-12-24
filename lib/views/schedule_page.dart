@@ -14,7 +14,6 @@ import '../widgets/course_detail_sheet.dart';
 import '../widgets/donate_action_button.dart';
 import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
-import '../widgets/local_background_image.dart';
 import '../widgets/perpetual_calendar_sheet.dart';
 import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
@@ -200,11 +199,6 @@ class _SchedulePageState extends State<SchedulePage> {
             }
           });
         }
-
-        final bgLayer = buildLocalBackgroundImage(
-          settings.backgroundImagePath,
-          settings.backgroundOpacity,
-        );
 
         final showJumpTodayAction =
             (scheduleVm.isDayView && !isViewingToday) ||
@@ -525,7 +519,6 @@ class _SchedulePageState extends State<SchedulePage> {
           ),
           body: Stack(
             children: [
-              ?bgLayer,
               Column(
                 children: [
                   AnimatedSize(

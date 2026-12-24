@@ -456,13 +456,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLiquidGlass => 'Liquid Glass effect';
 
   @override
-  String get settingsSectionBackground => 'Schedule background';
+  String get settingsSectionBackground => 'Background image';
 
   @override
   String get settingsChooseBackground => 'Choose background image';
 
   @override
   String get settingsNotSet => 'Not set';
+
+  @override
+  String get settingsBackgroundSet => 'Set';
+
+  @override
+  String get settingsBackgroundFailed =>
+      'Could not save the background image. Try another one.';
 
   @override
   String settingsBackgroundOpacity(int percent) {

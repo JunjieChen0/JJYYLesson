@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_type_scale.dart';
 import '../data/schedule_time_format.dart';
+import 'app_background.dart';
 
 class ScheduleTimeAxis extends StatelessWidget {
   const ScheduleTimeAxis({
@@ -71,7 +72,7 @@ class ScheduleTimeAxis extends StatelessWidget {
                   sec.end,
                   style: TextStyle(
                     fontSize: AppTypeScale.micro,
-                    color: scheme.onSurfaceVariant.withValues(alpha: 0.8),
+                    color: scheme.onSurfaceVariant.withValues(alpha: AppBackground.faintTextAlpha(context, 0.8)),
                     height: 1.1,
                   ),
                 ),
@@ -136,7 +137,7 @@ class ScheduleTimeAxis extends StatelessWidget {
                             style: TextStyle(
                               fontSize: AppTypeScale.micro,
                               color: scheme.onSurfaceVariant
-                                  .withValues(alpha: 0.8),
+                                  .withValues(alpha: AppBackground.faintTextAlpha(context, 0.8)),
                               height: 1.1,
                             ),
                           ),

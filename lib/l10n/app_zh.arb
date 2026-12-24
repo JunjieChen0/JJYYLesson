@@ -239,9 +239,11 @@
   "settingsCourseColorScheme": "课程配色方案",
   "settingsSwitchColorScheme": "切换课程配色方案",
   "settingsLiquidGlass": "液态玻璃效果",
-  "settingsSectionBackground": "课表背景图",
+  "settingsSectionBackground": "背景图片",
   "settingsChooseBackground": "选择背景图片",
   "settingsNotSet": "未设置",
+  "settingsBackgroundSet": "已设置",
+  "settingsBackgroundFailed": "背景图片保存失败，请换一张再试",
   "settingsBackgroundOpacity": "背景不透明度 ({percent}%)",
   "@settingsBackgroundOpacity": {
     "placeholders": {

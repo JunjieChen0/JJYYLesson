@@ -893,7 +893,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsSectionBackground.
   ///
   /// In zh, this message translates to:
-  /// **'课表背景图'**
+  /// **'背景图片'**
   String get settingsSectionBackground;
 
   /// No description provided for @settingsChooseBackground.
@@ -907,6 +907,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'未设置'**
   String get settingsNotSet;
+
+  /// No description provided for @settingsBackgroundSet.
+  ///
+  /// In zh, this message translates to:
+  /// **'已设置'**
+  String get settingsBackgroundSet;
+
+  /// No description provided for @settingsBackgroundFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'背景图片保存失败，请换一张再试'**
+  String get settingsBackgroundFailed;
 
   /// No description provided for @settingsBackgroundOpacity.
   ///
