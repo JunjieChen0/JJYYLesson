@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.5',
+      versionCode: 10235,
+      title: '上课时间和倒计时实时更新',
+      highlights: [
+        '课表、考试等页面每分钟自动刷新，过了零点自动换到新的一天',
+        '安卓版「下节课」小组件和「正在上课」通知改为每秒倒计时',
+        '安卓版修复同一时刻有多条提醒时只弹出一条的问题，提醒可提前排好 30 天',
+        '安卓版请允许「闹钟和提醒」权限，提醒才能准点，小组件才能每秒倒计时',
+      ],
+      titleEn: 'Live class times and countdowns',
+      highlightsEn: [
+        'Schedule, exam and other pages refresh every minute and move to the new day after midnight',
+        'Android: the Next Class widget and the in-class notification now count down every second',
+        'Android: reminders due at the same moment now all appear, and reminders are planned 30 days ahead',
+        'Android: allow "Alarms & reminders" for on-time reminders and the live widget countdown',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.4',
       versionCode: 10234,
       title: '成绩页可自选课程算绩点',
