@@ -809,6 +809,7 @@ class NjustJwcService {
         bottomLabel.isNotEmpty ? bottomLabel : topLabel,
         fallbackPos: (c - 1) % 5,
       );
+      if (slotIdx == null) continue;
       colMap[c] = (weekday: day, slotIndex: slotIdx);
     }
 
@@ -854,13 +855,13 @@ class NjustJwcService {
           slotIdx++) {
         final def = ClassroomStatus.bigSectionDefs[slotIdx];
         final colIdx = targetCols[slotIdx];
-        final cellText = (colIdx != null && colIdx < expandedCells.length)
-            ? _cleanCellText(expandedCells[colIdx])
-            : '';
-        final free = cellText.isEmpty ||
-            cellText == '-' ||
-            cellText == '无' ||
-            cellText == '空闲';
+        final known = colIdx != null && colIdx < expandedCells.length;
+        final cellText = known ? _cleanCellText(expandedCells[colIdx]) : '';
+        final free = known &&
+            (cellText.isEmpty ||
+                cellText == '-' ||
+                cellText == '无' ||
+                cellText == '空闲');
         slots.add(
           ClassroomSlotStatus(
             slotIndex: slotIdx,
@@ -869,6 +870,7 @@ class NjustJwcService {
             endSection: def.end,
             isFree: free,
             occupiedText: free ? '' : cellText,
+            isUnknown: !known,
           ),
         );
       }
@@ -1028,7 +1030,7 @@ class NjustJwcService {
             startSection: def.start,
             endSection: def.end,
             isFree: overlaps,
-            occupiedText: overlaps ? '' : '未查该时段',
+            isUnknown: !overlaps,
           ),
         );
       }
@@ -1133,8 +1135,13 @@ class NjustJwcService {
     return null;
   }
 
-  static int _mapPeriodToBigSlotIndex(String label, {required int fallbackPos}) {
+  /// Returns null for the noon period (14), which is not one of the five.
+  static int? _mapPeriodToBigSlotIndex(
+    String label, {
+    required int fallbackPos,
+  }) {
     final norm = label.replaceAll(RegExp(r'\s+'), '');
+    if (RegExp(r'^第?14节?$').hasMatch(norm)) return null;
     if (norm.contains('第一') ||
         norm.contains('1-3') ||
         norm.contains('010203') ||

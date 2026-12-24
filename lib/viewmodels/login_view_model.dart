@@ -11,6 +11,7 @@ import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
+import '../repositories/json_list_store.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
 import '../services/campus_balance_service.dart';
@@ -74,9 +75,6 @@ class LoginViewModel extends ChangeNotifier {
   bool _manualLoginInProgress = false;
   Future<bool>? _silentReloginInFlight;
   int _silentReloginCount = 0;
-
-  /// 已保存的密码被认证系统拒绝，手动登录成功前不再自动提交。
-  bool _savedPasswordRejected = false;
   List<SyncDiffSnapshot> _diffHistory = const [];
   SyncDiffSnapshot? _latestSyncDiff;
 
@@ -258,10 +256,7 @@ class LoginViewModel extends ChangeNotifier {
   /// 同时过期的多个请求共用同一次登录。
   Future<bool> _silentIdsReloginInternal() {
     // _needsCaptcha：用户正在手动填写验证码，自动登录会使其失效。
-    if (_isDemoMode ||
-        _manualLoginInProgress ||
-        _needsCaptcha ||
-        _savedPasswordRejected) {
+    if (_isDemoMode || _manualLoginInProgress || _needsCaptcha) {
       return Future.value(false);
     }
     return _silentReloginInFlight ??= _performSilentRelogin()
@@ -276,8 +271,11 @@ class LoginViewModel extends ChangeNotifier {
       final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
       final password = await sys.readVaultSecret('ids_password') ?? '';
       _applyNetworkSettings();
-      if (studentId.isEmpty || password.isEmpty) {
-        // 微信登录没有密码，只能在学校的登录凭证有效期内续期。
+      if (studentId.isEmpty ||
+          password.isEmpty ||
+          await _settingsRepository.loadSavedPasswordRejected()) {
+        // 微信登录没有密码，已保存的密码被拒绝后手动登录成功前也不再提交，
+        // 此时只能在学校的登录凭证有效期内续期。
         if (!await _session.renewFromTicket()) return false;
       } else {
         _session.resetPendingLogin();
@@ -294,8 +292,8 @@ class LoginViewModel extends ChangeNotifier {
       _silentReloginCount++;
       return true;
     } catch (e) {
-      if (e is IdsLoginException) {
-        _savedPasswordRejected = e.credentialsRejected;
+      if (e is IdsLoginException && e.credentialsRejected) {
+        await _settingsRepository.saveSavedPasswordRejected(true);
       }
       _session.resetPendingLogin();
       _session.log.warn('IDS', '静默续登失败: $e');
@@ -406,6 +404,7 @@ class LoginViewModel extends ChangeNotifier {
       await _examsVm.clearAll();
       await _courseNotesVm?.clearAll();
       await _syncDiffRepo.clearAll();
+      await JsonListStore.discardDamagedCopies();
       _diffHistory = const [];
       _latestSyncDiff = null;
     }
@@ -529,7 +528,7 @@ class LoginViewModel extends ChangeNotifier {
         await _settingsRepository.saveIsLoggedIn(true);
         // 登录页只在同步成功后保存新密码，因此到这里才恢复自动登录。
         if (_session.lastLoginVerifiedCredentials) {
-          _savedPasswordRejected = false;
+          await _settingsRepository.saveSavedPasswordRejected(false);
         }
         _needsCaptcha = false;
         _captchaBytes = null;
@@ -626,7 +625,6 @@ class LoginViewModel extends ChangeNotifier {
         _isAuthenticated = true;
         _isDemoMode = false;
         _sessionEpoch++;
-        _savedPasswordRejected = false;
         switchedCommitted = true;
       } catch (e) {
         Future<void> bestEffort(Future<void> Function() action) async {
@@ -700,6 +698,9 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       }
 
+      await _settingsRepository.saveSavedPasswordRejected(false);
+      await _settingsRepository.saveExpiryNoticeSent(false);
+      await JsonListStore.discardDamagedCopies();
       _applySyncSummary(
         staged: staged,
         successPrefix: appL10n.loginVmLoginSynced,
@@ -1167,6 +1168,7 @@ class LoginViewModel extends ChangeNotifier {
       return false;
     }
 
+    await _settingsRepository.saveExpiryNoticeSent(false);
     _applySyncSummary(staged: staged, successPrefix: successPrefix);
     return true;
   }

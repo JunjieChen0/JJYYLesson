@@ -4,6 +4,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/library_models.dart';
+import '../repositories/json_list_store.dart';
 import 'njust_session.dart';
 import '../l10n/l10n.dart';
 
@@ -167,21 +168,9 @@ class LibraryOpacService {
   }
 
   static Future<List<LibraryLoanRecord>> loadSavedLoans() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_prefsLoansKey);
-    if (raw == null || raw.isEmpty) return const [];
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      final list = decoded
-          .whereType<Map>()
-          .map((e) => LibraryLoanRecord.fromJson(Map<String, dynamic>.from(e)))
-          .toList()
-        ..sort((a, b) => a.dueDate.compareTo(b.dueDate));
-      return list;
-    } catch (_) {
-      return const [];
-    }
+    final loans =
+        await JsonListStore.load(_prefsLoansKey, LibraryLoanRecord.fromJson);
+    return loans..sort((a, b) => a.dueDate.compareTo(b.dueDate));
   }
 
   static Future<void> saveLoans(List<LibraryLoanRecord> loans) async {

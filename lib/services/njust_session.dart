@@ -8,6 +8,7 @@ import 'package:html/parser.dart' as html_parser;
 import 'package:http/http.dart' as http;
 import 'package:pointycastle/export.dart';
 
+import 'body_timeout.dart';
 import 'diagnostic_log.dart';
 import 'session_cookie_jar.dart';
 import 'webvpn_service.dart';
@@ -91,6 +92,9 @@ class NjustSession {
   })  : cookieJar = cookieJar ?? SessionCookieJar(),
         log = log ?? DiagnosticLog(),
         _client = client ?? http.Client();
+
+  /// How long to wait for the response, and for each further part of it.
+  static const Duration _responseTimeout = Duration(seconds: 25);
 
   static const String userAgent =
       'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
@@ -513,7 +517,8 @@ class NjustSession {
 
     if (stillOnCasPage) {
       final doc = html_parser.parse(body);
-      final msg = _extractCasError(doc) ?? appL10n.svcIds14;
+      final casError = _extractCasError(doc);
+      final msg = casError ?? appL10n.svcIds14;
 
       if (doc.querySelector('#pwdFromId, #casLoginForm, input[name="execution"]') !=
           null) {
@@ -531,8 +536,12 @@ class NjustSession {
       throw IdsLoginException(
         msg,
         needsCaptcha: triggerCaptcha,
-        // Being asked for a captcha says nothing about the password.
-        credentialsRejected: !msg.contains('验证码'),
+        // A page without a reason, a busy server or being asked for a captcha
+        // says nothing about the password.
+        credentialsRejected: casError != null &&
+            !casError.contains('验证码') &&
+            RegExp('密码|口令|password', caseSensitive: false)
+                .hasMatch(casError),
       );
     }
 
@@ -1063,10 +1072,8 @@ class NjustSession {
       }
 
       log.info('HTTP', '$currentMethod $currentUri');
-      final streamed = await _client.send(req).timeout(
-            const Duration(seconds: 25),
-          );
-      final resp = await http.Response.fromStream(streamed);
+      final streamed = await _client.send(req).timeout(_responseTimeout);
+      final resp = await readResponse(streamed, _responseTimeout);
       cookieJar.saveFromResponse(
         currentUri,
         resp.headers,

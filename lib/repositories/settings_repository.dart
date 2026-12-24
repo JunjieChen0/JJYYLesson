@@ -75,6 +75,9 @@ class SettingsRepository {
   static const String _keyCookies = 'njust_session_cookies';
   static const String _keyStudentId = 'njust_student_id';
   static const String _keyLoggedIn = 'jjyy_is_logged_in';
+  static const String _keySavedPasswordRejected =
+      'njust_saved_password_rejected_v1';
+  static const String _keyExpiryNoticeSent = 'njust_expiry_notice_sent_v1';
   static const String _keyCampusBalancesPrefix = 'jjyy_campus_balances_v1_';
 
   Future<AppSettings> loadSettings() async {
@@ -143,6 +146,31 @@ class SettingsRepository {
   Future<void> saveIsLoggedIn(bool value) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_keyLoggedIn, value);
+  }
+
+  /// Whether the school refused the saved password. Shared by the app and
+  /// background sync: neither submits it again until a verified sign-in.
+  Future<bool> loadSavedPasswordRejected() async {
+    final prefs = await SharedPreferences.getInstance();
+    // Background sync writes from another engine, which this cache misses.
+    await prefs.reload();
+    return prefs.getBool(_keySavedPasswordRejected) ?? false;
+  }
+
+  Future<void> saveSavedPasswordRejected(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keySavedPasswordRejected, value);
+  }
+
+  /// Whether background sync already told the user to sign in again.
+  Future<bool> loadExpiryNoticeSent() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyExpiryNoticeSent) ?? false;
+  }
+
+  Future<void> saveExpiryNoticeSent(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_keyExpiryNoticeSent, value);
   }
 
   Future<({CampusBalances balances, DateTime cachedAt})?>

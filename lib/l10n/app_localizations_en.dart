@@ -2374,19 +2374,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'No schedule data yet. Sync or import your schedule first.';
 
   @override
+  String get emptyRoomUnknown => 'Unknown';
+
+  @override
   String get emptyRoom41 => 'Not queried';
 
   @override
   String get emptyRoom40 => 'Free';
 
   @override
-  String get emptyRoom38 => 'Not queried';
-
-  @override
   String get emptyRoom37 => 'Sec';
-
-  @override
-  String get emptyRoom36 => 'Not queried';
 
   @override
   String get emptyRoom35 => 'Partly free';

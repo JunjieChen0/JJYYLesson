@@ -37,6 +37,7 @@ class ClassroomSlotStatus {
     required this.endSection,
     required this.isFree,
     this.occupiedText = '',
+    this.isUnknown = false,
   });
 
   final int slotIndex;
@@ -45,6 +46,10 @@ class ClassroomSlotStatus {
   final int endSection;
   final bool isFree;
   final String occupiedText;
+
+  /// The school's answer does not cover this period, so it is not known to be
+  /// free ([isFree] is false).
+  final bool isUnknown;
 }
 
 class ClassroomStatus {
@@ -70,11 +75,20 @@ class ClassroomStatus {
     (label: '11-13节', start: 11, end: 13),
   ];
 
+  Iterable<ClassroomSlotStatus> _slotsIn(int startSection, int endSection) =>
+      slots.where(
+        (s) => s.startSection <= endSection && s.endSection >= startSection,
+      );
+
   bool isFreeForRange(int startSection, int endSection) {
-    final matching = slots.where(
-      (s) => s.startSection <= endSection && s.endSection >= startSection,
-    );
+    final matching = _slotsIn(startSection, endSection);
     if (matching.isEmpty) return false;
     return matching.every((s) => s.isFree);
+  }
+
+  /// Whether nothing in the range is known to be free, but something may be.
+  bool isUnknownForRange(int startSection, int endSection) {
+    final matching = _slotsIn(startSection, endSection);
+    return matching.any((s) => s.isUnknown) && !matching.any((s) => s.isFree);
   }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/exam_entry.dart';
+import 'json_list_store.dart';
 
 class ExamsRepository {
   static const String _keySynced = 'exam_entries';
@@ -18,20 +19,8 @@ class ExamsRepository {
   Future<void> saveCustomExams(List<ExamEntry> entries) =>
       _saveList(_keyCustom, entries);
 
-  Future<List<ExamEntry>> _loadList(String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(key);
-    if (raw == null || raw.isEmpty) return [];
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(ExamEntry.fromJson)
-          .toList();
-    } catch (_) {
-      return [];
-    }
-  }
+  Future<List<ExamEntry>> _loadList(String key) =>
+      JsonListStore.load(key, ExamEntry.fromJson);
 
   Future<void> _saveList(String key, List<ExamEntry> entries) async {
     final prefs = await SharedPreferences.getInstance();

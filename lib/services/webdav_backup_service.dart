@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../l10n/l10n.dart';
+import 'body_timeout.dart';
 
 class WebDavConfig {
   const WebDavConfig({
@@ -95,6 +96,9 @@ class WebDavBackupService {
       : _client = client ?? http.Client();
 
   static const String _prefsKey = 'jjyy_webdav_config_v1';
+
+  /// How long to wait for the response, and for each further part of it.
+  static const Duration _responseTimeout = Duration(seconds: 20);
   final http.Client _client;
 
   static Future<WebDavConfig> loadConfig() async {
@@ -165,7 +169,7 @@ class WebDavBackupService {
     return target;
   }
 
-  Future<http.StreamedResponse> _send(
+  Future<http.Response> _send(
     String method,
     Uri uri, {
     required Map<String, String> headers,
@@ -177,7 +181,8 @@ class WebDavBackupService {
     if (bodyBytes != null) {
       req.bodyBytes = bodyBytes;
     }
-    return _client.send(req).timeout(const Duration(seconds: 20));
+    final response = await _client.send(req).timeout(_responseTimeout);
+    return readResponse(response, _responseTimeout);
   }
 
   void _throwIfAuthError(int code) {
@@ -200,7 +205,6 @@ class WebDavBackupService {
         'Depth': '0',
       },
     );
-    await resp.stream.drain<void>();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 207 &&
         resp.statusCode != 200 &&
@@ -228,7 +232,6 @@ class WebDavBackupService {
           'Depth': '0',
         },
       );
-      await check.stream.drain<void>();
       _throwIfAuthError(check.statusCode);
       if (check.statusCode == 207 || check.statusCode == 200) continue;
 
@@ -237,7 +240,6 @@ class WebDavBackupService {
         current,
         headers: _authHeaders(config, password),
       );
-      await mk.stream.drain<void>();
       _throwIfAuthError(mk.statusCode);
       if (mk.statusCode != 201 &&
           mk.statusCode != 200 &&
@@ -270,7 +272,7 @@ class WebDavBackupService {
         '</D:prop></D:propfind>',
       ),
     );
-    final xmlText = await resp.stream.bytesToString();
+    final xmlText = utf8.decode(resp.bodyBytes);
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 207 && resp.statusCode != 200) {
       throw WebDavException(appL10n.svcDav6, statusCode: resp.statusCode);
@@ -334,7 +336,6 @@ class WebDavBackupService {
       },
       bodyBytes: bytes,
     );
-    await resp.stream.drain<void>();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
       throw WebDavException(appL10n.svcDav7, statusCode: resp.statusCode);
@@ -352,12 +353,11 @@ class WebDavBackupService {
       target,
       headers: _authHeaders(config, password),
     );
-    final bytes = await resp.stream.toBytes();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 200) {
       throw WebDavException(appL10n.svcDav8, statusCode: resp.statusCode);
     }
-    return bytes;
+    return resp.bodyBytes;
   }
 
   Future<void> deleteBackup({
@@ -371,7 +371,6 @@ class WebDavBackupService {
       target,
       headers: _authHeaders(config, password),
     );
-    await resp.stream.drain<void>();
     _throwIfAuthError(resp.statusCode);
     if (resp.statusCode != 200 &&
         resp.statusCode != 204 &&

@@ -1419,11 +1419,10 @@
     }
   },
   "peer7": "当前暂无课表数据，请先同步或导入课表",
+  "emptyRoomUnknown": "状态未知",
   "emptyRoom41": "未查该时段",
   "emptyRoom40": "空闲",
-  "emptyRoom38": "未查该时段",
   "emptyRoom37": "节",
-  "emptyRoom36": "未查该时段",
   "emptyRoom35": "部分空闲",
   "emptyRoom34": "空闲",
   "emptyRoom33": "{p0}座",

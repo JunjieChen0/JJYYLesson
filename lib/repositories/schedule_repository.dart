@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
 import '../models/schedule_result.dart';
+import 'json_list_store.dart';
 
 class ScheduleRepository {
   static const String _keySchedule = 'njust_schedule_result_v1';
@@ -27,20 +28,8 @@ class ScheduleRepository {
     await prefs.setString(_keySchedule, jsonEncode(result.toJson()));
   }
 
-  Future<List<CourseBlockData>> loadCustomCourses() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_keyCustomCourses);
-    if (raw == null || raw.isEmpty) return [];
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(CourseBlockData.fromJson)
-          .toList();
-    } catch (_) {
-      return [];
-    }
-  }
+  Future<List<CourseBlockData>> loadCustomCourses() =>
+      JsonListStore.load(_keyCustomCourses, CourseBlockData.fromJson);
 
   Future<void> saveCustomCourses(List<CourseBlockData> courses) async {
     final prefs = await SharedPreferences.getInstance();
@@ -50,20 +39,8 @@ class ScheduleRepository {
     );
   }
 
-  Future<List<CourseAdjustment>> loadAdjustments() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_keyAdjustments);
-    if (raw == null || raw.isEmpty) return [];
-    try {
-      final list = jsonDecode(raw) as List<dynamic>;
-      return list
-          .whereType<Map<String, dynamic>>()
-          .map(CourseAdjustment.fromJson)
-          .toList();
-    } catch (_) {
-      return [];
-    }
-  }
+  Future<List<CourseAdjustment>> loadAdjustments() =>
+      JsonListStore.load(_keyAdjustments, CourseAdjustment.fromJson);
 
   Future<void> saveAdjustments(List<CourseAdjustment> adjustments) async {
     final prefs = await SharedPreferences.getInstance();

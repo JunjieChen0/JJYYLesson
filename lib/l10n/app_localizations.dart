@@ -4232,6 +4232,12 @@ abstract class AppLocalizations {
   /// **'当前暂无课表数据，请先同步或导入课表'**
   String get peer7;
 
+  /// No description provided for @emptyRoomUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态未知'**
+  String get emptyRoomUnknown;
+
   /// No description provided for @emptyRoom41.
   ///
   /// In zh, this message translates to:
@@ -4244,23 +4250,11 @@ abstract class AppLocalizations {
   /// **'空闲'**
   String get emptyRoom40;
 
-  /// No description provided for @emptyRoom38.
-  ///
-  /// In zh, this message translates to:
-  /// **'未查该时段'**
-  String get emptyRoom38;
-
   /// No description provided for @emptyRoom37.
   ///
   /// In zh, this message translates to:
   /// **'节'**
   String get emptyRoom37;
-
-  /// No description provided for @emptyRoom36.
-  ///
-  /// In zh, this message translates to:
-  /// **'未查该时段'**
-  String get emptyRoom36;
 
   /// No description provided for @emptyRoom35.
   ///

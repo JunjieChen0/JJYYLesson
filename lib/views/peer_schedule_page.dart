@@ -9,6 +9,7 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
+import '../repositories/json_list_store.dart';
 import '../services/gallery_saver_service.dart';
 import '../services/peer_schedule_codec.dart';
 import '../utils/live_clock.dart';
@@ -77,15 +78,10 @@ class _PeerSchedulePageState extends State<PeerSchedulePage> {
 
   Future<void> _loadPeers() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(PeerScheduleCodec.prefsStorageKey);
-      if (raw == null || raw.isEmpty) return;
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return;
-      final loaded = decoded
-          .whereType<Map>()
-          .map((e) => PeerScheduleProfile.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
+      final loaded = await JsonListStore.load(
+        PeerScheduleCodec.prefsStorageKey,
+        PeerScheduleProfile.fromJson,
+      );
       if (!mounted) return;
       setState(() => _peers = loaded);
     } catch (_) {}

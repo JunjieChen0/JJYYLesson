@@ -2283,19 +2283,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get peer7 => '当前暂无课表数据，请先同步或导入课表';
 
   @override
+  String get emptyRoomUnknown => '状态未知';
+
+  @override
   String get emptyRoom41 => '未查该时段';
 
   @override
   String get emptyRoom40 => '空闲';
 
   @override
-  String get emptyRoom38 => '未查该时段';
-
-  @override
   String get emptyRoom37 => '节';
-
-  @override
-  String get emptyRoom36 => '未查该时段';
 
   @override
   String get emptyRoom35 => '部分空闲';

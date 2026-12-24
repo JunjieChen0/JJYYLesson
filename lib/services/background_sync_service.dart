@@ -246,6 +246,7 @@ class BackgroundSyncService {
     }
 
     await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
+    await settingsRepo.saveExpiryNoticeSent(false);
     final bundle = fetched.bundle!;
     final outcome = await _persistDiffAndNotify(
       bridge: bridge,
@@ -299,10 +300,22 @@ class BackgroundSyncService {
         if (e.needsCaptcha) rethrow;
         final creds = await bridge.readCredentials();
         if (creds.studentId.isEmpty || creds.password.isEmpty) rethrow;
-        await session.login(
-          username: creds.studentId,
-          password: creds.password,
-        );
+        if (await settingsRepo.loadSavedPasswordRejected()) {
+          // The user may have signed in another way since, such as WeChat.
+          if (!await session.renewFromTicket()) rethrow;
+        } else {
+          try {
+            await session.login(
+              username: creds.studentId,
+              password: creds.password,
+            );
+          } on IdsLoginException catch (loginError) {
+            if (loginError.credentialsRejected) {
+              await settingsRepo.saveSavedPasswordRejected(true);
+            }
+            rethrow;
+          }
+        }
         await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
         return await action();
       }
@@ -367,12 +380,15 @@ class BackgroundSyncService {
           bundle: null,
         );
       }
-      await bridge.notify(
-        category: 'sync_status',
-        title: appL10n.bgSessionExpiredTitle,
-        body: appL10n.bgSessionExpiredBody(e.message),
-        route: '/login',
-      );
+      if (!await settingsRepo.loadExpiryNoticeSent()) {
+        await bridge.notify(
+          category: 'sync_status',
+          title: appL10n.bgSessionExpiredTitle,
+          body: appL10n.bgSessionExpiredBody(e.message),
+          route: '/login',
+        );
+        await settingsRepo.saveExpiryNoticeSent(true);
+      }
       return (
         outcome: BackgroundSyncOutcome(
           success: false,

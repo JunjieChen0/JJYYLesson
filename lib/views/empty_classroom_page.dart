@@ -252,13 +252,21 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
             ),
           );
           if (supplementary.isNotEmpty) {
-            final known = rooms.map((r) => r.name.trim().toLowerCase()).toSet();
-            final extras = supplementary
-                .where((r) => !known.contains(r.name.trim().toLowerCase()))
+            String key(ClassroomStatus r) => r.name.trim().toLowerCase();
+            final free = supplementary.map(key).toSet();
+            // The free list settles rooms whose period was unknown so far.
+            final settled = rooms
+                .where(
+                  (r) =>
+                      !free.contains(key(r)) ||
+                      !r.isUnknownForRange(def.start, def.end),
+                )
                 .toList();
-            if (extras.isNotEmpty) {
-              rooms = [...rooms, ...extras];
-            }
+            final known = settled.map(key).toSet();
+            rooms = [
+              ...settled,
+              ...supplementary.where((r) => !known.contains(key(r))),
+            ];
           }
         } on IdsLoginException {
           rethrow;
@@ -364,6 +372,18 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       return room.isFreeForRange(def.start, def.end);
     }
     return room.slots.every((s) => s.isFree);
+  }
+
+  String _roomLabel(ClassroomStatus room) {
+    if (_isRoomFreeInSelectedPeriod(room)) return context.l10n.emptyRoom34;
+    final defs = ClassroomStatus.bigSectionDefs;
+    final isPeriodSelected =
+        _periodFilterIndex >= 0 && _periodFilterIndex < defs.length;
+    final first = isPeriodSelected ? defs[_periodFilterIndex] : defs.first;
+    final last = isPeriodSelected ? first : defs.last;
+    return room.isUnknownForRange(first.start, last.end)
+        ? context.l10n.emptyRoomUnknown
+        : context.l10n.emptyRoom35;
   }
 
   @override
@@ -848,7 +868,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
-                      freeSelected ? context.l10n.emptyRoom34 : context.l10n.emptyRoom35,
+                      _roomLabel(room),
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -872,7 +892,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                         decoration: BoxDecoration(
                           color: slot.isFree
                               ? Colors.green.withValues(alpha: 0.15)
-                              : (slot.occupiedText == context.l10n.emptyRoom36
+                              : (slot.isUnknown
                                   ? scheme.surfaceContainerHighest
                                       .withValues(alpha: 0.65)
                                   : scheme.errorContainer
@@ -886,7 +906,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                             fontWeight: FontWeight.w600,
                             color: slot.isFree
                                 ? Colors.green.shade800
-                                : (slot.occupiedText == context.l10n.emptyRoom38
+                                : (slot.isUnknown
                                     ? scheme.onSurfaceVariant
                                     : scheme.onErrorContainer),
                           ),
@@ -963,11 +983,17 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                       ),
                       Expanded(
                         child: Text(
-                          slot.isFree ? context.l10n.emptyRoom40 : slot.occupiedText,
+                          slot.isFree
+                              ? context.l10n.emptyRoom40
+                              : slot.isUnknown
+                                  ? (room.fromFreeQuery
+                                      ? context.l10n.emptyRoom41
+                                      : context.l10n.emptyRoomUnknown)
+                                  : slot.occupiedText,
                           style: TextStyle(
                             color: slot.isFree
                                 ? Colors.green.shade700
-                                : (slot.occupiedText == context.l10n.emptyRoom41
+                                : (slot.isUnknown
                                     ? scheme.onSurfaceVariant
                                     : scheme.error),
                           ),
