@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.6',
+      versionCode: 10236,
+      title: '同步更稳，本地数据更安全',
+      highlights: [
+        '网络中途卡住时会及时提示超时，不再一直转圈',
+        '密码失效后不再反复自动提交，过期通知只提醒一次，重新登录即可恢复',
+        '自定义课程、考试、笔记等有一条数据损坏时，其余内容照常保留',
+        '空教室查询：教务页面没给出的时段显示「状态未知」，不再误报空闲',
+      ],
+      titleEn: 'Steadier sync and safer local data',
+      highlightsEn: [
+        'Requests that stall midway now time out instead of loading forever',
+        'An outdated password is no longer submitted again and again, and you are told only once; sign in again to resume',
+        'One damaged custom course, exam or note no longer takes the rest with it',
+        'Free classrooms: periods the school page leaves out show as "Unknown" instead of free',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.5',
       versionCode: 10235,
       title: '上课时间和倒计时实时更新',
