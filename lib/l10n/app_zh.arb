@@ -242,6 +242,7 @@
   "settingsSectionBackground": "背景图片",
   "settingsChooseBackground": "选择背景图片",
   "settingsNotSet": "未设置",
+  "settingsBackgroundApply": "确定",
   "settingsBackgroundSet": "已设置",
   "settingsBackgroundFailed": "背景图片保存失败，请换一张再试",
   "settingsBackgroundOpacity": "背景不透明度 ({percent}%)",

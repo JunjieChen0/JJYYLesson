@@ -13,10 +13,10 @@ import '../models/app_settings.dart';
 import '../models/schedule_result.dart';
 import '../services/app_update_service.dart';
 import '../services/relay_client.dart';
-import '../utils/background_legibility.dart';
 import '../viewmodels/settings_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/app_background.dart';
+import '../widgets/background_opacity_slider.dart';
 import '../widgets/donate_action_button.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
@@ -583,17 +583,10 @@ class SettingsPage extends StatelessWidget {
                       onTap: () => _pickBackground(context, settingsVm),
                     ),
                     if (hasBackground)
-                      ListTile(
-                        title: Text(
-                          context.l10n.settingsBackgroundOpacity((s.backgroundOpacity * 100).round()),
-                        ),
-                        subtitle: Slider(
-                          value: s.backgroundOpacity,
-                          min: 0.05,
-                          max: maxBackgroundOpacity,
-                          onChanged: (v) => settingsVm.update(
-                            s.copyWith(backgroundOpacity: v),
-                          ),
+                      BackgroundOpacitySlider(
+                        value: s.backgroundOpacity,
+                        onConfirm: (v) => settingsVm.update(
+                          s.copyWith(backgroundOpacity: v),
                         ),
                       ),
                   ],

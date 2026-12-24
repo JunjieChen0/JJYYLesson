@@ -18,8 +18,9 @@ class SettingsViewModel extends ChangeNotifier {
 
   Future<void> update(AppSettings next) async {
     _settings = next;
-    await _repository.saveSettings(next);
+    // Redraw first: writing to storage would delay what the user sees.
     notifyListeners();
+    await _repository.saveSettings(next);
   }
 
   Future<void> setCourseColorOverride(String courseName, String? hex) async {

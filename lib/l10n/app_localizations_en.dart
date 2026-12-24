@@ -465,6 +465,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsNotSet => 'Not set';
 
   @override
+  String get settingsBackgroundApply => 'Apply';
+
+  @override
   String get settingsBackgroundSet => 'Set';
 
   @override

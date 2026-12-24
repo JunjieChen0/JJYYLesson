@@ -135,6 +135,7 @@
   "settingsSectionBackground": "Background image",
   "settingsChooseBackground": "Choose background image",
   "settingsNotSet": "Not set",
+  "settingsBackgroundApply": "Apply",
   "settingsBackgroundSet": "Set",
   "settingsBackgroundFailed": "Could not save the background image. Try another one.",
   "settingsBackgroundOpacity": "Background opacity ({percent}%)",

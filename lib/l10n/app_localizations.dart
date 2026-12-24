@@ -908,6 +908,12 @@ abstract class AppLocalizations {
   /// **'未设置'**
   String get settingsNotSet;
 
+  /// No description provided for @settingsBackgroundApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定'**
+  String get settingsBackgroundApply;
+
   /// No description provided for @settingsBackgroundSet.
   ///
   /// In zh, this message translates to:

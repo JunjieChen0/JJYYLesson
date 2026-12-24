@@ -443,6 +443,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsNotSet => '未设置';
 
   @override
+  String get settingsBackgroundApply => '确定';
+
+  @override
   String get settingsBackgroundSet => '已设置';
 
   @override
