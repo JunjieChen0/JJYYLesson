@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.2',
+      versionCode: 10232,
+      title: '背景图片全局生效',
+      highlights: [
+        '背景图片现在会显示在所有页面，不再只有课表页',
+        '根据图片明暗自动调节，无论不透明度多高，文字都能看清',
+        '重新选择一次图片后，清理缓存也不会丢失背景',
+        'iOS 版现在也能显示背景图片',
+      ],
+      titleEn: 'Background image everywhere',
+      highlightsEn: [
+        'Your background image now appears on every page, not just the schedule',
+        'It adapts to how light or dark the image is, so text stays readable at any opacity',
+        'Choose the image once more and clearing the cache no longer removes it',
+        'The iOS version now shows the background image too',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.1',
       versionCode: 10231,
       title: '选课中心',
