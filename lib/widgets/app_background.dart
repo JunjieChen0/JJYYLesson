@@ -222,7 +222,10 @@ class _PageBackdrop extends StatelessWidget {
         child: RawImage(
           image: scope.image,
           fit: BoxFit.cover,
-          opacity: AlwaysStoppedAnimation(scope.opacity),
+          // Not `opacity`: that one is for animations and does not repaint
+          // when it is given a new value.
+          color: Colors.white.withValues(alpha: scope.opacity),
+          colorBlendMode: BlendMode.modulate,
         ),
       ),
     );

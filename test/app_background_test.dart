@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,7 +27,7 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   Finder pictures() => find.byWidgetPredicate(
-        (w) => w is RawImage && w.fit == BoxFit.cover && w.opacity != null,
+        (w) => w is RawImage && w.colorBlendMode == BlendMode.modulate,
       );
 
   for (final liquidGlass in [true, false]) {
@@ -66,9 +67,30 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(pictures(), findsOneWidget);
-      final opacity = tester.widget<RawImage>(pictures()).opacity!.value;
+      final opacity = tester.widget<RawImage>(pictures()).color!.a;
       expect(opacity, inExclusiveRange(0.1, 0.4),
           reason: 'a black picture is toned down on the light theme');
+
+      // A new opacity must reach the screen, not only the widget tree.
+      Future<Color> cornerPixel() async => (await tester.runAsync(() async {
+            final boundary = tester.firstRenderObject<RenderRepaintBoundary>(
+              find.ancestor(
+                of: pictures(),
+                matching: find.byType(RepaintBoundary),
+              ),
+            );
+            final image = await boundary.toImage();
+            final data = (await image.toByteData())!;
+            return Color(0xFF000000 | data.getUint32(0) >> 8);
+          }))!;
+      final strong = await cornerPixel();
+      await vm.update(vm.settings.copyWith(backgroundOpacity: 0.05));
+      await tester.pumpAndSettle();
+      final faint = await cornerPixel();
+      expect(
+        faint.computeLuminance(),
+        greaterThan(strong.computeLuminance() + 0.05),
+      );
 
       await tester.tap(find.text('设置').last);
       await tester.pumpAndSettle();
