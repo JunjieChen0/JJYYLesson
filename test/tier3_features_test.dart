@@ -173,15 +173,8 @@ void main() {
           endDateTime: DateTime(2027, 6, 21, 11),
         ),
       );
-      await controller.scoresViewModel.addSimulatedScore(
-        const ScoreEntry(
-          id: 'demo_sim',
-          semester: '2025-2026-2',
-          courseName: '演示模拟课程',
-          scoreText: '95',
-          credit: 2.0,
-        ),
-      );
+      final demoScore = controller.scoresViewModel.baseScores.first;
+      await controller.scoresViewModel.toggleIncluded(demoScore.id);
 
       // In-memory state reflects the edits during the demo...
       expect(
@@ -197,7 +190,10 @@ void main() {
       expect(diskNotes['操作系统']?.noteText, '周四带实验报告');
       final diskExams = await examsRepo.loadCustomExams();
       expect(diskExams.map((e) => e.id).toList(), ['real_exam']);
-      expect(await scoresRepo.loadSimulatedOverrides(), isEmpty);
+      expect(
+        (await scoresRepo.loadScores()).map((s) => s.id),
+        isNot(contains(demoScore.id)),
+      );
 
       // After leaving the demo, real data is back and persistence resumes.
       await controller.loginViewModel.logout(clearCachedData: false);

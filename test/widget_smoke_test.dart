@@ -127,7 +127,7 @@ void main() {
 
     await tester.tap(find.text('成绩'));
     await tester.pumpAndSettle();
-    expect(find.text('成绩与绩点模拟'), findsOneWidget);
+    expect(find.text('成绩与绩点'), findsOneWidget);
     expect(find.text('课程成绩'), findsOneWidget);
     expect(find.text('四六级 / 考级 (2)'), findsOneWidget);
     await tester.tap(find.text('四六级 / 考级 (2)'));
@@ -554,7 +554,7 @@ void main() {
 
     await tester.tap(find.text('成绩'));
     await tester.pumpAndSettle();
-    expect(find.text('成绩与绩点模拟'), findsOneWidget);
+    expect(find.text('成绩与绩点'), findsOneWidget);
 
     await tester.tap(find.text('考试'));
     await tester.pumpAndSettle();
@@ -611,7 +611,7 @@ void main() {
   });
 
   testWidgets(
-    'ScoresPage groups semesters, shows NJUST grade scale sheet, switches standard, and opens detail sheet',
+    'ScoresPage groups semesters, shows NJUST grade scale sheet, and opens detail sheet',
     (tester) async {
       SharedPreferences.setMockInitialValues({});
       final controller = await AppController.create(loadAssets: false);
@@ -658,8 +658,13 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      controller.scoresViewModel
+        ..toggleSemesterCollapsed('2025-2026-2')
+        ..toggleSemesterCollapsed('2025-2026-1');
+      await tester.pumpAndSettle();
+
       // Verifies semester grouping headers and single non-duplicated score display.
-      expect(find.text('成绩与绩点模拟'), findsOneWidget);
+      expect(find.text('成绩与绩点'), findsOneWidget);
       expect(find.text('2025-2026-2'), findsWidgets);
       expect(find.text('计算机组成原理'), findsOneWidget);
       expect(find.text('通过门数'), findsOneWidget);
@@ -716,26 +721,10 @@ void main() {
       await tester.tap(find.text('查看南理工换算标准'));
       await tester.pumpAndSettle();
 
-      // NJUST grade conversion sheet opens and switches conversion standard.
+      // NJUST grade conversion sheet opens.
       expect(find.text('南理工成绩等级与绩点换算'), findsOneWidget);
       expect(find.text('优 / 优秀 (A)'), findsOneWidget);
-      await tester.tap(find.text('五级中位 (优95/良85)'));
-      await tester.pumpAndSettle();
-      expect(
-        controller.scoresViewModel.levelStandard,
-        LevelScoreStandard.fiveLevelMidpoint,
-      );
-
-      // Dismiss modal sheet and confirm updated equivalent score hint.
-      Navigator.of(tester.element(find.text('南理工成绩等级与绩点换算'))).pop();
-      await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(
-        find.text('折合 85分'),
-        200,
-        scrollable: listScroll,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('折合 85分'), findsOneWidget);
+      expect(find.text('五级中位 (优95/良85)'), findsNothing);
     },
   );
 

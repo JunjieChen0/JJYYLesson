@@ -26,7 +26,6 @@ import 'package:njust_schedule/services/webvpn_service.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
 import 'package:njust_schedule/views/scores_page.dart';
 import 'package:njust_schedule/widgets/course_detail_sheet.dart';
-import 'package:njust_schedule/widgets/score_edit_dialog.dart';
 import 'package:njust_schedule/widgets/update_dialog.dart';
 import 'package:njust_schedule/widgets/webdav_backup_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -627,7 +626,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('English ScoresPage & ScoreEditDialog localize Other Semesters and Simulated and dispose cleanly',
+    testWidgets('English ScoresPage localizes Other Semesters',
         (tester) async {
       SharedPreferences.setMockInitialValues({});
       final controller = await AppController.create(loadAssets: false);
@@ -654,16 +653,6 @@ void main() {
 
       expect(find.text('Other Semesters'), findsOneWidget);
       expect(find.text('其他学期'), findsNothing);
-
-      final ctx = tester.element(find.byType(ScoresPage));
-      final future = ScoreEditDialog.addSimulated(ctx);
-      await tester.pumpAndSettle();
-      expect(find.text('Simulated'), findsOneWidget);
-      expect(find.text('模拟学期'), findsNothing);
-
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(await future, isNull);
       expect(tester.takeException(), isNull);
     });
   });

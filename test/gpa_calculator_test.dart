@@ -29,11 +29,12 @@ void main() {
     ];
 
     final summary = GpaCalculator.compute(entries);
-    expect(summary.courseCount, 2);
-    expect(summary.passedCount, 2);
+    // Unticked courses leave GPA and average but keep their credits.
+    expect(summary.courseCount, 3);
+    expect(summary.passedCount, 3);
     expect(summary.failedCount, 0);
-    expect(summary.totalCredits, 6.0);
-    expect(summary.passedCredits, 6.0);
+    expect(summary.totalCredits, 7.0);
+    expect(summary.passedCredits, 7.0);
     // (95*4 + 80*2) / 6 = 540 / 6 = 90.0
     expect(summary.weightedAverage, closeTo(90.0, 0.01));
     // 95 maps to 4.00, 80 maps to 3.00 => (4.0*4 + 3.0*2) / 6 = 3.67
@@ -79,10 +80,7 @@ void main() {
         reason: 'GPA mismatch for $grade',
       );
       expect(
-        GpaCalculator.parseNumericScore(
-          grade,
-          standard: LevelScoreStandard.njustTenLevel,
-        ),
+        GpaCalculator.parseNumericScore(grade),
         tenLevelScore,
         reason: '10-level score mismatch for $grade',
       );
@@ -99,7 +97,7 @@ void main() {
     expect(official.effectiveGpa, 3.85);
   });
 
-  test('GpaCalculator supports switching between 10-level and 5-level midpoint weighted average standards', () {
+  test('GpaCalculator converts letter grades on the 10-level scale', () {
     final entries = [
       const ScoreEntry(
         id: '1',
@@ -117,27 +115,11 @@ void main() {
       ),
     ];
 
-    final tenSummary = GpaCalculator.compute(
-      entries,
-      standard: LevelScoreStandard.njustTenLevel,
-    );
-    final midSummary = GpaCalculator.compute(
-      entries,
-      standard: LevelScoreStandard.fiveLevelMidpoint,
-    );
+    final tenSummary = GpaCalculator.compute(entries);
 
     expect(tenSummary.gpa4Scale, closeTo(3.50, 0.01));
-    expect(midSummary.gpa4Scale, closeTo(3.50, 0.01));
     expect(tenSummary.weightedAverage, closeTo(85.0, 0.01)); // (90+80)/2
-    expect(midSummary.weightedAverage, closeTo(90.0, 0.01)); // (95+85)/2
-    expect(
-      GpaCalculator.equivalentScoreHint('良', standard: LevelScoreStandard.njustTenLevel),
-      '折合 80分',
-    );
-    expect(
-      GpaCalculator.equivalentScoreHint('良', standard: LevelScoreStandard.fiveLevelMidpoint),
-      '折合 85分',
-    );
+    expect(GpaCalculator.equivalentScoreHint('良'), '折合 80分');
   });
 
   test('GpaCalculator excludes two-level pass and deferred grades from GPA/avg while tracking credits and failures', () {

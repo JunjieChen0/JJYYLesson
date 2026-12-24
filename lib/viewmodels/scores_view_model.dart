@@ -52,21 +52,14 @@ class ScoresViewModel extends ChangeNotifier {
   final ScoresRepository _repository;
 
   List<ScoreEntry> _scores = [];
-  List<ScoreEntry> _simulated = [];
   List<CetScoreEntry> _cetScores = [];
   /// Semester-filter value meaning "every semester" (UI label comes from l10n).
   static const String allSemesters = '全部';
-
-  /// Semester stored on simulated entries; persisted, so its value must not change.
-  static const String simulatedSemester = '模拟学期';
 
   /// Internal grouping key for entries with no semester string (UI label comes from l10n).
   static const String otherSemester = '其他学期';
 
   String _selectedSemester = allSemesters;
-  bool _simulationMode = false;
-  LevelScoreStandard _levelStandard = LevelScoreStandard.njustTenLevel;
-  bool _bestAttemptOnly = false;
   String _searchQuery = '';
   ScoreAttributeFilter _attributeFilter = ScoreAttributeFilter.all;
   ScoreSortMode _sortMode = ScoreSortMode.defaultOrder;
@@ -78,18 +71,13 @@ class ScoresViewModel extends ChangeNotifier {
     if (_inMemoryOnly) return;
     await write();
   }
-  final Set<String> _collapsedSemesters = {};
+  /// Semesters start collapsed; these were opened by the user.
+  final Set<String> _expandedSemesters = {};
 
   List<ScoreEntry> get baseScores => List.unmodifiable(_scores);
-  List<ScoreEntry> get simulatedEntries => List.unmodifiable(_simulated);
   List<CetScoreEntry> get cetScores => List.unmodifiable(_cetScores);
   CetScoreSummary get cetSummary => CetScoreSummary.compute(_cetScores);
   String get selectedSemester => _selectedSemester;
-  bool get simulationMode => _simulationMode;
-  LevelScoreStandard get levelStandard => _levelStandard;
-
-  /// Count only the best attempt of a retaken/makeup course in GPA summaries.
-  bool get bestAttemptOnly => _bestAttemptOnly;
   String get searchQuery => _searchQuery;
   ScoreAttributeFilter get attributeFilter => _attributeFilter;
   ScoreSortMode get sortMode => _sortMode;
@@ -99,14 +87,9 @@ class ScoresViewModel extends ChangeNotifier {
       _attributeFilter != ScoreAttributeFilter.all ||
       _sortMode != ScoreSortMode.defaultOrder;
 
-  List<ScoreEntry> get effectiveScores => [
-        ..._scores,
-        if (_simulationMode) ..._simulated,
-      ];
-
   List<String> get semesters {
     final unique = <String>{};
-    for (final s in effectiveScores) {
+    for (final s in _scores) {
       final sem = s.semester.trim();
       if (sem.isNotEmpty) unique.add(sem);
     }
@@ -116,16 +99,14 @@ class ScoresViewModel extends ChangeNotifier {
 
   static int _compareSemesterDesc(String a, String b) {
     if (a == b) return 0;
-    if (a == simulatedSemester) return -1;
-    if (b == simulatedSemester) return 1;
     if (a == otherSemester) return 1;
     if (b == otherSemester) return -1;
     return b.compareTo(a);
   }
 
   List<ScoreEntry> get semesterScopedScores {
-    if (_selectedSemester == allSemesters) return effectiveScores;
-    return effectiveScores
+    if (_selectedSemester == allSemesters) return _scores;
+    return _scores
         .where((s) => s.semester.trim() == _selectedSemester)
         .toList();
   }
@@ -195,7 +176,7 @@ class ScoresViewModel extends ChangeNotifier {
   }
 
   double _sortMetric(ScoreEntry entry) {
-    final numeric = entry.numericScoreWith(_levelStandard);
+    final numeric = entry.numericScore;
     if (numeric != null) return numeric;
     if (entry.effectiveGpa != null) return 60.0 + entry.effectiveGpa! * 10.0;
     if (GpaCalculator.isTwoLevelPass(entry.scoreText)) return 60.0;
@@ -215,33 +196,30 @@ class ScoresViewModel extends ChangeNotifier {
     return [for (final k in keys) MapEntry(k, map[k]!)];
   }
 
+  /// Search and filter results always show, or they would look empty.
   bool isSemesterCollapsed(String semester) =>
-      _collapsedSemesters.contains(semester);
+      _searchQuery.trim().isEmpty &&
+      _attributeFilter == ScoreAttributeFilter.all &&
+      !_expandedSemesters.contains(semester);
 
   void toggleSemesterCollapsed(String semester) {
-    if (!_collapsedSemesters.add(semester)) {
-      _collapsedSemesters.remove(semester);
+    if (!_expandedSemesters.add(semester)) {
+      _expandedSemesters.remove(semester);
     }
     notifyListeners();
   }
 
   GpaSummary summaryFor(Iterable<ScoreEntry> entries) =>
-      GpaCalculator.compute(
-        entries,
-        standard: _levelStandard,
-        bestAttemptOnly: _bestAttemptOnly,
-      );
+      GpaCalculator.compute(entries);
 
-  GpaSummary get overallSummary => summaryFor(effectiveScores);
+  GpaSummary get overallSummary => summaryFor(_scores);
   GpaSummary get filteredSummary => summaryFor(filteredScores);
 
   Future<void> initialize() async {
     _inMemoryOnly = false;
     _scores = await _repository.loadScores();
-    _simulated = await _repository.loadSimulatedOverrides();
     _cetScores = await _repository.loadCetScores();
-    _levelStandard = await _repository.loadLevelStandard();
-    _bestAttemptOnly = await _repository.loadBestAttemptOnly();
+    await _repository.removeRetiredData();
     notifyListeners();
   }
 
@@ -275,27 +253,8 @@ class ScoresViewModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> setLevelStandard(LevelScoreStandard standard) async {
-    if (_levelStandard == standard) return;
-    _levelStandard = standard;
-    await _persist(() => _repository.saveLevelStandard(standard));
-    notifyListeners();
-  }
-
-  Future<void> setBestAttemptOnly(bool value) async {
-    if (_bestAttemptOnly == value) return;
-    _bestAttemptOnly = value;
-    await _persist(() => _repository.saveBestAttemptOnly(value));
-    notifyListeners();
-  }
-
-  void toggleSimulationMode([bool? enabled]) {
-    _simulationMode = enabled ?? !_simulationMode;
-    notifyListeners();
-  }
-
   /// Replaces the synced transcript while keeping what the user set up:
-  /// "exclude from GPA" choices, the selected semester and collapsed groups.
+  /// GPA ticks, the selected semester and expanded groups.
   Future<void> setScores(
     List<ScoreEntry> scores, {
     bool keepUserChoices = true,
@@ -318,22 +277,18 @@ class ScoresViewModel extends ChangeNotifier {
 
   Future<void> replaceAll({
     required List<ScoreEntry> scores,
-    required List<ScoreEntry> simulated,
     required List<CetScoreEntry> cetScores,
   }) async {
     _scores = List.of(scores);
-    _simulated = List.of(simulated);
     _cetScores = List.of(cetScores);
     if (!semesters.contains(_selectedSemester)) {
       _selectedSemester = allSemesters;
     }
-    _simulationMode = false;
     _searchQuery = '';
     _attributeFilter = ScoreAttributeFilter.all;
     _sortMode = ScoreSortMode.defaultOrder;
-    _collapsedSemesters.clear();
+    _expandedSemesters.clear();
     await _persist(() => _repository.saveScores(_scores));
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
     await _persist(() => _repository.saveCetScores(_cetScores));
     notifyListeners();
   }
@@ -345,27 +300,22 @@ class ScoresViewModel extends ChangeNotifier {
   }) {
     _inMemoryOnly = true;
     _scores = List.of(scores);
-    _simulated = [];
     _cetScores = List.of(cetScores);
     _selectedSemester = allSemesters;
-    _simulationMode = false;
     _searchQuery = '';
-    _collapsedSemesters.clear();
+    _expandedSemesters.clear();
     notifyListeners();
   }
 
   Future<void> clearAll() async {
     _scores = [];
-    _simulated = [];
     _cetScores = [];
     _selectedSemester = allSemesters;
-    _simulationMode = false;
     _searchQuery = '';
     _attributeFilter = ScoreAttributeFilter.all;
     _sortMode = ScoreSortMode.defaultOrder;
-    _collapsedSemesters.clear();
+    _expandedSemesters.clear();
     await _persist(() => _repository.saveScores(const []));
-    await _persist(() => _repository.saveSimulatedOverrides(const []));
     await _persist(() => _repository.saveCetScores(const []));
     notifyListeners();
   }
@@ -393,53 +343,7 @@ class ScoresViewModel extends ChangeNotifier {
       for (final s in _scores)
         if (s.id == id) s.copyWith(included: !s.included) else s,
     ];
-    _simulated = [
-      for (final s in _simulated)
-        if (s.id == id) s.copyWith(included: !s.included) else s,
-    ];
+    notifyListeners();
     await _persist(() => _repository.saveScores(_scores));
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
-    notifyListeners();
-  }
-
-  Future<void> updateEntryScore(String id, String newScoreText) async {
-    _scores = [
-      for (final s in _scores)
-        if (s.id == id)
-          s.copyWith(scoreText: newScoreText, clearGpa: true)
-        else
-          s,
-    ];
-    _simulated = [
-      for (final s in _simulated)
-        if (s.id == id)
-          s.copyWith(scoreText: newScoreText, clearGpa: true)
-        else
-          s,
-    ];
-    await _persist(() => _repository.saveScores(_scores));
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
-    notifyListeners();
-  }
-
-  Future<void> addSimulatedScore(ScoreEntry entry) async {
-    _simulationMode = true;
-    _simulated = [..._simulated, entry.copyWith(isSimulated: true)];
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
-    notifyListeners();
-  }
-
-  Future<void> deleteSimulatedScore(String id) async {
-    _simulated = _simulated.where((s) => s.id != id).toList();
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
-    notifyListeners();
-  }
-
-  Future<void> resetSimulations() async {
-    _scores = [for (final s in _scores) s.copyWith(included: true)];
-    _simulated = [];
-    await _persist(() => _repository.saveScores(_scores));
-    await _persist(() => _repository.saveSimulatedOverrides(_simulated));
-    notifyListeners();
   }
 }

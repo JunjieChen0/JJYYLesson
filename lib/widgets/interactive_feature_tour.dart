@@ -16,7 +16,7 @@ class TourAnchors {
   final GlobalKey navScoresTabKey = GlobalKey(
     debugLabel: 'tour_nav_scores_tab',
   );
-  final GlobalKey scoresSimSwitchKey = GlobalKey(
+  final GlobalKey scoresSemesterChipsKey = GlobalKey(
     debugLabel: 'tour_scores_sim_switch',
   );
   final GlobalKey navExamsTabKey = GlobalKey(
@@ -146,7 +146,7 @@ class _InteractiveFeatureTourOverlayState
       ),
       TourStepSpec(
         requiredTabIndex: 1,
-        targetKey: a.scoresSimSwitchKey,
+        targetKey: a.scoresSemesterChipsKey,
         title: appL10n.interactiveFeatureTour9,
         instruction: appL10n.interactiveFeatureTour10,
         actionHint: appL10n.interactiveFeatureTour11,

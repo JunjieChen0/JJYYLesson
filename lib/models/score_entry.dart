@@ -1,37 +1,3 @@
-/// Standard used to convert NJUST non-numeric level grades into equivalent percentage scores.
-enum LevelScoreStandard {
-  /// Official NJUST 10-level / 5-level equivalence (`优=90, 优-=87, ..., 及格=60`).
-  njustTenLevel,
-
-  /// Traditional 5-level midpoint equivalence (`优=95, 良=85, 中=75, 及格=65`),
-  /// preserving sub-levels (`优-=87, 良+=83, ...`).
-  fiveLevelMidpoint,
-}
-
-extension LevelScoreStandardX on LevelScoreStandard {
-  String get storageKey => switch (this) {
-        LevelScoreStandard.njustTenLevel => 'ten_level',
-        LevelScoreStandard.fiveLevelMidpoint => 'five_midpoint',
-      };
-
-  String get label => switch (this) {
-        LevelScoreStandard.njustTenLevel => '南理工十级制 (优90/良80)',
-        LevelScoreStandard.fiveLevelMidpoint => '五级制中位分 (优95/良85)',
-      };
-
-  String get shortLabel => switch (this) {
-        LevelScoreStandard.njustTenLevel => '十级制口径 (优90/良80/中70/及格60)',
-        LevelScoreStandard.fiveLevelMidpoint => '五级中位口径 (优95/良85/中75/及格65)',
-      };
-
-  static LevelScoreStandard fromStorageKey(String? key) {
-    return switch (key) {
-      'five_midpoint' => LevelScoreStandard.fiveLevelMidpoint,
-      _ => LevelScoreStandard.njustTenLevel,
-    };
-  }
-}
-
 /// A single row in the official NJUST grade-to-score-to-GPA reference table.
 class NjustGradeScaleRow {
   const NjustGradeScaleRow({
@@ -39,24 +5,17 @@ class NjustGradeScaleRow {
     required this.letterLabel,
     required this.scoreRange,
     required this.gpa4,
-    required this.tenLevelScore,
-    required this.fiveLevelScore,
+    required this.equivalentScore,
   });
 
   final String gradeLabel;
   final String letterLabel;
   final String scoreRange;
   final double gpa4;
-  final double tenLevelScore;
-  final double fiveLevelScore;
-
-  double scoreFor(LevelScoreStandard standard) => switch (standard) {
-        LevelScoreStandard.njustTenLevel => tenLevelScore,
-        LevelScoreStandard.fiveLevelMidpoint => fiveLevelScore,
-      };
+  final double equivalentScore;
 }
 
-/// Represents an academic grade record and supports GPA simulation.
+/// Represents an academic grade record.
 class ScoreEntry {
   const ScoreEntry({
     required this.id,
@@ -69,9 +28,8 @@ class ScoreEntry {
     this.courseAttribute = '',
     this.courseNature = '',
     this.examType = '',
-    this.isSimulated = false,
-    this.included = true,
-  });
+    bool? included,
+  }) : userIncluded = included;
 
   final String id;
   final String semester;
@@ -83,13 +41,19 @@ class ScoreEntry {
   final String courseAttribute;
   final String courseNature;
   final String examType;
-  final bool isSimulated;
-  final bool included;
 
-  double? get numericScore => numericScoreWith(LevelScoreStandard.njustTenLevel);
+  /// The user's own tick for GPA and average; null until they change it.
+  final bool? userIncluded;
 
-  double? numericScoreWith(LevelScoreStandard standard) =>
-      GpaCalculator.parseNumericScore(scoreText, standard: standard);
+  /// Whether the course counts toward GPA and average. Credits always count.
+  bool get included => userIncluded ?? !isGeneralElective;
+
+  /// JWC marks these by 课程性质. 课程属性 cannot tell them apart: 任选 also
+  /// covers major electives, and required courses may be 通识教育课 too.
+  bool get isGeneralElective =>
+      RegExp(r'通识(教育)?选修|公共选修|公选|(文化|科学|人文)素质课').hasMatch(courseNature);
+
+  double? get numericScore => GpaCalculator.parseNumericScore(scoreText);
 
   double? get effectiveGpa => gpa != null
       ? gpa!.clamp(0.0, 4.0)
@@ -129,7 +93,6 @@ class ScoreEntry {
     String? courseAttribute,
     String? courseNature,
     String? examType,
-    bool? isSimulated,
     bool? included,
   }) {
     return ScoreEntry(
@@ -143,8 +106,7 @@ class ScoreEntry {
       courseAttribute: courseAttribute ?? this.courseAttribute,
       courseNature: courseNature ?? this.courseNature,
       examType: examType ?? this.examType,
-      isSimulated: isSimulated ?? this.isSimulated,
-      included: included ?? this.included,
+      included: included ?? userIncluded,
     );
   }
 
@@ -153,20 +115,18 @@ class ScoreEntry {
   String get syncKey =>
       '${semester.trim()}|${courseCode.trim()}|${courseName.trim()}|${examType.trim()}';
 
-  /// Carries the user's "exclude from GPA" choices from [previous] onto freshly
-  /// synced [next] rows, so a refresh never silently resets them.
+  /// Carries the user's own ticks from [previous] onto freshly synced [next]
+  /// rows, so a refresh never silently resets them.
   static List<ScoreEntry> carryOverInclusion(
     List<ScoreEntry> previous,
     List<ScoreEntry> next,
   ) {
-    final excluded = {
+    final choices = {
       for (final s in previous)
-        if (!s.included) s.syncKey,
+        if (s.userIncluded != null) s.syncKey: s.userIncluded,
     };
-    if (excluded.isEmpty) return List.of(next);
     return [
-      for (final s in next)
-        excluded.contains(s.syncKey) ? s.copyWith(included: false) : s,
+      for (final s in next) s.copyWith(included: choices[s.syncKey]),
     ];
   }
 
@@ -181,8 +141,7 @@ class ScoreEntry {
         'courseAttribute': courseAttribute,
         'courseNature': courseNature,
         'examType': examType,
-        'isSimulated': isSimulated,
-        'included': included,
+        'userIncluded': userIncluded,
       };
 
   factory ScoreEntry.fromJson(Map<String, dynamic> json) {
@@ -197,8 +156,9 @@ class ScoreEntry {
       courseAttribute: (json['courseAttribute'] as String?) ?? '',
       courseNature: (json['courseNature'] as String?) ?? '',
       examType: (json['examType'] as String?) ?? '',
-      isSimulated: (json['isSimulated'] as bool?) ?? false,
-      included: (json['included'] as bool?) ?? true,
+      // Up to v2.3.2 every row stored `included`, and only false was a choice.
+      included: json['userIncluded'] as bool? ??
+          (json['included'] == false ? false : null),
     );
   }
 }
@@ -245,87 +205,80 @@ class GpaSummary {
 class GpaCalculator {
   const GpaCalculator._();
 
-  /// Official NJUST 10-level / 5-level / letter grade conversion table.
+  /// Short name of the grade-to-score conversion in use.
+  static const String scaleLabel = '十级制 (优90/良80/中70/及格60)';
+
+  /// Official NJUST 10-level / letter grade conversion table.
   static const List<NjustGradeScaleRow> gradeScaleRows = [
     NjustGradeScaleRow(
       gradeLabel: '优 / 优秀',
       letterLabel: 'A',
       scoreRange: '90 ~ 100',
       gpa4: 4.0,
-      tenLevelScore: 90,
-      fiveLevelScore: 95,
+      equivalentScore: 90,
     ),
     NjustGradeScaleRow(
       gradeLabel: '优-',
       letterLabel: 'A-',
       scoreRange: '85 ~ 89.5',
       gpa4: 3.7,
-      tenLevelScore: 87,
-      fiveLevelScore: 87,
+      equivalentScore: 87,
     ),
     NjustGradeScaleRow(
       gradeLabel: '良+',
       letterLabel: 'B+',
       scoreRange: '82 ~ 84.5',
       gpa4: 3.3,
-      tenLevelScore: 83,
-      fiveLevelScore: 83,
+      equivalentScore: 83,
     ),
     NjustGradeScaleRow(
       gradeLabel: '良 / 良好',
       letterLabel: 'B',
       scoreRange: '78 ~ 81.5',
       gpa4: 3.0,
-      tenLevelScore: 80,
-      fiveLevelScore: 85,
+      equivalentScore: 80,
     ),
     NjustGradeScaleRow(
       gradeLabel: '良-',
       letterLabel: 'B-',
       scoreRange: '75 ~ 77.5',
       gpa4: 2.7,
-      tenLevelScore: 76,
-      fiveLevelScore: 76,
+      equivalentScore: 76,
     ),
     NjustGradeScaleRow(
       gradeLabel: '中+',
       letterLabel: 'C+',
       scoreRange: '72 ~ 74.5',
       gpa4: 2.3,
-      tenLevelScore: 73,
-      fiveLevelScore: 73,
+      equivalentScore: 73,
     ),
     NjustGradeScaleRow(
       gradeLabel: '中 / 中等',
       letterLabel: 'C',
       scoreRange: '68 ~ 71.5',
       gpa4: 2.0,
-      tenLevelScore: 70,
-      fiveLevelScore: 75,
+      equivalentScore: 70,
     ),
     NjustGradeScaleRow(
       gradeLabel: '中-',
       letterLabel: 'C-',
       scoreRange: '64 ~ 67.5',
       gpa4: 1.5,
-      tenLevelScore: 66,
-      fiveLevelScore: 66,
+      equivalentScore: 66,
     ),
     NjustGradeScaleRow(
       gradeLabel: '及格',
       letterLabel: 'D',
       scoreRange: '60 ~ 63.5',
       gpa4: 1.0,
-      tenLevelScore: 60,
-      fiveLevelScore: 65,
+      equivalentScore: 60,
     ),
     NjustGradeScaleRow(
       gradeLabel: '不及格',
       letterLabel: 'F',
       scoreRange: '< 60',
       gpa4: 0.0,
-      tenLevelScore: 0,
-      fiveLevelScore: 0,
+      equivalentScore: 0,
     ),
   ];
 
@@ -376,40 +329,6 @@ class GpaCalculator {
     'C-': 66,
     '及格': 60,
     'D': 60,
-    '不及格': 0,
-    '不合格': 0,
-    '未通过': 0,
-    '不通过': 0,
-    '缺考': 0,
-    '违纪': 0,
-    '作弊': 0,
-    '取消资格': 0,
-    'F': 0,
-    'FAIL': 0,
-  };
-
-  static const Map<String, double> _fiveLevelMidpointScoreMap = {
-    '优秀': 95,
-    '优': 95,
-    'A': 95,
-    '优-': 87,
-    'A-': 87,
-    '良+': 83,
-    'B+': 83,
-    '良好': 85,
-    '良': 85,
-    'B': 85,
-    '良-': 76,
-    'B-': 76,
-    '中+': 73,
-    'C+': 73,
-    '中等': 75,
-    '中': 75,
-    'C': 75,
-    '中-': 66,
-    'C-': 66,
-    '及格': 65,
-    'D': 65,
     '不及格': 0,
     '不合格': 0,
     '未通过': 0,
@@ -481,10 +400,7 @@ class GpaCalculator {
     return _failureGrades.contains(norm);
   }
 
-  static double? parseNumericScore(
-    String raw, {
-    LevelScoreStandard standard = LevelScoreStandard.njustTenLevel,
-  }) {
+  static double? parseNumericScore(String raw) {
     final trimmed = raw.trim();
     final direct = double.tryParse(trimmed);
     if (direct != null) return direct;
@@ -496,32 +412,22 @@ class GpaCalculator {
       return null;
     }
 
-    final map = switch (standard) {
-      LevelScoreStandard.njustTenLevel => _tenLevelScoreMap,
-      LevelScoreStandard.fiveLevelMidpoint => _fiveLevelMidpointScoreMap,
-    };
-    return map[norm] ?? map[upper];
+    return _tenLevelScoreMap[norm] ?? _tenLevelScoreMap[upper];
   }
 
   /// Concise display hint for non-numeric scores (returns null for plain numeric scores).
-  static String? equivalentScoreHint(
-    String raw, {
-    LevelScoreStandard standard = LevelScoreStandard.njustTenLevel,
-  }) {
+  static String? equivalentScoreHint(String raw) {
     if (isRawNumeric(raw)) return null;
     if (isTwoLevelPass(raw)) return '计学分·不计均分';
     if (isDeferred(raw)) return '暂缓考核';
-    final score = parseNumericScore(raw, standard: standard);
+    final score = parseNumericScore(raw);
     if (score == null) return null;
     return '折合 ${score.toStringAsFixed(0)}分';
   }
 
   /// NJUST 5.0-scale grade point: `score >= 60 ? (score - 50) / 10 : 0`.
-  static double? gradePointFromScoreText(
-    String raw, {
-    LevelScoreStandard standard = LevelScoreStandard.njustTenLevel,
-  }) {
-    final score = parseNumericScore(raw, standard: standard);
+  static double? gradePointFromScoreText(String raw) {
+    final score = parseNumericScore(raw);
     if (score == null) return null;
     if (score < 60) return 0;
     return ((score - 50) / 10).clamp(1.0, 5.0);
@@ -553,58 +459,9 @@ class GpaCalculator {
     return _levelGpa4Map[norm] ?? _levelGpa4Map[upper];
   }
 
-  static int _attemptStatusRank(ScoreEntry e) {
-    if (e.isPassed) return 2;
-    if (!e.isFailed) return 1;
-    return 0;
-  }
-
-  static bool _isBetterAttempt(ScoreEntry candidate, ScoreEntry current) {
-    final rankA = _attemptStatusRank(candidate);
-    final rankB = _attemptStatusRank(current);
-    if (rankA != rankB) return rankA > rankB;
-
-    final gpaA = candidate.effectiveGpa ?? -1;
-    final gpaB = current.effectiveGpa ?? -1;
-    if (gpaA != gpaB) return gpaA > gpaB;
-
-    final numA = candidate.numericScore ?? -1;
-    final numB = current.numericScore ?? -1;
-    if (numA != numB) return numA > numB;
-
-    return candidate.semester.compareTo(current.semester) > 0;
-  }
-
-  /// Keeps one attempt per course (passed beats deferred/failed, then higher
-  /// grade point, higher numeric score, and later semester on ties) so a failed
-  /// attempt plus its retake/makeup count only once. Simulated entries and rows
-  /// without a course code or name are kept as-is.
-  static List<ScoreEntry> bestAttempts(Iterable<ScoreEntry> entries) {
-    final best = <String, ScoreEntry>{};
-    final passthrough = <ScoreEntry>[];
-    for (final e in entries) {
-      if (!e.included) continue;
-      final key = e.courseCode.trim().isNotEmpty
-          ? 'code:${e.courseCode.trim()}'
-          : 'name:${e.courseName.trim()}';
-      if (e.isSimulated || key == 'name:') {
-        passthrough.add(e);
-        continue;
-      }
-      final current = best[key];
-      if (current == null || _isBetterAttempt(e, current)) {
-        best[key] = e;
-      }
-    }
-    return [...best.values, ...passthrough];
-  }
-
-  static GpaSummary compute(
-    Iterable<ScoreEntry> entries, {
-    LevelScoreStandard standard = LevelScoreStandard.njustTenLevel,
-    bool bestAttemptOnly = false,
-  }) {
-    if (bestAttemptOnly) entries = bestAttempts(entries);
+  /// GPA and average cover the ticked courses only; credits and course counts
+  /// cover all of them.
+  static GpaSummary compute(Iterable<ScoreEntry> entries) {
     var gpa5Weighted = 0.0;
     var gpa5Credits = 0.0;
     var gpa4Weighted = 0.0;
@@ -618,7 +475,6 @@ class GpaCalculator {
     var failedCount = 0;
 
     for (final entry in entries) {
-      if (!entry.included) continue;
       count++;
       totalCredits += entry.credit;
       if (entry.isPassed) {
@@ -627,9 +483,9 @@ class GpaCalculator {
       } else if (entry.isFailed) {
         failedCount++;
       }
-      if (entry.credit <= 0) continue;
+      if (!entry.included || entry.credit <= 0) continue;
 
-      final gp5 = gradePointFromScoreText(entry.scoreText, standard: standard);
+      final gp5 = gradePointFromScoreText(entry.scoreText);
       if (gp5 != null) {
         gpa5Weighted += gp5 * entry.credit;
         gpa5Credits += entry.credit;
@@ -641,7 +497,7 @@ class GpaCalculator {
         gpa4Credits += entry.credit;
       }
 
-      final numScore = entry.numericScoreWith(standard);
+      final numScore = entry.numericScore;
       if (numScore != null) {
         scoreWeighted += numScore * entry.credit;
         scoreCredits += entry.credit;

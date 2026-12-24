@@ -571,19 +571,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get scoresTitle => '成绩与绩点模拟';
+  String get scoresTitle => '成绩与绩点';
 
   @override
   String get scoresPosterTooltip => '生成学期总结海报';
-
-  @override
-  String get scoresResetSimulation => '重置模拟';
-
-  @override
-  String get scoresSimulate => '模拟';
-
-  @override
-  String get scoresAddSimulatedCourse => '模拟加课';
 
   @override
   String get scoresTabCourses => '课程成绩';
@@ -598,9 +589,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scoresTabProgress => '学分进度';
-
-  @override
-  String get scoresSimulationHint => '模拟模式：点击课程修改分数，取消勾选可暂不计入统计，右下角可新增课程';
 
   @override
   String scoresListSummary(int count, String sort) {
@@ -620,9 +608,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String scoresSemesterLabel(String semester) {
     return '$semester 学期';
   }
-
-  @override
-  String get scoresTagSimulating => '模拟中';
 
   @override
   String get scoresTagFiltered => '已筛选';
@@ -717,9 +702,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresDeferred => '缓考';
 
   @override
-  String get scoresDeleteSimulated => '删除模拟课程';
-
-  @override
   String get scoresCetTitle => '四六级与等级考试';
 
   @override
@@ -803,10 +785,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresDetailStatus => '当前统计状态';
 
   @override
-  String get scoresIncluded => '已计入统计';
+  String get scoresIncludeHint => '勾选的课程计入绩点和均分，学分按全部课程统计';
 
   @override
-  String get scoresExcluded => '已在模拟中排除';
+  String scoresIncludeSemantics(String name) {
+    return '$name：计入绩点和均分';
+  }
+
+  @override
+  String get scoresIncluded => '计入绩点和均分';
+
+  @override
+  String get scoresExcluded => '未勾选，不计入绩点和均分';
 
   @override
   String get scoresViewRules => '查看南理工换算标准';
@@ -816,19 +806,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scoresRulesSource => '依据《南京理工大学本科学生管理规定（修订）》4.00 满绩点标准与各学院加权折算规范';
-
-  @override
-  String get scoresTenLevel => '十级制 (优90/良80)';
-
-  @override
-  String get scoresFiveLevel => '五级中位 (优95/良85)';
-
-  @override
-  String get scoresBestAttemptOnly => '重修/补考只计最高一次';
-
-  @override
-  String get scoresBestAttemptOnlyHint =>
-      '同一课程号有多条成绩时，GPA 与均分只取绩点最高的一次。请以学校官方口径为准';
 
   @override
   String get scoresTableGrade => '等级';
@@ -847,7 +824,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scoresCalcNotesBody =>
-      '• 十级制/五级制折算仅影响「加权均分」，4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n• 十级制口径（优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60）为电光/计算机等学院综测常用折算分；五级制（优95、良85、中75、及格65）为部分学院及奖学金评测中位分口径，可在上方随时切换。\n• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。';
+      '• 勾选的课程计入绩点和加权均分，通识教育选修课默认不勾选；已获学分和通过门数按全部课程统计。\n• 4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n• 等级成绩按十级制折算均分：优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60。\n• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。\n• 重修或补考有多条成绩时，可取消勾选不想计入的那一次，请以学校官方口径为准。';
 
   @override
   String scoresPoints(String value) {
@@ -1601,7 +1578,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard76 => '四六级考级';
 
   @override
-  String get onboard75 => '虚拟成绩模拟';
+  String get onboard75 => '自选课程算绩点';
 
   @override
   String get onboard74 => '4.00 满绩换算';
@@ -1747,29 +1724,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard30 => '按学期统计与四六级';
 
   @override
-  String get onboard29 => '试改已有分数或加入预计成绩，实时对比模拟前后的绩点，方便规划保研和奖学金目标。';
+  String get onboard29 => '每门课前都有勾选框，勾选的才计入绩点和均分；通识选修课默认不勾选，学分仍按全部课程统计。';
 
   @override
-  String get onboard28 => '绩点模拟';
+  String get onboard28 => '自选计入课程';
 
   @override
   String get onboard27 =>
-      '支持十级制（优 90 / 良 80）与五级制换算，「通过 / 合格 / 免修」不计入均分，也支持缓考标记。';
+      '等级成绩按十级制（优 90 / 良 80）换算，「通过 / 合格 / 免修」不计入均分，也支持缓考标记。';
 
   @override
   String get onboard26 => '南理工 4.00 绩点规则';
 
   @override
-  String get onboard25 => '按南理工 4.00 满绩口径计算，随时推算目标绩点';
+  String get onboard25 => '按南理工 4.00 满绩口径计算，计入哪些课由你选';
 
   @override
-  String get onboard24 => '成绩分析与交互式绩点模拟';
+  String get onboard24 => '成绩分析与绩点计算';
 
   @override
   String get onboard23 => '第三步 · 学业分析';
 
   @override
-  String get onboard22 => '成绩模拟';
+  String get onboard22 => '成绩绩点';
 
   @override
   String get onboard21 => '点开课程可记下老师邮箱、复制群号、添加作业截止提醒；还能把课表导出成分享长图或 9:20 锁屏壁纸。';
@@ -3310,75 +3287,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get scoreEditDialog38 => '提示：当前输入未匹配标准数值或等级';
-
-  @override
-  String scoreEditDialog37(Object p0) {
-    return '预览：4.00 绩点 $p0';
-  }
-
-  @override
-  String scoreEditDialog36(Object p0, Object p1) {
-    return '预览：4.00 绩点 $p0 · $p1';
-  }
-
-  @override
-  String get scoreEditDialog35 => '缓考：暂不计入通过/挂科、均分与绩点';
-
-  @override
-  String get scoreEditDialog34 => '二级制通过：计入已获学分，不计入均分与 4.00 绩点';
-
-  @override
-  String get scoreEditDialog33 => '请输入百分制分数或南理工等级';
-
-  @override
-  String get scoreEditDialog32 => '添加';
-
-  @override
-  String get scoreEditDialog30 => '取消';
-
-  @override
-  String get scoreEditDialog27 => '选修';
-
-  @override
-  String get scoreEditDialog24 => '必修';
-
-  @override
-  String get scoreEditDialog23 => '学期标签';
-
-  @override
-  String get scoreEditDialog22 => '学分';
-
-  @override
-  String get scoreEditDialog21 => '成绩 (0-100 或 优/良/中/及格/通过)';
-
-  @override
-  String get scoreEditDialog20 => '课程名称';
-
-  @override
-  String get scoreEditDialog19 => '新增模拟课程成绩';
-
-  @override
-  String get scoreEditDialog16 => '确定';
-
-  @override
-  String get scoreEditDialog15 => '取消';
-
-  @override
-  String get scoreEditDialog14 => '常用等级快捷输入';
-
-  @override
-  String get scoreEditDialog13 => '例如：90 或 优 / 良+ / 通过';
-
-  @override
-  String get scoreEditDialog12 => '分数或等级';
-
-  @override
-  String scoreEditDialog11(Object p0) {
-    return '修改模拟成绩：$p0';
-  }
-
-  @override
   String get interactiveFeatureTour35 => '跳过引导';
 
   @override
@@ -3458,14 +3366,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get interactiveFeatureTour12 => '查看考试倒计时';
 
   @override
-  String get interactiveFeatureTour11 => '打开「模拟」开关 →';
+  String get interactiveFeatureTour11 => '点选一个学期 →';
 
   @override
   String get interactiveFeatureTour10 =>
-      '打开右上角「模拟」开关后，点任意课程可试改分数，右下角「模拟加课」可加入预计成绩，绩点实时重算，不影响真实数据。';
+      '成绩按学期收起，点学期标题即可展开。课程前的勾选框决定是否计入绩点和均分，通识选修课默认不勾选。';
 
   @override
-  String get interactiveFeatureTour9 => '开启交互式绩点模拟';
+  String get interactiveFeatureTour9 => '按学期查看成绩';
 
   @override
   String get interactiveFeatureTour8 => '点击高亮的「成绩」→';
@@ -3475,7 +3383,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '点击底部「成绩」进入成绩页。以后也可以直接左右滑动切换页面；课表页的横滑用来翻周，要先长按再左右拖动才会切页。';
 
   @override
-  String get interactiveFeatureTour6 => '进入成绩与绩点模拟';
+  String get interactiveFeatureTour6 => '进入成绩与绩点';
 
   @override
   String get interactiveFeatureTour5 => '点开菜单看看 →';
@@ -5183,9 +5091,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get scoresAllSemesters => '全部';
-
-  @override
-  String get scoresSimulatedSemester => '模拟学期';
 
   @override
   String get feedbackCatBug => 'Bug 反馈';

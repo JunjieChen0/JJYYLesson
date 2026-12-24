@@ -7,29 +7,20 @@ import '../models/score_entry.dart';
 
 class ScoresRepository {
   static const String _keyScores = 'njust_scores_v1';
-  static const String _keySimScores = 'njust_scores_sim_v1';
   static const String _keyCetScores = 'njust_cet_scores_v1';
-  static const String _keyLevelStandard = 'njust_scores_level_standard_v1';
-  static const String _keyBestAttemptOnly = 'njust_scores_best_attempt_only_v1';
 
-  Future<bool> loadBestAttemptOnly() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_keyBestAttemptOnly) ?? false;
-  }
+  /// Left over from the GPA simulation and calculation options of v2.3.2.
+  static const List<String> _retiredKeys = [
+    'njust_scores_sim_v1',
+    'njust_scores_level_standard_v1',
+    'njust_scores_best_attempt_only_v1',
+  ];
 
-  Future<void> saveBestAttemptOnly(bool value) async {
+  Future<void> removeRetiredData() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_keyBestAttemptOnly, value);
-  }
-
-  Future<LevelScoreStandard> loadLevelStandard() async {
-    final prefs = await SharedPreferences.getInstance();
-    return LevelScoreStandardX.fromStorageKey(prefs.getString(_keyLevelStandard));
-  }
-
-  Future<void> saveLevelStandard(LevelScoreStandard standard) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_keyLevelStandard, standard.storageKey);
+    for (final key in _retiredKeys) {
+      if (prefs.containsKey(key)) await prefs.remove(key);
+    }
   }
 
   Future<List<ScoreEntry>> loadScores() async =>
@@ -37,12 +28,6 @@ class ScoresRepository {
 
   Future<void> saveScores(List<ScoreEntry> scores) async =>
       _saveList(_keyScores, scores.map((s) => s.toJson()).toList());
-
-  Future<List<ScoreEntry>> loadSimulatedOverrides() async =>
-      _loadList(_keySimScores, ScoreEntry.fromJson);
-
-  Future<void> saveSimulatedOverrides(List<ScoreEntry> entries) async =>
-      _saveList(_keySimScores, entries.map((s) => s.toJson()).toList());
 
   Future<List<CetScoreEntry>> loadCetScores() async =>
       _loadList(_keyCetScores, CetScoreEntry.fromJson);

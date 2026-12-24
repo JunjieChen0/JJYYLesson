@@ -574,7 +574,6 @@ class LoginViewModel extends ChangeNotifier {
       final snapAdjustments =
           List<CourseAdjustment>.of(_scheduleVm.adjustments);
       final snapScores = List<ScoreEntry>.of(_scoresVm.baseScores);
-      final snapSimulated = List<ScoreEntry>.of(_scoresVm.simulatedEntries);
       final snapCetScores = List<CetScoreEntry>.of(_scoresVm.cetScores);
       final snapSyncedExams = List<ExamEntry>.of(_examsVm.syncedExams);
       final snapCustomExams = List<ExamEntry>.of(_examsVm.customExams);
@@ -607,7 +606,6 @@ class LoginViewModel extends ChangeNotifier {
         );
         await _scoresVm.replaceAll(
           scores: staged.scores ?? const [],
-          simulated: const [],
           cetScores: staged.cetScores ?? const [],
         );
         await _examsVm.replaceAll(
@@ -650,7 +648,6 @@ class LoginViewModel extends ChangeNotifier {
         await bestEffort(
           () => _scoresVm.replaceAll(
             scores: snapScores,
-            simulated: snapSimulated,
             cetScores: snapCetScores,
           ),
         );

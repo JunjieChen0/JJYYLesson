@@ -606,15 +606,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresPosterTooltip => 'Create semester recap poster';
 
   @override
-  String get scoresResetSimulation => 'Reset simulation';
-
-  @override
-  String get scoresSimulate => 'Simulate';
-
-  @override
-  String get scoresAddSimulatedCourse => 'Add course';
-
-  @override
   String get scoresTabCourses => 'Courses';
 
   @override
@@ -627,10 +618,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scoresTabProgress => 'Credits';
-
-  @override
-  String get scoresSimulationHint =>
-      'Simulation: tap a course to edit its score, uncheck to exclude it, or add a course at the bottom right';
 
   @override
   String scoresListSummary(int count, String sort) {
@@ -650,9 +637,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String scoresSemesterLabel(String semester) {
     return 'Term $semester';
   }
-
-  @override
-  String get scoresTagSimulating => 'Simulating';
 
   @override
   String get scoresTagFiltered => 'Filtered';
@@ -749,9 +733,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresDeferred => 'Deferred';
 
   @override
-  String get scoresDeleteSimulated => 'Remove simulated course';
-
-  @override
   String get scoresCetTitle => 'CET & level tests';
 
   @override
@@ -835,10 +816,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresDetailStatus => 'Stats status';
 
   @override
-  String get scoresIncluded => 'Included';
+  String get scoresIncludeHint =>
+      'Ticked courses count toward GPA and average; credits cover all courses';
 
   @override
-  String get scoresExcluded => 'Excluded in simulation';
+  String scoresIncludeSemantics(String name) {
+    return '$name: count toward GPA and average';
+  }
+
+  @override
+  String get scoresIncluded => 'Counts toward GPA and average';
+
+  @override
+  String get scoresExcluded => 'Unticked: not in GPA or average';
 
   @override
   String get scoresViewRules => 'View NJUST grading scale';
@@ -849,19 +839,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get scoresRulesSource =>
       'Based on NJUST\'s undergraduate regulations (revised): the 4.00 GPA scale and school weighting rules';
-
-  @override
-  String get scoresTenLevel => '10-level (A 90 / B 80)';
-
-  @override
-  String get scoresFiveLevel => '5-level mid (A 95 / B 85)';
-
-  @override
-  String get scoresBestAttemptOnly => 'Count only the best attempt';
-
-  @override
-  String get scoresBestAttemptOnlyHint =>
-      'When a course has several grades (retake or makeup), GPA and average use only the highest. Check the official rule.';
 
   @override
   String get scoresTableGrade => 'Grade';
@@ -880,7 +857,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scoresCalcNotesBody =>
-      '• The 10-level / 5-level conversion only affects the weighted average. The 4.00 GPA strictly follows NJUST\'s step table (an official GPA on the grade record takes priority).\n• 10-level values (A 90, A- 87, B+ 83, B 80, B- 76, C+ 73, C 70, C- 66, Pass 60) are common in several schools\' evaluations; 5-level midpoints (A 95, B 85, C 75, Pass 65) are used by some schools and scholarship reviews. Switch above at any time.\n• Pass/fail grades (Pass / Qualified / Exempt) count toward credits earned and courses passed, but not toward the weighted average or GPA.\n• Deferred exams are not counted as failures or in stats; Fail / Not passed / Absent count as 0 GPA and 0 points.';
+      '• Ticked courses count toward GPA and the weighted average; general electives start unticked. Credits earned and courses passed cover every course.\n• The 4.00 GPA strictly follows NJUST\'s step table (an official GPA on the grade record takes priority).\n• Letter grades convert on the 10-level scale: A 90, A- 87, B+ 83, B 80, B- 76, C+ 73, C 70, C- 66, Pass 60.\n• Pass/fail grades (Pass / Qualified / Exempt) count toward credits earned and courses passed, but not toward the weighted average or GPA.\n• Deferred exams are not counted as failures or in stats; Fail / Not passed / Absent count as 0 GPA and 0 points.\n• If a retake or makeup gives a course several grades, untick the ones you don\'t want counted. Check the official rule.';
 
   @override
   String scoresPoints(String value) {
@@ -1661,7 +1638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboard76 => 'CET & level tests';
 
   @override
-  String get onboard75 => 'What-if grades';
+  String get onboard75 => 'Pick courses for GPA';
 
   @override
   String get onboard74 => '4.00 GPA scale';
@@ -1815,30 +1792,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard29 =>
-      'Try changing existing scores or adding expected ones and compare GPA before and after — useful for postgraduate recommendation and scholarship goals.';
+      'Every course has a checkbox: only ticked ones count toward GPA and average. General electives start unticked, and credits always cover every course.';
 
   @override
-  String get onboard28 => 'GPA simulation';
+  String get onboard28 => 'Choose what counts';
 
   @override
   String get onboard27 =>
-      'Supports 10-level (A 90 / B 80) and 5-level conversion; Pass / Qualified / Exempt grades don\'t count toward the average, and deferred exams can be marked.';
+      'Letter grades convert on the 10-level scale (A 90 / B 80); Pass / Qualified / Exempt grades don\'t count toward the average, and deferred exams can be marked.';
 
   @override
   String get onboard26 => 'NJUST 4.00 GPA rules';
 
   @override
   String get onboard25 =>
-      'Calculated on NJUST\'s 4.00 scale so you can plan toward a target GPA';
+      'Calculated on NJUST\'s 4.00 scale, for the courses you choose';
 
   @override
-  String get onboard24 => 'Grade analysis and interactive GPA simulation';
+  String get onboard24 => 'Grade analysis and GPA';
 
   @override
   String get onboard23 => 'Step 3 · Academic analysis';
 
   @override
-  String get onboard22 => 'Grade simulator';
+  String get onboard22 => 'Grades & GPA';
 
   @override
   String get onboard21 =>
@@ -3416,79 +3393,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get scoreEditDialog38 =>
-      'Note: this input doesn\'t match a standard score or grade';
-
-  @override
-  String scoreEditDialog37(Object p0) {
-    return 'Preview: 4.00 GPA $p0';
-  }
-
-  @override
-  String scoreEditDialog36(Object p0, Object p1) {
-    return 'Preview: 4.00 GPA $p0 · $p1';
-  }
-
-  @override
-  String get scoreEditDialog35 =>
-      'Deferred: not counted as pass/fail, in the average or in GPA yet';
-
-  @override
-  String get scoreEditDialog34 =>
-      'Pass/fail pass: counts toward credits earned, not the average or 4.00 GPA';
-
-  @override
-  String get scoreEditDialog33 =>
-      'Enter a percentage score or an NJUST letter grade';
-
-  @override
-  String get scoreEditDialog32 => 'Add';
-
-  @override
-  String get scoreEditDialog30 => 'Cancel';
-
-  @override
-  String get scoreEditDialog27 => 'Elective';
-
-  @override
-  String get scoreEditDialog24 => 'Required';
-
-  @override
-  String get scoreEditDialog23 => 'Term label';
-
-  @override
-  String get scoreEditDialog22 => 'Credits';
-
-  @override
-  String get scoreEditDialog21 => 'Grade (0-100 or 优/良/中/及格/通过)';
-
-  @override
-  String get scoreEditDialog20 => 'Course name';
-
-  @override
-  String get scoreEditDialog19 => 'Add simulated course grade';
-
-  @override
-  String get scoreEditDialog16 => 'OK';
-
-  @override
-  String get scoreEditDialog15 => 'Cancel';
-
-  @override
-  String get scoreEditDialog14 => 'Quick grade input';
-
-  @override
-  String get scoreEditDialog13 => 'e.g. 90 or 优 / 良+ / 通过';
-
-  @override
-  String get scoreEditDialog12 => 'Score or grade';
-
-  @override
-  String scoreEditDialog11(Object p0) {
-    return 'Edit simulated grade: $p0';
-  }
-
-  @override
   String get interactiveFeatureTour35 => 'Skip tour';
 
   @override
@@ -3572,14 +3476,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interactiveFeatureTour12 => 'Check exam countdowns';
 
   @override
-  String get interactiveFeatureTour11 => 'Turn on \"Simulate\" →';
+  String get interactiveFeatureTour11 => 'Pick a semester →';
 
   @override
   String get interactiveFeatureTour10 =>
-      'Turn on \"Simulate\" at the top right, then tap any course to try a different score or use \"Add course\" at the bottom right for expected grades. GPA updates live without touching your real data.';
+      'Semesters start collapsed: tap a title to open one. The checkbox before each course decides whether it counts toward GPA and average; general electives start unticked.';
 
   @override
-  String get interactiveFeatureTour9 => 'Turn on interactive GPA simulation';
+  String get interactiveFeatureTour9 => 'Grades by semester';
 
   @override
   String get interactiveFeatureTour8 => 'Tap the highlighted \"Grades\" →';
@@ -3589,7 +3493,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap \"Grades\" at the bottom. Later you can also swipe left/right to switch pages; on the schedule, horizontal swipes change weeks, so long-press first and then drag to switch pages.';
 
   @override
-  String get interactiveFeatureTour6 => 'Open grades & GPA simulation';
+  String get interactiveFeatureTour6 => 'Open grades & GPA';
 
   @override
   String get interactiveFeatureTour5 => 'Open the menu →';
@@ -5353,9 +5257,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scoresAllSemesters => 'All';
-
-  @override
-  String get scoresSimulatedSemester => 'Simulated';
 
   @override
   String get feedbackCatBug => 'Bug report';

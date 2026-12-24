@@ -243,7 +243,8 @@ class DemoModeService {
           scoreText: '优',
           credit: 2.0,
           gpa: 4.0,
-          courseAttribute: '选修',
+          courseAttribute: '任选',
+          courseNature: '通识教育选修课',
         ),
       ];
 

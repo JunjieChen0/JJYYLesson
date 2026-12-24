@@ -1127,7 +1127,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoresTitle.
   ///
   /// In zh, this message translates to:
-  /// **'成绩与绩点模拟'**
+  /// **'成绩与绩点'**
   String get scoresTitle;
 
   /// No description provided for @scoresPosterTooltip.
@@ -1135,24 +1135,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'生成学期总结海报'**
   String get scoresPosterTooltip;
-
-  /// No description provided for @scoresResetSimulation.
-  ///
-  /// In zh, this message translates to:
-  /// **'重置模拟'**
-  String get scoresResetSimulation;
-
-  /// No description provided for @scoresSimulate.
-  ///
-  /// In zh, this message translates to:
-  /// **'模拟'**
-  String get scoresSimulate;
-
-  /// No description provided for @scoresAddSimulatedCourse.
-  ///
-  /// In zh, this message translates to:
-  /// **'模拟加课'**
-  String get scoresAddSimulatedCourse;
 
   /// No description provided for @scoresTabCourses.
   ///
@@ -1177,12 +1159,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'学分进度'**
   String get scoresTabProgress;
-
-  /// No description provided for @scoresSimulationHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'模拟模式：点击课程修改分数，取消勾选可暂不计入统计，右下角可新增课程'**
-  String get scoresSimulationHint;
 
   /// No description provided for @scoresListSummary.
   ///
@@ -1213,12 +1189,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{semester} 学期'**
   String scoresSemesterLabel(String semester);
-
-  /// No description provided for @scoresTagSimulating.
-  ///
-  /// In zh, this message translates to:
-  /// **'模拟中'**
-  String get scoresTagSimulating;
 
   /// No description provided for @scoresTagFiltered.
   ///
@@ -1376,12 +1346,6 @@ abstract class AppLocalizations {
   /// **'缓考'**
   String get scoresDeferred;
 
-  /// No description provided for @scoresDeleteSimulated.
-  ///
-  /// In zh, this message translates to:
-  /// **'删除模拟课程'**
-  String get scoresDeleteSimulated;
-
   /// No description provided for @scoresCetTitle.
   ///
   /// In zh, this message translates to:
@@ -1520,16 +1484,28 @@ abstract class AppLocalizations {
   /// **'当前统计状态'**
   String get scoresDetailStatus;
 
+  /// No description provided for @scoresIncludeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'勾选的课程计入绩点和均分，学分按全部课程统计'**
+  String get scoresIncludeHint;
+
+  /// No description provided for @scoresIncludeSemantics.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name}：计入绩点和均分'**
+  String scoresIncludeSemantics(String name);
+
   /// No description provided for @scoresIncluded.
   ///
   /// In zh, this message translates to:
-  /// **'已计入统计'**
+  /// **'计入绩点和均分'**
   String get scoresIncluded;
 
   /// No description provided for @scoresExcluded.
   ///
   /// In zh, this message translates to:
-  /// **'已在模拟中排除'**
+  /// **'未勾选，不计入绩点和均分'**
   String get scoresExcluded;
 
   /// No description provided for @scoresViewRules.
@@ -1549,30 +1525,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'依据《南京理工大学本科学生管理规定（修订）》4.00 满绩点标准与各学院加权折算规范'**
   String get scoresRulesSource;
-
-  /// No description provided for @scoresTenLevel.
-  ///
-  /// In zh, this message translates to:
-  /// **'十级制 (优90/良80)'**
-  String get scoresTenLevel;
-
-  /// No description provided for @scoresFiveLevel.
-  ///
-  /// In zh, this message translates to:
-  /// **'五级中位 (优95/良85)'**
-  String get scoresFiveLevel;
-
-  /// No description provided for @scoresBestAttemptOnly.
-  ///
-  /// In zh, this message translates to:
-  /// **'重修/补考只计最高一次'**
-  String get scoresBestAttemptOnly;
-
-  /// No description provided for @scoresBestAttemptOnlyHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'同一课程号有多条成绩时，GPA 与均分只取绩点最高的一次。请以学校官方口径为准'**
-  String get scoresBestAttemptOnlyHint;
 
   /// No description provided for @scoresTableGrade.
   ///
@@ -1607,7 +1559,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoresCalcNotesBody.
   ///
   /// In zh, this message translates to:
-  /// **'• 十级制/五级制折算仅影响「加权均分」，4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n• 十级制口径（优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60）为电光/计算机等学院综测常用折算分；五级制（优95、良85、中75、及格65）为部分学院及奖学金评测中位分口径，可在上方随时切换。\n• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。'**
+  /// **'• 勾选的课程计入绩点和加权均分，通识教育选修课默认不勾选；已获学分和通过门数按全部课程统计。\n• 4.00 绩点严格按南理工阶梯对照表计算（若教务系统成绩行自带绩点，则优先使用教务原始绩点）。\n• 等级成绩按十级制折算均分：优90、优-87、良+83、良80、良-76、中+73、中70、中-66、及格60。\n• 二级制成绩（通过 / 合格 / 免修）：正常计入「已获学分」与「通过门数」，不参与加权均分与绩点分母计算。\n• 「缓考」暂不计入挂科与统计；「不及格 / 未通过 / 缺考」按 0 绩点、0 分计入统计。\n• 重修或补考有多条成绩时，可取消勾选不想计入的那一次，请以学校官方口径为准。'**
   String get scoresCalcNotesBody;
 
   /// No description provided for @scoresPoints.
@@ -2981,7 +2933,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard75.
   ///
   /// In zh, this message translates to:
-  /// **'虚拟成绩模拟'**
+  /// **'自选课程算绩点'**
   String get onboard75;
 
   /// No description provided for @onboard74.
@@ -3257,19 +3209,19 @@ abstract class AppLocalizations {
   /// No description provided for @onboard29.
   ///
   /// In zh, this message translates to:
-  /// **'试改已有分数或加入预计成绩，实时对比模拟前后的绩点，方便规划保研和奖学金目标。'**
+  /// **'每门课前都有勾选框，勾选的才计入绩点和均分；通识选修课默认不勾选，学分仍按全部课程统计。'**
   String get onboard29;
 
   /// No description provided for @onboard28.
   ///
   /// In zh, this message translates to:
-  /// **'绩点模拟'**
+  /// **'自选计入课程'**
   String get onboard28;
 
   /// No description provided for @onboard27.
   ///
   /// In zh, this message translates to:
-  /// **'支持十级制（优 90 / 良 80）与五级制换算，「通过 / 合格 / 免修」不计入均分，也支持缓考标记。'**
+  /// **'等级成绩按十级制（优 90 / 良 80）换算，「通过 / 合格 / 免修」不计入均分，也支持缓考标记。'**
   String get onboard27;
 
   /// No description provided for @onboard26.
@@ -3281,13 +3233,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboard25.
   ///
   /// In zh, this message translates to:
-  /// **'按南理工 4.00 满绩口径计算，随时推算目标绩点'**
+  /// **'按南理工 4.00 满绩口径计算，计入哪些课由你选'**
   String get onboard25;
 
   /// No description provided for @onboard24.
   ///
   /// In zh, this message translates to:
-  /// **'成绩分析与交互式绩点模拟'**
+  /// **'成绩分析与绩点计算'**
   String get onboard24;
 
   /// No description provided for @onboard23.
@@ -3299,7 +3251,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard22.
   ///
   /// In zh, this message translates to:
-  /// **'成绩模拟'**
+  /// **'成绩绩点'**
   String get onboard22;
 
   /// No description provided for @onboard21.
@@ -5949,132 +5901,6 @@ abstract class AppLocalizations {
   /// **'{p0} {p1} ({p2} 北京时间)'**
   String courseDetailSheet7(Object p0, Object p1, Object p2);
 
-  /// No description provided for @scoreEditDialog38.
-  ///
-  /// In zh, this message translates to:
-  /// **'提示：当前输入未匹配标准数值或等级'**
-  String get scoreEditDialog38;
-
-  /// No description provided for @scoreEditDialog37.
-  ///
-  /// In zh, this message translates to:
-  /// **'预览：4.00 绩点 {p0}'**
-  String scoreEditDialog37(Object p0);
-
-  /// No description provided for @scoreEditDialog36.
-  ///
-  /// In zh, this message translates to:
-  /// **'预览：4.00 绩点 {p0} · {p1}'**
-  String scoreEditDialog36(Object p0, Object p1);
-
-  /// No description provided for @scoreEditDialog35.
-  ///
-  /// In zh, this message translates to:
-  /// **'缓考：暂不计入通过/挂科、均分与绩点'**
-  String get scoreEditDialog35;
-
-  /// No description provided for @scoreEditDialog34.
-  ///
-  /// In zh, this message translates to:
-  /// **'二级制通过：计入已获学分，不计入均分与 4.00 绩点'**
-  String get scoreEditDialog34;
-
-  /// No description provided for @scoreEditDialog33.
-  ///
-  /// In zh, this message translates to:
-  /// **'请输入百分制分数或南理工等级'**
-  String get scoreEditDialog33;
-
-  /// No description provided for @scoreEditDialog32.
-  ///
-  /// In zh, this message translates to:
-  /// **'添加'**
-  String get scoreEditDialog32;
-
-  /// No description provided for @scoreEditDialog30.
-  ///
-  /// In zh, this message translates to:
-  /// **'取消'**
-  String get scoreEditDialog30;
-
-  /// No description provided for @scoreEditDialog27.
-  ///
-  /// In zh, this message translates to:
-  /// **'选修'**
-  String get scoreEditDialog27;
-
-  /// No description provided for @scoreEditDialog24.
-  ///
-  /// In zh, this message translates to:
-  /// **'必修'**
-  String get scoreEditDialog24;
-
-  /// No description provided for @scoreEditDialog23.
-  ///
-  /// In zh, this message translates to:
-  /// **'学期标签'**
-  String get scoreEditDialog23;
-
-  /// No description provided for @scoreEditDialog22.
-  ///
-  /// In zh, this message translates to:
-  /// **'学分'**
-  String get scoreEditDialog22;
-
-  /// No description provided for @scoreEditDialog21.
-  ///
-  /// In zh, this message translates to:
-  /// **'成绩 (0-100 或 优/良/中/及格/通过)'**
-  String get scoreEditDialog21;
-
-  /// No description provided for @scoreEditDialog20.
-  ///
-  /// In zh, this message translates to:
-  /// **'课程名称'**
-  String get scoreEditDialog20;
-
-  /// No description provided for @scoreEditDialog19.
-  ///
-  /// In zh, this message translates to:
-  /// **'新增模拟课程成绩'**
-  String get scoreEditDialog19;
-
-  /// No description provided for @scoreEditDialog16.
-  ///
-  /// In zh, this message translates to:
-  /// **'确定'**
-  String get scoreEditDialog16;
-
-  /// No description provided for @scoreEditDialog15.
-  ///
-  /// In zh, this message translates to:
-  /// **'取消'**
-  String get scoreEditDialog15;
-
-  /// No description provided for @scoreEditDialog14.
-  ///
-  /// In zh, this message translates to:
-  /// **'常用等级快捷输入'**
-  String get scoreEditDialog14;
-
-  /// No description provided for @scoreEditDialog13.
-  ///
-  /// In zh, this message translates to:
-  /// **'例如：90 或 优 / 良+ / 通过'**
-  String get scoreEditDialog13;
-
-  /// No description provided for @scoreEditDialog12.
-  ///
-  /// In zh, this message translates to:
-  /// **'分数或等级'**
-  String get scoreEditDialog12;
-
-  /// No description provided for @scoreEditDialog11.
-  ///
-  /// In zh, this message translates to:
-  /// **'修改模拟成绩：{p0}'**
-  String scoreEditDialog11(Object p0);
-
   /// No description provided for @interactiveFeatureTour35.
   ///
   /// In zh, this message translates to:
@@ -6222,19 +6048,19 @@ abstract class AppLocalizations {
   /// No description provided for @interactiveFeatureTour11.
   ///
   /// In zh, this message translates to:
-  /// **'打开「模拟」开关 →'**
+  /// **'点选一个学期 →'**
   String get interactiveFeatureTour11;
 
   /// No description provided for @interactiveFeatureTour10.
   ///
   /// In zh, this message translates to:
-  /// **'打开右上角「模拟」开关后，点任意课程可试改分数，右下角「模拟加课」可加入预计成绩，绩点实时重算，不影响真实数据。'**
+  /// **'成绩按学期收起，点学期标题即可展开。课程前的勾选框决定是否计入绩点和均分，通识选修课默认不勾选。'**
   String get interactiveFeatureTour10;
 
   /// No description provided for @interactiveFeatureTour9.
   ///
   /// In zh, this message translates to:
-  /// **'开启交互式绩点模拟'**
+  /// **'按学期查看成绩'**
   String get interactiveFeatureTour9;
 
   /// No description provided for @interactiveFeatureTour8.
@@ -6252,7 +6078,7 @@ abstract class AppLocalizations {
   /// No description provided for @interactiveFeatureTour6.
   ///
   /// In zh, this message translates to:
-  /// **'进入成绩与绩点模拟'**
+  /// **'进入成绩与绩点'**
   String get interactiveFeatureTour6;
 
   /// No description provided for @interactiveFeatureTour5.
@@ -9134,12 +8960,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'全部'**
   String get scoresAllSemesters;
-
-  /// No description provided for @scoresSimulatedSemester.
-  ///
-  /// In zh, this message translates to:
-  /// **'模拟学期'**
-  String get scoresSimulatedSemester;
 
   /// No description provided for @feedbackCatBug.
   ///

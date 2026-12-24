@@ -810,6 +810,7 @@ void main() {
           credit: 1,
         ),
       ]);
+      controller.scoresViewModel.toggleSemesterCollapsed('2026-2027-1');
       await tester.pumpAndSettle();
       await tester.tap(find.text('请评教'));
       await tester.pumpAndSettle();

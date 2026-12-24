@@ -73,19 +73,17 @@ void main() {
       // Step 2: Skip step to Step 3 (Scores tab).
       await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));
       await tester.pumpAndSettle();
-      expect(find.text('进入成绩与绩点模拟'), findsOneWidget);
+      expect(find.text('进入成绩与绩点'), findsOneWidget);
 
       // Step 3: Tap the real '成绩' bottom-nav destination through the spotlight hole!
       await tester.tap(find.text('成绩'));
       await tester.pump(const Duration(milliseconds: 220));
       await tester.pumpAndSettle();
-      expect(find.text('开启交互式绩点模拟'), findsOneWidget);
-      expect(controller.scoresViewModel.simulationMode, isFalse);
+      expect(find.text('按学期查看成绩'), findsOneWidget);
 
-      // Step 4: Tap the real '模拟' Switch inside the spotlight hole!
-      await tester.tap(find.byKey(const ValueKey('scores_sim_switch')));
+      // Step 4: Tap the real semester chip inside the spotlight hole!
+      await tester.tap(find.text('全部').first);
       await tester.pumpAndSettle();
-      expect(controller.scoresViewModel.simulationMode, isTrue);
       expect(find.text('下一步'), findsOneWidget);
 
       await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));

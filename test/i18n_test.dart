@@ -197,7 +197,7 @@ void main() {
       );
     }
 
-    testWidgets('English ScoresPage renders All and Simulated chips', (
+    testWidgets('English ScoresPage renders the All chip', (
       tester,
     ) async {
       final controller = await _authedController();
@@ -213,25 +213,12 @@ void main() {
           credit: 3.0,
         ),
       ]);
-      controller.scoresViewModel.toggleSimulationMode(true);
-      await controller.scoresViewModel.addSimulatedScore(
-        const ScoreEntry(
-          id: 'sim1',
-          semester: '模拟学期',
-          courseName: 'Compiler',
-          scoreText: '95',
-          credit: 2.0,
-          isSimulated: true,
-        ),
-      );
 
       await tester.pumpWidget(wrapEnglish(controller, const ScoresPage()));
       await tester.pumpAndSettle();
 
       expect(find.text('All'), findsAtLeastNWidgets(1));
       expect(find.text('全部'), findsNothing);
-      expect(find.text('Simulated'), findsAtLeastNWidgets(1));
-      expect(find.text('模拟学期'), findsNothing);
     });
 
     testWidgets('English FeedbackDialog & FeedbackService return English text', (

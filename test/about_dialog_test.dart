@@ -92,10 +92,8 @@ void main() {
         const ValueKey('about_action_schedule'),
       );
 
-      // 3. ScoresPage with maximum AppBar actions (simulationMode == true).
+      // 3. ScoresPage.
       await tester.tap(find.text('成绩'));
-      await tester.pumpAndSettle();
-      controller.scoresViewModel.toggleSimulationMode(true);
       await tester.pumpAndSettle();
       await _verifyAndCloseAboutDialog(
         tester,

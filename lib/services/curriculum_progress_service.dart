@@ -81,7 +81,7 @@ class CurriculumProgressService {
     final passedMap = <String, _DedupScoreRecord>{};
 
     for (final s in scores) {
-      if (!s.included || !s.isPassed || s.isDeferred || s.credit <= 0) continue;
+      if (!s.isPassed || s.isDeferred || s.credit <= 0) continue;
       final key = _normKey(s.courseCode, s.courseName);
       if (key == 'N:') continue;
       final cat = resolveCategory(

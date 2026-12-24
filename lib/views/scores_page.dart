@@ -12,7 +12,6 @@ import '../viewmodels/scores_view_model.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/credit_progress_view.dart';
 import '../widgets/liquid_glass.dart';
-import '../widgets/score_edit_dialog.dart';
 import '../views/semester_report_page.dart';
 import '../views/teaching_evaluation_page.dart';
 import '../widgets/donate_action_button.dart';
@@ -48,7 +47,6 @@ class _ScoresPageState extends State<ScoresPage> {
 
   String _semesterDisplayLabel(BuildContext context, String sem) {
     if (sem == ScoresViewModel.allSemesters) return context.l10n.scoresAllSemesters;
-    if (sem == ScoresViewModel.simulatedSemester) return context.l10n.scoresSimulatedSemester;
     if (sem == ScoresViewModel.otherSemester) return context.l10n.scoresOtherSemester;
     return sem;
   }
@@ -174,42 +172,6 @@ class _ScoresPageState extends State<ScoresPage> {
                     ),
                   ),
                 ),
-                if (vm.simulationMode)
-                  IconButton(
-                    tooltip: context.l10n.scoresResetSimulation,
-                    visualDensity: VisualDensity.compact,
-                    padding: const EdgeInsets.symmetric(horizontal: 5),
-                    constraints: const BoxConstraints(
-                      minWidth: 34,
-                      minHeight: 36,
-                    ),
-                    icon: const Icon(Icons.restart_alt_rounded),
-                    onPressed: () => vm.resetSimulations(),
-                  ),
-                Padding(
-                  padding: const EdgeInsets.only(right: 2),
-                  child: KeyedSubtree(
-                    key: controller.tourAnchors.scoresSimSwitchKey,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        GestureDetector(
-                          onTap: () =>
-                              vm.toggleSimulationMode(!vm.simulationMode),
-                          child: Text(context.l10n.scoresSimulate, style: const TextStyle(fontSize: 13)),
-                        ),
-                        Transform.scale(
-                          scale: 0.85,
-                          child: Switch(
-                            key: const ValueKey('scores_sim_switch'),
-                            value: vm.simulationMode,
-                            onChanged: (v) => vm.toggleSimulationMode(v),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
               ],
               const DonateActionButton(compact: true),
               const AppAboutActionButton(
@@ -218,21 +180,6 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
             ],
           ),
-          floatingActionButton: _tabIndex == 0 && vm.simulationMode
-              ? FloatingActionButton.extended(
-                  onPressed: () async {
-                    final created = await ScoreEditDialog.addSimulated(
-                      context,
-                      levelStandard: vm.levelStandard,
-                    );
-                    if (created != null) {
-                      await vm.addSimulatedScore(created);
-                    }
-                  },
-                  icon: const Icon(Icons.add),
-                  label: Text(context.l10n.scoresAddSimulatedCourse),
-                )
-              : null,
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
@@ -282,45 +229,26 @@ class _ScoresPageState extends State<ScoresPage> {
                   liquidGlass: liquidGlass,
                   isDark: isDark,
                 ),
-                if (vm.simulationMode) ...[
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.tertiaryContainer.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          Icons.science_outlined,
-                          size: 16,
-                          color: scheme.onTertiaryContainer,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            context.l10n.scoresSimulationHint,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: scheme.onTertiaryContainer,
-                                    ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 10),
-                _buildSemesterChips(vm),
+                KeyedSubtree(
+                  key: controller.tourAnchors.scoresSemesterChipsKey,
+                  child: _buildSemesterChips(vm),
+                ),
                 const SizedBox(height: 8),
                 _buildSearchAndSortBar(context, vm, scheme),
                 const SizedBox(height: 8),
                 _buildAttributeFilterRow(context, vm, scheme),
                 const SizedBox(height: 10),
+                if (scores.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6, left: 2),
+                    child: Text(
+                      context.l10n.scoresIncludeHint,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                    ),
+                  ),
                 if (scores.isEmpty)
                   _buildScoresEmptyState(context, vm, scheme)
                 else if (useSemesterGrouping) ...[
@@ -460,23 +388,14 @@ class _ScoresPageState extends State<ScoresPage> {
                       Text(
                         vm.selectedSemester == ScoresViewModel.allSemesters
                             ? context.l10n.scoresOverall
-                            : vm.selectedSemester == ScoresViewModel.simulatedSemester
-                                ? context.l10n.scoresSimulatedSemester
-                                : vm.selectedSemester == ScoresViewModel.otherSemester
-                                    ? context.l10n.scoresOtherSemester
-                                    : context.l10n.scoresSemesterLabel(vm.selectedSemester),
+                            : vm.selectedSemester == ScoresViewModel.otherSemester
+                                ? context.l10n.scoresOtherSemester
+                                : context.l10n.scoresSemesterLabel(vm.selectedSemester),
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
                               color: fg,
                               fontWeight: FontWeight.bold,
                             ),
                       ),
-                      if (vm.simulationMode)
-                        _heroTag(
-                          context,
-                          label: context.l10n.scoresTagSimulating,
-                          bg: scheme.tertiary.withValues(alpha: 0.18),
-                          fg: fg,
-                        ),
                       if (vm.hasActiveSubFilter)
                         _heroTag(
                           context,
@@ -490,7 +409,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 InkWell(
                   key: const ValueKey('scores_scale_pill'),
                   borderRadius: BorderRadius.circular(14),
-                  onTap: () => _showGradeScaleSheet(context, vm),
+                  onTap: () => _showGradeScaleSheet(context),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 9,
@@ -622,7 +541,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
-                    context.l10n.scoresLevelConversion(vm.levelStandard.shortLabel),
+                    context.l10n.scoresLevelConversion(GpaCalculator.scaleLabel),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -895,7 +814,7 @@ class _ScoresPageState extends State<ScoresPage> {
     ScoresViewModel vm,
     ColorScheme scheme,
   ) {
-    final isTotallyEmpty = vm.effectiveScores.isEmpty;
+    final isTotallyEmpty = vm.baseScores.isEmpty;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
       child: Column(
@@ -1079,12 +998,9 @@ class _ScoresPageState extends State<ScoresPage> {
     required bool showSemesterTag,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final tierColor = _scoreTierColor(context, entry, vm.levelStandard);
+    final tierColor = _scoreTierColor(context, entry);
     final gpa = entry.effectiveGpa;
-    final equivHint = GpaCalculator.equivalentScoreHint(
-      entry.scoreText,
-      standard: vm.levelStandard,
-    );
+    final equivHint = GpaCalculator.equivalentScoreHint(entry.scoreText);
     final isTwoLevel = GpaCalculator.isTwoLevelPass(entry.scoreText);
     final gpaSubLabel = gpa != null
         ? context.l10n.scoresGpaValue(gpa.toStringAsFixed(2))
@@ -1109,49 +1025,29 @@ class _ScoresPageState extends State<ScoresPage> {
       margin: const EdgeInsets.symmetric(vertical: 4),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: vm.simulationMode
-            ? () async {
-                final next = await ScoreEditDialog.editScore(
-                  context,
-                  entry: entry,
-                  levelStandard: vm.levelStandard,
-                );
-                if (next != null) {
-                  await vm.updateEntryScore(entry.id, next);
-                }
-              }
-            : entry.isAwaitingEvaluation
-                ? () => _openEvaluation(context, entry: entry)
-                : () => _showScoreDetailSheet(context, vm, entry),
+        onTap: entry.isAwaitingEvaluation
+            ? () => _openEvaluation(context, entry: entry)
+            : () => _showScoreDetailSheet(context, vm, entry),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 11, 12, 11),
+          padding: const EdgeInsets.fromLTRB(4, 11, 12, 11),
           child: IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (vm.simulationMode)
-                  Center(
-                    child: Checkbox(
-                      value: entry.included,
-                      visualDensity: VisualDensity.compact,
-                      onChanged: (_) => vm.toggleIncluded(entry.id),
-                    ),
-                  )
-                else
-                  Container(
-                    width: 4,
-                    constraints: const BoxConstraints(minHeight: 40),
-                    decoration: BoxDecoration(
-                      color: entry.included
-                          ? tierColor
-                          : scheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
+                Center(
+                  child: Checkbox(
+                    key: ValueKey('score_include_${entry.id}'),
+                    semanticLabel:
+                        context.l10n.scoresIncludeSemantics(entry.courseName),
+                    value: entry.included,
+                    visualDensity: VisualDensity.compact,
+                    onChanged: (_) => vm.toggleIncluded(entry.id),
                   ),
-                const SizedBox(width: 10),
+                ),
+                const SizedBox(width: 2),
                 Expanded(
                   child: Opacity(
-                    opacity: entry.included ? 1.0 : 0.48,
+                    opacity: entry.included ? 1.0 : 0.62,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -1164,9 +1060,6 @@ class _ScoresPageState extends State<ScoresPage> {
                               Theme.of(context).textTheme.titleSmall?.copyWith(
                                     fontWeight: FontWeight.w600,
                                     height: 1.25,
-                                    decoration: entry.included
-                                        ? null
-                                        : TextDecoration.lineThrough,
                                   ),
                         ),
                         const SizedBox(height: 6),
@@ -1218,13 +1111,6 @@ class _ScoresPageState extends State<ScoresPage> {
                                 bg: tierColor.withValues(alpha: 0.12),
                                 fg: tierColor,
                               ),
-                            if (entry.isSimulated)
-                              _metaPill(
-                                context,
-                                context.l10n.scoresSimulate,
-                                bg: scheme.tertiaryContainer,
-                                fg: scheme.onTertiaryContainer,
-                              ),
                           ],
                         ),
                       ],
@@ -1233,7 +1119,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 ),
                 const SizedBox(width: 10),
                 Opacity(
-                  opacity: entry.included ? 1.0 : 0.48,
+                  opacity: entry.included ? 1.0 : 0.62,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -1260,15 +1146,6 @@ class _ScoresPageState extends State<ScoresPage> {
                     ],
                   ),
                 ),
-                if (vm.simulationMode && entry.isSimulated) ...[
-                  const SizedBox(width: 2),
-                  IconButton(
-                    tooltip: context.l10n.scoresDeleteSimulated,
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.delete_outline_rounded, size: 19),
-                    onPressed: () => vm.deleteSimulatedScore(entry.id),
-                  ),
-                ],
               ],
             ),
           ),
@@ -1477,11 +1354,11 @@ class _ScoresPageState extends State<ScoresPage> {
     ScoreEntry entry,
   ) {
     final scheme = Theme.of(context).colorScheme;
-    final tierColor = _scoreTierColor(context, entry, vm.levelStandard);
+    final tierColor = _scoreTierColor(context, entry);
     final gpa = entry.effectiveGpa;
     final equivScore = GpaCalculator.isRawNumeric(entry.scoreText)
         ? null
-        : entry.numericScoreWith(vm.levelStandard);
+        : entry.numericScore;
     final creditPoints = (gpa != null && entry.credit > 0)
         ? (gpa * entry.credit).toStringAsFixed(2)
         : null;
@@ -1575,7 +1452,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 _detailRow(
                   ctx,
                   context.l10n.scoresDetailEquivScore,
-                  context.l10n.scoresEquivScoreValue(equivScore.toStringAsFixed(0), vm.levelStandard.label),
+                  context.l10n.scoresEquivScoreValue(equivScore.toStringAsFixed(0), GpaCalculator.scaleLabel),
                 ),
               _detailRow(
                 ctx,
@@ -1605,7 +1482,7 @@ class _ScoresPageState extends State<ScoresPage> {
                 child: TextButton.icon(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    _showGradeScaleSheet(context, vm);
+                    _showGradeScaleSheet(context);
                   },
                   icon: const Icon(Icons.rule_rounded, size: 16),
                   label: Text(context.l10n.scoresViewRules),
@@ -1647,16 +1524,13 @@ class _ScoresPageState extends State<ScoresPage> {
     );
   }
 
-  void _showGradeScaleSheet(BuildContext context, ScoresViewModel vm) {
+  void _showGradeScaleSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
-      builder: (ctx) => ListenableBuilder(
-        listenable: vm,
-        builder: (ctx, _) {
+      builder: (ctx) {
           final scheme = Theme.of(ctx).colorScheme;
-          final activeStd = vm.levelStandard;
           return SafeArea(
             child: DraggableScrollableSheet(
               expand: false,
@@ -1679,30 +1553,6 @@ class _ScoresPageState extends State<ScoresPage> {
                     style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                         ),
-                  ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<LevelScoreStandard>(
-                    showSelectedIcon: false,
-                    segments: [
-                      ButtonSegment<LevelScoreStandard>(
-                        value: LevelScoreStandard.njustTenLevel,
-                        label: Text(context.l10n.scoresTenLevel),
-                      ),
-                      ButtonSegment<LevelScoreStandard>(
-                        value: LevelScoreStandard.fiveLevelMidpoint,
-                        label: Text(context.l10n.scoresFiveLevel),
-                      ),
-                    ],
-                    selected: {activeStd},
-                    onSelectionChanged: (s) => vm.setLevelStandard(s.first),
-                  ),
-                  SwitchListTile(
-                    key: const ValueKey('scores_best_attempt_switch'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(context.l10n.scoresBestAttemptOnly),
-                    subtitle: Text(context.l10n.scoresBestAttemptOnlyHint),
-                    value: vm.bestAttemptOnly,
-                    onChanged: vm.setBestAttemptOnly,
                   ),
                   const SizedBox(height: 12),
                   Container(
@@ -1736,7 +1586,6 @@ class _ScoresPageState extends State<ScoresPage> {
                           _buildScaleTableRow(
                             ctx,
                             GpaCalculator.gradeScaleRows[i],
-                            activeStd,
                             striped: i.isOdd,
                           ),
                       ],
@@ -1775,8 +1624,7 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
             ),
           );
-        },
-      ),
+      },
     );
   }
 
@@ -1800,12 +1648,11 @@ class _ScoresPageState extends State<ScoresPage> {
 
   Widget _buildScaleTableRow(
     BuildContext context,
-    NjustGradeScaleRow row,
-    LevelScoreStandard standard, {
+    NjustGradeScaleRow row, {
     required bool striped,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final converted = row.scoreFor(standard).toStringAsFixed(0);
+    final converted = row.equivalentScore.toStringAsFixed(0);
     return Container(
       color: striped
           ? scheme.surfaceContainerHighest.withValues(alpha: 0.25)
@@ -1865,7 +1712,6 @@ class _ScoresPageState extends State<ScoresPage> {
   Color _scoreTierColor(
     BuildContext context,
     ScoreEntry entry,
-    LevelScoreStandard standard,
   ) {
     final scheme = Theme.of(context).colorScheme;
     if (entry.isDeferred) return scheme.outline;
@@ -1881,7 +1727,7 @@ class _ScoresPageState extends State<ScoresPage> {
       return scheme.error;
     }
 
-    final numeric = entry.numericScoreWith(standard);
+    final numeric = entry.numericScore;
     if (numeric != null) {
       if (numeric >= 85) return const Color(0xFF16A34A);
       if (numeric >= 78) return scheme.primary;

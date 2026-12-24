@@ -68,7 +68,6 @@ class SemesterReportService {
     required int totalWeeks,
     required List<ScoreEntry> scores,
     required CourseCategoryCatalog catalog,
-    LevelScoreStandard levelStandard = LevelScoreStandard.njustTenLevel,
   }) {
     final clampedWeeks = totalWeeks.clamp(1, 30);
     final uniqueCourses = <String>{};
@@ -142,7 +141,6 @@ class SemesterReportService {
     final useSemesterGpa = semesterScores.isNotEmpty;
     final gpaSummary = GpaCalculator.compute(
       useSemesterGpa ? semesterScores : scores,
-      standard: levelStandard,
     );
 
     return SemesterReportSummary(

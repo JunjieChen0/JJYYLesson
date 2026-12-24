@@ -77,54 +77,6 @@ void main() {
     });
   });
 
-  group('GpaCalculator bestAttemptOnly', () {
-    test('counts only the best attempt of a retaken course', () {
-      final entries = [
-        _score('1', 'A', '50', semester: '2024-2025-1'),
-        _score('2', 'A', '85', semester: '2024-2025-2', examType: '重修'),
-        _score('3', 'B', '90'),
-      ];
-      final all = GpaCalculator.compute(entries);
-      final best = GpaCalculator.compute(entries, bestAttemptOnly: true);
-      expect(all.courseCount, 3);
-      expect(best.courseCount, 2);
-      expect(best.gpa4Scale, greaterThan(all.gpa4Scale));
-    });
-
-    test('two-level pass retake beats an earlier failed numeric score', () {
-      final entries = [
-        _score('1', 'A', '50', semester: '2024-2025-1'),
-        _score('2', 'A', '合格', semester: '2024-2025-2', examType: '补考'),
-      ];
-      final best = GpaCalculator.compute(entries, bestAttemptOnly: true);
-      expect(best.courseCount, 1);
-      expect(best.passedCount, 1);
-      expect(best.failedCount, 0);
-      expect(best.passedCredits, 2);
-    });
-
-    test('two-level pass beats a later deferred attempt', () {
-      final entries = [
-        _score('1', 'A', '合格', semester: '2024-2025-1'),
-        _score('2', 'A', '缓考', semester: '2024-2025-2'),
-      ];
-      final best = GpaCalculator.compute(entries, bestAttemptOnly: true);
-      expect(best.courseCount, 1);
-      expect(best.passedCount, 1);
-      expect(best.passedCredits, 2);
-    });
-
-    test('higher numeric score wins when 4.0 GPA ties', () {
-      final entries = [
-        _score('1', 'A', '90', semester: '2024-2025-1'),
-        _score('2', 'A', '95', semester: '2024-2025-2', examType: '重修'),
-      ];
-      final best = GpaCalculator.compute(entries, bestAttemptOnly: true);
-      expect(best.courseCount, 1);
-      expect(best.weightedAverage, 95);
-    });
-  });
-
   test('SessionCookieJar.removeForHost drops IDS cookies only', () {
     final jar = SessionCookieJar()
       ..importRawCookieHeader('CASTGC=t; route=1', domain: 'ids.njust.edu.cn')
@@ -183,7 +135,7 @@ void main() {
           .setMockMethodCallHandler(sysChannel, null);
     });
 
-    test('switching accounts clears custom courses, notes, simulations, and balance cache (but preserves on failed login)', () async {
+    test('switching accounts clears custom courses, notes, and balance cache (but preserves on failed login)', () async {
       final session = _StubSession();
       final sys = SystemIntegrationService();
       await sys.initialize();
@@ -236,7 +188,6 @@ void main() {
           isCustom: true,
         ),
       );
-      await scoresVm.addSimulatedScore(_score('sim1', 'SIM', '88'));
       await examsVm.addCustomExam(
         ExamEntry(
           id: 'ex1',
@@ -260,7 +211,6 @@ void main() {
         isFalse,
       );
       expect(scheduleVm.customCourses, isNotEmpty);
-      expect(scoresVm.simulatedEntries, isNotEmpty);
       expect(examsVm.allExams.any((e) => e.isCustom), isTrue);
       expect(notesVm.noteFor('离散数学').noteText, 'A同学笔记');
       expect(await settingsRepo.loadCampusBalancesCache('1001'), isNotNull);
@@ -272,7 +222,6 @@ void main() {
         isTrue,
       );
       expect(scheduleVm.customCourses, isEmpty);
-      expect(scoresVm.simulatedEntries, isEmpty);
       expect(examsVm.allExams.any((e) => e.isCustom), isFalse);
       expect(notesVm.allNotes, isEmpty);
       expect(await settingsRepo.loadCampusBalancesCache('1001'), isNull);

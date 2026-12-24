@@ -63,7 +63,6 @@ class _SemesterReportPageState extends State<SemesterReportPage> {
       totalWeeks: settings.totalWeeks,
       scores: scoresVm.baseScores,
       catalog: scheduleVm.catalog,
-      levelStandard: scoresVm.levelStandard,
     );
     final gradient = _themes[_paletteIndex % _themes.length];
 
