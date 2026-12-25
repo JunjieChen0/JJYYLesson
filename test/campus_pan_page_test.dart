@@ -278,6 +278,49 @@ void main() {
     expect(find.text('在浏览器打开'), findsOneWidget);
   });
 
+  testWidgets('students without a drive are sent to the activation page once', (
+    tester,
+  ) async {
+    final launched = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/url_launcher'),
+      (call) async {
+        launched.add((call.arguments as Map)['url'] as String);
+        return true;
+      },
+    );
+    final page = '${CampusPanService.activationUri}';
+    pan.reply =
+        (_, _) async => throw const PanAccountRefusedException('用户不存在');
+    await open(tester);
+    expect(launched, [page]);
+    expect(find.textContaining('你还没有开通校园云盘'), findsOneWidget);
+
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(launched, [page], reason: 'not again by itself');
+    await tester.tap(find.text('去开通'));
+    await tester.pumpAndSettle();
+    expect(launched, [page, page]);
+
+    // Registered meanwhile.
+    pan.reply =
+        (_, _) async => PanFolderPage(entries: [_entry(1, 'a.pdf')], total: 1);
+    await tester.tap(find.text('重试'));
+    await tester.pumpAndSettle();
+    expect(find.text('a.pdf'), findsOneWidget);
+    expect(find.text('去开通'), findsNothing);
+  });
+
+  testWidgets('an unclear refusal only offers the activation page', (
+    tester,
+  ) async {
+    pan.reply = (_, _) async => throw const PanAccountRefusedException('登录失败');
+    await open(tester);
+    expect(find.textContaining('登录失败'), findsOneWidget);
+    expect(find.text('去开通'), findsOneWidget);
+  });
+
   testWidgets('asks to sign in without a campus session', (tester) async {
     await open(tester, signedIn: false);
     expect(find.text('登录统一认证后即可查看云盘文件'), findsOneWidget);

@@ -9,6 +9,8 @@ import '../services/campus_pan_client_config.dart';
 import '../services/pan_download_service.dart';
 import '../services/student_affairs_service.dart';
 import '../services/webvpn_service.dart';
+import '../utils/open_external_link.dart';
+import '../widgets/feature_search.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
@@ -43,6 +45,154 @@ class _PortalEntry {
   final PortalCategory category;
   final IconData icon;
   final bool supportsWebVpn;
+}
+
+List<_PortalEntry> _portalEntries(AppLocalizations l10n) => [
+  _PortalEntry(
+    id: 'ehall',
+    title: l10n.portal5,
+    subtitle: l10n.portal6,
+    url: 'https://ehall.njust.edu.cn',
+    category: PortalCategory.life,
+    icon: Icons.hub_outlined,
+  ),
+  _PortalEntry(
+    id: 'bkjw',
+    title: l10n.portal7,
+    subtitle: l10n.portal8,
+    url: 'https://bkjw.njust.edu.cn',
+    category: PortalCategory.academic,
+    icon: Icons.school_outlined,
+  ),
+  _PortalEntry(
+    id: 'gs',
+    title: l10n.portal9,
+    subtitle: l10n.portal10,
+    url: 'https://gs.njust.edu.cn',
+    category: PortalCategory.academic,
+    icon: Icons.workspace_premium_outlined,
+  ),
+  _PortalEntry(
+    id: 'lib',
+    title: l10n.portal11,
+    subtitle: l10n.portal12,
+    url: 'https://lib.njust.edu.cn',
+    category: PortalCategory.research,
+    icon: Icons.local_library_outlined,
+  ),
+  _PortalEntry(
+    id: 'jwc',
+    title: l10n.portal13,
+    subtitle: l10n.portal14,
+    url: 'https://jwc.njust.edu.cn',
+    category: PortalCategory.academic,
+    icon: Icons.campaign_outlined,
+    supportsWebVpn: false,
+  ),
+  _PortalEntry(
+    id: 'net',
+    title: l10n.portal15,
+    subtitle: l10n.portal16,
+    url: 'http://202.119.81.66',
+    category: PortalCategory.life,
+    icon: Icons.wifi_tethering_rounded,
+  ),
+  _PortalEntry(
+    id: 'cwcx',
+    title: l10n.portal17,
+    subtitle: l10n.portal18,
+    url: 'https://cwcx.njust.edu.cn',
+    category: PortalCategory.life,
+    icon: Icons.account_balance_wallet_outlined,
+  ),
+  _PortalEntry(
+    id: 'ms',
+    title: l10n.portal19,
+    subtitle: l10n.portal20,
+    url: 'https://ms.njust.edu.cn',
+    category: PortalCategory.research,
+    icon: Icons.verified_outlined,
+  ),
+  _PortalEntry(
+    id: 'mail',
+    title: l10n.portal21,
+    subtitle: l10n.portal22,
+    url: 'https://mail.njust.edu.cn',
+    category: PortalCategory.research,
+    icon: Icons.mail_outline_rounded,
+    supportsWebVpn: false,
+  ),
+  _PortalEntry(
+    id: 'xsgz',
+    title: l10n.portal23,
+    subtitle: l10n.portal24,
+    url: 'https://xsgz.njust.edu.cn',
+    category: PortalCategory.academic,
+    icon: Icons.badge_outlined,
+  ),
+  _PortalEntry(
+    id: 'xg',
+    title: l10n.featureXgTitle,
+    subtitle: l10n.portalXgSubtitle,
+    url: '${StudentAffairsService.entryUri}',
+    category: PortalCategory.academic,
+    icon: Icons.groups_2_outlined,
+    supportsWebVpn: false,
+  ),
+  _PortalEntry(
+    id: 'pan',
+    title: l10n.featurePanTitle,
+    subtitle: l10n.portalPanSubtitle,
+    url: '${PanClientConfig.siteUri}',
+    category: PortalCategory.life,
+    icon: Icons.cloud_outlined,
+    supportsWebVpn: false,
+  ),
+  _PortalEntry(
+    id: 'jy',
+    title: l10n.portal25,
+    subtitle: l10n.portal26,
+    url: 'https://jy.njust.edu.cn',
+    category: PortalCategory.life,
+    icon: Icons.apartment_outlined,
+    supportsWebVpn: false,
+  ),
+  _PortalEntry(
+    id: 'xyy',
+    title: l10n.portal27,
+    subtitle: l10n.portal28,
+    url: 'https://xyy.njust.edu.cn',
+    category: PortalCategory.life,
+    icon: Icons.local_hospital_outlined,
+    supportsWebVpn: false,
+  ),
+];
+
+String _portalUrl(_PortalEntry entry, {required bool useWebVpn}) {
+  if (!useWebVpn || !entry.supportsWebVpn) return entry.url;
+  return WebVpnService.toWebVpnUri(Uri.parse(entry.url)).toString();
+}
+
+/// The school websites of the directory, for the search on the tools page,
+/// which has entries of its own for those the app shows itself.
+List<FeatureSearchEntry> portalSearchEntries(BuildContext context) {
+  final l10n = context.l10n;
+  final useWebVpn =
+      AppScope.of(context).settingsViewModel.settings.useWebVpn;
+  return [
+    for (final entry in _portalEntries(l10n))
+      if (entry.id != 'xg' && entry.id != 'pan')
+        FeatureSearchEntry(
+          icon: entry.icon,
+          title: entry.title,
+          location: '${l10n.navFeatures} › ${l10n.featurePortalTitle}',
+          keywords: '${entry.subtitle} ${entry.url}',
+          onTap: () => openExternalLink(
+            context,
+            Uri.parse(_portalUrl(entry, useWebVpn: useWebVpn)),
+          ),
+        ),
+  ];
 }
 
 class _PhoneDirectoryEntry {
@@ -118,126 +268,7 @@ class CampusPortalPage extends StatefulWidget {
 class _CampusPortalPageState extends State<CampusPortalPage> {
   static const String _prefFavoritesKey = 'jjyy_portal_favorites_v1';
 
-  List<_PortalEntry> get _portals => [
-    _PortalEntry(
-      id: 'ehall',
-      title: context.l10n.portal5,
-      subtitle: context.l10n.portal6,
-      url: 'https://ehall.njust.edu.cn',
-      category: PortalCategory.life,
-      icon: Icons.hub_outlined,
-    ),
-    _PortalEntry(
-      id: 'bkjw',
-      title: context.l10n.portal7,
-      subtitle: context.l10n.portal8,
-      url: 'https://bkjw.njust.edu.cn',
-      category: PortalCategory.academic,
-      icon: Icons.school_outlined,
-    ),
-    _PortalEntry(
-      id: 'gs',
-      title: context.l10n.portal9,
-      subtitle: context.l10n.portal10,
-      url: 'https://gs.njust.edu.cn',
-      category: PortalCategory.academic,
-      icon: Icons.workspace_premium_outlined,
-    ),
-    _PortalEntry(
-      id: 'lib',
-      title: context.l10n.portal11,
-      subtitle: context.l10n.portal12,
-      url: 'https://lib.njust.edu.cn',
-      category: PortalCategory.research,
-      icon: Icons.local_library_outlined,
-    ),
-    _PortalEntry(
-      id: 'jwc',
-      title: context.l10n.portal13,
-      subtitle: context.l10n.portal14,
-      url: 'https://jwc.njust.edu.cn',
-      category: PortalCategory.academic,
-      icon: Icons.campaign_outlined,
-      supportsWebVpn: false,
-    ),
-    _PortalEntry(
-      id: 'net',
-      title: context.l10n.portal15,
-      subtitle: context.l10n.portal16,
-      url: 'http://202.119.81.66',
-      category: PortalCategory.life,
-      icon: Icons.wifi_tethering_rounded,
-    ),
-    _PortalEntry(
-      id: 'cwcx',
-      title: context.l10n.portal17,
-      subtitle: context.l10n.portal18,
-      url: 'https://cwcx.njust.edu.cn',
-      category: PortalCategory.life,
-      icon: Icons.account_balance_wallet_outlined,
-    ),
-    _PortalEntry(
-      id: 'ms',
-      title: context.l10n.portal19,
-      subtitle: context.l10n.portal20,
-      url: 'https://ms.njust.edu.cn',
-      category: PortalCategory.research,
-      icon: Icons.verified_outlined,
-    ),
-    _PortalEntry(
-      id: 'mail',
-      title: context.l10n.portal21,
-      subtitle: context.l10n.portal22,
-      url: 'https://mail.njust.edu.cn',
-      category: PortalCategory.research,
-      icon: Icons.mail_outline_rounded,
-      supportsWebVpn: false,
-    ),
-    _PortalEntry(
-      id: 'xsgz',
-      title: context.l10n.portal23,
-      subtitle: context.l10n.portal24,
-      url: 'https://xsgz.njust.edu.cn',
-      category: PortalCategory.academic,
-      icon: Icons.badge_outlined,
-    ),
-    _PortalEntry(
-      id: 'xg',
-      title: context.l10n.featureXgTitle,
-      subtitle: context.l10n.portalXgSubtitle,
-      url: '${StudentAffairsService.entryUri}',
-      category: PortalCategory.academic,
-      icon: Icons.groups_2_outlined,
-      supportsWebVpn: false,
-    ),
-    _PortalEntry(
-      id: 'pan',
-      title: context.l10n.featurePanTitle,
-      subtitle: context.l10n.portalPanSubtitle,
-      url: '${PanClientConfig.siteUri}',
-      category: PortalCategory.life,
-      icon: Icons.cloud_outlined,
-      supportsWebVpn: false,
-    ),
-    _PortalEntry(
-      id: 'jy',
-      title: context.l10n.portal25,
-      subtitle: context.l10n.portal26,
-      url: 'https://jy.njust.edu.cn',
-      category: PortalCategory.life,
-      icon: Icons.apartment_outlined,
-      supportsWebVpn: false,
-    ),
-    _PortalEntry(
-      id: 'xyy',
-      title: context.l10n.portal27,
-      subtitle: context.l10n.portal28,
-      url: 'https://xyy.njust.edu.cn',
-      category: PortalCategory.life,
-      icon: Icons.local_hospital_outlined,
-      supportsWebVpn: false,
-    ),
-  ];
+  List<_PortalEntry> get _portals => _portalEntries(context.l10n);
 
   List<_PhoneDirectoryEntry> get _phones => [
     _PhoneDirectoryEntry(
@@ -419,8 +450,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
   }
 
   String _effectivePortalUrl(_PortalEntry entry) {
-    if (!_useWebVpnMode || !entry.supportsWebVpn) return entry.url;
-    return WebVpnService.toWebVpnUri(Uri.parse(entry.url)).toString();
+    return _portalUrl(entry, useWebVpn: _useWebVpnMode);
   }
 
   Future<void> _copyText(String value, {String? label}) async {

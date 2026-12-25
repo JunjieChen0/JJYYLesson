@@ -29,6 +29,28 @@ class PanApiException implements Exception {
   String toString() => message;
 }
 
+/// CAS accepted the student, but the drive did not let them in. Most likely
+/// they never opened an account there.
+class PanAccountRefusedException implements Exception {
+  const PanAccountRefusedException(this.message);
+
+  /// The drive's own words; empty when it gave none.
+  final String message;
+
+  /// Whether the drive says outright that there is no such account.
+  bool get isUnregistered =>
+      _noAccount.hasMatch(message) && !_aboutTicket.hasMatch(message);
+
+  static final _noAccount = RegExp(
+    '不存在|未注册|没有注册|未开通|没有开通|未激活|not exist|not registered',
+    caseSensitive: false,
+  );
+  static final _aboutTicket = RegExp('ticket|票据', caseSensitive: false);
+
+  @override
+  String toString() => message;
+}
+
 class _PanCredentials {
   const _PanCredentials(this.accessKey, this.secretKey);
 
@@ -63,6 +85,15 @@ class CampusPanService {
   static const Set<int> _signInCodes = {
     400100, 403001, 403002, 403010, 403011, 403102, //
   };
+
+  /// Codes about the request itself, which say nothing about the account.
+  static const Set<int> _badRequestCodes = {403002, 403010, 403011};
+
+  /// Where the school lets students open an account for the drive.
+  static final Uri activationUri = Uri.parse(
+    'https://ehall.njust.edu.cn/xgfw/sys/pubwpzcapp/index.do'
+    '?EMAP_LANG=zh#/wpzc',
+  );
   static const String _api = 'http://pan.njust.edu.cn:8081/v3.php';
   static const String _service = '$_api/Cassso/beautify';
   static const String _deviceKey = 'jjyy_pan_device_v1';
@@ -118,8 +149,8 @@ class CampusPanService {
       try {
         _config ??= await PanClientConfig.load(_client);
         if (_credentials == null) {
-          await _signIn();
           renewed = true;
+          await _signInWithRetry();
         }
         return await action();
       } on PanApiException catch (e) {
@@ -135,10 +166,25 @@ class CampusPanService {
     }
   }
 
+  /// A refusal can also be a passing failure, so it counts only the second
+  /// time, unless the drive says that there is no account.
+  Future<void> _signInWithRetry() async {
+    try {
+      await _signIn();
+    } on PanAccountRefusedException catch (e) {
+      if (e.isUnregistered) rethrow;
+      await _signIn();
+    }
+  }
+
   Future<void> _signIn() async {
     final result = await session.getResponse(signInUri, bypassWebVpn: true);
     final ticket = ticketFrom(result.finalUri);
     if (ticket == null) {
+      if (result.finalUri.host == PanClientConfig.siteUri.host) {
+        session.log.warn('PAN', '统一认证已通过，但云盘没有给出登录票据');
+        throw const PanAccountRefusedException('');
+      }
       session.log.warn('PAN', '未取得云盘登录票据，需要重新登录统一认证');
       throw IdsLoginException(appL10n.panSignInExpired);
     }
@@ -146,7 +192,7 @@ class CampusPanService {
     final deviceId = await _loadDeviceId();
     final aesKey = _randomText(16);
     final aesIv = _randomText(16);
-    final reply = await _send(
+    final reply = await _sendSignIn(
       http.Request(
         'POST',
         Uri.parse(
@@ -275,6 +321,18 @@ class CampusPanService {
       '$_api$path?FileId=$fileId&Policy=${Uri.encodeComponent(policy)}'
       '&Signature=$signature',
     );
+  }
+
+  Future<Object?> _sendSignIn(http.Request request) async {
+    try {
+      return await _send(request);
+    } on PanApiException catch (e) {
+      final isAboutAccount = e.code < 500000 &&
+          !e.isClientRejected &&
+          !_badRequestCodes.contains(e.code);
+      if (!isAboutAccount) rethrow;
+      throw PanAccountRefusedException(e.message);
+    }
   }
 
   /// Returns the `Content` of a successful reply.

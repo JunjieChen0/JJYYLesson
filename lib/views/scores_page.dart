@@ -13,18 +13,24 @@ import '../views/teaching_evaluation_page.dart';
 import '../widgets/donate_action_button.dart';
 
 class ScoresPage extends StatefulWidget {
-  const ScoresPage({super.key});
+  const ScoresPage({super.key, this.tab});
+
+  /// The part shown (0 courses, 1 CET, 2 second transcript), for callers that
+  /// open one from elsewhere.
+  final ValueNotifier<int>? tab;
 
   @override
   State<ScoresPage> createState() => _ScoresPageState();
 }
 
 class _ScoresPageState extends State<ScoresPage> {
-  int _tabIndex = 0;
+  late final ValueNotifier<int> _tab = widget.tab ?? ValueNotifier(0);
+  int get _tabIndex => _tab.value;
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void dispose() {
+    if (widget.tab == null) _tab.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -44,7 +50,7 @@ class _ScoresPageState extends State<ScoresPage> {
     final scheme = Theme.of(context).colorScheme;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([vm, settingsVm, scheduleVm]),
+      listenable: Listenable.merge([vm, settingsVm, scheduleVm, _tab]),
       builder: (context, _) {
         final liquidGlass = settingsVm.settings.liquidGlass;
         final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -96,7 +102,7 @@ class _ScoresPageState extends State<ScoresPage> {
             ),
           ],
           selected: {_tabIndex},
-          onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
+          onSelectionChanged: (s) => _tab.value = s.first,
         );
 
         return Scaffold(

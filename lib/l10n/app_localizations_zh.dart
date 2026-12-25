@@ -208,6 +208,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get examsTitle => '考试倒计时';
 
   @override
+  String get examsNext => '最近考试';
+
+  @override
+  String examsCount(int count) {
+    return '共 $count 场';
+  }
+
+  @override
   String get examsAdd => '新增考试';
 
   @override
@@ -712,6 +720,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get panLogin => '去登录';
+
+  @override
+  String get panNotActivated => '你还没有开通校园云盘。请在学校的“网盘注册”页面同意开通，再回来重试。';
+
+  @override
+  String get panMaybeNotActivated => '云盘没有接受这个账号。如果还没有开通校园云盘，请先开通再重试。';
+
+  @override
+  String get panActivate => '去开通';
 
   @override
   String get panRetry => '重试';
@@ -2314,7 +2331,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard15 =>
-      '点顶栏按钮在日 / 周 / 学期课表间轮换，长按直接选择，点标题回到今天。成绩、考试等页面左右滑动即可切页；课表页的横滑用来翻周，需先长按再左右拖动才切页，底栏也可以滑动选择。';
+      '点顶栏按钮在日 / 周 / 学期课表间轮换，长按直接选择，点标题回到今天。成绩、功能等页面左右滑动即可切页；课表页的横滑用来翻周，需先长按再左右拖动才切页，底栏也可以滑动选择。';
 
   @override
   String get onboard14 => '三种视图与滑动切页';
@@ -3873,7 +3890,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour22 =>
-      '地图、校历、空教室、教学评价、图书馆等校园工具都在这一页，也可以用顶部的搜索框直接查找。先打开「校园地图」试试，返回后自动进入下一步。';
+      '地图、校历、空教室、教学评价、图书馆等校园工具都在这一页，也可以用顶部的搜索框直接查找，长按卡片还能调整顺序。先打开「校园地图」试试，返回后自动进入下一步。';
 
   @override
   String get interactiveFeatureTour21 => '体验校园工具';
@@ -3883,26 +3900,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour19 =>
-      '点击底部「功能」，这里有空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。';
+      '点击底部「功能」，这里有考试安排、空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。';
 
   @override
   String get interactiveFeatureTour18 => '打开南理工校园工具箱';
 
   @override
-  String get interactiveFeatureTour17 => '点击「新增考试」→';
+  String get interactiveFeatureTour14 => '点开高亮的考试卡片 →';
 
   @override
-  String get interactiveFeatureTour16 =>
-      '右下角「新增考试」可手动添加随堂测验或考级日程，它们同样会收到考前提醒，也会标在万年历上。';
-
-  @override
-  String get interactiveFeatureTour15 => '新增自定义考试日程';
-
-  @override
-  String get interactiveFeatureTour14 => '点击高亮的「考试」→';
-
-  @override
-  String get interactiveFeatureTour13 => '点击底部「考试」（或在成绩页向左滑），查看考场座位、开考时间和倒计时。';
+  String get interactiveFeatureTour13 =>
+      '功能页顶部会显示最近一场考试的倒计时、时间和考场座位，点开可看全部。里面的「新增考试」可手动添加随堂测验或考级日程，同样会收到考前提醒，也会标在万年历上。';
 
   @override
   String get interactiveFeatureTour12 => '查看考试倒计时';
@@ -6116,6 +6124,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get featureSearchEmpty => '没有找到相关功能，换个说法试试';
+
+  @override
+  String get featuresReorderHint => '长按卡片可调整顺序';
+
+  @override
+  String get featureSearchRecent => '最近搜索';
+
+  @override
+  String get featureSearchClearRecent => '清除';
 
   @override
   String get featureSearchInScheduleMenu => '课表 › 更多操作';

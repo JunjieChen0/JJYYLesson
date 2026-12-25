@@ -19,18 +19,15 @@ class TourAnchors {
   final GlobalKey scoresSemesterChipsKey = GlobalKey(
     debugLabel: 'tour_scores_sim_switch',
   );
-  final GlobalKey navExamsTabKey = GlobalKey(
-    debugLabel: 'tour_nav_exams_tab',
-  );
-  final GlobalKey examsAddFabKey = GlobalKey(
-    debugLabel: 'tour_exams_add_fab',
-  );
   final GlobalKey navFeaturesTabKey = GlobalKey(
     debugLabel: 'tour_nav_features_tab',
   );
+  final GlobalKey featuresExamsCardKey = GlobalKey(
+    debugLabel: 'tour_features_exams_card',
+  );
   /// One card only: the whole grid would leave no room for the tour card.
-  final GlobalKey featuresFirstToolKey = GlobalKey(
-    debugLabel: 'tour_features_first_tool',
+  final GlobalKey featuresMapCardKey = GlobalKey(
+    debugLabel: 'tour_features_map_card',
   );
   final GlobalKey navSettingsTabKey = GlobalKey(
     debugLabel: 'tour_nav_settings_tab',
@@ -155,22 +152,6 @@ class _InteractiveFeatureTourOverlayState
       ),
       TourStepSpec(
         requiredTabIndex: 1,
-        targetKey: a.navExamsTabKey,
-        title: appL10n.interactiveFeatureTour12,
-        instruction: appL10n.interactiveFeatureTour13,
-        actionHint: appL10n.interactiveFeatureTour14,
-        advanceMode: TourAdvanceMode.immediateTabSwitch,
-      ),
-      TourStepSpec(
-        requiredTabIndex: 2,
-        targetKey: a.examsAddFabKey,
-        title: appL10n.interactiveFeatureTour15,
-        instruction: appL10n.interactiveFeatureTour16,
-        actionHint: appL10n.interactiveFeatureTour17,
-        advanceMode: TourAdvanceMode.waitForRoutePop,
-      ),
-      TourStepSpec(
-        requiredTabIndex: 2,
         targetKey: a.navFeaturesTabKey,
         title: appL10n.interactiveFeatureTour18,
         instruction: appL10n.interactiveFeatureTour19,
@@ -178,15 +159,23 @@ class _InteractiveFeatureTourOverlayState
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
-        requiredTabIndex: 3,
-        targetKey: a.featuresFirstToolKey,
+        requiredTabIndex: 2,
+        targetKey: a.featuresExamsCardKey,
+        title: appL10n.interactiveFeatureTour12,
+        instruction: appL10n.interactiveFeatureTour13,
+        actionHint: appL10n.interactiveFeatureTour14,
+        advanceMode: TourAdvanceMode.waitForRoutePop,
+      ),
+      TourStepSpec(
+        requiredTabIndex: 2,
+        targetKey: a.featuresMapCardKey,
         title: appL10n.interactiveFeatureTour21,
         instruction: appL10n.interactiveFeatureTour22,
         actionHint: appL10n.interactiveFeatureTour23,
         advanceMode: TourAdvanceMode.waitForRoutePop,
       ),
       TourStepSpec(
-        requiredTabIndex: 3,
+        requiredTabIndex: 2,
         targetKey: a.navSettingsTabKey,
         title: appL10n.interactiveFeatureTour24,
         instruction: appL10n.interactiveFeatureTour25,
@@ -194,7 +183,7 @@ class _InteractiveFeatureTourOverlayState
         advanceMode: TourAdvanceMode.immediateTabSwitch,
       ),
       TourStepSpec(
-        requiredTabIndex: 4,
+        requiredTabIndex: 3,
         targetKey: a.settingsWidgetsTileKey,
         title: appL10n.interactiveFeatureTour27,
         instruction: appL10n.interactiveFeatureTour28,

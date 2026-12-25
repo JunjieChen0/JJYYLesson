@@ -80,6 +80,7 @@ class AppSettings {
     this.proxyBaseUrl = '',
     this.avatarBase64,
     this.courseColorOverrides = const {},
+    this.toolOrder = const [],
   });
 
   final ThemeMode themeMode;
@@ -102,6 +103,9 @@ class AppSettings {
 
   /// Map of course name -> hex color override (e.g. "#D1FAE5").
   final Map<String, String> courseColorOverrides;
+
+  /// Cards of the tools page as the user arranged them; empty until then.
+  final List<String> toolOrder;
 
   static DateTime get defaultSemesterStart =>
       ScheduleResult.fallbackStartForDate(ScheduleTimeFormat.todayBeijing());
@@ -143,6 +147,7 @@ class AppSettings {
     String? avatarBase64,
     bool clearAvatar = false,
     Map<String, String>? courseColorOverrides,
+    List<String>? toolOrder,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -167,6 +172,7 @@ class AppSettings {
       proxyBaseUrl: proxyBaseUrl ?? this.proxyBaseUrl,
       avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
       courseColorOverrides: courseColorOverrides ?? this.courseColorOverrides,
+      toolOrder: toolOrder ?? this.toolOrder,
     );
   }
 
@@ -191,6 +197,7 @@ class AppSettings {
         'proxyBaseUrl': proxyBaseUrl,
         'avatarBase64': avatarBase64,
         'courseColorOverrides': courseColorOverrides,
+        'toolOrder': toolOrder,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -231,6 +238,10 @@ class AppSettings {
       proxyBaseUrl: (json['proxyBaseUrl'] as String?) ?? '',
       avatarBase64: json['avatarBase64'] as String?,
       courseColorOverrides: overrides,
+      toolOrder: [
+        if (json['toolOrder'] case final List<dynamic> order)
+          ...order.whereType<String>(),
+      ],
     );
   }
 }

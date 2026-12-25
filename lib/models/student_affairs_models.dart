@@ -7,6 +7,11 @@ class XgFunction {
         url: xgText(json['serviceUrlMobile']),
       );
 
+  Map<String, dynamic> toJson() => {
+        'serviceName': name,
+        'serviceUrlMobile': url,
+      };
+
   final String name;
 
   /// A path on the school's mobile site, or a full address elsewhere.

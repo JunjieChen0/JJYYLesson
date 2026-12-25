@@ -80,7 +80,7 @@ void main() {
         const ValueKey('about_action_login'),
       );
 
-      // Authenticate -> enters RootPage (5 primary tabs).
+      // Authenticate -> enters RootPage (4 primary tabs).
       controller.loginViewModel.setAuthenticatedForTest(true);
       await tester.pumpAndSettle();
 
@@ -105,21 +105,23 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('about_action_scores')), findsOneWidget);
 
-      // 4. ExamsPage top-right About button.
-      await tester.tap(find.text('考试'));
-      await tester.pumpAndSettle();
-      await _verifyAndCloseAboutDialog(
-        tester,
-        const ValueKey('about_action_exams'),
-      );
-
-      // 5. FeaturesPage top-right About button (next to 功能引导).
+      // 4. FeaturesPage top-right About button (next to 功能引导).
       await tester.tap(find.text('功能'));
       await tester.pumpAndSettle();
       await _verifyAndCloseAboutDialog(
         tester,
         const ValueKey('about_action_features'),
       );
+
+      // 5. ExamsPage, opened from its card on FeaturesPage.
+      await tester.tap(find.byKey(const ValueKey('exam_overview_card')));
+      await tester.pumpAndSettle();
+      await _verifyAndCloseAboutDialog(
+        tester,
+        const ValueKey('about_action_exams'),
+      );
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
 
       // 6. SettingsPage top-right About button + copy actions.
       await tester.tap(find.text('设置'));

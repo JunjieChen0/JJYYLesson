@@ -54,6 +54,10 @@ class _CampusPanPageState extends State<CampusPanPage> {
   bool _loadingMore = false;
   bool _loadMoreFailed = false;
   bool _needsLogin = false;
+  bool _needsActivation = false;
+
+  /// The activation page opens by itself only once per visit.
+  bool _activationShown = false;
   String? _error;
 
   /// Identifies the latest folder request; answers to older ones are ignored.
@@ -100,6 +104,7 @@ class _CampusPanPageState extends State<CampusPanPage> {
       _loadingMore = false;
       _loadMoreFailed = false;
       _needsLogin = false;
+      _needsActivation = false;
       _error = null;
     });
     try {
@@ -117,8 +122,15 @@ class _CampusPanPageState extends State<CampusPanPage> {
         _hasMore = false;
         _loading = false;
         _needsLogin = e is IdsLoginException;
+        _needsActivation = e is PanAccountRefusedException;
         _error = _describe(e);
       });
+      if (e is PanAccountRefusedException &&
+          e.isUnregistered &&
+          !_activationShown) {
+        _activationShown = true;
+        _openActivation();
+      }
     }
   }
 
@@ -222,6 +234,9 @@ class _CampusPanPageState extends State<CampusPanPage> {
       PanApiException(isClientRejected: true) => l10n.panClientRejected,
       PanApiException(:final message) => message,
       IdsLoginException(:final message) => message,
+      PanAccountRefusedException(isUnregistered: true) => l10n.panNotActivated,
+      PanAccountRefusedException(:final message) =>
+        '$message\n${l10n.panMaybeNotActivated}'.trim(),
       PanDownloadException(:final failure, :final serverMessage) =>
         switch (failure) {
           PanDownloadFailure.saveFailed => l10n.panSaveFailed,
@@ -265,6 +280,9 @@ class _CampusPanPageState extends State<CampusPanPage> {
     );
     if (leave == true && mounted) Navigator.pop(context);
   }
+
+  void _openActivation() =>
+      openExternalLink(context, CampusPanService.activationUri);
 
   void _openInBrowser() =>
       openExternalLink(context, PanClientConfig.siteUri);
@@ -408,11 +426,18 @@ class _CampusPanPageState extends State<CampusPanPage> {
             icon: const Icon(Icons.refresh_rounded, size: 18),
             label: Text(l10n.panRetry),
           ),
-          FilledButton.tonalIcon(
-            onPressed: _openInBrowser,
-            icon: const Icon(Icons.open_in_new_rounded, size: 18),
-            label: Text(l10n.panOpenInBrowser),
-          ),
+          if (_needsActivation)
+            FilledButton.icon(
+              onPressed: _openActivation,
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: Text(l10n.panActivate),
+            )
+          else
+            FilledButton.tonalIcon(
+              onPressed: _openInBrowser,
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: Text(l10n.panOpenInBrowser),
+            ),
         ],
       );
     }

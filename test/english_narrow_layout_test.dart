@@ -14,6 +14,7 @@ import 'package:njust_schedule/views/course_selection_page.dart';
 import 'package:njust_schedule/views/custom_courses_page.dart';
 import 'package:njust_schedule/views/diagnostic_page.dart';
 import 'package:njust_schedule/views/empty_classroom_page.dart';
+import 'package:njust_schedule/views/exams_page.dart';
 import 'package:njust_schedule/views/feature_onboarding_page.dart';
 import 'package:njust_schedule/views/library_page.dart';
 import 'package:njust_schedule/views/login_page.dart';
@@ -97,7 +98,7 @@ void main() {
     final previousOnError = FlutterError.onError;
     final app = await launch(tester);
 
-    for (final tab in ['Schedule', 'Grades', 'Exams', 'Tools', 'Settings']) {
+    for (final tab in ['Schedule', 'Grades', 'Tools', 'Settings']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
       await scrollThrough(tester);
@@ -125,6 +126,7 @@ void main() {
     final app = await launch(tester);
 
     final pages = <String, Widget>{
+      'exams': const ExamsPage(),
       'map': const CampusMapPage(),
       'calendar': const SchoolCalendarPage(),
       'classroom': const EmptyClassroomPage(),

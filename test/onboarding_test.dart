@@ -88,6 +88,12 @@ void main() {
 
       await tester.tap(find.byKey(const ValueKey('tour_next_step_btn')));
       await tester.pumpAndSettle();
+      expect(find.text('打开南理工校园工具箱'), findsOneWidget);
+
+      // Step 5: Tapping '功能' leads to the exam card at its top.
+      await tester.tap(find.text('功能').last);
+      await tester.pump(const Duration(milliseconds: 220));
+      await tester.pumpAndSettle();
       expect(find.text('查看考试倒计时'), findsOneWidget);
 
       // Skip remaining tour cleanly via '跳过引导'.

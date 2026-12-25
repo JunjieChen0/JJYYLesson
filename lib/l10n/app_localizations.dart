@@ -458,6 +458,18 @@ abstract class AppLocalizations {
   /// **'考试倒计时'**
   String get examsTitle;
 
+  /// No description provided for @examsNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近考试'**
+  String get examsNext;
+
+  /// No description provided for @examsCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count} 场'**
+  String examsCount(int count);
+
   /// No description provided for @examsAdd.
   ///
   /// In zh, this message translates to:
@@ -1429,6 +1441,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'去登录'**
   String get panLogin;
+
+  /// No description provided for @panNotActivated.
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有开通校园云盘。请在学校的“网盘注册”页面同意开通，再回来重试。'**
+  String get panNotActivated;
+
+  /// No description provided for @panMaybeNotActivated.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘没有接受这个账号。如果还没有开通校园云盘，请先开通再重试。'**
+  String get panMaybeNotActivated;
+
+  /// No description provided for @panActivate.
+  ///
+  /// In zh, this message translates to:
+  /// **'去开通'**
+  String get panActivate;
 
   /// No description provided for @panRetry.
   ///
@@ -4319,7 +4349,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard15.
   ///
   /// In zh, this message translates to:
-  /// **'点顶栏按钮在日 / 周 / 学期课表间轮换，长按直接选择，点标题回到今天。成绩、考试等页面左右滑动即可切页；课表页的横滑用来翻周，需先长按再左右拖动才切页，底栏也可以滑动选择。'**
+  /// **'点顶栏按钮在日 / 周 / 学期课表间轮换，长按直接选择，点标题回到今天。成绩、功能等页面左右滑动即可切页；课表页的横滑用来翻周，需先长按再左右拖动才切页，底栏也可以滑动选择。'**
   String get onboard15;
 
   /// No description provided for @onboard14.
@@ -7002,7 +7032,7 @@ abstract class AppLocalizations {
   /// No description provided for @interactiveFeatureTour22.
   ///
   /// In zh, this message translates to:
-  /// **'地图、校历、空教室、教学评价、图书馆等校园工具都在这一页，也可以用顶部的搜索框直接查找。先打开「校园地图」试试，返回后自动进入下一步。'**
+  /// **'地图、校历、空教室、教学评价、图书馆等校园工具都在这一页，也可以用顶部的搜索框直接查找，长按卡片还能调整顺序。先打开「校园地图」试试，返回后自动进入下一步。'**
   String get interactiveFeatureTour22;
 
   /// No description provided for @interactiveFeatureTour21.
@@ -7020,7 +7050,7 @@ abstract class AppLocalizations {
   /// No description provided for @interactiveFeatureTour19.
   ///
   /// In zh, this message translates to:
-  /// **'点击底部「功能」，这里有空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。'**
+  /// **'点击底部「功能」，这里有考试安排、空教室、校区地图、校历、失物招领、好友空闲对比和服务导航。'**
   String get interactiveFeatureTour19;
 
   /// No description provided for @interactiveFeatureTour18.
@@ -7029,34 +7059,16 @@ abstract class AppLocalizations {
   /// **'打开南理工校园工具箱'**
   String get interactiveFeatureTour18;
 
-  /// No description provided for @interactiveFeatureTour17.
-  ///
-  /// In zh, this message translates to:
-  /// **'点击「新增考试」→'**
-  String get interactiveFeatureTour17;
-
-  /// No description provided for @interactiveFeatureTour16.
-  ///
-  /// In zh, this message translates to:
-  /// **'右下角「新增考试」可手动添加随堂测验或考级日程，它们同样会收到考前提醒，也会标在万年历上。'**
-  String get interactiveFeatureTour16;
-
-  /// No description provided for @interactiveFeatureTour15.
-  ///
-  /// In zh, this message translates to:
-  /// **'新增自定义考试日程'**
-  String get interactiveFeatureTour15;
-
   /// No description provided for @interactiveFeatureTour14.
   ///
   /// In zh, this message translates to:
-  /// **'点击高亮的「考试」→'**
+  /// **'点开高亮的考试卡片 →'**
   String get interactiveFeatureTour14;
 
   /// No description provided for @interactiveFeatureTour13.
   ///
   /// In zh, this message translates to:
-  /// **'点击底部「考试」（或在成绩页向左滑），查看考场座位、开考时间和倒计时。'**
+  /// **'功能页顶部会显示最近一场考试的倒计时、时间和考场座位，点开可看全部。里面的「新增考试」可手动添加随堂测验或考级日程，同样会收到考前提醒，也会标在万年历上。'**
   String get interactiveFeatureTour13;
 
   /// No description provided for @interactiveFeatureTour12.
@@ -10816,6 +10828,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有找到相关功能，换个说法试试'**
   String get featureSearchEmpty;
+
+  /// No description provided for @featuresReorderHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按卡片可调整顺序'**
+  String get featuresReorderHint;
+
+  /// No description provided for @featureSearchRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近搜索'**
+  String get featureSearchRecent;
+
+  /// No description provided for @featureSearchClearRecent.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除'**
+  String get featureSearchClearRecent;
 
   /// No description provided for @featureSearchInScheduleMenu.
   ///

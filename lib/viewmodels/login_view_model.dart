@@ -12,6 +12,7 @@ import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
 import '../repositories/json_list_store.dart';
+import '../repositories/feature_search_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
 import '../services/campus_balance_service.dart';
@@ -397,6 +398,7 @@ class LoginViewModel extends ChangeNotifier {
     }
     if (clearCachedData) {
       await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
+      await const FeatureSearchRepository().clearAll();
       _lastStudentId = '';
       await _settingsRepository.saveLastStudentId('');
       await _scheduleVm.clearAll();
@@ -595,6 +597,7 @@ class LoginViewModel extends ChangeNotifier {
         await _systemIntegration?.deleteVaultSecret('ids_student_id');
         await _systemIntegration?.deleteVaultSecret('ids_password');
         await _settingsRepository.clearCampusBalancesCache(savedId);
+        await const FeatureSearchRepository().clearAll();
 
         final nextSchedule =
             staged.schedule ?? const ScheduleResult(semester: '', courses: []);

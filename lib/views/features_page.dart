@@ -2,18 +2,24 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
+import '../models/student_affairs_models.dart';
+import '../repositories/feature_search_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
 import '../services/campus_pan_client_config.dart';
+import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
+import '../services/student_affairs_client.dart';
 import '../services/student_affairs_service.dart';
 import '../utils/open_external_link.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/campus_balance_card.dart';
 import '../widgets/donate_action_button.dart';
+import '../widgets/exam_overview_card.dart';
 import '../widgets/feature_search.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/reorderable_card_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/sync_diff_sheet.dart';
 import 'backup_page.dart';
@@ -24,6 +30,7 @@ import 'course_selection_page.dart';
 import 'custom_courses_page.dart';
 import 'donate_page.dart';
 import 'empty_classroom_page.dart';
+import 'exams_page.dart';
 import 'feature_onboarding_page.dart';
 import 'library_page.dart';
 import 'login_page.dart';
@@ -34,6 +41,7 @@ import 'schedule_fullscreen_page.dart';
 import 'school_calendar_page.dart';
 import 'semester_report_page.dart';
 import 'student_affairs_home_page.dart';
+import 'student_notice_pages.dart';
 import 'teacher_course_query_page.dart';
 import 'teaching_evaluation_page.dart';
 
@@ -41,11 +49,82 @@ import 'teaching_evaluation_page.dart';
 final _balanceServices = Expando<CampusBalanceService>();
 final _balanceServiceEpochs = Expando<int>();
 
-class FeaturesPage extends StatelessWidget {
-  const FeaturesPage({super.key, this.onOpenSettings});
+/// The cards row by row, until the user arranges them.
+const _defaultToolOrder = [
+  'feature_card_xg',
+  'feature_card_selection',
+  'feature_card_classroom',
+  'feature_card_teacher_course',
+  'feature_card_peer_schedule',
+  'feature_card_evaluation',
+  'feature_card_pan',
+  'feature_card_lost_found',
+  _mapToolId,
+  'feature_card_calendar',
+  'feature_card_library',
+  'feature_card_campus_portal',
+];
+const _mapToolId = 'feature_card_map';
+
+class FeaturesPage extends StatefulWidget {
+  const FeaturesPage({
+    super.key,
+    this.onOpenSettings,
+    this.onOpenScores,
+    this.createXgClient = StudentAffairsClient.new,
+  });
 
   /// Switches to the settings tab.
   final VoidCallback? onOpenSettings;
+
+  /// Switches to a part of the grades tab, see [ScoresPage.tab].
+  final ValueChanged<int>? onOpenScores;
+
+  /// Replaced in tests.
+  final StudentAffairsClient Function(NjustSession session) createXgClient;
+
+  @override
+  State<FeaturesPage> createState() => _FeaturesPageState();
+}
+
+class _FeaturesPageState extends State<FeaturesPage> {
+  static const _repository = FeatureSearchRepository();
+  static const _xgFunctionsMaxAge = Duration(days: 1);
+
+  List<XgFunction> _xgFunctions = const [];
+  bool _refreshingXg = false;
+
+  /// Shows the functions kept on the phone, and asks the school for them when
+  /// there are none yet or they are old.
+  Future<void> _loadXgFunctions() async {
+    final controller = AppScope.of(context);
+    final loginVm = controller.loginViewModel;
+    final studentId = loginVm.lastStudentId;
+    if (!PanDownloadService.isSupported || loginVm.isDemoMode) return;
+    final saved = await _repository.loadXgFunctions(studentId);
+    if (!mounted) return;
+    setState(() => _xgFunctions = saved?.functions ?? const []);
+    final isFresh = saved != null &&
+        DateTime.now().difference(saved.savedAt) < _xgFunctionsMaxAge;
+    if (isFresh || _refreshingXg || !loginVm.hasSessionCookies) return;
+
+    _refreshingXg = true;
+    final client = widget.createXgClient(controller.session);
+    try {
+      final groups = await loginVm.runWithAutoRelogin(client.loadFunctions);
+      await _repository.saveXgFunctions(studentId, groups);
+      final updated = await _repository.loadXgFunctions(studentId);
+      if (mounted && updated != null) {
+        setState(() => _xgFunctions = updated.functions);
+      }
+    } catch (e) {
+      // The search works without them; opening the system shows the reason.
+      controller.session.log.error('XG', '学工功能列表更新失败 ${e.runtimeType}');
+    } finally {
+      _refreshingXg = false;
+      client.close();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -187,6 +266,11 @@ class FeaturesPage extends StatelessWidget {
             onTap: () => _openPage(context, const CampusPortalPage()),
           ),
         ];
+        final toolById = {for (final tool in tools) tool.key.value: tool};
+        final toolIds = {
+          ...settingsVm.settings.toolOrder.where(toolById.containsKey),
+          ..._defaultToolOrder,
+        }.toList();
 
         return Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,
@@ -213,7 +297,14 @@ class FeaturesPage extends StatelessWidget {
               FeatureSearch(
                 liquidGlass: liquidGlass,
                 entries: [
-                  for (final tool in tools)
+                  FeatureSearchEntry(
+                    icon: Icons.event_note_outlined,
+                    title: context.l10n.navExams,
+                    location: context.l10n.navFeatures,
+                    keywords: '考试 倒计时 考场 座位 exam countdown room seat',
+                    onTap: () => ExamsPage.open(context),
+                  ),
+                  for (final tool in toolIds.map((id) => toolById[id]!))
                     FeatureSearchEntry(
                       icon: tool.icon,
                       title: tool.title,
@@ -221,12 +312,25 @@ class FeaturesPage extends StatelessWidget {
                       keywords: tool.keywords,
                       onTap: tool.onTap,
                     ),
+                  ..._xgEntries(context),
+                  ..._scoresEntries(context),
                   ..._scheduleMenuEntries(context),
                   ..._settingsEntries(context),
+                  ...portalSearchEntries(context),
                 ],
+                onStart: _loadXgFunctions,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    KeyedSubtree(
+                      key: controller.tourAnchors.featuresExamsCardKey,
+                      child: ExamOverviewCard(
+                        key: const ValueKey('exam_overview_card'),
+                        liquidGlass: liquidGlass,
+                        onTap: () => ExamsPage.open(context),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     ListenableBuilder(
                       listenable: controller.loginViewModel,
                       builder: (context, _) {
@@ -273,27 +377,41 @@ class FeaturesPage extends StatelessWidget {
                     const SizedBox(height: 14),
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text(
-                        context.l10n.featuresCommonServices,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                      child: Row(
+                        children: [
+                          Text(
+                            context.l10n.featuresCommonServices,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleSmall
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              context.l10n.featuresReorderHint,
+                              textAlign: TextAlign.end,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
                             ),
+                          ),
+                        ],
                       ),
                     ),
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: EdgeInsets.zero,
-                      itemCount: tools.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 10,
-                        mainAxisExtent: unifiedCardHeight,
+                    ReorderableCardGrid(
+                      ids: toolIds,
+                      itemExtent: unifiedCardHeight,
+                      anchors: {
+                        _mapToolId: controller.tourAnchors.featuresMapCardKey,
+                      },
+                      onReordered: (ids) => settingsVm.update(
+                        settingsVm.settings.copyWith(toolOrder: ids),
                       ),
-                      itemBuilder: (context, index) {
-                        final item = tools[index];
-                        final card = _FeatureToolCard(
+                      itemBuilder: (context, id) {
+                        final item = toolById[id]!;
+                        return _FeatureToolCard(
                           key: item.key,
                           icon: item.icon,
                           title: item.title,
@@ -303,12 +421,6 @@ class FeaturesPage extends StatelessWidget {
                           liquidGlass: liquidGlass,
                           onTap: item.onTap,
                         );
-                        return index == 0
-                            ? KeyedSubtree(
-                                key: controller.tourAnchors.featuresFirstToolKey,
-                                child: card,
-                              )
-                            : card;
                       },
                     ),
                     const SizedBox(height: 16),
@@ -330,6 +442,76 @@ class FeaturesPage extends StatelessWidget {
         );
       },
     );
+  }
+
+  /// Pages inside the student affairs system.
+  List<FeatureSearchEntry> _xgEntries(BuildContext context) {
+    if (!PanDownloadService.isSupported) return const [];
+    final l10n = context.l10n;
+    final session = AppScope.of(context).session;
+    final location = '${l10n.navFeatures} › ${l10n.featureXgTitle}';
+    Future<void> openWith(
+      Future<void> Function(StudentAffairsClient client) open,
+    ) async {
+      final client = widget.createXgClient(session);
+      try {
+        await open(client);
+      } finally {
+        client.close();
+      }
+    }
+
+    return [
+      FeatureSearchEntry(
+        icon: Icons.campaign_outlined,
+        title: l10n.xgNotices,
+        location: location,
+        keywords: '学工 通知 公告 消息 notice',
+        onTap: () => openWith(
+          (client) => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+              builder: (_) => StudentNoticesPage(client: client),
+            ),
+          ),
+        ),
+      ),
+      for (final function in _xgFunctions)
+        FeatureSearchEntry(
+          icon: xgFunctionIcon(function.url),
+          title: function.name,
+          location: location,
+          keywords: '',
+          onTap: () => openWith(
+            (client) => openXgFunction(
+              context,
+              client,
+              title: function.name,
+              url: function.url,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  List<FeatureSearchEntry> _scoresEntries(BuildContext context) {
+    final openScores = widget.onOpenScores;
+    if (openScores == null) return const [];
+    final l10n = context.l10n;
+    return [
+      for (final (tab, icon, title, keywords) in [
+        (0, Icons.analytics_outlined, l10n.scoresTabCourses, '成绩 绩点 均分 grades gpa'),
+        (1, Icons.translate_rounded, l10n.scoresTabCet, '英语 四级 六级 等级考试 cet english'),
+        (2, Icons.workspace_premium_outlined, l10n.scoresTabTranscript, '二课 第二课堂 素质 transcript'),
+      ])
+        FeatureSearchEntry(
+          icon: icon,
+          title: title,
+          location: l10n.navScores,
+          keywords: keywords,
+          onTap: () => openScores(tab),
+        ),
+    ];
   }
 
   /// Same actions as the menu at the top right of the schedule.
@@ -424,7 +606,7 @@ class FeaturesPage extends StatelessWidget {
         '小组件 桌面卡片 上课提醒 通知 闹钟 静音 widget reminder notification',
         () => _openPage(context, const ReminderWidgetSettingsPage()),
       ),
-      if (onOpenSettings case final openSettings?)
+      if (widget.onOpenSettings case final openSettings?)
         entry(
           Icons.palette_outlined,
           l10n.settingsTitle,
@@ -503,7 +685,7 @@ class _FeatureToolSpec {
     required this.onTap,
   });
 
-  final Key key;
+  final ValueKey<String> key;
   final String keywords;
   final IconData icon;
   final String title;

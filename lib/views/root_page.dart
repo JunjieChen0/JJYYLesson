@@ -38,6 +38,9 @@ class _RootPageState extends State<RootPage>
 
   /// 页面滑动中的小数页码，供底栏指示器跟手移动；空闲时为 null。
   final ValueNotifier<double?> _pagePosition = ValueNotifier<double?>(null);
+
+  /// The part of the grades tab on show.
+  final ValueNotifier<int> _scoresTab = ValueNotifier<int>(0);
   bool _checkedUpdate = false;
   bool _tourActive = false;
   bool _coveredByChildRoute = false;
@@ -81,6 +84,7 @@ class _RootPageState extends State<RootPage>
   void dispose() {
     _childReturnTimer?.cancel();
     _pagePosition.dispose();
+    _scoresTab.dispose();
     _controller?.onboardingService.removeListener(_onOnboardingChanged);
     _controller?.loginViewModel.removeListener(_onLoginChanged);
     _controller?.routeObserver.unsubscribe(this);
@@ -158,7 +162,7 @@ class _RootPageState extends State<RootPage>
       case AcademicUpdatesAction.viewScores:
         setState(() => _selectedIndex = 1);
       case AcademicUpdatesAction.viewExams:
-        setState(() => _selectedIndex = 2);
+        _openExams();
       case AcademicUpdatesAction.dismiss:
         break;
     }
@@ -305,6 +309,12 @@ class _RootPageState extends State<RootPage>
     });
   }
 
+  /// Back from the exams leads to the tools page, which holds their card.
+  void _openExams() {
+    setState(() => _selectedIndex = 2);
+    ExamsPage.open(context);
+  }
+
   Future<void> _checkPendingLaunchRoute() async {
     if (!mounted) return;
     final controller = AppScope.of(context);
@@ -317,7 +327,7 @@ class _RootPageState extends State<RootPage>
         break;
       case 'exams':
       case '/exams':
-        setState(() => _selectedIndex = 2);
+        _openExams();
         break;
       case 'schedule_week':
       case '/schedule':
@@ -330,7 +340,7 @@ class _RootPageState extends State<RootPage>
         break;
       case 'library':
       case '/library':
-        setState(() => _selectedIndex = 3);
+        setState(() => _selectedIndex = 2);
         Navigator.push(
           context,
           MaterialPageRoute<void>(builder: (_) => const LibraryPage()),
@@ -384,11 +394,6 @@ class _RootPageState extends State<RootPage>
           label: l10n.navScores,
         ),
         NavDestinationItem(
-          icon: Icons.event_note_outlined,
-          selectedIcon: Icons.event_note_rounded,
-          label: l10n.navExams,
-        ),
-        NavDestinationItem(
           icon: Icons.widgets_outlined,
           selectedIcon: Icons.widgets_rounded,
           label: l10n.navFeatures,
@@ -417,7 +422,7 @@ class _RootPageState extends State<RootPage>
             Scaffold(
               backgroundColor: liquidGlass ? Colors.transparent : null,
               extendBody: floating,
-              // Lifts tab pages' FABs (e.g. 新增考试) above the floating bar.
+              // Lifts tab pages' FABs above the floating bar.
               body: FloatingNavBodyInsets(
                 child: SwipeTabPager(
                   index: _selectedIndex,
@@ -428,10 +433,13 @@ class _RootPageState extends State<RootPage>
                   trackingPosition: _pagePosition,
                   children: [
                     const SchedulePage(),
-                    const ScoresPage(),
-                    const ExamsPage(),
+                    ScoresPage(tab: _scoresTab),
                     FeaturesPage(
-                      onOpenSettings: () => setState(() => _selectedIndex = 4),
+                      onOpenSettings: () => setState(() => _selectedIndex = 3),
+                      onOpenScores: (tab) {
+                        _scoresTab.value = tab;
+                        setState(() => _selectedIndex = 1);
+                      },
                     ),
                     const SettingsPage(),
                   ],
@@ -443,7 +451,6 @@ class _RootPageState extends State<RootPage>
                 itemKeys: [
                   null,
                   anchors.navScoresTabKey,
-                  anchors.navExamsTabKey,
                   anchors.navFeaturesTabKey,
                   anchors.navSettingsTabKey,
                 ],

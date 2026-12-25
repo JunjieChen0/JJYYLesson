@@ -78,6 +78,9 @@ class _FakePan {
   int scriptLoads = 0;
   bool keysExpired = false;
   int? listError;
+  (int, String)? loginError;
+  bool loginErrorOnce = false;
+  bool givesTicket = true;
   final loginBodies = <Map<String, dynamic>>[];
   final devices = <String?>{};
   final urls = <Uri>[];
@@ -126,7 +129,7 @@ class _FakePan {
       case '/v3.php/Cassso/beautify':
         return http.Response('', 302, headers: {
           'location': 'http://pan.njust.edu.cn/#/loginTransfer'
-              '?ticket=ST-1&service=http://pan.njust.edu.cn:8081/x',
+              '?ticket=${givesTicket ? 'ST-1' : 'empty'}&service=http://pan.njust.edu.cn:8081/x',
         });
       case '/v3.php/account/login':
         return _login(request);
@@ -142,6 +145,10 @@ class _FakePan {
     }
     expect(request.url.queryParameters['ticket'], 'ST-1');
     logins++;
+    if (loginError case (final code, final message)?) {
+      if (loginErrorOnce) loginError = null;
+      return _json(code, null, message);
+    }
     keysExpired = false;
     final body = jsonDecode(request.body) as Map<String, dynamic>;
     final rsa = PKCS1Encoding(RSAEngine())
@@ -319,6 +326,55 @@ void main() {
       throwsA(isA<IdsLoginException>()),
     );
     expect(pan.logins, 0);
+  });
+
+  for (final (code, message, isUnregistered) in [
+    (404001, '用户不存在', true),
+    (403102, '用户未激活', true),
+    (400100, '登录失败', false),
+    (400000, 'ticket 不存在', false),
+  ]) {
+    test('an account the drive refuses does not sign in forever ($message)',
+        () async {
+      pan.loginError = (code, message);
+      await expectLater(
+        service.listFolder(0),
+        throwsA(
+          isA<PanAccountRefusedException>()
+              .having((e) => e.isUnregistered, 'unregistered', isUnregistered),
+        ),
+      );
+      expect(pan.logins, isUnregistered ? 1 : 2);
+    });
+  }
+
+  test('a passing sign-in failure does not bother registered students',
+      () async {
+    pan
+      ..loginError = (400100, '登录失败')
+      ..loginErrorOnce = true;
+    expect((await service.listFolder(0)).entries, hasLength(2));
+    expect(pan.logins, 2);
+  });
+
+  test('signed in at CAS but no ticket means the drive refuses', () async {
+    pan.givesTicket = false;
+    await expectLater(
+      service.listFolder(0),
+      throwsA(isA<PanAccountRefusedException>()),
+    );
+  });
+
+  test('server and signature errors say nothing about the account', () async {
+    for (final code in [500001, 403002]) {
+      pan.loginError = (code, '用户不存在');
+      await expectLater(service.listFolder(0), throwsA(isA<PanApiException>()));
+    }
+    expect(pan.logins, 2);
+  });
+
+  test('the activation page is opened without anyone\'s identifiers', () {
+    expect(CampusPanService.activationUri.queryParameters.keys, ['EMAP_LANG']);
   });
 
   test('download links carry a valid signature', () async {

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/student_affairs_models.dart';
+import '../repositories/feature_search_repository.dart';
 import '../services/student_affairs_client.dart';
 import '../services/student_affairs_service.dart';
 import '../utils/open_external_link.dart';
@@ -77,6 +78,16 @@ class _StudentAffairsHomePageState extends State<StudentAffairsHomePage> {
     super.dispose();
   }
 
+  Future<XgHome> _load(StudentAffairsClient client) async {
+    final studentId = AppScope.of(context).loginViewModel.lastStudentId;
+    final home = await client.loadHome();
+    // The search on the tools page finds these without opening this page.
+    unawaited(
+      const FeatureSearchRepository().saveXgFunctions(studentId, home.groups),
+    );
+    return home;
+  }
+
   Future<void> _open(String title, String url) async {
     // Otherwise the keyboard comes back with this page.
     FocusScope.of(context).unfocus();
@@ -125,7 +136,7 @@ class _StudentAffairsHomePageState extends State<StudentAffairsHomePage> {
         body: XgLoader<XgHome>(
           key: _loader,
           client: client,
-          load: client.loadHome,
+          load: () => _load(client),
           onError: TextButton(
             onPressed: () => _openDesktopSite(context),
             child: Text(l10n.xgDesktopSite),

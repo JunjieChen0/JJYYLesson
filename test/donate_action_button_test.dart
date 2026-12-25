@@ -59,7 +59,7 @@ void main() {
     await openAndReturn();
     controller.loginViewModel.setAuthenticatedForTest(true);
     await tester.pumpAndSettle();
-    for (final tab in ['课表', '成绩', '考试', '功能', '设置']) {
+    for (final tab in ['课表', '成绩', '功能', '设置']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
       await openAndReturn();

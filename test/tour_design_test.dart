@@ -8,13 +8,15 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/l10n/l10n.dart';
 import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/views/campus_map_page.dart';
+import 'package:njust_schedule/views/exams_page.dart';
 import 'package:njust_schedule/views/feature_onboarding_page.dart';
 import 'package:njust_schedule/views/root_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _phone = Size(360, 740);
-const _stepCount = 10;
-const _toolsStep = 8;
+const _stepCount = 9;
+const _examsStep = 6;
+const _toolsStep = 7;
 
 final _overlay = find.byKey(const ValueKey('interactive_feature_tour_overlay'));
 final _hole = find.byKey(const ValueKey('tour_spotlight_hole'));
@@ -121,6 +123,18 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('实操引导 ${_toolsStep + 1}/$_stepCount'), findsOneWidget);
+  });
+
+  testWidgets('the exams step opens the exams and moves on after them', (
+    tester,
+  ) async {
+    await startTour(tester, skippedSteps: _examsStep - 1);
+    await tester.tapAt(tester.getCenter(_hole));
+    await tester.pumpAndSettle();
+    expect(find.byType(ExamsPage), findsOneWidget);
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('实操引导 $_toolsStep/$_stepCount'), findsOneWidget);
   });
 
   testWidgets('back closes the tour instead of the app', (tester) async {

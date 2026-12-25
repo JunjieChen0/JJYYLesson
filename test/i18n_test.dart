@@ -109,8 +109,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.settingsViewModel.settings.language, AppLanguage.system);
-    expect(find.text('Exams'), findsWidgets);
-    expect(find.text('考试'), findsNothing);
+    expect(find.text('Grades'), findsWidgets);
+    expect(find.text('成绩'), findsNothing);
   });
 
   test('non-widget labels follow the global appL10n language', () {

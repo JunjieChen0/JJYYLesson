@@ -227,6 +227,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get examsTitle => 'Exam countdown';
 
   @override
+  String get examsNext => 'Next exam';
+
+  @override
+  String examsCount(int count) {
+    return '$count upcoming';
+  }
+
+  @override
   String get examsAdd => 'Add exam';
 
   @override
@@ -742,6 +750,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get panLogin => 'Sign in';
+
+  @override
+  String get panNotActivated =>
+      'You have not opened a campus cloud drive yet. Agree to it on the school\'s registration page, then come back and retry.';
+
+  @override
+  String get panMaybeNotActivated =>
+      'The drive did not accept this account. If you have not opened a campus cloud drive yet, do that first, then retry.';
+
+  @override
+  String get panActivate => 'Open an account';
 
   @override
   String get panRetry => 'Retry';
@@ -2404,7 +2423,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard15 =>
-      'Tap the top-bar button to cycle day / week / semester views, long-press to pick one, and tap the title to return to today. Swipe left/right to switch pages such as Grades and Exams; on the schedule, horizontal swipes change weeks, so long-press first and then drag to switch pages. You can also swipe along the bottom bar.';
+      'Tap the top-bar button to cycle day / week / semester views, long-press to pick one, and tap the title to return to today. Swipe left/right to switch pages such as Grades and Tools; on the schedule, horizontal swipes change weeks, so long-press first and then drag to switch pages. You can also swipe along the bottom bar.';
 
   @override
   String get onboard14 => 'Three views and swipe paging';
@@ -4000,7 +4019,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour22 =>
-      'Maps, calendar, free classrooms, course evaluation, library and more are all on this page, and the search box at the top finds them by name. Open \"Campus map\" to try one; when you come back, the tour moves on.';
+      'Maps, calendar, free classrooms, course evaluation, library and more are all on this page, and the search box at the top finds them by name. Hold a card to move it. Open \"Campus map\" to try one; when you come back, the tour moves on.';
 
   @override
   String get interactiveFeatureTour21 => 'Try the campus tools';
@@ -4010,27 +4029,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour19 =>
-      'Tap \"Tools\" at the bottom for free classrooms, campus maps, the calendar, lost & found, friends\' free time and the service directory.';
+      'Tap \"Tools\" at the bottom for exams, free classrooms, campus maps, the calendar, lost & found, friends\' free time and the service directory.';
 
   @override
   String get interactiveFeatureTour18 => 'Open the NJUST campus toolbox';
 
   @override
-  String get interactiveFeatureTour17 => 'Tap \"Add exam\" →';
-
-  @override
-  String get interactiveFeatureTour16 =>
-      '\"Add exam\" at the bottom right lets you add quizzes or level tests. They get pre-exam reminders too and show up on the calendar.';
-
-  @override
-  String get interactiveFeatureTour15 => 'Add a custom exam';
-
-  @override
-  String get interactiveFeatureTour14 => 'Tap the highlighted \"Exams\" →';
+  String get interactiveFeatureTour14 => 'Open the highlighted exam card →';
 
   @override
   String get interactiveFeatureTour13 =>
-      'Tap \"Exams\" at the bottom (or swipe left from Grades) to see rooms, seats, start times and countdowns.';
+      'The top of Tools shows your next exam with its countdown, time, room and seat. Open it to see them all. \"Add exam\" inside lets you add quizzes or level tests; they get pre-exam reminders too and show up on the calendar.';
 
   @override
   String get interactiveFeatureTour12 => 'Check exam countdowns';
@@ -6336,6 +6345,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get featureSearchEmpty => 'No matching feature. Try another word';
+
+  @override
+  String get featuresReorderHint => 'Hold a card to move it';
+
+  @override
+  String get featureSearchRecent => 'Recent searches';
+
+  @override
+  String get featureSearchClearRecent => 'Clear';
 
   @override
   String get featureSearchInScheduleMenu => 'Schedule › More actions';

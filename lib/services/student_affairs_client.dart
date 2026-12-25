@@ -273,6 +273,18 @@ class StudentAffairsClient {
     return json['data'];
   }
 
+  /// Everything the system offers, grouped the way the school does.
+  Future<List<XgFunctionGroup>> loadFunctions() async {
+    await signIn();
+    return [
+      for (final group
+          in xgMaps(await send(XgApi.hall, 'GET', 'service/list')))
+        if (XgFunctionGroup.fromJson(group) case final parsed
+            when parsed.functions.isNotEmpty)
+          parsed,
+    ];
+  }
+
   Future<XgHome> loadHome() async {
     await signIn();
     final favoritesLoad = _optional(
@@ -287,17 +299,12 @@ class StudentAffairsClient {
       ),
     );
     final noticesLoad = _optional(loadNotices(1, pageSize: 3));
-    final groups = await send(XgApi.hall, 'GET', 'service/list');
+    final groups = await loadFunctions();
     final favorites = await favoritesLoad;
     final todos = await todosLoad;
     final notices = await noticesLoad;
     return XgHome(
-      groups: [
-        for (final group in xgMaps(groups))
-          if (XgFunctionGroup.fromJson(group) case final parsed
-              when parsed.functions.isNotEmpty)
-            parsed,
-      ],
+      groups: groups,
       favorites: [
         for (final item in xgMaps(favorites))
           if (XgFunction.fromJson(item) case final function

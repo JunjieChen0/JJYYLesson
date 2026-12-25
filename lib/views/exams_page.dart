@@ -16,6 +16,26 @@ import '../widgets/liquid_glass.dart';
 class ExamsPage extends StatelessWidget {
   const ExamsPage({super.key});
 
+  static const _routeName = '/exams';
+
+  /// Opens the page, unless it is the one on screen already: widgets and
+  /// notifications may ask for it again.
+  static void open(BuildContext context) {
+    final navigator = Navigator.of(context);
+    String? current;
+    navigator.popUntil((route) {
+      current = route.settings.name;
+      return true;
+    });
+    if (current == _routeName) return;
+    navigator.push(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: _routeName),
+        builder: (_) => const ExamsPage(),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
@@ -36,7 +56,7 @@ class ExamsPage extends StatelessWidget {
         }
         final exams = vm.allExams;
 
-        return Scaffold(
+        final page = Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,
           appBar: AppBar(
             flexibleSpace:
@@ -47,18 +67,15 @@ class ExamsPage extends StatelessWidget {
               AppAboutActionButton(key: ValueKey('about_action_exams')),
             ],
           ),
-          floatingActionButton: KeyedSubtree(
-            key: controller.tourAnchors.examsAddFabKey,
-            child: FloatingActionButton.extended(
-              onPressed: () async {
-                final created = await ExamEditorDialog.show(context);
-                if (created != null) {
-                  await vm.addCustomExam(created);
-                }
-              },
-              icon: const Icon(Icons.add),
-              label: Text(context.l10n.examsAdd),
-            ),
+          floatingActionButton: FloatingActionButton.extended(
+            onPressed: () async {
+              final created = await ExamEditorDialog.show(context);
+              if (created != null) {
+                await vm.addCustomExam(created);
+              }
+            },
+            icon: const Icon(Icons.add),
+            label: Text(context.l10n.examsAdd),
           ),
           body: exams.isEmpty
               ? Center(child: Text(context.l10n.examsEmpty))
@@ -139,6 +156,11 @@ class ExamsPage extends StatelessWidget {
                     );
                   },
                 ),
+        );
+        if (!liquidGlass) return page;
+        return Stack(
+          fit: StackFit.expand,
+          children: [const LiquidGlassBackdrop(), page],
         );
       },
     );
