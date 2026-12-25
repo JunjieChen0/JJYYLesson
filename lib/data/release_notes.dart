@@ -41,6 +41,26 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.4.0',
+      versionCode: 20400,
+      title: '校园云盘、南理学工+ 和第二成绩单',
+      highlights: [
+        '新增校园云盘：在应用内浏览和下载文件，没开通的账号会转到学校的开通页面',
+        '新增南理学工+：查看待办和通知，在应用内请假',
+        '成绩页新增第二成绩单，替换原来的学分进度',
+        '考试移到功能页顶部，直接显示最近一场的倒计时，底部导航改为四项',
+        '功能页可搜索二级页面并记住最近搜索，长按卡片可拖动调整顺序',
+      ],
+      titleEn: 'Cloud drive, student affairs and second transcript',
+      highlightsEn: [
+        'Campus cloud drive: browse and download your files in the app; accounts without a drive are sent to the page where the school opens one',
+        'Student affairs+: see to-dos and notices, and request leave in the app',
+        'Grades now include the second transcript, in place of credit progress',
+        'Exams moved to the top of Tools, showing the countdown to the next one; the bottom bar has four tabs',
+        'The Tools search also finds pages inside other pages and remembers recent searches; hold a card to move it',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.8',
       versionCode: 20308,
       title: '新手引导更好用',
