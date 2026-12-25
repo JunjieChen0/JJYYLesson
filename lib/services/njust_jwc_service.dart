@@ -24,6 +24,10 @@ class NjustJwcService {
 
   final NjustSession session;
 
+  /// Called by [fetchSchedule] once the semester is known, before the slower
+  /// printed schedule arrives.
+  void Function(String semester)? onSemesterKnown;
+
   static final Uri scheduleUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/xskb/xskb_list.do?Ves632DSdyV=NEW_XSD_PYGL',
   );
@@ -137,6 +141,10 @@ class NjustJwcService {
       source: 'bkjw',
       extraDataListHtmls: extraDataListHtmls,
     );
+
+    if (parsed.result.semester.isNotEmpty) {
+      onSemesterKnown?.call(parsed.result.semester);
+    }
 
     final printResult = await _tryFetchSchedulePrintExport(
       semester: effectiveSemester.isNotEmpty
@@ -1193,6 +1201,9 @@ class NjustJwcService {
     if (html.contains('wengine-auth') ||
         (html.contains('webvpn.njust.edu.cn') && html.contains('cas_login'))) {
       throw IdsLoginException(appL10n.svcJwc77);
+    }
+    if (NjustSession.isSchoolErrorPage(html)) {
+      throw JwcServerErrorException(appL10n.svcJwcServerError);
     }
     final hasValidContent = html.contains('kbtable') ||
         html.contains('dataList') ||

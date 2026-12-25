@@ -9735,6 +9735,12 @@ abstract class AppLocalizations {
   /// **'教务登录态已失效，请重新登录'**
   String get svcJwc75;
 
+  /// No description provided for @svcJwcServerError.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务系统暂时出错，请稍后重试'**
+  String get svcJwcServerError;
+
   /// No description provided for @svcJwc13.
   ///
   /// In zh, this message translates to:

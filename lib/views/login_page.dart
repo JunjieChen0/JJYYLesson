@@ -410,6 +410,7 @@ class _LoginPageState extends State<LoginPage> {
                           // Saving a new password requires CAS to have
                           // actually checked it.
                           verifyCredentials: remember && !reusingVerifiedSaved,
+                          reuseSession: !widget.isGate && reusingVerifiedSaved,
                         );
                         var passwordNotSaved = false;
                         if (ok) {

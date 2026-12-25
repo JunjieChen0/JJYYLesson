@@ -247,6 +247,80 @@ void main() {
     expect(session.logins, 1);
   });
 
+  group('when JWC answers with a server error', () {
+    const serverError = JwcServerErrorException('教务系统暂时出错');
+
+    test('waits for the running sign-in and reads again', () async {
+      final (controller, session) = await _create();
+      final vm = controller.loginViewModel;
+      final gate = session.gate = Completer<void>();
+      final signIn = vm.trySilentIdsRelogin();
+      var attempts = 0;
+
+      final request = vm.runWithAutoRelogin(() async {
+        attempts++;
+        if (!session.valid) throw serverError;
+        return 'data';
+      });
+      await pumpEventQueue();
+      expect(attempts, 1);
+      gate.complete();
+
+      expect(await signIn, isTrue);
+      expect(await request, 'data');
+      expect(attempts, 2);
+      expect(session.logins, 1);
+    });
+
+    test('still signs in when the session turns out to be gone', () async {
+      final (controller, session) = await _create();
+      var failed = false;
+
+      final res = await controller.loginViewModel.runWithAutoRelogin(() {
+        if (!failed) {
+          failed = true;
+          throw serverError;
+        }
+        return fetch(session);
+      });
+
+      expect(res, 'data');
+      expect(session.logins, 1);
+    });
+
+    test('gives up after a single retry without signing in', () async {
+      final (controller, session) = await _create();
+      var attempts = 0;
+
+      await expectLater(
+        controller.loginViewModel.runWithAutoRelogin<void>(() async {
+          attempts++;
+          throw serverError;
+        }),
+        throwsA(same(serverError)),
+      );
+      expect(attempts, 2);
+      expect(session.logins, 0);
+    });
+
+    test('does not read again after logging out', () async {
+      final (controller, _) = await _create();
+      final vm = controller.loginViewModel;
+      var attempts = 0;
+
+      final pending = expectLater(
+        vm.runWithAutoRelogin<void>(() async {
+          attempts++;
+          throw serverError;
+        }),
+        throwsA(same(serverError)),
+      );
+      await vm.logout();
+      await pending;
+      expect(attempts, 1);
+    });
+  });
+
   test('logging out during auto sign-in does not restore the session',
       () async {
     final (controller, session) = await _create();

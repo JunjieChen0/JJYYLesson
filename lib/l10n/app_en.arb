@@ -1623,6 +1623,7 @@
   "svcJwc77": "WebVPN session expired. Please sign in again.",
   "svcJwc76": "The academic system returned its sign-in page (no valid session). Sign in again or switch to WebVPN.",
   "svcJwc75": "Academic system sign-in expired. Please sign in again.",
+  "svcJwcServerError": "The academic system has a temporary error. Try again later.",
   "svcJwc13": "Couldn't find the grades table on the academic page (page title: {p0})",
   "svcJwc2": "Couldn't find the schedule table on the academic page (page title: {p0})",
   "svcIds23": "Too many redirects. Check your network or proxy settings.",

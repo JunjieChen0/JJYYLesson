@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../l10n/l10n.dart';
@@ -239,7 +241,22 @@ class LoginViewModel extends ChangeNotifier {
 
   /// 执行 [action]；会话过期时用已保存的密码自动登录一次并重试一次。
   /// 无法自动登录时抛出原来的 [IdsLoginException]，由调用方提示用户登录。
+  ///
+  /// 教务在重新登录的瞬间会返回学校的错误页，此时等登录结束后再执行一次。
   Future<T> runWithAutoRelogin<T>(Future<T> Function() action) async {
+    final epoch = _sessionEpoch;
+    try {
+      return await _runWithRelogin(action);
+    } on JwcServerErrorException {
+      await (_silentReloginInFlight ?? Future<void>.delayed(_serverErrorDelay));
+      if (_sessionEpoch != epoch) rethrow;
+    }
+    return _runWithRelogin(action);
+  }
+
+  static const _serverErrorDelay = Duration(seconds: 1);
+
+  Future<T> _runWithRelogin<T>(Future<T> Function() action) async {
     final epoch = _sessionEpoch;
     final reloginCount = _silentReloginCount;
     try {
@@ -420,6 +437,7 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   /// [signedInSession]：已通过微信登录的会话，此时不使用密码。
+  /// [reuseSession]：同一账号先用现有会话同步，失效时才重新登录。
   Future<bool> loginAndSyncAll({
     required String studentId,
     required String password,
@@ -430,6 +448,7 @@ class LoginViewModel extends ChangeNotifier {
     bool forceIdsLogin = false,
     bool verifyCredentials = false,
     NjustSession? signedInSession,
+    bool reuseSession = false,
   }) async {
     if (_accountType == AccountType.graduate) {
       _errorMessage = appL10n.loginVmGraduateUnsupported;
@@ -437,6 +456,12 @@ class LoginViewModel extends ChangeNotifier {
       return false;
     }
 
+    // 上次同步出错时完整登录一次，避免一直停在有问题的会话上。
+    final canReuse = reuseSession &&
+        _errorMessage == null &&
+        _isAuthenticated &&
+        !_isDemoMode &&
+        hasSessionCookies;
     _isBusy = true;
     _manualLoginInProgress = true;
     _errorMessage = null;
@@ -474,6 +499,15 @@ class LoginViewModel extends ChangeNotifier {
       _isDemoMode = prevIsDemoMode;
     }
 
+    var reusing = false;
+    Future<void> signIn() => _session.login(
+          username: studentId,
+          password: password,
+          captcha: captcha,
+          forceIdsLogin: forceIdsLogin,
+          verifyCredentials: verifyCredentials || !sameAccount,
+        );
+
     try {
       _applyNetworkSettings();
 
@@ -490,14 +524,11 @@ class LoginViewModel extends ChangeNotifier {
             .loadFromJsonString(signedInSession.cookieJar.toJsonString());
         _session.currentStudentId = trimmedId;
         _session.lastLoginVerifiedCredentials = false;
+      } else if (canReuse && savedId == trimmedId) {
+        _session.lastLoginVerifiedCredentials = false;
+        reusing = true;
       } else {
-        await _session.login(
-          username: studentId,
-          password: password,
-          captcha: captcha,
-          forceIdsLogin: forceIdsLogin,
-          verifyCredentials: verifyCredentials || !sameAccount,
-        );
+        await signIn();
       }
 
       if (sameAccount) {
@@ -512,14 +543,24 @@ class LoginViewModel extends ChangeNotifier {
           _session.cookieJar.toJsonString(),
         );
 
-        final syncOk = await _performJwcSync(
-          syncSchedule: syncSchedule,
-          syncScores: syncScores,
-          syncExams: syncExams,
-          successPrefix: appL10n.loginVmLoginSynced,
-          allowScheduleDiff: !_isDemoMode,
-          accountChanged: false,
-        );
+        Future<bool> sync() => _performJwcSync(
+              syncSchedule: syncSchedule,
+              syncScores: syncScores,
+              syncExams: syncExams,
+              successPrefix: appL10n.loginVmLoginSynced,
+              allowScheduleDiff: !_isDemoMode,
+              accountChanged: false,
+            );
+        bool syncOk;
+        try {
+          syncOk = await sync();
+        } on IdsLoginException {
+          if (!reusing) rethrow;
+          _statusMessage = appL10n.loginVmConnecting;
+          notifyListeners();
+          await signIn();
+          syncOk = await sync();
+        }
         if (!syncOk) {
           return false;
         }
@@ -865,8 +906,6 @@ class LoginViewModel extends ChangeNotifier {
   }) async {
     final jwc = _jwcFactory(_session);
     var scheduleSourceTag = '';
-    final errors = <String>[];
-    final warnings = <String>[];
 
     final prevSchedule = _scheduleVm.schedule;
     final prevScores = accountChanged
@@ -900,25 +939,78 @@ class LoginViewModel extends ChangeNotifier {
     var detectedNewScores = const <ScoreEntry>[];
     var detectedNewExams = const <ExamEntry>[];
 
-    if (syncSchedule) {
-      _statusMessage = appL10n.loginVmFetchingSchedule;
+    // 学校服务器时常卡住几秒，各项同时请求，避免逐项累加等待时间。
+    // 状态文字显示仍未完成的第一项。
+    final pending = <String>[
+      if (syncSchedule) appL10n.loginVmFetchingSchedule,
+      if (syncScores) appL10n.loginVmFetchingScores,
+      if (syncScores) appL10n.loginVmFetchingCet,
+      if (syncExams) appL10n.loginVmFetchingExams,
+    ];
+    void showPending() {
+      if (pending.isEmpty) return;
+      _statusMessage = pending.first;
       notifyListeners();
+    }
+
+    Future<void> track(String label, Future<void> Function() fetch) async {
       try {
-        final rawSchedule =
-            await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
-        DateTime? jxzlStart;
-        try {
-          jxzlStart = await jwc.fetchSemesterStartDateFromJxzl(
-            semester: rawSchedule.semester,
-          );
-        } on IdsLoginException {
-          rethrow;
-        } catch (e) {
-          _session.log.warn('SYNC', '教学周历抓取警告: $e');
-        }
-        if (jxzlStart == null) {
-          warnings.add(appL10n.loginVmJxzlNotSynced);
-        }
+        await fetch();
+      } finally {
+        pending.remove(label);
+        showPending();
+      }
+    }
+
+    // 校历和考试只需要学期，不必等整张课表；课表抓取失败时为 null。
+    final semesterKnown = Completer<String?>();
+    semesterKnown.future.ignore();
+    void setSemester(String? semester) {
+      if (!semesterKnown.isCompleted) semesterKnown.complete(semester);
+    }
+
+    Future<ScheduleResult> fetchRawSchedule() async {
+      try {
+        final raw = await jwc.fetchSchedule(catalog: _scheduleVm.catalog);
+        setSemester(raw.semester);
+        return raw;
+      } on IdsLoginException catch (e) {
+        if (!semesterKnown.isCompleted) semesterKnown.completeError(e);
+        rethrow;
+      } catch (_) {
+        setSemester(null);
+        rethrow;
+      }
+    }
+
+    Future<DateTime?> fetchSemesterStart() async {
+      final semester = await semesterKnown.future;
+      if (semester == null) return null;
+      try {
+        return await jwc.fetchSemesterStartDateFromJxzl(semester: semester);
+      } on IdsLoginException {
+        rethrow;
+      } catch (e) {
+        _session.log.warn('SYNC', '教学周历抓取警告: $e');
+        return null;
+      }
+    }
+
+    String? scheduleError;
+    String? scoresError;
+    String? jxzlWarning;
+    String? cetWarning;
+    String? examsWarning;
+
+    Future<void> stageSchedule() async {
+      try {
+        jwc.onSemesterKnown = setSemester;
+        final rawFuture = fetchRawSchedule();
+        final startFuture = fetchSemesterStart();
+        await Future.wait([rawFuture, startFuture]);
+        final rawSchedule = await rawFuture;
+        final jxzlStart = await startFuture;
+        if (jxzlStart == null) jxzlWarning = appL10n.loginVmJxzlNotSynced;
         final scheduleDecision = SyncMergePolicy.decideSchedule(
           previous: prevSchedule,
           fetched: rawSchedule,
@@ -951,13 +1043,11 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.error('SYNC', '课表抓取失败: $e');
-        errors.add(appL10n.loginVmScheduleFetchFailed('$e'));
+        scheduleError = appL10n.loginVmScheduleFetchFailed('$e');
       }
     }
 
-    if (syncScores) {
-      _statusMessage = appL10n.loginVmFetchingScores;
-      notifyListeners();
+    Future<void> stageScores() async {
       try {
         final scores = await jwc.fetchScores();
         detectedNewScores = ScheduleDiffService.diffNewScores(
@@ -978,11 +1068,11 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.error('SYNC', '成绩抓取失败: $e');
-        errors.add(appL10n.loginVmScoresFetchFailed('$e'));
+        scoresError = appL10n.loginVmScoresFetchFailed('$e');
       }
+    }
 
-      _statusMessage = appL10n.loginVmFetchingCet;
-      notifyListeners();
+    Future<void> stageCetScores() async {
       try {
         final cetScores = await jwc.fetchCetScores();
         final cetDecision = SyncMergePolicy.decideCetScores(
@@ -998,18 +1088,17 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.warn('SYNC', '四六级/等级成绩抓取警告: $e');
-        warnings.add(appL10n.loginVmCetNotSynced);
+        cetWarning = appL10n.loginVmCetNotSynced;
       }
     }
 
-    if (syncExams) {
-      _statusMessage = appL10n.loginVmFetchingExams;
-      notifyListeners();
+    Future<void> stageExams() async {
       try {
-        final examSemester =
-            (stagedSchedule != null && stagedSchedule.semester.isNotEmpty)
-                ? stagedSchedule.semester
-                : (!accountChanged ? prevSchedule.semester : '');
+        final semester =
+            (syncSchedule ? await semesterKnown.future : null) ?? '';
+        final examSemester = semester.isNotEmpty
+            ? semester
+            : (!accountChanged ? prevSchedule.semester : '');
         final rawExams = await jwc.fetchExams(
           semester: examSemester.isNotEmpty ? examSemester : null,
         );
@@ -1032,9 +1121,21 @@ class LoginViewModel extends ChangeNotifier {
         rethrow;
       } catch (e) {
         _session.log.warn('SYNC', '考试安排抓取警告: $e');
-        warnings.add(appL10n.loginVmExamsNotSynced('$e'));
+        examsWarning = appL10n.loginVmExamsNotSynced('$e');
       }
     }
+
+    showPending();
+    // 登录失效时也等全部请求结束再抛出，避免重新登录期间旧请求仍在进行。
+    await Future.wait([
+      if (syncSchedule) track(appL10n.loginVmFetchingSchedule, stageSchedule),
+      if (syncScores) track(appL10n.loginVmFetchingScores, stageScores),
+      if (syncScores) track(appL10n.loginVmFetchingCet, stageCetScores),
+      if (syncExams) track(appL10n.loginVmFetchingExams, stageExams),
+    ]);
+
+    final errors = [?scheduleError, ?scoresError];
+    final warnings = [?jxzlWarning, ?cetWarning, ?examsWarning];
 
     return (
       schedule: stagedSchedule,

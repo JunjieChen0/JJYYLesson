@@ -5483,6 +5483,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get svcJwc75 => '教务登录态已失效，请重新登录';
 
   @override
+  String get svcJwcServerError => '教务系统暂时出错，请稍后重试';
+
+  @override
   String svcJwc13(Object p0) {
     return '未能从教务页面解析到成绩表格（页面标题: $p0）';
   }

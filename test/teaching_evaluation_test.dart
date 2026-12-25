@@ -54,6 +54,10 @@ class _FakeJwcServer {
   bool ignoreSave = false;
   bool listDown = false;
   bool expired = false;
+
+  /// Reads answered with the error page of the school before JWC works again.
+  int errorPages = 0;
+  bool errorAfterSave = false;
   bool redirectSave = false;
   bool shareRow = false;
   String? brokenEdit;
@@ -73,6 +77,17 @@ class _FakeJwcServer {
   Future<http.Response> handle(http.Request req) async {
     if (expired) return _html('<form id="pwdFromId"></form>');
     final path = req.url.path;
+    if (path.endsWith('errorTips500.html')) {
+      return http.Response.bytes(
+        utf8.encode(_schoolErrorPage),
+        200,
+        headers: {'content-type': 'text/html'},
+      );
+    }
+    if (errorPages > 0) {
+      errorPages--;
+      return _toErrorPage();
+    }
     if (path.endsWith('xspj_find.do')) return _html(_find());
     if (path.endsWith('xspj_list.do')) {
       if (listDown) throw http.ClientException('offline');
@@ -95,6 +110,15 @@ class _FakeJwcServer {
     if (path.endsWith('xspj_save.do')) return _save(req.body);
     return http.Response('unexpected ${req.url}', 404);
   }
+
+  /// JWC hides its server errors behind this page, which answers with 200.
+  static http.Response _toErrorPage() => http.Response('', 302, headers: {
+        'location': 'https://error.njust.edu.cn/errorpage/errorTips500.html',
+      });
+
+  static const _schoolErrorPage = '<html><head><meta charset="UTF-8">'
+      '<title>出错啦</title></head><body><div class="error-page">'
+      '<img id="errorImg" alt="500"></div></body></html>';
 
   String _find() => '''
 <table><tr><th>序号</th><th>学年学期</th><th>评价分类</th><th>评价批次</th>
@@ -171,6 +195,7 @@ $extraControl
         };
     }
     if (dropResponse) throw http.ClientException('offline');
+    if (errorAfterSave) return _toErrorPage();
     return _html(saveAlert.isEmpty ? '' : "<script>alert('$saveAlert');</script>");
   }
 }
@@ -293,6 +318,14 @@ void main() {
       );
     });
 
+    test('the error page of the school is not a missing list', () async {
+      server.errorPages = 1;
+      await expectLater(
+        service.fetchOverview(),
+        throwsA(isA<JwcServerErrorException>()),
+      );
+    });
+
     for (final control in [
       '<textarea name="py"></textarea>',
       '<input type="text" name="yzm">',
@@ -386,6 +419,15 @@ void main() {
 
       expect(result.state, EvaluationSendState.confirmed);
       expect(server.posts, hasLength(1));
+    });
+
+    test('a server error after saving never re-sends the form', () async {
+      server.errorAfterSave = true;
+      final (task, form) = await open();
+      final result = await service.send(task, _answer(form), submit: true);
+
+      expect(server.posts, hasLength(1));
+      expect(result.state, EvaluationSendState.confirmed);
     });
 
     test('a 307 redirect never re-sends the form', () async {
@@ -694,6 +736,25 @@ void main() {
         expect(find.textContaining('已提交 1 份，停在「测试课程乙」'), findsOneWidget);
         expect(find.text('已提交 1/3'), findsOneWidget);
       });
+    });
+
+    testWidgets('recovers by itself from a passing server error',
+        (tester) async {
+      server.errorPages = 1;
+      await pump(tester, const TeachingEvaluationPage());
+      expect(find.text('测试课程甲'), findsOneWidget);
+      expect(find.textContaining('加载失败'), findsNothing);
+    });
+
+    testWidgets('a lasting server error is named as such', (tester) async {
+      server.errorPages = 1000;
+      await pump(tester, const TeachingEvaluationPage());
+      expect(find.text('加载失败：教务系统暂时出错，请稍后重试'), findsOneWidget);
+
+      server.errorPages = 0;
+      await tester.tap(find.text('重试'));
+      await tester.pumpAndSettle();
+      expect(find.text('测试课程甲'), findsOneWidget);
     });
 
     testWidgets('an expired session offers signing in', (tester) async {

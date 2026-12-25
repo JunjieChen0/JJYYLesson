@@ -206,6 +206,22 @@ void main() {
       );
     });
 
+    test('ending on the error page of the school is not a sign-in', () async {
+      final school = _School();
+      final session = NjustSession(client: school.client);
+      await session.completeQrLogin(await session.startQrLogin());
+      expect(await session.renewFromTicket(), isTrue);
+
+      school.mainPage = '<html><title>出错啦</title><div class="error-page">'
+          '<img id="errorImg" alt="500"></div></html>';
+      expect(await session.renewFromTicket(), isFalse);
+      final fresh = NjustSession(client: school.client);
+      await expectLater(
+        fresh.completeQrLogin(await fresh.startQrLogin()),
+        throwsA(isA<IdsLoginException>()),
+      );
+    });
+
     test('renews the session only while the school ticket is valid', () async {
       final school = _School();
       final session = NjustSession(client: school.client);

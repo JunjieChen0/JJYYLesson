@@ -3763,6 +3763,7 @@
   "svcJwc77": "WebVPN 会话已失效，请重新登录",
   "svcJwc76": "教务系统返回登录页（未建立有效教务会话），请重新登录或切换 WebVPN",
   "svcJwc75": "教务登录态已失效，请重新登录",
+  "svcJwcServerError": "教务系统暂时出错，请稍后重试",
   "svcJwc13": "未能从教务页面解析到成绩表格（页面标题: {p0}）",
   "@svcJwc13": {
     "placeholders": {

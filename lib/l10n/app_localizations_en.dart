@@ -5659,6 +5659,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Academic system sign-in expired. Please sign in again.';
 
   @override
+  String get svcJwcServerError =>
+      'The academic system has a temporary error. Try again later.';
+
+  @override
   String svcJwc13(Object p0) {
     return 'Couldn\'t find the grades table on the academic page (page title: $p0)';
   }

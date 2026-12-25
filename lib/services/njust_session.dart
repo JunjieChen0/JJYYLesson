@@ -31,6 +31,17 @@ class IdsLoginException implements Exception {
   String toString() => message;
 }
 
+/// JWC failed on its side and sent the error page of the school instead.
+///
+/// It does this for a moment while the same account signs in again, so reading
+/// once more usually works.
+class JwcServerErrorException extends FormatException {
+  const JwcServerErrorException(super.message);
+
+  @override
+  String toString() => message;
+}
+
 @visibleForTesting
 class PreparedIdsForm {
   const PreparedIdsForm({
@@ -344,7 +355,7 @@ class NjustSession {
             ? await _establishBkjwViaWebVpn()
             : await _followClientRedirectIfNeeded(entry);
         final verifiedHtml = _decodeResponse(verifiedRes.response);
-        if (!isUnauthenticatedBkjwHtml(verifiedHtml) &&
+        if (!_isSignedOutOrErrorHtml(verifiedHtml) &&
             !_looksLikeCasPageMarkers(verifiedHtml) &&
             !_isCasLoginHtml(verifiedHtml, verifiedRes.finalUri)) {
           currentStudentId = user;
@@ -380,7 +391,7 @@ class NjustSession {
             !_isCasLoginHtml(entryHtml, entry.finalUri)) {
           final vpnBkjw = await _establishBkjwViaWebVpn();
           final vpnHtml = _decodeResponse(vpnBkjw.response);
-          if (!isUnauthenticatedBkjwHtml(vpnHtml) &&
+          if (!_isSignedOutOrErrorHtml(vpnHtml) &&
               !_looksLikeCasPageMarkers(vpnHtml) &&
               !_isCasLoginHtml(vpnHtml, vpnBkjw.finalUri)) {
             currentStudentId = user;
@@ -429,7 +440,7 @@ class NjustSession {
                 entry.finalUri.path.contains('framework'))) {
           final resolvedEntry = await _followClientRedirectIfNeeded(entry);
           final resolvedHtml = _decodeResponse(resolvedEntry.response);
-          if (!isUnauthenticatedBkjwHtml(resolvedHtml) &&
+          if (!_isSignedOutOrErrorHtml(resolvedHtml) &&
               !_looksLikeCasPageMarkers(resolvedHtml) &&
               !_isCasLoginHtml(resolvedHtml, resolvedEntry.finalUri)) {
             currentStudentId = user;
@@ -710,7 +721,7 @@ class NjustSession {
     final html = _decodeResponse(result.response);
     return result.response.statusCode == 200 &&
         !isTrustedIdsUri(result.finalUri) &&
-        !isUnauthenticatedBkjwHtml(html) &&
+        !_isSignedOutOrErrorHtml(html) &&
         !_looksLikeCasPageMarkers(html);
   }
 
@@ -732,7 +743,7 @@ class NjustSession {
         html_parser.parse(finalHtml).querySelector('title')?.text.trim() ?? '';
     final finalCookies = cookieJar.cookieNamesFor(finalBkjwResult.finalUri);
 
-    if (isUnauthenticatedBkjwHtml(finalHtml) ||
+    if (_isSignedOutOrErrorHtml(finalHtml) ||
         _looksLikeCasPageMarkers(finalHtml) ||
         _isCasLoginHtml(finalHtml, finalBkjwResult.finalUri)) {
       log.error(
@@ -1180,6 +1191,14 @@ class NjustSession {
         lower.contains('name="randomcode"');
     return hasVerifyForm || hasLoginInputs;
   }
+
+  /// The page every system of the school shows for its server errors. It
+  /// answers with 200, so only the content tells.
+  static bool isSchoolErrorPage(String html) =>
+      html.contains('class="error-page"') && html.contains('id="errorImg"');
+
+  static bool _isSignedOutOrErrorHtml(String html) =>
+      isUnauthenticatedBkjwHtml(html) || isSchoolErrorPage(html);
 
   /// Returns true only when [uri] points to the official HTTPS CAS host
   /// (`https://ids.njust.edu.cn`, optionally wrapped via WebVPN HTTPS).
