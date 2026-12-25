@@ -1138,7 +1138,9 @@ class NjustSession {
     final host = nextUri.host.toLowerCase();
 
     if (nextUri.scheme == 'http' &&
-        (host == 'ids.njust.edu.cn' || host == 'ehall2.njust.edu.cn')) {
+        (host == 'ids.njust.edu.cn' ||
+            host == 'ehall2.njust.edu.cn' ||
+            host == 'szfz.njust.edu.cn')) {
       nextUri = Uri(
         scheme: 'https',
         userInfo: nextUri.userInfo.isNotEmpty ? nextUri.userInfo : null,

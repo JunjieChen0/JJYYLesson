@@ -3,7 +3,6 @@ import 'package:html/parser.dart' as html_parser;
 
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
-import '../models/curriculum_progress.dart';
 import '../models/public_course_query.dart';
 import '../models/week_spec.dart';
 import 'njust_jwc_service.dart';
@@ -16,9 +15,6 @@ class NjustPublicQueryService {
 
   final NjustSession session;
 
-  static final Uri curriculumPlanUri = Uri.parse(
-    'https://bkjw.njust.edu.cn/njlgdx/pyfa/pyfa_query',
-  );
   static final Uri teacherQueryUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_teacher',
   );
@@ -31,113 +27,6 @@ class NjustPublicQueryService {
   static final Uri courseTimetableIfrUri = Uri.parse(
     'https://bkjw.njust.edu.cn/njlgdx/kbcx/kbxx_kc_ifr',
   );
-
-  /// Fetches the student's execution plan (`pyfa_query`) from JWC and extracts credit targets.
-  Future<CurriculumTargetConfig?> fetchCurriculumPlanTargets() async {
-    final html = await session.getHtml(
-      curriculumPlanUri,
-      headers: {
-        'Referer': session.resolveTargetUri(NjustJwcService.xsMainUri).toString(),
-      },
-    );
-    NjustJwcService.assertValidJwcPage(html, pageLabel: '培养方案');
-    return parseCurriculumPlanHtml(html);
-  }
-
-  /// Parses QiangZhi execution plan (`pyfa_query`) HTML credit summary tables,
-  /// accumulating multi-row modules within the same category instead of overwriting.
-  static CurriculumTargetConfig? parseCurriculumPlanHtml(String html) {
-    final doc = html_parser.parse(html);
-    var totalTarget = 0.0;
-    var requiredTarget = 0.0;
-    var electiveTarget = 0.0;
-    final categoryTargets = Map<String, double>.from(
-      CurriculumTargetConfig.defaultCategoryTargets,
-    );
-    final seenCategories = <String>{};
-    var foundAny = false;
-
-    void accumulateCategory(String cat, double value) {
-      if (seenCategories.add(cat)) {
-        categoryTargets[cat] = value;
-      } else {
-        categoryTargets[cat] = (categoryTargets[cat] ?? 0.0) + value;
-      }
-      foundAny = true;
-    }
-
-    for (final row in doc.querySelectorAll('table tr')) {
-      final cells = row
-          .querySelectorAll('th, td')
-          .map((e) => e.text.replaceAll(RegExp(r'\s+'), ' ').trim())
-          .where((e) => e.isNotEmpty)
-          .toList();
-      if (cells.length < 2) continue;
-
-      final label = cells.first;
-      final nums = <double>[];
-      for (final cell in cells.skip(1)) {
-        final m = RegExp(r'(\d+(?:\.\d+)?)').firstMatch(cell);
-        if (m != null) {
-          final v = double.tryParse(m.group(1)!);
-          if (v != null && v > 0 && v <= 300) {
-            nums.add(v);
-          }
-        }
-      }
-      if (nums.isEmpty) continue;
-      final value = nums.first;
-
-      if (RegExp(r'总计|合计|毕业最低|最低总学分').hasMatch(label)) {
-        if (value >= 80) {
-          totalTarget = value;
-          foundAny = true;
-        }
-      } else if (label.contains('必修')) {
-        requiredTarget += value;
-        foundAny = true;
-      } else if (label.contains('选修') && !label.contains('通识')) {
-        electiveTarget += value;
-        foundAny = true;
-      }
-
-      if (label.contains('通识') || label.contains('素质')) {
-        accumulateCategory('通识素质', value);
-      } else if (label.contains('体育')) {
-        accumulateCategory('体育', value);
-      } else if (label.contains('思政') || label.contains('思想政治')) {
-        accumulateCategory('思政', value);
-      } else if (label.contains('外语') || label.contains('英语')) {
-        accumulateCategory('外语', value);
-      } else if (label.contains('实验') || label.contains('实践')) {
-        accumulateCategory('实验实践', value);
-      } else if (label.contains('数学') ||
-          label.contains('数理') ||
-          label.contains('自然科学')) {
-        accumulateCategory('数理基础', value);
-      } else if (label.contains('专业')) {
-        accumulateCategory('专业课', value);
-      }
-    }
-
-    if (!foundAny) return null;
-    final catSum = categoryTargets.values.fold<double>(0, (a, b) => a + b);
-    final resolvedTotal = totalTarget > 0
-        ? totalTarget
-        : (requiredTarget + electiveTarget > 0
-            ? requiredTarget + electiveTarget
-            : (catSum > 0 ? catSum : 165.0));
-    return CurriculumTargetConfig(
-      totalRequiredCredits: resolvedTotal,
-      requiredCourseCredits:
-          requiredTarget > 0 ? requiredTarget : (resolvedTotal * 0.7),
-      electiveCourseCredits:
-          electiveTarget > 0 ? electiveTarget : (resolvedTotal * 0.3),
-      categoryTargets: categoryTargets,
-      syncedFromJwc: true,
-      updatedAtIso: DateTime.now().toIso8601String(),
-    );
-  }
 
   /// Loads the school-wide teacher list (`select#jg0101id`) from the
   /// `kbxx_teacher` form, together with the term the form preselects.

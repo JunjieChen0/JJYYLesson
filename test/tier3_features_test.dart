@@ -16,7 +16,6 @@ import 'package:njust_schedule/repositories/exams_repository.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/repositories/scores_repository.dart';
 import 'package:njust_schedule/services/background_sync_service.dart';
-import 'package:njust_schedule/services/curriculum_progress_service.dart';
 import 'package:njust_schedule/services/demo_mode_service.dart';
 import 'package:njust_schedule/services/semester_report_service.dart';
 import 'package:njust_schedule/services/widget_schedule_evaluator.dart';
@@ -24,7 +23,6 @@ import 'package:njust_schedule/views/backup_page.dart';
 import 'package:njust_schedule/views/login_page.dart';
 import 'package:njust_schedule/views/scores_page.dart';
 import 'package:njust_schedule/views/semester_report_page.dart';
-import 'package:njust_schedule/widgets/credit_progress_view.dart';
 import 'package:njust_schedule/widgets/webdav_backup_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -236,7 +234,7 @@ void main() {
       expect(find.byType(WebDavBackupCard), findsOneWidget);
     });
 
-    testWidgets('editing credit targets in demo mode does not touch saved targets', (tester) async {
+    testWidgets('demo mode shows a sample second transcript', (tester) async {
       await tester.binding.setSurfaceSize(const Size(400, 1600));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final controller = await AppController.create(
@@ -254,27 +252,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('学分进度'));
+      await tester.tap(find.text('第二成绩单'));
       await tester.pumpAndSettle();
 
-      tester
-          .widget<CreditProgressView>(find.byType(CreditProgressView))
-          .onEditTargets();
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find
-            .descendant(
-              of: find.byType(AlertDialog),
-              matching: find.byType(TextField),
-            )
-            .first,
-        '999',
-      );
-      await tester.tap(find.text('保存'));
-      await tester.pumpAndSettle();
-
-      final saved = await CurriculumProgressService.loadTargets();
-      expect(saved.totalRequiredCredits, isNot(999));
+      expect(find.text('6.5'), findsOneWidget);
+      expect(find.text('示例劳动实践'), findsOneWidget);
+      expect(find.text('下载第二成绩单（PDF）'), findsNothing);
     });
 
     test('demo data is never pushed to native widgets or reminders', () async {

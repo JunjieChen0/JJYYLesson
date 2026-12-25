@@ -1060,29 +1060,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsFeedbackSent => 'Feedback sent — thanks!';
 
   @override
-  String get scoresDemoNoImport =>
-      'Curriculum import isn\'t available in demo mode';
-
-  @override
-  String scoresPlanImported(String total) {
-    return 'Imported curriculum credit requirements (graduation target: $total credits)';
-  }
-
-  @override
-  String get scoresPlanNotParsed =>
-      'Couldn\'t find the credit summary; kept your current targets';
-
-  @override
-  String scoresSessionUnauthorized(String message) {
-    return 'Session expired or sign-in required: $message';
-  }
-
-  @override
-  String scoresPlanFetchFailed(String error) {
-    return 'Failed to fetch curriculum: $error';
-  }
-
-  @override
   String get scoresTitle => 'Grades & GPA';
 
   @override
@@ -1095,12 +1072,112 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresTabCet => 'CET & tests';
 
   @override
-  String scoresTabCetCount(int count) {
-    return 'CET & tests ($count)';
+  String get scoresTabTranscript => '2nd transcript';
+
+  @override
+  String get stNeedsLogin => 'Sign in to see your second transcript';
+
+  @override
+  String get stNetworkError =>
+      'Could not reach the second transcript system. Check your network and try again.';
+
+  @override
+  String get stOpenFailed =>
+      'The second transcript cannot be opened right now. Please try again later.';
+
+  @override
+  String stHttpError(int status) {
+    return 'The second transcript system is unavailable ($status)';
   }
 
   @override
-  String get scoresTabProgress => 'Credits';
+  String get stPageChanged =>
+      'The school changed its page, so the second transcript cannot be shown for now';
+
+  @override
+  String get stWebHint =>
+      'On the web version, view your second transcript in the browser';
+
+  @override
+  String get stCredits => 'Quality development credits';
+
+  @override
+  String get stLevelPass => 'Pass';
+
+  @override
+  String get stLevelGood => 'Good';
+
+  @override
+  String get stLevelExcellent => 'Excellent';
+
+  @override
+  String stToNext(String credits, String level) {
+    return '$credits more credits to reach $level';
+  }
+
+  @override
+  String get stTopReached => 'Highest level reached';
+
+  @override
+  String stTotalHours(String hours) {
+    return '$hours hours in total';
+  }
+
+  @override
+  String get stContests => 'Contest awards';
+
+  @override
+  String get stLabour => 'Labour practice';
+
+  @override
+  String get stExperiments => 'Innovative open experiments';
+
+  @override
+  String get stProjects => 'Innovation practice';
+
+  @override
+  String stExperimentInfo(String projects, String hours) {
+    return '$projects projects · $hours hours';
+  }
+
+  @override
+  String stAverage(String score) {
+    return 'Avg $score';
+  }
+
+  @override
+  String get stActivities => 'Activity hours';
+
+  @override
+  String get stNoActivities => 'No recognised activities yet';
+
+  @override
+  String get stAllYears => 'All';
+
+  @override
+  String stHours(String hours) {
+    return '$hours h';
+  }
+
+  @override
+  String stYear(String year) {
+    return 'Year $year';
+  }
+
+  @override
+  String get stDownload => 'Download the transcript (PDF)';
+
+  @override
+  String get stFileName => 'Second transcript.pdf';
+
+  @override
+  String get stNote =>
+      'School note: when one work wins several awards, only the highest counts.';
+
+  @override
+  String scoresTabCetCount(int count) {
+    return 'CET & tests ($count)';
+  }
 
   @override
   String scoresListSummary(int count, String sort) {
@@ -1346,21 +1423,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String scoresPoints(String value) {
     return '$value';
   }
-
-  @override
-  String get scoresTargetsTitle => 'Graduation credit targets';
-
-  @override
-  String get scoresTargetTotal => 'Total credits';
-
-  @override
-  String get scoresTargetRequired => 'Required';
-
-  @override
-  String get scoresTargetElective => 'Electives';
-
-  @override
-  String get scoresTargetCategories => 'Targets for the 7 course categories';
 
   @override
   String login46(Object p0) {
@@ -4186,65 +4248,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appAboutDialog0 => 'About';
-
-  @override
-  String creditProgressView23(Object p0) {
-    return '$p0 credits to go';
-  }
-
-  @override
-  String get creditProgressView22 => 'Met';
-
-  @override
-  String creditProgressView20(Object p0, Object p1) {
-    return '$p0 / $p1 credits done';
-  }
-
-  @override
-  String creditProgressView19(Object p0, Object p1, Object p2) {
-    return '$p0 done (+$p1 in progress) / $p2';
-  }
-
-  @override
-  String get creditProgressView18 =>
-      'Note: minimum credits per category vary by major. Defaults follow a 165-credit engineering template; tap \"Update from academic curriculum\" above or adjust manually to match your year and major.';
-
-  @override
-  String creditProgressView17(Object p0, Object p1) {
-    return 'Progress in 7 course categories (retakes de-duplicated · $p0 passed, $p1 in progress)';
-  }
-
-  @override
-  String get creditProgressView16 => 'Edit credit targets';
-
-  @override
-  String get creditProgressView15 => 'Update from academic curriculum';
-
-  @override
-  String get creditProgressView14 => 'Elective credits';
-
-  @override
-  String get creditProgressView13 => 'Required / practice';
-
-  @override
-  String get creditProgressView12 => 'Left to graduate';
-
-  @override
-  String get creditProgressView11 => 'In progress this term';
-
-  @override
-  String get creditProgressView10 => 'Credits earned';
-
-  @override
-  String get creditProgressView9 =>
-      'Based on a local curriculum template (adjust any time)';
-
-  @override
-  String get creditProgressView8 =>
-      'Based on the academic curriculum credit requirements';
-
-  @override
-  String get creditProgressView7 => 'Credit completion & graduation progress';
 
   @override
   String get perpetualCalendarSheet22 => 'View that day\'s schedule';

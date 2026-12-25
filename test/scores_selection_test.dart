@@ -1,10 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:njust_schedule/app/app_scope.dart';
-import 'package:njust_schedule/models/course_category_catalog.dart';
-import 'package:njust_schedule/models/curriculum_progress.dart';
 import 'package:njust_schedule/models/score_entry.dart';
-import 'package:njust_schedule/services/curriculum_progress_service.dart';
 import 'package:njust_schedule/views/scores_page.dart';
 import 'package:njust_schedule/viewmodels/scores_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -67,14 +64,6 @@ void main() {
     expect(summary.gpa4Scale, 4);
     expect(summary.passedCredits, 4);
     expect(summary.passedCount, 2);
-
-    final progress = CurriculumProgressService.compute(
-      scores: [_major, _elective],
-      currentCourses: const [],
-      catalog: CourseCategoryCatalog.empty,
-      targets: const CurriculumTargetConfig(),
-    );
-    expect(progress.completedTotalCredits, 4);
   });
 
   test('ticks made by the user survive a sync in both directions', () {

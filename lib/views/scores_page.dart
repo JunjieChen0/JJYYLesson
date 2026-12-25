@@ -3,15 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/cet_score_entry.dart';
-import '../models/curriculum_progress.dart';
 import '../models/score_entry.dart';
-import '../services/curriculum_progress_service.dart';
-import '../services/njust_jwc_service.dart';
-import '../services/njust_session.dart';
 import '../viewmodels/scores_view_model.dart';
 import '../widgets/app_about_dialog.dart';
-import '../widgets/credit_progress_view.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/second_transcript_view.dart';
 import '../views/semester_report_page.dart';
 import '../views/teaching_evaluation_page.dart';
 import '../widgets/donate_action_button.dart';
@@ -26,18 +22,6 @@ class ScoresPage extends StatefulWidget {
 class _ScoresPageState extends State<ScoresPage> {
   int _tabIndex = 0;
   final TextEditingController _searchController = TextEditingController();
-  CurriculumTargetConfig _targetConfig = const CurriculumTargetConfig();
-  bool _syncingPlan = false;
-
-  @override
-  void initState() {
-    super.initState();
-    CurriculumProgressService.loadTargets().then((cfg) {
-      if (mounted) {
-        setState(() => _targetConfig = cfg);
-      }
-    });
-  }
 
   @override
   void dispose() {
@@ -49,72 +33,6 @@ class _ScoresPageState extends State<ScoresPage> {
     if (sem == ScoresViewModel.allSemesters) return context.l10n.scoresAllSemesters;
     if (sem == ScoresViewModel.otherSemester) return context.l10n.scoresOtherSemester;
     return sem;
-  }
-
-  Future<void> _importCurriculumPlan(BuildContext context) async {
-    final controller = AppScope.of(context);
-    if (controller.loginViewModel.isDemoMode) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.scoresDemoNoImport)),
-      );
-      return;
-    }
-    setState(() => _syncingPlan = true);
-    try {
-      final jwc = NjustJwcService(controller.session);
-      final parsed = await controller.loginViewModel
-          .runWithAutoRelogin(jwc.fetchCurriculumPlanTargets);
-      if (parsed != null) {
-        await CurriculumProgressService.saveTargets(parsed);
-        if (mounted) {
-          setState(() => _targetConfig = parsed);
-        }
-        if (context.mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                context.l10n.scoresPlanImported(parsed.totalRequiredCredits.toStringAsFixed(0)),
-              ),
-            ),
-          );
-        }
-      } else if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.scoresPlanNotParsed)),
-        );
-      }
-    } on IdsLoginException catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.scoresSessionUnauthorized(e.message))),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.scoresPlanFetchFailed('$e'))),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _syncingPlan = false);
-    }
-  }
-
-  Future<void> _editCurriculumTargets(BuildContext context) async {
-    final updated = await showDialog<CurriculumTargetConfig>(
-      context: context,
-      builder: (_) => _CurriculumTargetEditDialog(initial: _targetConfig),
-    );
-    if (updated != null) {
-      // In demo mode the edit is shown but never overwrites the real targets.
-      if (context.mounted &&
-          !AppScope.of(context).loginViewModel.isDemoMode) {
-        await CurriculumProgressService.saveTargets(updated);
-      }
-      if (mounted) {
-        setState(() => _targetConfig = updated);
-      }
-    }
   }
 
   @override
@@ -142,6 +60,44 @@ class _ScoresPageState extends State<ScoresPage> {
             vm.searchQuery.isEmpty) {
           _searchController.clear();
         }
+
+        final tabs = SegmentedButton<int>(
+          showSelectedIcon: false,
+          style: ButtonStyle(
+            padding: WidgetStateProperty.all(
+              const EdgeInsets.symmetric(horizontal: 6),
+            ),
+          ),
+          segments: [
+            ButtonSegment<int>(
+              value: 0,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(context.l10n.scoresTabCourses),
+              ),
+            ),
+            ButtonSegment<int>(
+              value: 1,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  cetScores.isNotEmpty
+                      ? context.l10n.scoresTabCetCount(cetScores.length)
+                      : context.l10n.scoresTabCet,
+                ),
+              ),
+            ),
+            ButtonSegment<int>(
+              value: 2,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(context.l10n.scoresTabTranscript),
+              ),
+            ),
+          ],
+          selected: {_tabIndex},
+          onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
+        );
 
         return Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,
@@ -180,46 +136,10 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
             ],
           ),
-          body: ListView(
+          body: _tabIndex == 2 ? _buildTranscriptTab(tabs) : ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
-              SegmentedButton<int>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  padding: WidgetStateProperty.all(
-                    const EdgeInsets.symmetric(horizontal: 6),
-                  ),
-                ),
-                segments: [
-                  ButtonSegment<int>(
-                    value: 0,
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(context.l10n.scoresTabCourses),
-                    ),
-                  ),
-                  ButtonSegment<int>(
-                    value: 1,
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        cetScores.isNotEmpty
-                            ? context.l10n.scoresTabCetCount(cetScores.length)
-                            : context.l10n.scoresTabCet,
-                      ),
-                    ),
-                  ),
-                  ButtonSegment<int>(
-                    value: 2,
-                    label: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(context.l10n.scoresTabProgress),
-                    ),
-                  ),
-                ],
-                selected: {_tabIndex},
-                onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
-              ),
+              tabs,
               const SizedBox(height: 12),
               if (_tabIndex == 0) ...[
                 _buildScoresHeroCard(
@@ -290,7 +210,7 @@ class _ScoresPageState extends State<ScoresPage> {
                       showSemesterTag: vm.selectedSemester == ScoresViewModel.allSemesters,
                     ),
                 ],
-              ] else if (_tabIndex == 1) ...[
+              ] else ...[
                 _buildCetHeroCard(
                   context,
                   cetSummary: cetSummary,
@@ -330,20 +250,6 @@ class _ScoresPageState extends State<ScoresPage> {
                 else
                   for (final entry in cetScores)
                     _buildCetCard(context, entry, liquidGlass: liquidGlass),
-              ] else ...[
-                CreditProgressView(
-                  summary: CurriculumProgressService.compute(
-                    scores: vm.baseScores,
-                    currentCourses: scheduleVm.schedule.courses,
-                    catalog: scheduleVm.catalog,
-                    targets: _targetConfig,
-                  ),
-                  liquidGlass: liquidGlass,
-                  isDark: isDark,
-                  syncingPlan: _syncingPlan,
-                  onImportFromJwc: () => _importCurriculumPlan(context),
-                  onEditTargets: () => _editCurriculumTargets(context),
-                ),
               ],
             ],
           ),
@@ -351,6 +257,13 @@ class _ScoresPageState extends State<ScoresPage> {
       },
     );
   }
+
+  Widget _buildTranscriptTab(Widget tabs) => Column(
+        children: [
+          Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: tabs),
+          const Expanded(child: SecondTranscriptView()),
+        ],
+      );
 
   Widget _buildScoresHeroCard(
     BuildContext context, {
@@ -1743,167 +1656,5 @@ class _ScoresPageState extends State<ScoresPage> {
       return credit.toStringAsFixed(0);
     }
     return credit.toStringAsFixed(1);
-  }
-}
-
-class _CurriculumTargetEditDialog extends StatefulWidget {
-  const _CurriculumTargetEditDialog({required this.initial});
-
-  final CurriculumTargetConfig initial;
-
-  @override
-  State<_CurriculumTargetEditDialog> createState() =>
-      _CurriculumTargetEditDialogState();
-}
-
-class _CurriculumTargetEditDialogState
-    extends State<_CurriculumTargetEditDialog> {
-  late final TextEditingController _totalCtrl;
-  late final TextEditingController _reqCtrl;
-  late final TextEditingController _elecCtrl;
-  late final Map<String, TextEditingController> _catCtrls;
-
-  @override
-  void initState() {
-    super.initState();
-    final cfg = widget.initial;
-    _totalCtrl = TextEditingController(
-      text: cfg.totalRequiredCredits.toStringAsFixed(1),
-    );
-    _reqCtrl = TextEditingController(
-      text: cfg.requiredCourseCredits.toStringAsFixed(1),
-    );
-    _elecCtrl = TextEditingController(
-      text: cfg.electiveCourseCredits.toStringAsFixed(1),
-    );
-    _catCtrls = {
-      for (final cat in CurriculumProgressService.orderedCategories)
-        cat: TextEditingController(
-          text: (cfg.categoryTargets[cat] ?? 0).toStringAsFixed(1),
-        ),
-    };
-  }
-
-  @override
-  void dispose() {
-    _totalCtrl.dispose();
-    _reqCtrl.dispose();
-    _elecCtrl.dispose();
-    for (final ctrl in _catCtrls.values) {
-      ctrl.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(context.l10n.scoresTargetsTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: _totalCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: context.l10n.scoresTargetTotal,
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _reqCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.scoresTargetRequired,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _elecCtrl,
-                    keyboardType:
-                        const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      labelText: context.l10n.scoresTargetElective,
-                      border: const OutlineInputBorder(),
-                      isDense: true,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                context.l10n.scoresTargetCategories,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-            ),
-            const SizedBox(height: 8),
-            ..._catCtrls.entries.map(
-              (entry) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: TextField(
-                  controller: entry.value,
-                  keyboardType:
-                      const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    labelText: entry.key,
-                    border: const OutlineInputBorder(),
-                    isDense: true,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(context.l10n.commonCancel),
-        ),
-        FilledButton(
-          onPressed: () {
-            final cfg = widget.initial;
-            final nextCats = <String, double>{
-              for (final entry in _catCtrls.entries)
-                entry.key:
-                    double.tryParse(entry.value.text.trim()) ??
-                        (cfg.categoryTargets[entry.key] ?? 0),
-            };
-            Navigator.pop(
-              context,
-              CurriculumTargetConfig(
-                totalRequiredCredits:
-                    double.tryParse(_totalCtrl.text.trim()) ??
-                        cfg.totalRequiredCredits,
-                requiredCourseCredits:
-                    double.tryParse(_reqCtrl.text.trim()) ??
-                        cfg.requiredCourseCredits,
-                electiveCourseCredits:
-                    double.tryParse(_elecCtrl.text.trim()) ??
-                        cfg.electiveCourseCredits,
-                categoryTargets: nextCats,
-                syncedFromJwc: cfg.syncedFromJwc,
-                updatedAtIso: DateTime.now().toIso8601String(),
-              ),
-            );
-          },
-          child: Text(context.l10n.commonSave),
-        ),
-      ],
-    );
   }
 }

@@ -9,13 +9,11 @@ import '../models/cet_score_entry.dart';
 import '../models/classroom_availability.dart';
 import '../models/course_block_data.dart';
 import '../models/course_category_catalog.dart';
-import '../models/curriculum_progress.dart';
 import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/teaching_calendar.dart';
 import '../models/week_spec.dart';
-import 'njust_public_query_service.dart';
 import 'njust_session.dart';
 import 'schedule_xls_parser.dart';
 import '../l10n/l10n.dart';
@@ -2576,13 +2574,6 @@ class NjustJwcService {
       hasExplicitSections: hasExplicitSections,
     );
   }
-
-  /// Backward-compatible forwarders to [NjustPublicQueryService].
-  Future<CurriculumTargetConfig?> fetchCurriculumPlanTargets() =>
-      NjustPublicQueryService(session).fetchCurriculumPlanTargets();
-
-  static CurriculumTargetConfig? parseCurriculumPlanHtml(String html) =>
-      NjustPublicQueryService.parseCurriculumPlanHtml(html);
 }
 
 class _DataListSlot {

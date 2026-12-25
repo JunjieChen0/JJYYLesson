@@ -1018,27 +1018,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsFeedbackSent => '反馈已发送，感谢你的建议！';
 
   @override
-  String get scoresDemoNoImport => '演示模式下不可从教务导入培养方案';
-
-  @override
-  String scoresPlanImported(String total) {
-    return '已导入教务培养方案学分要求（毕业总目标 $total 学分）';
-  }
-
-  @override
-  String get scoresPlanNotParsed => '教务页面暂未解析到学分汇总表，已保留当前目标设置';
-
-  @override
-  String scoresSessionUnauthorized(String message) {
-    return '会话未授权或需登录：$message';
-  }
-
-  @override
-  String scoresPlanFetchFailed(String error) {
-    return '拉取培养方案失败：$error';
-  }
-
-  @override
   String get scoresTitle => '成绩与绩点';
 
   @override
@@ -1051,12 +1030,107 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresTabCet => '四六级 / 考级';
 
   @override
-  String scoresTabCetCount(int count) {
-    return '四六级 / 考级 ($count)';
+  String get scoresTabTranscript => '第二成绩单';
+
+  @override
+  String get stNeedsLogin => '登录统一认证后即可查看第二成绩单';
+
+  @override
+  String get stNetworkError => '连接第二成绩单系统失败，请检查网络后重试';
+
+  @override
+  String get stOpenFailed => '第二成绩单暂时无法打开，请稍后重试';
+
+  @override
+  String stHttpError(int status) {
+    return '第二成绩单系统暂时无法访问（$status）';
   }
 
   @override
-  String get scoresTabProgress => '学分进度';
+  String get stPageChanged => '学校的页面格式有变化，暂时无法显示第二成绩单';
+
+  @override
+  String get stWebHint => '网页版请在浏览器中查看第二成绩单';
+
+  @override
+  String get stCredits => '素质发展学分';
+
+  @override
+  String get stLevelPass => '合格';
+
+  @override
+  String get stLevelGood => '良好';
+
+  @override
+  String get stLevelExcellent => '优秀';
+
+  @override
+  String stToNext(String credits, String level) {
+    return '再得 $credits 学分可达到$level';
+  }
+
+  @override
+  String get stTopReached => '已达到最高等级';
+
+  @override
+  String stTotalHours(String hours) {
+    return '累计 $hours 学时';
+  }
+
+  @override
+  String get stContests => '竞赛获奖';
+
+  @override
+  String get stLabour => '劳动实践';
+
+  @override
+  String get stExperiments => '创新性开放实验';
+
+  @override
+  String get stProjects => '综合创新实践';
+
+  @override
+  String stExperimentInfo(String projects, String hours) {
+    return '$projects 个项目 · $hours 学时';
+  }
+
+  @override
+  String stAverage(String score) {
+    return '平均 $score';
+  }
+
+  @override
+  String get stActivities => '学时清单';
+
+  @override
+  String get stNoActivities => '还没有认定的活动';
+
+  @override
+  String get stAllYears => '全部';
+
+  @override
+  String stHours(String hours) {
+    return '$hours 学时';
+  }
+
+  @override
+  String stYear(String year) {
+    return '$year 年度';
+  }
+
+  @override
+  String get stDownload => '下载第二成绩单（PDF）';
+
+  @override
+  String get stFileName => '第二成绩单.pdf';
+
+  @override
+  String get stNote => '学校说明：同一成果获多个奖励时，按最高奖励折算学分。';
+
+  @override
+  String scoresTabCetCount(int count) {
+    return '四六级 / 考级 ($count)';
+  }
 
   @override
   String scoresListSummary(int count, String sort) {
@@ -1298,21 +1372,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String scoresPoints(String value) {
     return '$value 分';
   }
-
-  @override
-  String get scoresTargetsTitle => '设置毕业要求学分';
-
-  @override
-  String get scoresTargetTotal => '总学分要求';
-
-  @override
-  String get scoresTargetRequired => '必修要求';
-
-  @override
-  String get scoresTargetElective => '选修要求';
-
-  @override
-  String get scoresTargetCategories => '7 大课程类别目标学分';
 
   @override
   String login46(Object p0) {
@@ -4053,63 +4112,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get appAboutDialog0 => '关于';
-
-  @override
-  String creditProgressView23(Object p0) {
-    return '还差 $p0 学分';
-  }
-
-  @override
-  String get creditProgressView22 => '已达标';
-
-  @override
-  String creditProgressView20(Object p0, Object p1) {
-    return '已修 $p0 / $p1 学分';
-  }
-
-  @override
-  String creditProgressView19(Object p0, Object p1, Object p2) {
-    return '已修 $p0 (+在修 $p1) / $p2';
-  }
-
-  @override
-  String get creditProgressView18 =>
-      '说明：各专业培养方案对各类别最低学分要求不同，默认目标按工科 165 学分模板估算，可点击上方“从教务培养方案更新”或手动调整以匹配你的年级专业。';
-
-  @override
-  String creditProgressView17(Object p0, Object p1) {
-    return '七大课程类别进度（已去重重修学分 · 已修 $p0 门，在修 $p1 门）';
-  }
-
-  @override
-  String get creditProgressView16 => '编辑学分目标';
-
-  @override
-  String get creditProgressView15 => '从教务培养方案更新';
-
-  @override
-  String get creditProgressView14 => '选修学分';
-
-  @override
-  String get creditProgressView13 => '必修 / 实践';
-
-  @override
-  String get creditProgressView12 => '距毕业还差';
-
-  @override
-  String get creditProgressView11 => '本学期在修';
-
-  @override
-  String get creditProgressView10 => '已修获学分';
-
-  @override
-  String get creditProgressView9 => '基于本地培养方案模板统计（可随时微调）';
-
-  @override
-  String get creditProgressView8 => '已结合教务培养方案学分要求统计';
-
-  @override
-  String get creditProgressView7 => '学分完成度与毕业进度';
 
   @override
   String get perpetualCalendarSheet22 => '查看当天课表';

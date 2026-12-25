@@ -230,18 +230,24 @@ class XgMessage extends StatelessWidget {
 class XgLoader<T> extends StatefulWidget {
   const XgLoader({
     super.key,
-    required this.client,
+    this.client,
     required this.load,
     required this.builder,
     this.onError,
+    this.loginHint,
+    this.describeError = describeXgError,
   });
 
-  final StudentAffairsClient client;
+  final StudentAffairsClient? client;
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
 
   /// A further way out, offered below “retry”.
   final Widget? onError;
+
+  /// Shown when nobody is signed in; about the student affairs system if null.
+  final String? loginHint;
+  final String Function(BuildContext context, Object error) describeError;
 
   @override
   State<XgLoader<T>> createState() => XgLoaderState<T>();
@@ -285,7 +291,7 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
       setState(() => _data = data);
     } catch (e) {
       if (!mounted || request != _request) return;
-      final message = describeXgError(context, e);
+      final message = widget.describeError(context, e);
       if (_data != null && e is! IdsLoginException) {
         showXgMessage(context, message);
         return;
@@ -307,7 +313,7 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
       return;
     }
     // Possibly another account now.
-    widget.client.resetSession();
+    widget.client?.resetSession();
     await reload();
   }
 
@@ -316,7 +322,7 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
     final l10n = context.l10n;
     if (_needsLogin) {
       return XgMessage(
-        text: _error ?? l10n.xgNeedsLogin,
+        text: _error ?? widget.loginHint ?? l10n.xgNeedsLogin,
         actions: [
           FilledButton.icon(
             onPressed: _openLogin,

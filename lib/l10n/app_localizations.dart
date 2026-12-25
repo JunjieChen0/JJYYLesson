@@ -1982,36 +1982,6 @@ abstract class AppLocalizations {
   /// **'反馈已发送，感谢你的建议！'**
   String get settingsFeedbackSent;
 
-  /// No description provided for @scoresDemoNoImport.
-  ///
-  /// In zh, this message translates to:
-  /// **'演示模式下不可从教务导入培养方案'**
-  String get scoresDemoNoImport;
-
-  /// No description provided for @scoresPlanImported.
-  ///
-  /// In zh, this message translates to:
-  /// **'已导入教务培养方案学分要求（毕业总目标 {total} 学分）'**
-  String scoresPlanImported(String total);
-
-  /// No description provided for @scoresPlanNotParsed.
-  ///
-  /// In zh, this message translates to:
-  /// **'教务页面暂未解析到学分汇总表，已保留当前目标设置'**
-  String get scoresPlanNotParsed;
-
-  /// No description provided for @scoresSessionUnauthorized.
-  ///
-  /// In zh, this message translates to:
-  /// **'会话未授权或需登录：{message}'**
-  String scoresSessionUnauthorized(String message);
-
-  /// No description provided for @scoresPlanFetchFailed.
-  ///
-  /// In zh, this message translates to:
-  /// **'拉取培养方案失败：{error}'**
-  String scoresPlanFetchFailed(String error);
-
   /// No description provided for @scoresTitle.
   ///
   /// In zh, this message translates to:
@@ -2036,17 +2006,179 @@ abstract class AppLocalizations {
   /// **'四六级 / 考级'**
   String get scoresTabCet;
 
+  /// No description provided for @scoresTabTranscript.
+  ///
+  /// In zh, this message translates to:
+  /// **'第二成绩单'**
+  String get scoresTabTranscript;
+
+  /// No description provided for @stNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录统一认证后即可查看第二成绩单'**
+  String get stNeedsLogin;
+
+  /// No description provided for @stNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接第二成绩单系统失败，请检查网络后重试'**
+  String get stNetworkError;
+
+  /// No description provided for @stOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'第二成绩单暂时无法打开，请稍后重试'**
+  String get stOpenFailed;
+
+  /// No description provided for @stHttpError.
+  ///
+  /// In zh, this message translates to:
+  /// **'第二成绩单系统暂时无法访问（{status}）'**
+  String stHttpError(int status);
+
+  /// No description provided for @stPageChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校的页面格式有变化，暂时无法显示第二成绩单'**
+  String get stPageChanged;
+
+  /// No description provided for @stWebHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页版请在浏览器中查看第二成绩单'**
+  String get stWebHint;
+
+  /// No description provided for @stCredits.
+  ///
+  /// In zh, this message translates to:
+  /// **'素质发展学分'**
+  String get stCredits;
+
+  /// No description provided for @stLevelPass.
+  ///
+  /// In zh, this message translates to:
+  /// **'合格'**
+  String get stLevelPass;
+
+  /// No description provided for @stLevelGood.
+  ///
+  /// In zh, this message translates to:
+  /// **'良好'**
+  String get stLevelGood;
+
+  /// No description provided for @stLevelExcellent.
+  ///
+  /// In zh, this message translates to:
+  /// **'优秀'**
+  String get stLevelExcellent;
+
+  /// No description provided for @stToNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'再得 {credits} 学分可达到{level}'**
+  String stToNext(String credits, String level);
+
+  /// No description provided for @stTopReached.
+  ///
+  /// In zh, this message translates to:
+  /// **'已达到最高等级'**
+  String get stTopReached;
+
+  /// No description provided for @stTotalHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'累计 {hours} 学时'**
+  String stTotalHours(String hours);
+
+  /// No description provided for @stContests.
+  ///
+  /// In zh, this message translates to:
+  /// **'竞赛获奖'**
+  String get stContests;
+
+  /// No description provided for @stLabour.
+  ///
+  /// In zh, this message translates to:
+  /// **'劳动实践'**
+  String get stLabour;
+
+  /// No description provided for @stExperiments.
+  ///
+  /// In zh, this message translates to:
+  /// **'创新性开放实验'**
+  String get stExperiments;
+
+  /// No description provided for @stProjects.
+  ///
+  /// In zh, this message translates to:
+  /// **'综合创新实践'**
+  String get stProjects;
+
+  /// No description provided for @stExperimentInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'{projects} 个项目 · {hours} 学时'**
+  String stExperimentInfo(String projects, String hours);
+
+  /// No description provided for @stAverage.
+  ///
+  /// In zh, this message translates to:
+  /// **'平均 {score}'**
+  String stAverage(String score);
+
+  /// No description provided for @stActivities.
+  ///
+  /// In zh, this message translates to:
+  /// **'学时清单'**
+  String get stActivities;
+
+  /// No description provided for @stNoActivities.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有认定的活动'**
+  String get stNoActivities;
+
+  /// No description provided for @stAllYears.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get stAllYears;
+
+  /// No description provided for @stHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{hours} 学时'**
+  String stHours(String hours);
+
+  /// No description provided for @stYear.
+  ///
+  /// In zh, this message translates to:
+  /// **'{year} 年度'**
+  String stYear(String year);
+
+  /// No description provided for @stDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载第二成绩单（PDF）'**
+  String get stDownload;
+
+  /// No description provided for @stFileName.
+  ///
+  /// In zh, this message translates to:
+  /// **'第二成绩单.pdf'**
+  String get stFileName;
+
+  /// No description provided for @stNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校说明：同一成果获多个奖励时，按最高奖励折算学分。'**
+  String get stNote;
+
   /// No description provided for @scoresTabCetCount.
   ///
   /// In zh, this message translates to:
   /// **'四六级 / 考级 ({count})'**
   String scoresTabCetCount(int count);
-
-  /// No description provided for @scoresTabProgress.
-  ///
-  /// In zh, this message translates to:
-  /// **'学分进度'**
-  String get scoresTabProgress;
 
   /// No description provided for @scoresListSummary.
   ///
@@ -2455,36 +2587,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{value} 分'**
   String scoresPoints(String value);
-
-  /// No description provided for @scoresTargetsTitle.
-  ///
-  /// In zh, this message translates to:
-  /// **'设置毕业要求学分'**
-  String get scoresTargetsTitle;
-
-  /// No description provided for @scoresTargetTotal.
-  ///
-  /// In zh, this message translates to:
-  /// **'总学分要求'**
-  String get scoresTargetTotal;
-
-  /// No description provided for @scoresTargetRequired.
-  ///
-  /// In zh, this message translates to:
-  /// **'必修要求'**
-  String get scoresTargetRequired;
-
-  /// No description provided for @scoresTargetElective.
-  ///
-  /// In zh, this message translates to:
-  /// **'选修要求'**
-  String get scoresTargetElective;
-
-  /// No description provided for @scoresTargetCategories.
-  ///
-  /// In zh, this message translates to:
-  /// **'7 大课程类别目标学分'**
-  String get scoresTargetCategories;
 
   /// No description provided for @login46.
   ///
@@ -7334,102 +7436,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'关于'**
   String get appAboutDialog0;
-
-  /// No description provided for @creditProgressView23.
-  ///
-  /// In zh, this message translates to:
-  /// **'还差 {p0} 学分'**
-  String creditProgressView23(Object p0);
-
-  /// No description provided for @creditProgressView22.
-  ///
-  /// In zh, this message translates to:
-  /// **'已达标'**
-  String get creditProgressView22;
-
-  /// No description provided for @creditProgressView20.
-  ///
-  /// In zh, this message translates to:
-  /// **'已修 {p0} / {p1} 学分'**
-  String creditProgressView20(Object p0, Object p1);
-
-  /// No description provided for @creditProgressView19.
-  ///
-  /// In zh, this message translates to:
-  /// **'已修 {p0} (+在修 {p1}) / {p2}'**
-  String creditProgressView19(Object p0, Object p1, Object p2);
-
-  /// No description provided for @creditProgressView18.
-  ///
-  /// In zh, this message translates to:
-  /// **'说明：各专业培养方案对各类别最低学分要求不同，默认目标按工科 165 学分模板估算，可点击上方“从教务培养方案更新”或手动调整以匹配你的年级专业。'**
-  String get creditProgressView18;
-
-  /// No description provided for @creditProgressView17.
-  ///
-  /// In zh, this message translates to:
-  /// **'七大课程类别进度（已去重重修学分 · 已修 {p0} 门，在修 {p1} 门）'**
-  String creditProgressView17(Object p0, Object p1);
-
-  /// No description provided for @creditProgressView16.
-  ///
-  /// In zh, this message translates to:
-  /// **'编辑学分目标'**
-  String get creditProgressView16;
-
-  /// No description provided for @creditProgressView15.
-  ///
-  /// In zh, this message translates to:
-  /// **'从教务培养方案更新'**
-  String get creditProgressView15;
-
-  /// No description provided for @creditProgressView14.
-  ///
-  /// In zh, this message translates to:
-  /// **'选修学分'**
-  String get creditProgressView14;
-
-  /// No description provided for @creditProgressView13.
-  ///
-  /// In zh, this message translates to:
-  /// **'必修 / 实践'**
-  String get creditProgressView13;
-
-  /// No description provided for @creditProgressView12.
-  ///
-  /// In zh, this message translates to:
-  /// **'距毕业还差'**
-  String get creditProgressView12;
-
-  /// No description provided for @creditProgressView11.
-  ///
-  /// In zh, this message translates to:
-  /// **'本学期在修'**
-  String get creditProgressView11;
-
-  /// No description provided for @creditProgressView10.
-  ///
-  /// In zh, this message translates to:
-  /// **'已修获学分'**
-  String get creditProgressView10;
-
-  /// No description provided for @creditProgressView9.
-  ///
-  /// In zh, this message translates to:
-  /// **'基于本地培养方案模板统计（可随时微调）'**
-  String get creditProgressView9;
-
-  /// No description provided for @creditProgressView8.
-  ///
-  /// In zh, this message translates to:
-  /// **'已结合教务培养方案学分要求统计'**
-  String get creditProgressView8;
-
-  /// No description provided for @creditProgressView7.
-  ///
-  /// In zh, this message translates to:
-  /// **'学分完成度与毕业进度'**
-  String get creditProgressView7;
 
   /// No description provided for @perpetualCalendarSheet22.
   ///

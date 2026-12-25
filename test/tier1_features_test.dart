@@ -6,7 +6,6 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/course_category_catalog.dart';
-import 'package:njust_schedule/models/curriculum_progress.dart';
 import 'package:njust_schedule/models/exam_entry.dart';
 import 'package:njust_schedule/models/library_models.dart';
 import 'package:njust_schedule/models/reminder_settings.dart';
@@ -17,7 +16,6 @@ import 'package:njust_schedule/models/week_spec.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/repositories/settings_repository.dart';
 import 'package:njust_schedule/services/background_sync_service.dart';
-import 'package:njust_schedule/services/curriculum_progress_service.dart';
 import 'package:njust_schedule/services/library_opac_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
 import 'package:njust_schedule/services/njust_session.dart';
@@ -407,99 +405,8 @@ void main() {
     });
   });
 
-  group('CurriculumProgressService', () {
-    test('deduplicates retakes and computes 7-category and in-progress credits', () {
-      const scores = [
-        ScoreEntry(
-          id: '1',
-          semester: '2024-2025-1',
-          courseCode: 'M101',
-          courseName: '高等数学A(上)',
-          scoreText: '52',
-          credit: 5.0,
-          courseAttribute: '必修',
-        ),
-        ScoreEntry(
-          id: '2',
-          semester: '2024-2025-2',
-          courseCode: 'M101',
-          courseName: '高等数学A(上)',
-          scoreText: '85',
-          credit: 5.0,
-          courseAttribute: '必修',
-        ),
-        ScoreEntry(
-          id: '3',
-          semester: '2024-2025-2',
-          courseCode: 'PE01',
-          courseName: '大学体育(二)',
-          scoreText: '良',
-          credit: 1.0,
-          courseAttribute: '必修',
-        ),
-        ScoreEntry(
-          id: '4',
-          semester: '2024-2025-2',
-          courseCode: 'GEN01',
-          courseName: '现代艺术鉴赏',
-          scoreText: '优',
-          credit: 2.0,
-          courseAttribute: '选修',
-        ),
-      ];
-
-      final currentCourses = [
-        _course(id: 'c1', name: '高等数学A(上)', code: 'M101', credits: 5.0),
-        _course(id: 'c2', name: '编译原理', code: 'CS302', credits: 3.5),
-        _course(id: 'c3', name: '自定义旁听', code: 'CUST', credits: 2.0, isCustom: true),
-      ];
-
-      final summary = CurriculumProgressService.compute(
-        scores: scores,
-        currentCourses: currentCourses,
-        catalog: CourseCategoryCatalog.empty,
-        targets: const CurriculumTargetConfig(),
-      );
-
-      expect(summary.completedTotalCredits, 8.0);
-      expect(summary.inProgressTotalCredits, 3.5);
-      expect(summary.completedRequiredCredits, 6.0);
-      expect(summary.completedElectiveCredits, 2.0);
-      expect(summary.uniquePassedCourseCount, 3);
-      expect(summary.inProgressCourseCount, 1);
-
-      final mathCat = summary.categories.firstWhere((c) => c.category == '数理基础');
-      final peCat = summary.categories.firstWhere((c) => c.category == '体育');
-      final csCat = summary.categories.firstWhere((c) => c.category == '专业课');
-      expect(mathCat.completedCredits, 5.0);
-      expect(peCat.completedCredits, 1.0);
-      expect(csCat.inProgressCredits, 3.5);
-    });
-
-    test('parses QiangZhi pyfa_query table credits', () {
-      const html = '''
-        <table>
-          <tr><th>课程模块</th><th>最低要求学分</th></tr>
-          <tr><td>通识教育课程</td><td>18</td></tr>
-          <tr><td>数理与自然科学基础</td><td>30</td></tr>
-          <tr><td>专业必修课程</td><td>68</td></tr>
-          <tr><td>实验与实践教学</td><td>24</td></tr>
-          <tr><td>专业选修课程</td><td>18</td></tr>
-          <tr><td>总计</td><td>166</td></tr>
-        </table>
-      ''';
-      final parsed = NjustJwcService.parseCurriculumPlanHtml(html);
-      expect(parsed, isNotNull);
-      expect(parsed!.totalRequiredCredits, 166.0);
-      expect(parsed.categoryTargets['数理基础'], 30.0);
-      expect(parsed.categoryTargets['实验实践'], 24.0);
-      expect(parsed.categoryTargets['专业课'], 86.0);
-      expect(parsed.syncedFromJwc, isTrue);
-    });
-  });
-
   group('ScoresPage 3-segment UI on 360x800', () {
-    testWidgets('preserves CET label and switches to 学分进度 tab without overflow', (tester) async {
+    testWidgets('preserves CET label and switches to 第二成绩单 tab without overflow', (tester) async {
       await tester.binding.setSurfaceSize(const Size(360, 800));
       addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -519,13 +426,12 @@ void main() {
 
       expect(find.text('课程成绩'), findsOneWidget);
       expect(find.text('四六级 / 考级'), findsOneWidget);
-      expect(find.text('学分进度'), findsOneWidget);
+      expect(find.text('第二成绩单'), findsOneWidget);
 
-      await tester.tap(find.text('学分进度'));
+      await tester.tap(find.text('第二成绩单'));
       await tester.pumpAndSettle();
 
-      expect(find.text('学分完成度与毕业进度'), findsOneWidget);
-      expect(find.text('编辑学分目标'), findsOneWidget);
+      expect(find.text('登录统一认证后即可查看第二成绩单'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });
