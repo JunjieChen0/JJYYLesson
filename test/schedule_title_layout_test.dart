@@ -19,7 +19,7 @@ void main() {
     final root = Platform.environment['FLUTTER_ROOT'];
     if (root == null) return;
     final font = File(
-      '$root/bin/cache/artifacts/material_fonts/roboto-regular.ttf',
+      '$root/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
     );
     if (!font.existsSync()) return;
     final loader = FontLoader('Roboto')

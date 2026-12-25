@@ -35,8 +35,8 @@ void main() {
     final root = Platform.environment['FLUTTER_ROOT'];
     if (root == null) return;
     final loader = FontLoader('Roboto');
-    for (final name in ['regular', 'medium', 'bold']) {
-      final file = File('$root/bin/cache/artifacts/material_fonts/roboto-$name.ttf');
+    for (final name in ['Regular', 'Medium', 'Bold']) {
+      final file = File('$root/bin/cache/artifacts/material_fonts/Roboto-$name.ttf');
       if (file.existsSync()) {
         loader.addFont(
           Future.value(ByteData.sublistView(file.readAsBytesSync())),
