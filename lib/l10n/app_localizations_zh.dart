@@ -1641,7 +1641,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard61 =>
-      '本导览只在首次安装时出现。之后可在「设置 → 图文功能导览」重看，或用「实操交互引导」跟着高亮一步步操作。';
+      '首次安装时会自动开始「实操交互引导」，之后可在「设置」里随时重新跟着高亮操作；本导览也在「设置 → 图文功能导览」。';
 
   @override
   String get onboard60 => '随时在「设置」里重温';
@@ -1780,7 +1780,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard17 =>
-      '课表页的日历按钮和「功能 → 校历」都是万年历，可翻到 1901–2099 任意月份，显示农历、二十四节气、传统节日、法定放假与调休，有考试的日子会标出来；点学期内任意一天即可查看当天课表。';
+      '课表页「更多」菜单里的「按日期查看」和「功能 → 校历」都是万年历，可翻到 1901–2099 任意月份，显示农历、二十四节气、传统节日、法定放假与调休，有考试的日子会标出来；点学期内任意一天即可查看当天课表。';
 
   @override
   String get onboard16 => '万年历：农历、节气与假期';
@@ -3319,7 +3319,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get interactiveFeatureTour31 => '完成引导';
 
   @override
-  String get interactiveFeatureTour30 => '✓ 已体验效果，可继续点击试试，或点右侧下一步';
+  String get interactiveFeatureTour30 => '可以继续点击试试，或点右侧下一步';
 
   @override
   String get interactiveFeatureTour29 => '点进去看看，返回即完成引导 →';
@@ -3342,14 +3342,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get interactiveFeatureTour24 => '进入设置与外观中心';
 
   @override
-  String get interactiveFeatureTour23 => '点开任一工具（或点右侧跳过）→';
+  String get interactiveFeatureTour23 => '点开「校园地图」→';
 
   @override
   String get interactiveFeatureTour22 =>
-      '点开任意工具试试，返回后自动进入下一步。校历现在是万年历：农历、节气、法定放假与调休一目了然，可跳转任意年月。';
+      '地图、校历、空教室、教学评价、图书馆等校园工具都在这一页，也可以用顶部的搜索框直接查找。先打开「校园地图」试试，返回后自动进入下一步。';
 
   @override
-  String get interactiveFeatureTour21 => '体验六项校园工具';
+  String get interactiveFeatureTour21 => '体验校园工具';
 
   @override
   String get interactiveFeatureTour20 => '点击高亮的「功能」→';
@@ -3381,11 +3381,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get interactiveFeatureTour12 => '查看考试倒计时';
 
   @override
-  String get interactiveFeatureTour11 => '点选一个学期 →';
+  String get interactiveFeatureTour11 => '点一下筛选按钮 →';
 
   @override
   String get interactiveFeatureTour10 =>
-      '成绩按学期收起，点学期标题即可展开。课程前的勾选框决定是否计入绩点和均分，通识选修课默认不勾选。';
+      '高亮按钮可按学期筛选。成绩按学期收起，点标题展开；课程前的勾选框决定是否计入绩点和均分。';
 
   @override
   String get interactiveFeatureTour9 => '按学期查看成绩';
@@ -3405,7 +3405,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour4 =>
-      '右上角「更多」里有自定义添课、单周停课 / 调课 / 加课、全屏课表、教务同步，以及课表图片和锁屏壁纸导出。';
+      '右上角「更多」菜单里有按日期查看、自定义添课、单周停课 / 调课 / 加课、全屏课表、教务同步，以及课表图片和锁屏壁纸导出。';
 
   @override
   String get interactiveFeatureTour3 => '调课、全屏与锁屏壁纸';
@@ -3415,7 +3415,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour1 =>
-      '点击高亮按钮在「日 / 周 / 学期」课表间轮换，长按可直接选择；旁边的日历按钮会打开万年历，带农历、节气、节假日和考试标记，点任意一天即可跳到当天课表。';
+      '点击高亮按钮在「日 / 周 / 学期」课表间轮换，长按可直接选择。右上角「更多」菜单里的「按日期查看」会打开万年历，带农历、节气、节假日和考试标记，点学期内任意一天即可跳到当天课表。';
 
   @override
   String get interactiveFeatureTour0 => '切换日 / 周 / 学期课表';

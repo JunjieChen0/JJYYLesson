@@ -1702,7 +1702,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard61 =>
-      'This tour appears only on first install. Reopen it via \"Settings → Feature guide\", or follow the \"Interactive tour\" step by step.';
+      'The interactive tour starts by itself on first install, and you can replay it from Settings any time. This guide is under \"Settings → Feature guide\".';
 
   @override
   String get onboard60 => 'Revisit anytime in Settings';
@@ -1852,7 +1852,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard17 =>
-      'The calendar button on the schedule and \"Tools → Academic calendar\" open a perpetual calendar covering 1901–2099 with lunar dates, the 24 solar terms, traditional festivals, public holidays and make-up workdays; exam days are marked. Tap any day in the semester to see its classes.';
+      '\"Go to date\" in the schedule\'s More menu and \"Tools → Academic calendar\" open a perpetual calendar covering 1901–2099 with lunar dates, the 24 solar terms, traditional festivals, public holidays and make-up workdays; exam days are marked. Tap any day in the semester to see its classes.';
 
   @override
   String get onboard16 => 'Calendar: lunar dates, solar terms and holidays';
@@ -3427,7 +3427,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour30 =>
-      '✓ Done! Keep tapping to explore, or tap Next on the right';
+      'Keep tapping to explore, or tap Next on the right';
 
   @override
   String get interactiveFeatureTour29 =>
@@ -3451,15 +3451,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interactiveFeatureTour24 => 'Open Settings';
 
   @override
-  String get interactiveFeatureTour23 =>
-      'Open any tool (or tap skip on the right) →';
+  String get interactiveFeatureTour23 => 'Open \"Campus map\" →';
 
   @override
   String get interactiveFeatureTour22 =>
-      'Open any tool; when you come back, the tour moves on. The calendar is now a perpetual calendar showing lunar dates, solar terms, public holidays and make-up workdays, and can jump to any month.';
+      'Maps, calendar, free classrooms, course evaluation, library and more are all on this page, and the search box at the top finds them by name. Open \"Campus map\" to try one; when you come back, the tour moves on.';
 
   @override
-  String get interactiveFeatureTour21 => 'Try the six campus tools';
+  String get interactiveFeatureTour21 => 'Try the campus tools';
 
   @override
   String get interactiveFeatureTour20 => 'Tap the highlighted \"Tools\" →';
@@ -3492,11 +3491,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get interactiveFeatureTour12 => 'Check exam countdowns';
 
   @override
-  String get interactiveFeatureTour11 => 'Pick a semester →';
+  String get interactiveFeatureTour11 => 'Tap a filter button →';
 
   @override
   String get interactiveFeatureTour10 =>
-      'Semesters start collapsed: tap a title to open one. The checkbox before each course decides whether it counts toward GPA and average; general electives start unticked.';
+      'The highlighted buttons filter by semester. Semesters start collapsed: tap a title to open one. The checkbox before each course decides whether it counts toward GPA and average.';
 
   @override
   String get interactiveFeatureTour9 => 'Grades by semester';
@@ -3516,7 +3515,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour4 =>
-      '\"More\" at the top right has custom courses, single-week cancel / move / add, full-screen schedule, academic sync, and schedule image and lock-screen wallpaper export.';
+      'The More menu at the top right has go to date, custom courses, single-week cancel / move / add, full-screen schedule, academic sync, and schedule image and lock-screen wallpaper export.';
 
   @override
   String get interactiveFeatureTour3 =>
@@ -3528,7 +3527,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get interactiveFeatureTour1 =>
-      'Tap the highlighted button to cycle day / week / semester views, or long-press to pick one. The calendar button next to it opens a perpetual calendar with lunar dates, solar terms, holidays and exam marks — tap any day to jump to its schedule.';
+      'Tap the highlighted button to cycle day / week / semester views, or long-press to pick one. \"Go to date\" in the More menu at the top right opens a perpetual calendar with lunar dates, solar terms, holidays and exam marks — tap any day in the semester to jump to its schedule.';
 
   @override
   String get interactiveFeatureTour0 => 'Switch day / week / semester view';

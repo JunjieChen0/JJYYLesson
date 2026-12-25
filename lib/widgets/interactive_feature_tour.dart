@@ -28,8 +28,9 @@ class TourAnchors {
   final GlobalKey navFeaturesTabKey = GlobalKey(
     debugLabel: 'tour_nav_features_tab',
   );
-  final GlobalKey featuresToolsGridKey = GlobalKey(
-    debugLabel: 'tour_features_tools_grid',
+  /// One card only: the whole grid would leave no room for the tour card.
+  final GlobalKey featuresFirstToolKey = GlobalKey(
+    debugLabel: 'tour_features_first_tool',
   );
   final GlobalKey navSettingsTabKey = GlobalKey(
     debugLabel: 'tour_nav_settings_tab',
@@ -178,7 +179,7 @@ class _InteractiveFeatureTourOverlayState
       ),
       TourStepSpec(
         requiredTabIndex: 3,
-        targetKey: a.featuresToolsGridKey,
+        targetKey: a.featuresFirstToolKey,
         title: appL10n.interactiveFeatureTour21,
         instruction: appL10n.interactiveFeatureTour22,
         actionHint: appL10n.interactiveFeatureTour23,
@@ -323,10 +324,8 @@ class _InteractiveFeatureTourOverlayState
         WidgetsBinding.instance.addPostFrameCallback((_) => _measureTarget());
         break;
       case TourAdvanceMode.waitForRoutePop:
-        setState(() {
-          _triggerCount++;
-          _awaitingChildReturn = true;
-        });
+        // Not done yet: the step only counts once something opened and closed.
+        _awaitingChildReturn = true;
         break;
     }
   }
@@ -356,6 +355,17 @@ class _InteractiveFeatureTourOverlayState
       );
     }
 
+    // Back closes the tour, not the app.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) widget.onFinish();
+      },
+      child: _buildSpotlight(context),
+    );
+  }
+
+  Widget _buildSpotlight(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final step = _currentStep;
@@ -580,7 +590,9 @@ class _InteractiveFeatureTourOverlayState
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
                                         color: triggered
-                                            ? const Color(0xFF15803D)
+                                            ? (isDark
+                                                ? const Color(0xFF4ADE80)
+                                                : const Color(0xFF15803D))
                                             : scheme.primary,
                                       ),
                                     ),

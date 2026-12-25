@@ -249,33 +249,36 @@ class FeaturesPage extends StatelessWidget {
                             ),
                       ),
                     ),
-                    KeyedSubtree(
-                      key: controller.tourAnchors.featuresToolsGridKey,
-                      child: GridView.builder(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        padding: EdgeInsets.zero,
-                        itemCount: tools.length,
-                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
-                          mainAxisExtent: unifiedCardHeight,
-                        ),
-                        itemBuilder: (context, index) {
-                          final item = tools[index];
-                          return _FeatureToolCard(
-                            key: item.key,
-                            icon: item.icon,
-                            title: item.title,
-                            subtitle: item.subtitle,
-                            badge: item.badge,
-                            tint: item.tint,
-                            liquidGlass: liquidGlass,
-                            onTap: item.onTap,
-                          );
-                        },
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      padding: EdgeInsets.zero,
+                      itemCount: tools.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        mainAxisExtent: unifiedCardHeight,
                       ),
+                      itemBuilder: (context, index) {
+                        final item = tools[index];
+                        final card = _FeatureToolCard(
+                          key: item.key,
+                          icon: item.icon,
+                          title: item.title,
+                          subtitle: item.subtitle,
+                          badge: item.badge,
+                          tint: item.tint,
+                          liquidGlass: liquidGlass,
+                          onTap: item.onTap,
+                        );
+                        return index == 0
+                            ? KeyedSubtree(
+                                key: controller.tourAnchors.featuresFirstToolKey,
+                                child: card,
+                              )
+                            : card;
+                      },
                     ),
                     const SizedBox(height: 16),
                     LiquidGlassCard(

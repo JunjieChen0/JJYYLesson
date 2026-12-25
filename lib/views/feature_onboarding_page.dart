@@ -6,6 +6,10 @@ import '../app/app_scope.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 
+/// [accent] made dark or light enough for small text on a card tinted with it.
+Color _accentTextColor(Color accent, {required bool isDark}) =>
+    Color.lerp(accent, isDark ? Colors.white : Colors.black, 0.45)!;
+
 class FeatureOnboardingPage extends StatefulWidget {
   const FeatureOnboardingPage({
     super.key,
@@ -22,6 +26,7 @@ class FeatureOnboardingPage extends StatefulWidget {
 
 class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
   final PageController _pageController = PageController();
+  final Map<int, GlobalKey> _chipKeys = {};
   int _currentPage = 0;
   bool _markedPresented = false;
   bool _finishing = false;
@@ -228,6 +233,22 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
     );
   }
 
+  void _onPageChanged(int index) {
+    setState(() => _currentPage = index);
+    // The tab row is wider than the screen: keep the selected tab in view.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chipContext = _chipKeys[index]?.currentContext;
+      if (chipContext == null) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          chipContext,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 220),
+        ),
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
@@ -240,6 +261,10 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
         final scheme = Theme.of(context).colorScheme;
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final currentModule = _modules[_currentPage];
+        final badgeColor = _accentTextColor(
+          currentModule.accentColor,
+          isDark: isDark,
+        );
 
         return Stack(
           fit: StackFit.expand,
@@ -274,7 +299,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
                                     Icon(
                                       Icons.auto_awesome_rounded,
                                       size: 15,
-                                      color: currentModule.accentColor,
+                                      color: badgeColor,
                                     ),
                                     const SizedBox(width: 6),
                                     Flexible(
@@ -287,7 +312,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
                                             .labelMedium
                                             ?.copyWith(
                                               fontWeight: FontWeight.w700,
-                                              color: currentModule.accentColor,
+                                              color: badgeColor,
                                             ),
                                       ),
                                     ),
@@ -307,21 +332,22 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
                     ),
                     SizedBox(
                       height: 44,
-                      child: ListView.separated(
+                      child: SingleChildScrollView(
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         scrollDirection: Axis.horizontal,
-                        itemCount: _modules.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 6),
-                        itemBuilder: (context, idx) {
-                          final mod = _modules[idx];
-                          final selected = idx == _currentPage;
-                          return ChoiceChip(
-                            label: Text(mod.chipLabel),
-                            selected: selected,
-                            visualDensity: VisualDensity.compact,
-                            onSelected: (_) => _goToPage(idx),
-                          );
-                        },
+                        child: Row(
+                          spacing: 6,
+                          children: [
+                            for (final (idx, mod) in _modules.indexed)
+                              ChoiceChip(
+                                key: _chipKeys.putIfAbsent(idx, GlobalKey.new),
+                                label: Text(mod.chipLabel),
+                                selected: idx == _currentPage,
+                                visualDensity: VisualDensity.compact,
+                                onSelected: (_) => _goToPage(idx),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -329,9 +355,7 @@ class _FeatureOnboardingPageState extends State<FeatureOnboardingPage> {
                       child: PageView.builder(
                         controller: _pageController,
                         itemCount: _modules.length,
-                        onPageChanged: (idx) {
-                          setState(() => _currentPage = idx);
-                        },
+                        onPageChanged: _onPageChanged,
                         itemBuilder: (context, idx) {
                           final mod = _modules[idx];
                           return _OnboardingSlide(
@@ -501,7 +525,10 @@ class _OnboardingSlide extends StatelessWidget {
                                   .labelSmall
                                   ?.copyWith(
                                     fontWeight: FontWeight.w700,
-                                    color: module.accentColor,
+                                    color: _accentTextColor(
+                                      module.accentColor,
+                                      isDark: isDark,
+                                    ),
                                   ),
                             ),
                             const SizedBox(height: 2),
@@ -649,7 +676,10 @@ class _OnboardingSlide extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
-                color: mod.accentColor,
+                color: _accentTextColor(
+                  mod.accentColor,
+                  isDark: Theme.of(context).brightness == Brightness.dark,
+                ),
               ),
             ),
           ),
