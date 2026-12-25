@@ -345,6 +345,489 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featurePortalBadge => 'Off-campus';
 
   @override
+  String get featureXgTitle => 'Student affairs+';
+
+  @override
+  String get featureXgSubtitle => 'Leave, aid and awards';
+
+  @override
+  String get featureXgBadge => 'CAS login';
+
+  @override
+  String get featurePanTitle => 'Campus drive';
+
+  @override
+  String get featurePanSubtitle => 'View and download files';
+
+  @override
+  String get featurePanBadge => 'Read-only';
+
+  @override
+  String get portalXgSubtitle => 'Student affairs system, CAS login';
+
+  @override
+  String get portalPanSubtitle => 'Personal file storage, HTTP only';
+
+  @override
+  String get xgNeedsLogin => 'Sign in to open the student affairs system';
+
+  @override
+  String get xgSigningIn => 'Signing in…';
+
+  @override
+  String get xgNetworkError =>
+      'Couldn\'t reach the student affairs system. Check your network and try again.';
+
+  @override
+  String get xgOpenFailed =>
+      'Couldn\'t sign in to the student affairs system. Please try again later.';
+
+  @override
+  String get xgAccountUnsupported =>
+      'This account type is not supported in the app. Please open the desktop site.';
+
+  @override
+  String xgHttpError(int status) {
+    return 'The student affairs system is unavailable ($status)';
+  }
+
+  @override
+  String get xgDesktopSite => 'Open desktop site';
+
+  @override
+  String get xgMore => 'More';
+
+  @override
+  String get xgTodos => 'To do';
+
+  @override
+  String get xgNoTodos => 'Nothing to do';
+
+  @override
+  String xgTodoCount(int count) {
+    return '$count';
+  }
+
+  @override
+  String get xgPartFailed => 'This part did not load. Pull down to refresh.';
+
+  @override
+  String get xgFavorites => 'Shortcuts';
+
+  @override
+  String get xgAll => 'All';
+
+  @override
+  String get xgAllFunctions => 'All functions';
+
+  @override
+  String get xgSearchFunctions => 'Search functions';
+
+  @override
+  String get xgNoFunctions => 'No matching functions';
+
+  @override
+  String get xgNotices => 'Notices';
+
+  @override
+  String get xgNoNotices => 'No notices';
+
+  @override
+  String get xgUnread => 'Unread';
+
+  @override
+  String get xgUrgent => 'Urgent';
+
+  @override
+  String get xgAttachments => 'Attachments';
+
+  @override
+  String get xgLinks => 'Links';
+
+  @override
+  String get xgOriginalPage => 'View original page';
+
+  @override
+  String get xgLayoutHint =>
+      'The original has pictures or tables. Only the text is shown here.';
+
+  @override
+  String get xgUploadMaterial => 'Hand in material';
+
+  @override
+  String get xgMeetingTime => 'Meeting time';
+
+  @override
+  String get xgMeetingPlace => 'Meeting place';
+
+  @override
+  String get leaveTitle => 'Leave requests';
+
+  @override
+  String get leaveNew => 'New request';
+
+  @override
+  String get leaveEmpty => 'No leave requests yet';
+
+  @override
+  String leaveSummary(int times, int days, int hours) {
+    return '$times requests so far, $days d $hours h in total';
+  }
+
+  @override
+  String leaveDuration(int days, int hours, int minutes) {
+    return '$days d $hours h $minutes min';
+  }
+
+  @override
+  String get leaveRenewalTag => 'Extension';
+
+  @override
+  String get leaveBegin => 'From';
+
+  @override
+  String get leaveEnd => 'To';
+
+  @override
+  String get leaveLength => 'Length';
+
+  @override
+  String get leavePlace => 'Destination';
+
+  @override
+  String get leaveNotOut => 'On campus';
+
+  @override
+  String get leaveReason => 'Reason';
+
+  @override
+  String get leaveDetailTitle => 'Leave details';
+
+  @override
+  String get leaveInfo => 'Leave';
+
+  @override
+  String get leaveOutInfo => 'Time away';
+
+  @override
+  String get leaveProgress => 'Approval';
+
+  @override
+  String get leaveStepSent => 'Sent';
+
+  @override
+  String get leaveStepApproved => 'Approved';
+
+  @override
+  String get leaveStepReturned => 'Returned';
+
+  @override
+  String get leaveStepRefused => 'Refused';
+
+  @override
+  String get leaveStepResent => 'Sent again';
+
+  @override
+  String get leaveCancel => 'Withdraw';
+
+  @override
+  String get leaveCancelAsk => 'Withdraw this leave request?';
+
+  @override
+  String get leaveCancelled => 'Withdrawn';
+
+  @override
+  String get leaveEdit => 'Edit';
+
+  @override
+  String get leaveRenew => 'Extend';
+
+  @override
+  String get leaveReportBack => 'Report back';
+
+  @override
+  String get leaveProof => 'Certificate';
+
+  @override
+  String get leaveNotOpen => 'Leave requests are not open right now';
+
+  @override
+  String get leaveUnfinishedExists =>
+      'You have a leave that is still being approved or not closed yet';
+
+  @override
+  String get leaveNoTerm =>
+      'The current term could not be loaded. Please try again later.';
+
+  @override
+  String get leaveNoticeTitle => 'Before you ask for leave';
+
+  @override
+  String get leaveNoticeRead => 'I have read this';
+
+  @override
+  String leaveNoticeWait(int seconds) {
+    return 'I have read this ($seconds s)';
+  }
+
+  @override
+  String get leaveFormTitle => 'New leave request';
+
+  @override
+  String get leaveTerm => 'Term';
+
+  @override
+  String get leaveType => 'Type';
+
+  @override
+  String get leavePhone => 'Your phone number';
+
+  @override
+  String get leaveGuardian => 'Guardian';
+
+  @override
+  String get leaveGuardianPhone => 'Guardian phone';
+
+  @override
+  String get leaveToldGuardian => 'Does your guardian know?';
+
+  @override
+  String get leaveYes => 'Yes';
+
+  @override
+  String get leaveNo => 'No';
+
+  @override
+  String get leaveAddress => 'Address';
+
+  @override
+  String get leaveOutBegin => 'Leaving campus';
+
+  @override
+  String get leaveOutEnd => 'Back on campus';
+
+  @override
+  String get leaveTrip => 'Travel plan';
+
+  @override
+  String get leaveContact => 'Contact while away';
+
+  @override
+  String get leaveRelation => 'Relationship';
+
+  @override
+  String get leaveContactPhone => 'Contact phone';
+
+  @override
+  String get leaveMaterials => 'Supporting pictures';
+
+  @override
+  String get leaveMaterialsHint => 'Optional. Pictures only, up to 20 MB each.';
+
+  @override
+  String get leaveAddPicture => 'Add pictures';
+
+  @override
+  String get leavePictureRefused => 'Only pictures up to 20 MB can be added';
+
+  @override
+  String get leaveChoose => 'Choose';
+
+  @override
+  String get leaveRequired => 'Required';
+
+  @override
+  String get leaveBadPhone =>
+      'Enter a mobile number, or a landline as area code-number';
+
+  @override
+  String get leaveIncomplete =>
+      'Some answers are missing. Please check the marked fields.';
+
+  @override
+  String get leaveEndFirst => 'Leave must end after it begins';
+
+  @override
+  String get leaveBeginPast => 'Leave must begin in the future';
+
+  @override
+  String leaveTooLate(int hours) {
+    return 'Requests must be made $hours hours ahead. Please change the start.';
+  }
+
+  @override
+  String get leaveOutEndFirst => 'You must be back after you leave';
+
+  @override
+  String get leaveOutOutside => 'The time away must lie within the leave';
+
+  @override
+  String leaveOverLimit(int limit) {
+    return 'The leave is over the limit of $limit days';
+  }
+
+  @override
+  String get leaveNext => 'Next';
+
+  @override
+  String get leavePromiseTitle => 'Promise and signature';
+
+  @override
+  String get leaveSignHere => 'Sign clearly inside the box';
+
+  @override
+  String get leaveSignAgain => 'Clear';
+
+  @override
+  String get leaveSignMissing => 'Please sign first';
+
+  @override
+  String leaveApplicant(String name) {
+    return 'Applicant: $name';
+  }
+
+  @override
+  String get leaveSubmit => 'Submit request';
+
+  @override
+  String get leaveSubmitAsk =>
+      'The request goes to your counselor for approval. Submit it?';
+
+  @override
+  String get leaveSubmitting => 'Submitting…';
+
+  @override
+  String get leaveSubmitted => 'Leave request submitted';
+
+  @override
+  String get leaveUnknownTitle => 'No answer from the school';
+
+  @override
+  String get leaveUnknownBody =>
+      'The request may have been submitted. Check the list first, and do not submit it twice.';
+
+  @override
+  String get leaveCheckList => 'Check the list';
+
+  @override
+  String get leaveDiscardTitle => 'Discard this request?';
+
+  @override
+  String get leaveDiscardBody => 'Your answers will not be kept.';
+
+  @override
+  String get leaveDiscard => 'Discard';
+
+  @override
+  String get leaveKeep => 'Keep editing';
+
+  @override
+  String get panOpenInBrowser => 'Open in browser';
+
+  @override
+  String get panRefresh => 'Refresh';
+
+  @override
+  String get panRoot => 'My files';
+
+  @override
+  String get panInsecureNotice =>
+      'Transfers are not encrypted. Be careful on public Wi-Fi.';
+
+  @override
+  String get panEmpty => 'This folder is empty';
+
+  @override
+  String get panNeedsLogin => 'Sign in to see your drive';
+
+  @override
+  String get panLogin => 'Sign in';
+
+  @override
+  String get panRetry => 'Retry';
+
+  @override
+  String get panSignInExpired =>
+      'Your campus sign-in has expired. Please sign in again.';
+
+  @override
+  String get panConfigMissing =>
+      'The drive\'s website may have changed and can\'t be opened in the app for now';
+
+  @override
+  String get panClientRejected =>
+      'The drive no longer accepts access from the app. Please use the browser.';
+
+  @override
+  String get panBadResponse => 'The drive returned something unexpected';
+
+  @override
+  String panHttpError(int status) {
+    return 'The drive is unavailable right now ($status)';
+  }
+
+  @override
+  String get panNetworkError =>
+      'Couldn\'t reach the drive. Check your network and try again.';
+
+  @override
+  String get panLoadMoreFailed => 'Couldn\'t load more. Tap to retry.';
+
+  @override
+  String get panDownload => 'Download';
+
+  @override
+  String get panDownloadBusy => 'Please wait for the current download';
+
+  @override
+  String get panNoDownload => 'You may not download this file';
+
+  @override
+  String panDownloading(String name) {
+    return 'Downloading $name';
+  }
+
+  @override
+  String get panCancel => 'Cancel';
+
+  @override
+  String panDownloadFailed(String name) {
+    return 'Download failed: $name';
+  }
+
+  @override
+  String get panIncomplete => 'The file is incomplete. Please try again.';
+
+  @override
+  String get panSaveFailed => 'Couldn\'t save the file. Check the free space.';
+
+  @override
+  String panSaved(String location) {
+    return 'Saved to $location';
+  }
+
+  @override
+  String get panOpenFile => 'Open';
+
+  @override
+  String get panClose => 'Close';
+
+  @override
+  String get panNoApp => 'No app can open this file';
+
+  @override
+  String get panLeaveTitle => 'Download in progress';
+
+  @override
+  String get panLeaveBody => 'Leaving cancels the current download.';
+
+  @override
+  String get panLeaveStay => 'Keep downloading';
+
+  @override
+  String get panLeaveQuit => 'Leave';
+
+  @override
   String get settingsTitle => 'Settings';
 
   @override

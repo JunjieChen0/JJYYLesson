@@ -36,6 +36,8 @@ void main() {
         ValueKey('feature_card_classroom'),
         ValueKey('feature_card_lost_found'),
         ValueKey('feature_card_peer_schedule'),
+        ValueKey('feature_card_xg'),
+        ValueKey('feature_card_pan'),
         ValueKey('feature_card_campus_portal'),
         ValueKey('feature_card_teacher_course'),
         ValueKey('feature_card_library'),

@@ -1150,6 +1150,14 @@ class NjustSession {
       );
     }
 
+    // Signed in over https, CAS sends the browser back to the cloud drive over
+    // https too, but the drive's API port only speaks http.
+    if (nextUri.scheme == 'https' &&
+        host == 'pan.njust.edu.cn' &&
+        nextUri.port == 8081) {
+      nextUri = nextUri.replace(scheme: 'http');
+    }
+
     if (useWebVpn &&
         allowWebVpnRewrite &&
         host != 'ids.njust.edu.cn' &&

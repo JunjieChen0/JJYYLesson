@@ -4,6 +4,10 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
+import '../services/campus_pan_client_config.dart';
+import '../services/pan_download_service.dart';
+import '../services/student_affairs_service.dart';
+import '../utils/open_external_link.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/campus_balance_card.dart';
 import '../widgets/donate_action_button.dart';
@@ -14,6 +18,7 @@ import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/sync_diff_sheet.dart';
 import 'backup_page.dart';
 import 'campus_map_page.dart';
+import 'campus_pan_page.dart';
 import 'campus_portal_page.dart';
 import 'course_selection_page.dart';
 import 'custom_courses_page.dart';
@@ -28,6 +33,7 @@ import 'reminder_widget_settings_page.dart';
 import 'schedule_fullscreen_page.dart';
 import 'school_calendar_page.dart';
 import 'semester_report_page.dart';
+import 'student_affairs_home_page.dart';
 import 'teacher_course_query_page.dart';
 import 'teaching_evaluation_page.dart';
 
@@ -144,6 +150,31 @@ class FeaturesPage extends StatelessWidget {
             badge: context.l10n.featureLibraryBadge,
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const LibraryPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_xg'),
+            keywords: '学工 辅导员 请假 销假 资助 奖学金 助学金 综测 评优 '
+                'student affairs leave scholarship',
+            icon: Icons.badge_outlined,
+            title: context.l10n.featureXgTitle,
+            subtitle: context.l10n.featureXgSubtitle,
+            badge: context.l10n.featureXgBadge,
+            tint: scheme.primary,
+            onTap: () => PanDownloadService.isSupported
+                ? _openPage(context, const StudentAffairsHomePage())
+                : openExternalLink(context, StudentAffairsService.entryUri),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_pan'),
+            keywords: '云盘 网盘 文件 下载 存储 pan cloud drive file download',
+            icon: Icons.cloud_outlined,
+            title: context.l10n.featurePanTitle,
+            subtitle: context.l10n.featurePanSubtitle,
+            badge: context.l10n.featurePanBadge,
+            tint: scheme.tertiary,
+            onTap: () => PanDownloadService.isSupported
+                ? _openPage(context, const CampusPanPage())
+                : openExternalLink(context, PanClientConfig.siteUri),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_campus_portal'),

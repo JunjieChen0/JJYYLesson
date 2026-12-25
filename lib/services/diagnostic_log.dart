@@ -73,7 +73,7 @@ class DiagnosticLog extends ChangeNotifier {
     );
     out = out.replaceAllMapped(
       RegExp(
-        r'(password|passwd|pwd|username|student_?id|user_?id|jg0101id|jx0404id|zpf|xh|token|uuid|jsessionid|ticket|execution)["\x27]?(?:\s*[:=]|\s*%3[dD])\s*(?:"[^"]*"|\x27[^\x27]*\x27|["\x27]?[^\s;&,)"\x27]+)',
+        r'(password|passwd|pwd|username|student_?id|user_?id|jg0101id|jx0404id|zpf|xh|token|uuid|jsessionid|ticket|execution|policy|signature|authorization)["\x27]?(?:\s*[:=]|\s*%3[dD])\s*(?:"[^"]*"|\x27[^\x27]*\x27|["\x27]?[^\s;&,)"\x27]+)',
         caseSensitive: false,
       ),
       (m) => '${m.group(1)}=<REDACTED>',

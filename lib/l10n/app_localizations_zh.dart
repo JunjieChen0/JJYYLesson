@@ -326,6 +326,474 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featurePortalBadge => '校外直连';
 
   @override
+  String get featureXgTitle => '南理学工+';
+
+  @override
+  String get featureXgSubtitle => '请假、资助和评优';
+
+  @override
+  String get featureXgBadge => '统一认证';
+
+  @override
+  String get featurePanTitle => '校园云盘';
+
+  @override
+  String get featurePanSubtitle => '查看和下载个人文件';
+
+  @override
+  String get featurePanBadge => '只读';
+
+  @override
+  String get portalXgSubtitle => '学生工作系统，统一认证登录';
+
+  @override
+  String get portalPanSubtitle => '个人文件存储，网站仅支持 HTTP';
+
+  @override
+  String get xgNeedsLogin => '登录统一认证后即可打开学工系统';
+
+  @override
+  String get xgSigningIn => '正在登录学工系统…';
+
+  @override
+  String get xgNetworkError => '连接学工系统失败，请检查网络后重试';
+
+  @override
+  String get xgOpenFailed => '学工系统暂时无法登录，请稍后重试';
+
+  @override
+  String get xgAccountUnsupported => '应用内暂不支持这个账号的身份，请用电脑版打开';
+
+  @override
+  String xgHttpError(int status) {
+    return '学工系统暂时无法访问（$status）';
+  }
+
+  @override
+  String get xgDesktopSite => '打开电脑版';
+
+  @override
+  String get xgMore => '更多';
+
+  @override
+  String get xgTodos => '待办';
+
+  @override
+  String get xgNoTodos => '没有待办';
+
+  @override
+  String xgTodoCount(int count) {
+    return '$count 项';
+  }
+
+  @override
+  String get xgPartFailed => '这部分没有加载出来，下拉可刷新';
+
+  @override
+  String get xgFavorites => '常用功能';
+
+  @override
+  String get xgAll => '全部';
+
+  @override
+  String get xgAllFunctions => '全部功能';
+
+  @override
+  String get xgSearchFunctions => '搜索功能';
+
+  @override
+  String get xgNoFunctions => '没有找到相关功能';
+
+  @override
+  String get xgNotices => '通知公告';
+
+  @override
+  String get xgNoNotices => '没有通知';
+
+  @override
+  String get xgUnread => '未读';
+
+  @override
+  String get xgUrgent => '紧急';
+
+  @override
+  String get xgAttachments => '附件';
+
+  @override
+  String get xgLinks => '相关链接';
+
+  @override
+  String get xgOriginalPage => '查看原网页';
+
+  @override
+  String get xgLayoutHint => '原文含有图片或表格，这里只显示文字';
+
+  @override
+  String get xgUploadMaterial => '去上报材料';
+
+  @override
+  String get xgMeetingTime => '会议时间';
+
+  @override
+  String get xgMeetingPlace => '会议地点';
+
+  @override
+  String get leaveTitle => '请假申请';
+
+  @override
+  String get leaveNew => '新增请假';
+
+  @override
+  String get leaveEmpty => '还没有请假记录';
+
+  @override
+  String leaveSummary(int times, int days, int hours) {
+    return '在校期间共请假 $times 次，$days 天 $hours 小时';
+  }
+
+  @override
+  String leaveDuration(int days, int hours, int minutes) {
+    return '$days 天 $hours 小时 $minutes 分钟';
+  }
+
+  @override
+  String get leaveRenewalTag => '续假';
+
+  @override
+  String get leaveBegin => '开始';
+
+  @override
+  String get leaveEnd => '结束';
+
+  @override
+  String get leaveLength => '时长';
+
+  @override
+  String get leavePlace => '外出地点';
+
+  @override
+  String get leaveNotOut => '未离校';
+
+  @override
+  String get leaveReason => '请假原因';
+
+  @override
+  String get leaveDetailTitle => '请假详情';
+
+  @override
+  String get leaveInfo => '请假信息';
+
+  @override
+  String get leaveOutInfo => '离校信息';
+
+  @override
+  String get leaveProgress => '审批进度';
+
+  @override
+  String get leaveStepSent => '发起申请';
+
+  @override
+  String get leaveStepApproved => '审批通过';
+
+  @override
+  String get leaveStepReturned => '审批打回';
+
+  @override
+  String get leaveStepRefused => '审批未通过';
+
+  @override
+  String get leaveStepResent => '重新发起';
+
+  @override
+  String get leaveCancel => '撤销申请';
+
+  @override
+  String get leaveCancelAsk => '确定要撤销这条请假申请吗？';
+
+  @override
+  String get leaveCancelled => '已撤销';
+
+  @override
+  String get leaveEdit => '修改';
+
+  @override
+  String get leaveRenew => '续假';
+
+  @override
+  String get leaveReportBack => '销假';
+
+  @override
+  String get leaveProof => '请假证明';
+
+  @override
+  String get leaveNotOpen => '学校目前没有开放请假申请';
+
+  @override
+  String get leaveUnfinishedExists => '还有正在审批或未销假的请假，暂时不能再申请';
+
+  @override
+  String get leaveNoTerm => '没有取得当前学期，请稍后重试';
+
+  @override
+  String get leaveNoticeTitle => '请假须知';
+
+  @override
+  String get leaveNoticeRead => '已阅读';
+
+  @override
+  String leaveNoticeWait(int seconds) {
+    return '已阅读（$seconds 秒）';
+  }
+
+  @override
+  String get leaveFormTitle => '新增请假';
+
+  @override
+  String get leaveTerm => '学期';
+
+  @override
+  String get leaveType => '请假类型';
+
+  @override
+  String get leavePhone => '个人手机号';
+
+  @override
+  String get leaveGuardian => '监护人姓名';
+
+  @override
+  String get leaveGuardianPhone => '监护人电话';
+
+  @override
+  String get leaveToldGuardian => '是否已告知监护人';
+
+  @override
+  String get leaveYes => '是';
+
+  @override
+  String get leaveNo => '否';
+
+  @override
+  String get leaveAddress => '详细地址';
+
+  @override
+  String get leaveOutBegin => '离校时间';
+
+  @override
+  String get leaveOutEnd => '返校时间';
+
+  @override
+  String get leaveTrip => '行程说明';
+
+  @override
+  String get leaveContact => '外出联系人';
+
+  @override
+  String get leaveRelation => '与本人关系';
+
+  @override
+  String get leaveContactPhone => '联系电话';
+
+  @override
+  String get leaveMaterials => '请假材料';
+
+  @override
+  String get leaveMaterialsHint => '选填，只支持图片，每张不超过 20 MB';
+
+  @override
+  String get leaveAddPicture => '添加图片';
+
+  @override
+  String get leavePictureRefused => '只能添加不超过 20 MB 的图片';
+
+  @override
+  String get leaveChoose => '请选择';
+
+  @override
+  String get leaveRequired => '请填写';
+
+  @override
+  String get leaveBadPhone => '请输入手机号或座机号（区号-号码）';
+
+  @override
+  String get leaveIncomplete => '还有内容没有填好，请检查标红的地方';
+
+  @override
+  String get leaveEndFirst => '请假结束时间应晚于开始时间';
+
+  @override
+  String get leaveBeginPast => '请假开始时间应晚于当前时间';
+
+  @override
+  String leaveTooLate(int hours) {
+    return '需要提前 $hours 小时申请，请修改开始时间';
+  }
+
+  @override
+  String get leaveOutEndFirst => '返校时间应晚于离校时间';
+
+  @override
+  String get leaveOutOutside => '离校和返校时间应在请假时间内';
+
+  @override
+  String leaveOverLimit(int limit) {
+    return '请假时长已超过 $limit 天，不能申请';
+  }
+
+  @override
+  String get leaveNext => '下一步';
+
+  @override
+  String get leavePromiseTitle => '承诺与签名';
+
+  @override
+  String get leaveSignHere => '请在框内用正楷签名';
+
+  @override
+  String get leaveSignAgain => '重签';
+
+  @override
+  String get leaveSignMissing => '请先签名';
+
+  @override
+  String leaveApplicant(String name) {
+    return '请假人：$name';
+  }
+
+  @override
+  String get leaveSubmit => '提交申请';
+
+  @override
+  String get leaveSubmitAsk => '提交后会发给辅导员审批，确定提交吗？';
+
+  @override
+  String get leaveSubmitting => '正在提交…';
+
+  @override
+  String get leaveSubmitted => '请假申请已提交';
+
+  @override
+  String get leaveUnknownTitle => '没有收到学校的回复';
+
+  @override
+  String get leaveUnknownBody => '申请可能已经提交成功。请先在列表里确认，不要重复提交。';
+
+  @override
+  String get leaveCheckList => '去列表确认';
+
+  @override
+  String get leaveDiscardTitle => '放弃填写？';
+
+  @override
+  String get leaveDiscardBody => '已填写的内容不会保留。';
+
+  @override
+  String get leaveDiscard => '放弃';
+
+  @override
+  String get leaveKeep => '继续填写';
+
+  @override
+  String get panOpenInBrowser => '在浏览器打开';
+
+  @override
+  String get panRefresh => '刷新';
+
+  @override
+  String get panRoot => '个人文件';
+
+  @override
+  String get panInsecureNotice => '云盘传输未加密，公共 Wi-Fi 下请谨慎使用';
+
+  @override
+  String get panEmpty => '这个文件夹是空的';
+
+  @override
+  String get panNeedsLogin => '登录统一认证后即可查看云盘文件';
+
+  @override
+  String get panLogin => '去登录';
+
+  @override
+  String get panRetry => '重试';
+
+  @override
+  String get panSignInExpired => '统一认证登录已过期，请重新登录';
+
+  @override
+  String get panConfigMissing => '云盘网站可能已升级，暂时无法在应用内打开';
+
+  @override
+  String get panClientRejected => '云盘不再接受应用内访问，请在浏览器中使用';
+
+  @override
+  String get panBadResponse => '云盘返回了无法识别的内容';
+
+  @override
+  String panHttpError(int status) {
+    return '云盘暂时无法访问（$status）';
+  }
+
+  @override
+  String get panNetworkError => '连接云盘失败，请检查网络后重试';
+
+  @override
+  String get panLoadMoreFailed => '加载更多失败，点此重试';
+
+  @override
+  String get panDownload => '下载';
+
+  @override
+  String get panDownloadBusy => '请等当前文件下载完成';
+
+  @override
+  String get panNoDownload => '没有下载这个文件的权限';
+
+  @override
+  String panDownloading(String name) {
+    return '正在下载 $name';
+  }
+
+  @override
+  String get panCancel => '取消';
+
+  @override
+  String panDownloadFailed(String name) {
+    return '下载失败：$name';
+  }
+
+  @override
+  String get panIncomplete => '文件没有下载完整，请重试';
+
+  @override
+  String get panSaveFailed => '保存失败，请检查剩余空间';
+
+  @override
+  String panSaved(String location) {
+    return '已保存到 $location';
+  }
+
+  @override
+  String get panOpenFile => '打开';
+
+  @override
+  String get panClose => '关闭';
+
+  @override
+  String get panNoApp => '没有可以打开这个文件的应用';
+
+  @override
+  String get panLeaveTitle => '正在下载';
+
+  @override
+  String get panLeaveBody => '离开后会取消当前下载。';
+
+  @override
+  String get panLeaveStay => '继续下载';
+
+  @override
+  String get panLeaveQuit => '离开';
+
+  @override
   String get settingsTitle => '设置与外观';
 
   @override

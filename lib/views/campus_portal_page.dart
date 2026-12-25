@@ -5,10 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
 import '../data/app_type_scale.dart';
+import '../services/campus_pan_client_config.dart';
+import '../services/pan_download_service.dart';
+import '../services/student_affairs_service.dart';
 import '../services/webvpn_service.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
+import 'campus_pan_page.dart';
+import 'student_affairs_home_page.dart';
 
 enum PortalCategory {
   academic('教务学业'),
@@ -195,6 +200,24 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
       url: 'https://xsgz.njust.edu.cn',
       category: PortalCategory.academic,
       icon: Icons.badge_outlined,
+    ),
+    _PortalEntry(
+      id: 'xg',
+      title: context.l10n.featureXgTitle,
+      subtitle: context.l10n.portalXgSubtitle,
+      url: '${StudentAffairsService.entryUri}',
+      category: PortalCategory.academic,
+      icon: Icons.groups_2_outlined,
+      supportsWebVpn: false,
+    ),
+    _PortalEntry(
+      id: 'pan',
+      title: context.l10n.featurePanTitle,
+      subtitle: context.l10n.portalPanSubtitle,
+      url: '${PanClientConfig.siteUri}',
+      category: PortalCategory.life,
+      icon: Icons.cloud_outlined,
+      supportsWebVpn: false,
     ),
     _PortalEntry(
       id: 'jy',
@@ -406,6 +429,22 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(context.l10n.portal85(label ?? context.l10n.portalLinkLabel, value))));
+  }
+
+  /// Systems with a page of their own in the app open there.
+  void _openPortal(_PortalEntry entry) {
+    final page = PanDownloadService.isSupported
+        ? switch (entry.id) {
+            'xg' => const StudentAffairsHomePage(),
+            'pan' => const CampusPanPage(),
+            _ => null,
+          }
+        : null;
+    if (page == null) {
+      _launchExternal(_effectivePortalUrl(entry));
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
   }
 
   Future<void> _launchExternal(String rawUrl) async {
@@ -816,7 +855,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
                       ),
                     ],
                   ),
-                  onTap: () => _launchExternal(_effectivePortalUrl(entry)),
+                  onTap: () => _openPortal(entry),
                 ),
               ),
             ),

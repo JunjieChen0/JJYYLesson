@@ -686,6 +686,894 @@ abstract class AppLocalizations {
   /// **'校外直连'**
   String get featurePortalBadge;
 
+  /// No description provided for @featureXgTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'南理学工+'**
+  String get featureXgTitle;
+
+  /// No description provided for @featureXgSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假、资助和评优'**
+  String get featureXgSubtitle;
+
+  /// No description provided for @featureXgBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一认证'**
+  String get featureXgBadge;
+
+  /// No description provided for @featurePanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'校园云盘'**
+  String get featurePanTitle;
+
+  /// No description provided for @featurePanSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看和下载个人文件'**
+  String get featurePanSubtitle;
+
+  /// No description provided for @featurePanBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'只读'**
+  String get featurePanBadge;
+
+  /// No description provided for @portalXgSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'学生工作系统，统一认证登录'**
+  String get portalXgSubtitle;
+
+  /// No description provided for @portalPanSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人文件存储，网站仅支持 HTTP'**
+  String get portalPanSubtitle;
+
+  /// No description provided for @xgNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录统一认证后即可打开学工系统'**
+  String get xgNeedsLogin;
+
+  /// No description provided for @xgSigningIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在登录学工系统…'**
+  String get xgSigningIn;
+
+  /// No description provided for @xgNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接学工系统失败，请检查网络后重试'**
+  String get xgNetworkError;
+
+  /// No description provided for @xgOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'学工系统暂时无法登录，请稍后重试'**
+  String get xgOpenFailed;
+
+  /// No description provided for @xgAccountUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用内暂不支持这个账号的身份，请用电脑版打开'**
+  String get xgAccountUnsupported;
+
+  /// No description provided for @xgHttpError.
+  ///
+  /// In zh, this message translates to:
+  /// **'学工系统暂时无法访问（{status}）'**
+  String xgHttpError(int status);
+
+  /// No description provided for @xgDesktopSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开电脑版'**
+  String get xgDesktopSite;
+
+  /// No description provided for @xgMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多'**
+  String get xgMore;
+
+  /// No description provided for @xgTodos.
+  ///
+  /// In zh, this message translates to:
+  /// **'待办'**
+  String get xgTodos;
+
+  /// No description provided for @xgNoTodos.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有待办'**
+  String get xgNoTodos;
+
+  /// No description provided for @xgTodoCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 项'**
+  String xgTodoCount(int count);
+
+  /// No description provided for @xgPartFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这部分没有加载出来，下拉可刷新'**
+  String get xgPartFailed;
+
+  /// No description provided for @xgFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'常用功能'**
+  String get xgFavorites;
+
+  /// No description provided for @xgAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get xgAll;
+
+  /// No description provided for @xgAllFunctions.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部功能'**
+  String get xgAllFunctions;
+
+  /// No description provided for @xgSearchFunctions.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索功能'**
+  String get xgSearchFunctions;
+
+  /// No description provided for @xgNoFunctions.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关功能'**
+  String get xgNoFunctions;
+
+  /// No description provided for @xgNotices.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知公告'**
+  String get xgNotices;
+
+  /// No description provided for @xgNoNotices.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有通知'**
+  String get xgNoNotices;
+
+  /// No description provided for @xgUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'未读'**
+  String get xgUnread;
+
+  /// No description provided for @xgUrgent.
+  ///
+  /// In zh, this message translates to:
+  /// **'紧急'**
+  String get xgUrgent;
+
+  /// No description provided for @xgAttachments.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件'**
+  String get xgAttachments;
+
+  /// No description provided for @xgLinks.
+  ///
+  /// In zh, this message translates to:
+  /// **'相关链接'**
+  String get xgLinks;
+
+  /// No description provided for @xgOriginalPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看原网页'**
+  String get xgOriginalPage;
+
+  /// No description provided for @xgLayoutHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'原文含有图片或表格，这里只显示文字'**
+  String get xgLayoutHint;
+
+  /// No description provided for @xgUploadMaterial.
+  ///
+  /// In zh, this message translates to:
+  /// **'去上报材料'**
+  String get xgUploadMaterial;
+
+  /// No description provided for @xgMeetingTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'会议时间'**
+  String get xgMeetingTime;
+
+  /// No description provided for @xgMeetingPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'会议地点'**
+  String get xgMeetingPlace;
+
+  /// No description provided for @leaveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假申请'**
+  String get leaveTitle;
+
+  /// No description provided for @leaveNew.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增请假'**
+  String get leaveNew;
+
+  /// No description provided for @leaveEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有请假记录'**
+  String get leaveEmpty;
+
+  /// No description provided for @leaveSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'在校期间共请假 {times} 次，{days} 天 {hours} 小时'**
+  String leaveSummary(int times, int days, int hours);
+
+  /// No description provided for @leaveDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'{days} 天 {hours} 小时 {minutes} 分钟'**
+  String leaveDuration(int days, int hours, int minutes);
+
+  /// No description provided for @leaveRenewalTag.
+  ///
+  /// In zh, this message translates to:
+  /// **'续假'**
+  String get leaveRenewalTag;
+
+  /// No description provided for @leaveBegin.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始'**
+  String get leaveBegin;
+
+  /// No description provided for @leaveEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'结束'**
+  String get leaveEnd;
+
+  /// No description provided for @leaveLength.
+  ///
+  /// In zh, this message translates to:
+  /// **'时长'**
+  String get leaveLength;
+
+  /// No description provided for @leavePlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'外出地点'**
+  String get leavePlace;
+
+  /// No description provided for @leaveNotOut.
+  ///
+  /// In zh, this message translates to:
+  /// **'未离校'**
+  String get leaveNotOut;
+
+  /// No description provided for @leaveReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假原因'**
+  String get leaveReason;
+
+  /// No description provided for @leaveDetailTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假详情'**
+  String get leaveDetailTitle;
+
+  /// No description provided for @leaveInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假信息'**
+  String get leaveInfo;
+
+  /// No description provided for @leaveOutInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'离校信息'**
+  String get leaveOutInfo;
+
+  /// No description provided for @leaveProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批进度'**
+  String get leaveProgress;
+
+  /// No description provided for @leaveStepSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'发起申请'**
+  String get leaveStepSent;
+
+  /// No description provided for @leaveStepApproved.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批通过'**
+  String get leaveStepApproved;
+
+  /// No description provided for @leaveStepReturned.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批打回'**
+  String get leaveStepReturned;
+
+  /// No description provided for @leaveStepRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'审批未通过'**
+  String get leaveStepRefused;
+
+  /// No description provided for @leaveStepResent.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新发起'**
+  String get leaveStepResent;
+
+  /// No description provided for @leaveCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销申请'**
+  String get leaveCancel;
+
+  /// No description provided for @leaveCancelAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要撤销这条请假申请吗？'**
+  String get leaveCancelAsk;
+
+  /// No description provided for @leaveCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已撤销'**
+  String get leaveCancelled;
+
+  /// No description provided for @leaveEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改'**
+  String get leaveEdit;
+
+  /// No description provided for @leaveRenew.
+  ///
+  /// In zh, this message translates to:
+  /// **'续假'**
+  String get leaveRenew;
+
+  /// No description provided for @leaveReportBack.
+  ///
+  /// In zh, this message translates to:
+  /// **'销假'**
+  String get leaveReportBack;
+
+  /// No description provided for @leaveProof.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假证明'**
+  String get leaveProof;
+
+  /// No description provided for @leaveNotOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校目前没有开放请假申请'**
+  String get leaveNotOpen;
+
+  /// No description provided for @leaveUnfinishedExists.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有正在审批或未销假的请假，暂时不能再申请'**
+  String get leaveUnfinishedExists;
+
+  /// No description provided for @leaveNoTerm.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有取得当前学期，请稍后重试'**
+  String get leaveNoTerm;
+
+  /// No description provided for @leaveNoticeTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假须知'**
+  String get leaveNoticeTitle;
+
+  /// No description provided for @leaveNoticeRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'已阅读'**
+  String get leaveNoticeRead;
+
+  /// No description provided for @leaveNoticeWait.
+  ///
+  /// In zh, this message translates to:
+  /// **'已阅读（{seconds} 秒）'**
+  String leaveNoticeWait(int seconds);
+
+  /// No description provided for @leaveFormTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增请假'**
+  String get leaveFormTitle;
+
+  /// No description provided for @leaveTerm.
+  ///
+  /// In zh, this message translates to:
+  /// **'学期'**
+  String get leaveTerm;
+
+  /// No description provided for @leaveType.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假类型'**
+  String get leaveType;
+
+  /// No description provided for @leavePhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人手机号'**
+  String get leavePhone;
+
+  /// No description provided for @leaveGuardian.
+  ///
+  /// In zh, this message translates to:
+  /// **'监护人姓名'**
+  String get leaveGuardian;
+
+  /// No description provided for @leaveGuardianPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'监护人电话'**
+  String get leaveGuardianPhone;
+
+  /// No description provided for @leaveToldGuardian.
+  ///
+  /// In zh, this message translates to:
+  /// **'是否已告知监护人'**
+  String get leaveToldGuardian;
+
+  /// No description provided for @leaveYes.
+  ///
+  /// In zh, this message translates to:
+  /// **'是'**
+  String get leaveYes;
+
+  /// No description provided for @leaveNo.
+  ///
+  /// In zh, this message translates to:
+  /// **'否'**
+  String get leaveNo;
+
+  /// No description provided for @leaveAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'详细地址'**
+  String get leaveAddress;
+
+  /// No description provided for @leaveOutBegin.
+  ///
+  /// In zh, this message translates to:
+  /// **'离校时间'**
+  String get leaveOutBegin;
+
+  /// No description provided for @leaveOutEnd.
+  ///
+  /// In zh, this message translates to:
+  /// **'返校时间'**
+  String get leaveOutEnd;
+
+  /// No description provided for @leaveTrip.
+  ///
+  /// In zh, this message translates to:
+  /// **'行程说明'**
+  String get leaveTrip;
+
+  /// No description provided for @leaveContact.
+  ///
+  /// In zh, this message translates to:
+  /// **'外出联系人'**
+  String get leaveContact;
+
+  /// No description provided for @leaveRelation.
+  ///
+  /// In zh, this message translates to:
+  /// **'与本人关系'**
+  String get leaveRelation;
+
+  /// No description provided for @leaveContactPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系电话'**
+  String get leaveContactPhone;
+
+  /// No description provided for @leaveMaterials.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假材料'**
+  String get leaveMaterials;
+
+  /// No description provided for @leaveMaterialsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选填，只支持图片，每张不超过 20 MB'**
+  String get leaveMaterialsHint;
+
+  /// No description provided for @leaveAddPicture.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加图片'**
+  String get leaveAddPicture;
+
+  /// No description provided for @leavePictureRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'只能添加不超过 20 MB 的图片'**
+  String get leavePictureRefused;
+
+  /// No description provided for @leaveChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择'**
+  String get leaveChoose;
+
+  /// No description provided for @leaveRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写'**
+  String get leaveRequired;
+
+  /// No description provided for @leaveBadPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入手机号或座机号（区号-号码）'**
+  String get leaveBadPhone;
+
+  /// No description provided for @leaveIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'还有内容没有填好，请检查标红的地方'**
+  String get leaveIncomplete;
+
+  /// No description provided for @leaveEndFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假结束时间应晚于开始时间'**
+  String get leaveEndFirst;
+
+  /// No description provided for @leaveBeginPast.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假开始时间应晚于当前时间'**
+  String get leaveBeginPast;
+
+  /// No description provided for @leaveTooLate.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要提前 {hours} 小时申请，请修改开始时间'**
+  String leaveTooLate(int hours);
+
+  /// No description provided for @leaveOutEndFirst.
+  ///
+  /// In zh, this message translates to:
+  /// **'返校时间应晚于离校时间'**
+  String get leaveOutEndFirst;
+
+  /// No description provided for @leaveOutOutside.
+  ///
+  /// In zh, this message translates to:
+  /// **'离校和返校时间应在请假时间内'**
+  String get leaveOutOutside;
+
+  /// No description provided for @leaveOverLimit.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假时长已超过 {limit} 天，不能申请'**
+  String leaveOverLimit(int limit);
+
+  /// No description provided for @leaveNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一步'**
+  String get leaveNext;
+
+  /// No description provided for @leavePromiseTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'承诺与签名'**
+  String get leavePromiseTitle;
+
+  /// No description provided for @leaveSignHere.
+  ///
+  /// In zh, this message translates to:
+  /// **'请在框内用正楷签名'**
+  String get leaveSignHere;
+
+  /// No description provided for @leaveSignAgain.
+  ///
+  /// In zh, this message translates to:
+  /// **'重签'**
+  String get leaveSignAgain;
+
+  /// No description provided for @leaveSignMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先签名'**
+  String get leaveSignMissing;
+
+  /// No description provided for @leaveApplicant.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假人：{name}'**
+  String leaveApplicant(String name);
+
+  /// No description provided for @leaveSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交申请'**
+  String get leaveSubmit;
+
+  /// No description provided for @leaveSubmitAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交后会发给辅导员审批，确定提交吗？'**
+  String get leaveSubmitAsk;
+
+  /// No description provided for @leaveSubmitting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在提交…'**
+  String get leaveSubmitting;
+
+  /// No description provided for @leaveSubmitted.
+  ///
+  /// In zh, this message translates to:
+  /// **'请假申请已提交'**
+  String get leaveSubmitted;
+
+  /// No description provided for @leaveUnknownTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的回复'**
+  String get leaveUnknownTitle;
+
+  /// No description provided for @leaveUnknownBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'申请可能已经提交成功。请先在列表里确认，不要重复提交。'**
+  String get leaveUnknownBody;
+
+  /// No description provided for @leaveCheckList.
+  ///
+  /// In zh, this message translates to:
+  /// **'去列表确认'**
+  String get leaveCheckList;
+
+  /// No description provided for @leaveDiscardTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃填写？'**
+  String get leaveDiscardTitle;
+
+  /// No description provided for @leaveDiscardBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'已填写的内容不会保留。'**
+  String get leaveDiscardBody;
+
+  /// No description provided for @leaveDiscard.
+  ///
+  /// In zh, this message translates to:
+  /// **'放弃'**
+  String get leaveDiscard;
+
+  /// No description provided for @leaveKeep.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续填写'**
+  String get leaveKeep;
+
+  /// No description provided for @panOpenInBrowser.
+  ///
+  /// In zh, this message translates to:
+  /// **'在浏览器打开'**
+  String get panOpenInBrowser;
+
+  /// No description provided for @panRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get panRefresh;
+
+  /// No description provided for @panRoot.
+  ///
+  /// In zh, this message translates to:
+  /// **'个人文件'**
+  String get panRoot;
+
+  /// No description provided for @panInsecureNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘传输未加密，公共 Wi-Fi 下请谨慎使用'**
+  String get panInsecureNotice;
+
+  /// No description provided for @panEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个文件夹是空的'**
+  String get panEmpty;
+
+  /// No description provided for @panNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录统一认证后即可查看云盘文件'**
+  String get panNeedsLogin;
+
+  /// No description provided for @panLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get panLogin;
+
+  /// No description provided for @panRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get panRetry;
+
+  /// No description provided for @panSignInExpired.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一认证登录已过期，请重新登录'**
+  String get panSignInExpired;
+
+  /// No description provided for @panConfigMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘网站可能已升级，暂时无法在应用内打开'**
+  String get panConfigMissing;
+
+  /// No description provided for @panClientRejected.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘不再接受应用内访问，请在浏览器中使用'**
+  String get panClientRejected;
+
+  /// No description provided for @panBadResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘返回了无法识别的内容'**
+  String get panBadResponse;
+
+  /// No description provided for @panHttpError.
+  ///
+  /// In zh, this message translates to:
+  /// **'云盘暂时无法访问（{status}）'**
+  String panHttpError(int status);
+
+  /// No description provided for @panNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接云盘失败，请检查网络后重试'**
+  String get panNetworkError;
+
+  /// No description provided for @panLoadMoreFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多失败，点此重试'**
+  String get panLoadMoreFailed;
+
+  /// No description provided for @panDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get panDownload;
+
+  /// No description provided for @panDownloadBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'请等当前文件下载完成'**
+  String get panDownloadBusy;
+
+  /// No description provided for @panNoDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有下载这个文件的权限'**
+  String get panNoDownload;
+
+  /// No description provided for @panDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载 {name}'**
+  String panDownloading(String name);
+
+  /// No description provided for @panCancel.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消'**
+  String get panCancel;
+
+  /// No description provided for @panDownloadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载失败：{name}'**
+  String panDownloadFailed(String name);
+
+  /// No description provided for @panIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件没有下载完整，请重试'**
+  String get panIncomplete;
+
+  /// No description provided for @panSaveFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存失败，请检查剩余空间'**
+  String get panSaveFailed;
+
+  /// No description provided for @panSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存到 {location}'**
+  String panSaved(String location);
+
+  /// No description provided for @panOpenFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开'**
+  String get panOpenFile;
+
+  /// No description provided for @panClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭'**
+  String get panClose;
+
+  /// No description provided for @panNoApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可以打开这个文件的应用'**
+  String get panNoApp;
+
+  /// No description provided for @panLeaveTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载'**
+  String get panLeaveTitle;
+
+  /// No description provided for @panLeaveBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'离开后会取消当前下载。'**
+  String get panLeaveBody;
+
+  /// No description provided for @panLeaveStay.
+  ///
+  /// In zh, this message translates to:
+  /// **'继续下载'**
+  String get panLeaveStay;
+
+  /// No description provided for @panLeaveQuit.
+  ///
+  /// In zh, this message translates to:
+  /// **'离开'**
+  String get panLeaveQuit;
+
   /// No description provided for @settingsTitle.
   ///
   /// In zh, this message translates to:

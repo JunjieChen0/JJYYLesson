@@ -8,6 +8,7 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/views/backup_page.dart';
 import 'package:njust_schedule/views/campus_map_page.dart';
+import 'package:njust_schedule/views/campus_pan_page.dart';
 import 'package:njust_schedule/views/campus_portal_page.dart';
 import 'package:njust_schedule/views/course_selection_page.dart';
 import 'package:njust_schedule/views/custom_courses_page.dart';
@@ -134,6 +135,7 @@ void main() {
       'evaluation': const TeachingEvaluationPage(),
       'library': const LibraryPage(),
       'portal': const CampusPortalPage(),
+      'pan': const CampusPanPage(),
       'backup': const BackupPage(),
       'reminders': const ReminderWidgetSettingsPage(),
       'onboarding': const FeatureOnboardingPage(isReplay: true),
