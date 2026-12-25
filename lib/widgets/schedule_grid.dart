@@ -764,49 +764,59 @@ class ScheduleGrid extends StatelessWidget {
     final left = dayIndex * colWidth + 1.5;
     final width = (colWidth - 3.0).clamp(24.0, 500.0);
 
+    // A single row has room for exactly one line each of name, time and room,
+    // so the "exam" prefix makes way for the name; the colour still tells.
+    final singleRow = startSec == endSec;
+    final textLines = singleRow ? 1 : 2;
+
     final examInkWellRaw = InkWell(
       borderRadius: BorderRadius.circular(liquidGlass ? 11 : 8),
       onTap: onTapExam != null ? () => onTapExam!(exam) : null,
       child: Padding(
         padding: const EdgeInsets.all(4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.l10n.scheduleGrid11(exam.courseName),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10.5,
-                height: 1.15,
-                fontWeight: FontWeight.w700,
-                color: scheme.onErrorContainer,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              exam.clockRangeText,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: AppTypeScale.micro,
-                height: 1.1,
-                fontWeight: FontWeight.w600,
-                color: scheme.onErrorContainer.withValues(alpha: 0.9),
-              ),
-            ),
-            if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
+        child: SingleChildScrollView(
+          physics: const NeverScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                '@${exam.room}${exam.seat.isNotEmpty ? ' ${context.l10n.gridExamSeat(exam.seat)}' : ''}',
-                maxLines: 2,
+                singleRow
+                    ? exam.courseName
+                    : context.l10n.scheduleGrid11(exam.courseName),
+                maxLines: textLines,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 10.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onErrorContainer,
+                ),
+              ),
+              if (!singleRow) const SizedBox(height: 2),
+              Text(
+                exam.clockRangeText,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: AppTypeScale.micro,
                   height: 1.1,
-                  color: scheme.onErrorContainer.withValues(alpha: 0.85),
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onErrorContainer.withValues(alpha: 0.9),
                 ),
               ),
-          ],
+              if (exam.room.isNotEmpty || exam.seat.isNotEmpty)
+                Text(
+                  '@${exam.room}${exam.seat.isNotEmpty ? ' ${context.l10n.gridExamSeat(exam.seat)}' : ''}',
+                  maxLines: textLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: AppTypeScale.micro,
+                    height: 1.1,
+                    color: scheme.onErrorContainer.withValues(alpha: 0.85),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
