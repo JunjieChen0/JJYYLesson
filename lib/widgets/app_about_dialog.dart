@@ -347,7 +347,8 @@ class _InfoRow extends StatelessWidget {
         Icon(icon, size: 18, color: scheme.primary),
         const SizedBox(width: 8),
         SizedBox(
-          width: 44,
+          // English labels are longer and must not break inside a word.
+          width: Localizations.localeOf(context).languageCode == 'en' ? 68 : 44,
           child: Text(
             label,
             style: TextStyle(

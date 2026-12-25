@@ -589,6 +589,9 @@ class LoginViewModel extends ChangeNotifier {
           : null;
 
       try {
+        // Keeps a background sync of the previous account from writing while
+        // the data is being replaced.
+        await _settingsRepository.saveIsLoggedIn(false);
         await _systemIntegration?.deleteVaultSecret('ids_student_id');
         await _systemIntegration?.deleteVaultSecret('ids_password');
         await _settingsRepository.clearCampusBalancesCache(savedId);

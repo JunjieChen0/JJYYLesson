@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
+import '../services/crash_log.dart';
 import '../services/diagnostic_log.dart' as diag;
 
 class DiagnosticPage extends StatelessWidget {
@@ -32,7 +33,10 @@ class DiagnosticPage extends StatelessWidget {
           IconButton(
             tooltip: context.l10n.diag3,
             icon: const Icon(Icons.delete_sweep_outlined),
-            onPressed: log.clear,
+            onPressed: () {
+              log.clear();
+              CrashLog.clear();
+            },
           ),
           const DonateActionButton(),
         ],

@@ -2114,6 +2114,30 @@ abstract class AppLocalizations {
   /// **'暂无诊断记录'**
   String get diag4;
 
+  /// No description provided for @startupErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用没能启动'**
+  String get startupErrorTitle;
+
+  /// No description provided for @startupErrorBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表等数据仍保存在本机。请重试；如果一直失败，请复制下面的信息发给开发者。'**
+  String get startupErrorBody;
+
+  /// No description provided for @startupErrorRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get startupErrorRetry;
+
+  /// No description provided for @startupErrorCopy.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制错误信息'**
+  String get startupErrorCopy;
+
   /// No description provided for @diag3.
   ///
   /// In zh, this message translates to:
@@ -2137,6 +2161,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'诊断日志（已脱敏）'**
   String get diag0;
+
+  /// No description provided for @customNameMissing.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入课程名称'**
+  String get customNameMissing;
+
+  /// No description provided for @customWeeksInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法识别周次，请按示例填写'**
+  String get customWeeksInvalid;
 
   /// No description provided for @custom39.
   ///
@@ -9008,18 +9044,6 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'反馈发送失败（HTTP {p0}），请稍后重试'**
   String feedbackErrHttp(Object p0);
-
-  /// No description provided for @feedbackErrApi.
-  ///
-  /// In zh, this message translates to:
-  /// **'发送失败：{p0}'**
-  String feedbackErrApi(Object p0);
-
-  /// No description provided for @feedbackErrApiUnknown.
-  ///
-  /// In zh, this message translates to:
-  /// **'推送服务返回异常，请稍后重试'**
-  String get feedbackErrApiUnknown;
 
   /// No description provided for @feedbackSentSuccess.
   ///

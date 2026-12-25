@@ -736,10 +736,16 @@
     }
   },
   "diag4": "暂无诊断记录",
+  "startupErrorTitle": "应用没能启动",
+  "startupErrorBody": "课表等数据仍保存在本机。请重试；如果一直失败，请复制下面的信息发给开发者。",
+  "startupErrorRetry": "重试",
+  "startupErrorCopy": "复制错误信息",
   "diag3": "清空",
   "diag2": "已复制脱敏日志到剪贴板",
   "diag1": "复制全部日志",
   "diag0": "诊断日志（已脱敏）",
+  "customNameMissing": "请输入课程名称",
+  "customWeeksInvalid": "无法识别周次，请按示例填写",
   "custom39": "保存",
   "custom38": "取消",
   "custom37": "第{p0}节 ({p1}-{p2})",
@@ -3763,13 +3769,6 @@
       "p0": {}
     }
   },
-  "feedbackErrApi": "发送失败：{p0}",
-  "@feedbackErrApi": {
-    "placeholders": {
-      "p0": {}
-    }
-  },
-  "feedbackErrApiUnknown": "推送服务返回异常，请稍后重试",
   "feedbackSentSuccess": "反馈已发送，感谢你的建议！",
   "feedbackErrTimeout": "网络请求超时，请检查网络连接后重试",
   "feedbackErrNetwork": "网络异常无法发送，可先点击「复制内容」保留反馈",

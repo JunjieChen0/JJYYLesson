@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
+import 'relay_client.dart';
 
 enum FeedbackCategory {
   bug('Bug 反馈'),
@@ -58,37 +59,37 @@ class FeedbackResult {
   final int cooldownSeconds;
 }
 
-/// Sends anonymous user feedback directly to the maintainer via WxPusher.
+/// Sends anonymous user feedback to the maintainer through `server/relay`,
+/// which keeps the push credentials out of the app.
 class FeedbackService {
   FeedbackService({
     http.Client? client,
-    String? appToken,
-    String? uid,
+    Uri? endpoint,
     this._cooldown = const Duration(seconds: 30),
     DateTime Function()? nowProvider,
   })  : _client = client ?? http.Client(),
-        _appToken = appToken ?? defaultAppToken,
-        _uid = uid ?? defaultUid,
+        _endpoint = endpoint ?? _defaultEndpoint,
         _nowProvider = nowProvider ?? DateTime.now;
 
-  static const String defaultAppToken =
-      String.fromEnvironment('WXPUSHER_APP_TOKEN');
-  static const String defaultUid = String.fromEnvironment('WXPUSHER_UID');
+  static final Uri serverEndpoint =
+      Uri.parse('https://115.29.229.178:5100/feedback');
 
-  static final Uri wxPusherSendUri =
-      Uri.parse('https://wxpusher.zjiecode.com/api/send/message');
+  /// The browser only lets the page call the server that served it, so the
+  /// import-only web build cannot send feedback.
+  static Uri? get _defaultEndpoint => isImportOnlyWeb
+      ? null
+      : isWebRelay
+          ? Uri.base.resolve('feedback')
+          : serverEndpoint;
+
   static const String _keyLastSentMs = 'last_feedback_sent_ms_v1';
   static const int minContentLength = 4;
   static const int maxContentLength = 1000;
 
   final http.Client _client;
-  final String _appToken;
-  final String _uid;
+  final Uri? _endpoint;
   final Duration _cooldown;
   final DateTime Function() _nowProvider;
-
-  bool get isConfigured =>
-      _appToken.trim().isNotEmpty && _uid.trim().isNotEmpty;
 
   void dispose() => _client.close();
 
@@ -172,7 +173,8 @@ class FeedbackService {
         message: appL10n.feedbackErrTooLong(maxContentLength),
       );
     }
-    if (!isConfigured) {
+    final endpoint = _endpoint;
+    if (endpoint == null) {
       return FeedbackResult(
         success: false,
         message: appL10n.feedbackErrNotConfigured,
@@ -199,18 +201,14 @@ class FeedbackService {
     );
 
     final body = jsonEncode({
-      'appToken': _appToken.trim(),
       'content': buildMarkdown(submission),
       'summary': buildSummary(submission),
-      'contentType': 3,
-      'uids': [_uid.trim()],
-      'verifyPayType': 0,
     });
 
     try {
       final resp = await _client
           .post(
-            wxPusherSendUri,
+            endpoint,
             headers: const {'Content-Type': 'application/json; charset=utf-8'},
             body: body,
           )
@@ -220,19 +218,6 @@ class FeedbackService {
         return FeedbackResult(
           success: false,
           message: appL10n.feedbackErrHttp(resp.statusCode),
-        );
-      }
-
-      final decoded = jsonDecode(utf8.decode(resp.bodyBytes));
-      if (decoded is! Map<String, dynamic> ||
-          decoded['code'] != 1000 ||
-          decoded['success'] != true) {
-        final msg = (decoded is Map ? decoded['msg']?.toString() : null) ?? '';
-        return FeedbackResult(
-          success: false,
-          message: msg.isNotEmpty
-              ? appL10n.feedbackErrApi(msg)
-              : appL10n.feedbackErrApiUnknown,
         );
       }
 

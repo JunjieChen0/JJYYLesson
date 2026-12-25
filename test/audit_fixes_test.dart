@@ -21,6 +21,7 @@ import 'package:njust_schedule/repositories/course_notes_repository.dart';
 import 'package:njust_schedule/repositories/exams_repository.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
 import 'package:njust_schedule/repositories/scores_repository.dart';
+import 'package:njust_schedule/repositories/settings_repository.dart';
 import 'package:njust_schedule/services/background_sync_service.dart';
 import 'package:njust_schedule/services/library_opac_service.dart';
 import 'package:njust_schedule/services/njust_jwc_service.dart';
@@ -52,6 +53,7 @@ class _FakeSession extends NjustSession {
   bool ticketValid = false;
   int logins = 0;
   Object? loginError;
+  Future<void> Function()? duringLogin;
 
   @override
   Future<bool> renewFromTicket() async => valid = ticketValid;
@@ -65,6 +67,7 @@ class _FakeSession extends NjustSession {
     bool verifyCredentials = false,
   }) async {
     logins++;
+    await duringLogin?.call();
     lastLoginVerifiedCredentials = false;
     final error = loginError;
     if (error != null) throw error;
@@ -75,6 +78,11 @@ class _FakeSession extends NjustSession {
 
 class _FakeJwc extends NjustJwcService {
   _FakeJwc(super.session);
+
+  List<ScoreEntry> scores = const [];
+
+  /// Runs while the sync waits for the school, like the user in the app.
+  Future<void> Function()? duringFetch;
 
   void _check() {
     if (!(session as _FakeSession).valid) throw _expired;
@@ -92,7 +100,8 @@ class _FakeJwc extends NjustJwcService {
   @override
   Future<List<ScoreEntry>> fetchScores({String? semester}) async {
     _check();
-    return const [];
+    await duringFetch?.call();
+    return scores;
   }
 
   @override
@@ -330,6 +339,128 @@ void main() {
 
       await runSync(session, _FakeBridge());
       expect(session.logins, 1);
+    });
+  });
+
+  group('background sync', () {
+    const score = ScoreEntry(
+      id: 's1',
+      semester: '2026-2027-1',
+      courseCode: 'C1',
+      courseName: '高等数学',
+      scoreText: '90',
+      credit: 4,
+    );
+
+    /// Writes as the app does: from another engine, past this one's cache.
+    Future<void> writeFromApp(String type, String key, Object value) =>
+        SharedPreferencesStorePlatform.instance
+            .setValue(type, 'flutter.$key', value);
+
+    test('tells the user about a captcha only once', () async {
+      SharedPreferences.setMockInitialValues({'jjyy_is_logged_in': true});
+      final session = _FakeSession()
+        ..loginError = const IdsLoginException('需要验证码', needsCaptcha: true);
+      final bridge = _FakeBridge();
+
+      for (var i = 0; i < 3; i++) {
+        await BackgroundSyncService.runSync(
+          bridge: bridge,
+          sessionOverride: session,
+          jwcOverride: _FakeJwc(session),
+        );
+      }
+
+      expect(bridge.notices, 1);
+
+      // A successful sync makes the next one news again.
+      session.valid = true;
+      for (final valid in [true, false]) {
+        session.valid = valid;
+        await BackgroundSyncService.runSync(
+          bridge: bridge,
+          sessionOverride: session,
+          jwcOverride: _FakeJwc(session),
+        );
+      }
+      expect(bridge.notices, 2);
+    });
+
+    test('keeps what the user changed while it was fetching', () async {
+      SharedPreferences.setMockInitialValues({
+        'jjyy_is_logged_in': true,
+        'njust_scores_v1': jsonEncode([score.toJson()]),
+      });
+      final session = _FakeSession()..valid = true;
+      final jwc = _FakeJwc(session)
+        ..scores = const [score]
+        ..duringFetch = () => writeFromApp(
+              'String',
+              'njust_scores_v1',
+              jsonEncode([
+                score.copyWith(included: false).toJson(),
+              ]),
+            );
+
+      await BackgroundSyncService.runSync(
+        bridge: _FakeBridge(),
+        sessionOverride: session,
+        jwcOverride: jwc,
+      );
+
+      final saved = await ScoresRepository().loadScores();
+      expect(saved.single.included, isFalse);
+    });
+
+    for (final (name, type, key, value) in <(String, String, String, Object)>[
+      ('signs out', 'Bool', 'jjyy_is_logged_in', false),
+      ('switches accounts', 'String', 'njust_student_id', '2002'),
+    ]) {
+      test('writes nothing when the user $name meanwhile', () async {
+        SharedPreferences.setMockInitialValues({
+          'jjyy_is_logged_in': true,
+          'njust_student_id': '1001',
+        });
+        final session = _FakeSession()..valid = true;
+        final bridge = _FakeBridge();
+        final jwc = _FakeJwc(session)
+          ..scores = const [score]
+          ..duringFetch = () => writeFromApp(type, key, value);
+
+        await BackgroundSyncService.runSync(
+          bridge: bridge,
+          sessionOverride: session,
+          jwcOverride: jwc,
+        );
+
+        expect(await ScoresRepository().loadScores(), isEmpty);
+        expect(await SettingsRepository().loadSessionCookies(), isEmpty);
+        expect(bridge.notices, 0);
+        final prefs = await SharedPreferences.getInstance();
+        expect(prefs.getInt(BackgroundSyncService.dataVersionKey), isNull);
+      });
+    }
+
+    test('a password refused after switching accounts does not count',
+        () async {
+      SharedPreferences.setMockInitialValues({
+        'jjyy_is_logged_in': true,
+        'njust_student_id': '1001',
+      });
+      final session = _FakeSession()
+        ..loginError = _rejected
+        ..duringLogin =
+            () => writeFromApp('String', 'njust_student_id', '2002');
+      final bridge = _FakeBridge();
+
+      await BackgroundSyncService.runSync(
+        bridge: bridge,
+        sessionOverride: session,
+        jwcOverride: _FakeJwc(session),
+      );
+
+      expect(await SettingsRepository().loadSavedPasswordRejected(), isFalse);
+      expect(bridge.notices, 0);
     });
   });
 

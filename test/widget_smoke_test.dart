@@ -282,19 +282,17 @@ void main() {
     expect(find.text('14:00'), findsWidgets);
   });
 
-  testWidgets('SettingsPage opens feedback sheet and submits to WxPusher service', (
+  testWidgets('SettingsPage opens feedback sheet and submits it', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     Map<String, dynamic>? capturedPayload;
     final mockFeedback = FeedbackService(
-      appToken: 'AT_WIDGET_TEST',
-      uid: 'UID_WIDGET_TEST',
       client: MockClient((req) async {
         capturedPayload =
             jsonDecode(utf8.decode(req.bodyBytes)) as Map<String, dynamic>;
         return http.Response(
-          jsonEncode({'code': 1000, 'msg': '处理成功', 'success': true}),
+          jsonEncode({'ok': true}),
           200,
           headers: const {'content-type': 'application/json; charset=utf-8'},
         );
@@ -336,8 +334,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(capturedPayload, isNotNull);
-    expect(capturedPayload!['appToken'], 'AT_WIDGET_TEST');
-    expect(capturedPayload!['uids'], ['UID_WIDGET_TEST']);
     expect(capturedPayload!['content'], contains('功能建议'));
     expect(capturedPayload!['content'], contains('希望能支持导出课表长图保存到相册'));
     expect(capturedPayload!['content'], contains('QQ 987654'));

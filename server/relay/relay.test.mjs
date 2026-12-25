@@ -118,7 +118,9 @@ test('reports an upstream failure without details', async () => {
 });
 
 test('serves only files of the web app', async () => {
-  assert.equal(await (await fetch(`${base}/`)).text(), '<base href="/">hello');
+  const page = await fetch(`${base}/`);
+  assert.equal(await page.text(), '<base href="/">hello');
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self' 'wasm-unsafe-eval';/);
   assert.equal((await fetch(`${base}//`)).status, 404);
   assert.equal((await fetch(`${base}/missing.js`)).status, 404);
   assert.equal((await fetch(`${base}/..%2fprivate.txt`)).status, 404);
@@ -132,6 +134,7 @@ test('does not resend unchanged files', async () => {
   const etag = first.headers.get('etag');
   const again = await fetch(`${base}/`, { headers: { 'If-None-Match': etag } });
   assert.equal(again.status, 304);
+  assert.ok(again.headers.get('content-security-policy'));
   const stale = await fetch(`${base}/`, { headers: { 'If-None-Match': '"old"' } });
   assert.equal(stale.status, 200);
 });

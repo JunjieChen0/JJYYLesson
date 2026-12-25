@@ -1169,6 +1169,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diag4 => 'No diagnostic records';
 
   @override
+  String get startupErrorTitle => 'The app could not start';
+
+  @override
+  String get startupErrorBody =>
+      'Your timetable and other data are still on this device. Please try again; if it keeps failing, copy the details below and send them to the developer.';
+
+  @override
+  String get startupErrorRetry => 'Try again';
+
+  @override
+  String get startupErrorCopy => 'Copy details';
+
+  @override
   String get diag3 => 'Clear';
 
   @override
@@ -1179,6 +1192,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diag0 => 'Diagnostic log (redacted)';
+
+  @override
+  String get customNameMissing => 'Enter a course name';
+
+  @override
+  String get customWeeksInvalid => 'Weeks not recognised; follow the example';
 
   @override
   String get custom39 => 'Save';
@@ -5290,15 +5309,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String feedbackErrHttp(Object p0) {
     return 'Failed to send feedback (HTTP $p0). Please try again later.';
   }
-
-  @override
-  String feedbackErrApi(Object p0) {
-    return 'Send failed: $p0';
-  }
-
-  @override
-  String get feedbackErrApiUnknown =>
-      'Push service returned an error. Please try again later.';
 
   @override
   String get feedbackSentSuccess => 'Feedback sent. Thank you!';

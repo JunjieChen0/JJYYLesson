@@ -167,6 +167,8 @@ class _CustomCourseEditorDialogState extends State<_CustomCourseEditorDialog> {
   late int _weekday;
   late int _startSec;
   late int _endSec;
+  String? _nameError;
+  String? _weeksError;
 
   @override
   void initState() {
@@ -211,7 +213,10 @@ class _CustomCourseEditorDialogState extends State<_CustomCourseEditorDialog> {
           children: [
             TextField(
               controller: _nameCtrl,
-              decoration: InputDecoration(labelText: context.l10n.custom18),
+              decoration: InputDecoration(
+                labelText: context.l10n.custom18,
+                errorText: _nameError,
+              ),
             ),
             TextField(
               controller: _roomCtrl,
@@ -226,6 +231,7 @@ class _CustomCourseEditorDialogState extends State<_CustomCourseEditorDialog> {
               decoration: InputDecoration(
                 labelText: context.l10n.custom21,
                 hintText: context.l10n.custom22,
+                errorText: _weeksError,
               ),
             ),
             TextField(
@@ -319,25 +325,31 @@ class _CustomCourseEditorDialogState extends State<_CustomCourseEditorDialog> {
         FilledButton(
           onPressed: () {
             final name = _nameCtrl.text.trim();
-            if (name.isEmpty) return;
             final spec = WeekSpec.parse(_weeksCtrl.text.trim());
-            if (spec.isEmpty) return;
-            Navigator.pop(
-              context,
-              CourseBlockData(
-                id: existing?.id ??
-                    'custom_${DateTime.now().microsecondsSinceEpoch}',
-                name: name,
-                courseCode: _codeCtrl.text.trim(),
-                teacher: _teacherCtrl.text.trim(),
-                classroom: _roomCtrl.text.trim(),
-                weekday: _weekday,
-                startSection: _startSec,
-                endSection: _endSec,
-                weekSpec: spec,
-                isCustom: true,
-              ),
+            setState(() {
+              _nameError = name.isEmpty ? context.l10n.customNameMissing : null;
+              _weeksError =
+                  spec.isEmpty ? context.l10n.customWeeksInvalid : null;
+            });
+            if (name.isEmpty || spec.isEmpty) return;
+            final course = CourseBlockData(
+              id: 'custom_${DateTime.now().microsecondsSinceEpoch}',
+              name: name,
+              courseCode: _codeCtrl.text.trim(),
+              teacher: _teacherCtrl.text.trim(),
+              classroom: _roomCtrl.text.trim(),
+              weekday: _weekday,
+              startSection: _startSec,
+              endSection: _endSec,
+              weekSpec: spec,
+              // Not editable here, so they must not get lost.
+              credits: existing?.credits,
+              category: existing?.category,
+              groupName: existing?.groupName,
+              note: existing?.note,
+              isCustom: true,
             );
+            Navigator.pop(context, course.copyWith(id: existing?.id));
           },
           child: Text(context.l10n.custom39),
         ),

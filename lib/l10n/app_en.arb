@@ -336,10 +336,16 @@
   "backup1": "Unified auth · schedule / grades / exams",
   "backup0": "Student ID: {p0}",
   "diag4": "No diagnostic records",
+  "startupErrorTitle": "The app could not start",
+  "startupErrorBody": "Your timetable and other data are still on this device. Please try again; if it keeps failing, copy the details below and send them to the developer.",
+  "startupErrorRetry": "Try again",
+  "startupErrorCopy": "Copy details",
   "diag3": "Clear",
   "diag2": "Redacted log copied to clipboard",
   "diag1": "Copy all logs",
   "diag0": "Diagnostic log (redacted)",
+  "customNameMissing": "Enter a course name",
+  "customWeeksInvalid": "Weeks not recognised; follow the example",
   "custom39": "Save",
   "custom38": "Cancel",
   "custom37": "Section {p0} ({p1}-{p2})",
@@ -1502,13 +1508,6 @@
       "p0": {}
     }
   },
-  "feedbackErrApi": "Send failed: {p0}",
-  "@feedbackErrApi": {
-    "placeholders": {
-      "p0": {}
-    }
-  },
-  "feedbackErrApiUnknown": "Push service returned an error. Please try again later.",
   "feedbackSentSuccess": "Feedback sent. Thank you!",
   "feedbackErrTimeout": "Request timed out. Please check your network and try again.",
   "feedbackErrNetwork": "Network error. Tap \"Copy draft\" to keep your feedback.",

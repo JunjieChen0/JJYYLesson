@@ -193,41 +193,55 @@ class BackgroundSyncService {
     return const ReminderSettings();
   }
 
+  /// Picks up what the app wrote from its own engine.
+  static Future<void> _reloadPrefs() async {
+    try {
+      await (await SharedPreferences.getInstance()).reload();
+    } catch (e) {
+      logIgnoredError('BackgroundSync.prefs.reload', e);
+    }
+  }
+
   static Future<BackgroundSyncOutcome> runSync({
     required BackgroundSyncBridge bridge,
     NjustSession? sessionOverride,
     NjustJwcService? jwcOverride,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    try {
-      await prefs.reload();
-    } catch (e) {
-      logIgnoredError('BackgroundSync.prefs.reload', e);
-    }
+    await _reloadPrefs();
 
     final settingsRepo = SettingsRepository(
       cookieVault:
           bridge is SessionCookieVault ? bridge as SessionCookieVault : null,
     );
-    if (!await settingsRepo.loadIsLoggedIn()) {
-      final outcome = BackgroundSyncOutcome(
-        success: true,
-        summary: appL10n.bgNotLoggedIn,
-      );
+    final notLoggedIn = BackgroundSyncOutcome(
+      success: true,
+      summary: appL10n.bgNotLoggedIn,
+    );
+    Future<BackgroundSyncOutcome> finish(BackgroundSyncOutcome outcome) async {
       await bridge.finish(success: outcome.success, summary: outcome.summary);
       return outcome;
     }
 
-    final appSettings = await settingsRepo.loadSettings();
-    final reminderSettings = await _loadReminderSettings();
+    if (!await settingsRepo.loadIsLoggedIn()) return finish(notLoggedIn);
+
+    final studentId = await settingsRepo.loadLastStudentId();
+    // The user may sign out or switch accounts in the app during a sync.
+    Future<bool> isSameAccount() async {
+      await _reloadPrefs();
+      return await settingsRepo.loadIsLoggedIn() &&
+          await settingsRepo.loadLastStudentId() == studentId;
+    }
+
     final session = await _prepareSession(
       settingsRepo: settingsRepo,
-      appSettings: appSettings,
+      appSettings: await settingsRepo.loadSettings(),
       sessionOverride: sessionOverride,
     );
     final jwc = jwcOverride ?? NjustJwcService(session);
     final scheduleRepo = ScheduleRepository();
-    final prevSchedule = await scheduleRepo.loadSchedule() ??
+    Future<ScheduleResult> loadSavedSchedule() async =>
+        await scheduleRepo.loadSchedule() ??
         const ScheduleResult(semester: '', courses: []);
 
     final fetched = await _fetchWithRelogin(
@@ -235,32 +249,28 @@ class BackgroundSyncService {
       session: session,
       settingsRepo: settingsRepo,
       jwc: jwc,
-      prevSchedule: prevSchedule,
+      prevSchedule: await loadSavedSchedule(),
+      isSameAccount: isSameAccount,
     );
-    if (fetched.outcome != null) {
-      await bridge.finish(
-        success: fetched.outcome!.success,
-        summary: fetched.outcome!.summary,
-      );
-      return fetched.outcome!;
-    }
+    if (!await isSameAccount()) return finish(notLoggedIn);
+    if (fetched.outcome != null) return finish(fetched.outcome!);
 
     await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
     await settingsRepo.saveExpiryNoticeSent(false);
     final bundle = fetched.bundle!;
+    // Read after fetching, so changes made in the meantime are kept.
     final outcome = await _persistDiffAndNotify(
       bridge: bridge,
-      appSettings: appSettings,
-      reminderSettings: reminderSettings,
+      appSettings: await settingsRepo.loadSettings(),
+      reminderSettings: await _loadReminderSettings(),
       scheduleRepo: scheduleRepo,
-      prevSchedule: prevSchedule,
+      prevSchedule: await loadSavedSchedule(),
       bundle: bundle,
     );
     if (outcome.wroteData) {
       await prefs.setInt(dataVersionKey, DateTime.now().millisecondsSinceEpoch);
     }
-    await bridge.finish(success: outcome.success, summary: outcome.summary);
-    return outcome;
+    return finish(outcome);
   }
 
   static Future<NjustSession> _prepareSession({
@@ -285,6 +295,7 @@ class BackgroundSyncService {
     required SettingsRepository settingsRepo,
     required NjustJwcService jwc,
     required ScheduleResult prevSchedule,
+    required Future<bool> Function() isSameAccount,
   }) async {
     CourseCategoryCatalog catalog = CourseCategoryCatalog.empty;
     try {
@@ -310,12 +321,13 @@ class BackgroundSyncService {
               password: creds.password,
             );
           } on IdsLoginException catch (loginError) {
-            if (loginError.credentialsRejected) {
+            if (loginError.credentialsRejected && await isSameAccount()) {
               await settingsRepo.saveSavedPasswordRejected(true);
             }
             rethrow;
           }
         }
+        if (!await isSameAccount()) rethrow;
         await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
         return await action();
       }
@@ -364,13 +376,23 @@ class BackgroundSyncService {
         ),
       );
     } on IdsLoginException catch (e) {
-      if (e.needsCaptcha) {
+      // Both cases ask the user to sign in, so one notice covers them.
+      final shouldNotify =
+          await isSameAccount() && !await settingsRepo.loadExpiryNoticeSent();
+      if (shouldNotify) {
         await bridge.notify(
           category: 'sync_status',
-          title: appL10n.bgCaptchaTitle,
-          body: appL10n.bgCaptchaBody,
+          title: e.needsCaptcha
+              ? appL10n.bgCaptchaTitle
+              : appL10n.bgSessionExpiredTitle,
+          body: e.needsCaptcha
+              ? appL10n.bgCaptchaBody
+              : appL10n.bgSessionExpiredBody(e.message),
           route: '/login',
         );
+        await settingsRepo.saveExpiryNoticeSent(true);
+      }
+      if (e.needsCaptcha) {
         return (
           outcome: BackgroundSyncOutcome(
             success: false,
@@ -379,15 +401,6 @@ class BackgroundSyncService {
           ),
           bundle: null,
         );
-      }
-      if (!await settingsRepo.loadExpiryNoticeSent()) {
-        await bridge.notify(
-          category: 'sync_status',
-          title: appL10n.bgSessionExpiredTitle,
-          body: appL10n.bgSessionExpiredBody(e.message),
-          route: '/login',
-        );
-        await settingsRepo.saveExpiryNoticeSent(true);
       }
       return (
         outcome: BackgroundSyncOutcome(

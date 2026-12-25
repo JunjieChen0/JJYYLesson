@@ -67,14 +67,19 @@ class DiagnosticLog extends ChangeNotifier {
 
   /// Redacts sensitive credential, identity, and cookie values before storing logs.
   static String sanitize(String input) {
-    var out = input;
+    var out = input.replaceAllMapped(
+      RegExp(r'((?:set-)?cookie)["\x27]?\s*[:=][^\r\n]*', caseSensitive: false),
+      (m) => '${m.group(1)}=<REDACTED>',
+    );
     out = out.replaceAllMapped(
       RegExp(
-        r'(password|passwd|pwd|username|student_?id|user_?id|jg0101id|jx0404id|zpf|xh|token|cookie|set-cookie|ticket|execution)(?:\s*[:=]|\s*%3[dD])\s*[^\s;&,)"\x27]+',
+        r'(password|passwd|pwd|username|student_?id|user_?id|jg0101id|jx0404id|zpf|xh|token|uuid|jsessionid|ticket|execution)["\x27]?(?:\s*[:=]|\s*%3[dD])\s*(?:"[^"]*"|\x27[^\x27]*\x27|["\x27]?[^\s;&,)"\x27]+)',
         caseSensitive: false,
       ),
       (m) => '${m.group(1)}=<REDACTED>',
     );
+    // Student IDs and phone numbers without a label.
+    out = out.replaceAll(RegExp(r'(?<!\d)\d{9,}(?!\d)'), '<REDACTED>');
     return out;
   }
 

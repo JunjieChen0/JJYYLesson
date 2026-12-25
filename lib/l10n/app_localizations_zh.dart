@@ -1129,6 +1129,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diag4 => '暂无诊断记录';
 
   @override
+  String get startupErrorTitle => '应用没能启动';
+
+  @override
+  String get startupErrorBody => '课表等数据仍保存在本机。请重试；如果一直失败，请复制下面的信息发给开发者。';
+
+  @override
+  String get startupErrorRetry => '重试';
+
+  @override
+  String get startupErrorCopy => '复制错误信息';
+
+  @override
   String get diag3 => '清空';
 
   @override
@@ -1139,6 +1151,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get diag0 => '诊断日志（已脱敏）';
+
+  @override
+  String get customNameMissing => '请输入课程名称';
+
+  @override
+  String get customWeeksInvalid => '无法识别周次，请按示例填写';
 
   @override
   String get custom39 => '保存';
@@ -5123,14 +5141,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String feedbackErrHttp(Object p0) {
     return '反馈发送失败（HTTP $p0），请稍后重试';
   }
-
-  @override
-  String feedbackErrApi(Object p0) {
-    return '发送失败：$p0';
-  }
-
-  @override
-  String get feedbackErrApiUnknown => '推送服务返回异常，请稍后重试';
 
   @override
   String get feedbackSentSuccess => '反馈已发送，感谢你的建议！';

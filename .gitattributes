@@ -1,0 +1,2 @@
+# 这些脚本在 Linux 服务器上运行，不能带 Windows 换行。
+*.sh text eol=lf

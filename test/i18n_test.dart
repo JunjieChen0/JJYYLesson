@@ -228,7 +228,7 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(() => appL10n = lookupAppLocalizations(const Locale('zh')));
 
-      final service = FeedbackService(appToken: '', uid: '');
+      final service = FeedbackService();
       await tester.pumpWidget(
         wrapEnglish(
           controller,

@@ -63,7 +63,8 @@ def main() -> None:
     variant = (["--base-href=/JJYYLesson/app/"] if args.pages else
                ["--no-web-resources-cdn", "--dart-define=WEB_RELAY=true"])
     subprocess.run(
-        [args.flutter, "build", "web", "--release", *variant,
+        # --csp: the relay forbids scripts from generating code.
+        [args.flutter, "build", "web", "--release", "--csp", *variant,
          "--output", str(args.out.resolve())],
         cwd=ROOT, check=True)
 

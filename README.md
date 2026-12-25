@@ -81,6 +81,7 @@ njust_schedule/
 │   ├── viewmodels/                 # MVVM 状态管理
 │   ├── views/                      # 一级页 (课表/成绩/考试/功能/设置/登录) 及校园工具二级页
 │   └── widgets/                    # 课表网格、液态玻璃、矢量画布、实操引导、海报与关于弹窗
+├── server/relay/                   # 网页版中转与意见反馈服务（Node.js）
 └── test/                           # 单元测试与 360px 窄屏组件测试
 ```
 
@@ -92,6 +93,7 @@ njust_schedule/
 
 - **Flutter 3.50.1（stable）**：项目要求 Dart ≥ 3.14，旧版本 Flutter 无法 `pub get`
 - **Android SDK** 与 **JDK 17**（与 CI 一致）
+- **Node.js 22.13 以上**：仅修改中转服务 `server/relay` 时需要
 
 ### 日常开发
 
@@ -100,7 +102,13 @@ flutter pub get
 flutter analyze --no-fatal-infos
 flutter test -r expanded
 flutter run
+
+# 中转服务
+npm --prefix server/relay ci
+node --test "server/relay/*.test.mjs"
 ```
+
+推送到 `main` 或提交 PR 时，`.github/workflows/ci.yml` 会自动运行以上检查。
 
 开发与测试不需要教务账号：登录页可一键进入**演示模式**（内置示例数据）。中英文文案在 `lib/l10n/app_zh.arb`（模板）与 `app_en.arb`，修改后运行 `flutter gen-l10n` 重新生成 `app_localizations*.dart`（生成文件已纳入 Git）。
 
@@ -111,7 +119,6 @@ flutter run
 | 文件 | 用途 | 缺少时 |
 |---|---|---|
 | `android/key.properties` + `android/app/jjyy_release.jks` | 正式版签名 | `flutter build apk --release` 直接报错 |
-| `feedback_secrets.json` | 内置意见反馈（WxPusher） | 应用正常运行，仅反馈无法发送 |
 
 `android/key.properties` 格式：
 
@@ -124,20 +131,13 @@ storeFile=jjyy_release.jks
 
 也可改用环境变量 `JJYY_KEYSTORE_PATH` / `JJYY_KEYSTORE_PASSWORD` / `JJYY_KEY_ALIAS` / `JJYY_KEY_PASSWORD`。
 
-`feedback_secrets.json` 格式：
-
-```json
-{ "WXPUSHER_APP_TOKEN": "...", "WXPUSHER_UID": "..." }
-```
-
 > **签名密钥务必妥善保管，切勿提交到仓库。** 已安装的用户只能升级到同一密钥签名的版本；密钥丢失后所有用户都需卸载重装。没有正式密钥时，可设置 `JJYY_ALLOW_DEBUG_RELEASE_SIGNING=true` 用调试签名打 release 包做本地验证，但这种包不能发布。
 
 ### 构建正式版
 
 ```bash
 flutter build apk --release --split-per-abi \
-  --target-platform android-arm,android-arm64 \
-  --dart-define-from-file=feedback_secrets.json
+  --target-platform android-arm,android-arm64
 ```
 
 产物位于 `build/app/outputs/flutter-apk/`（`app-arm64-v8a-release.apk`、`app-armeabi-v7a-release.apk`）。
@@ -146,7 +146,7 @@ flutter build apk --release --split-per-abi \
 
 **1. 升版本号**，以下四处保持一致（前三处由 `test/app_update_service_test.dart` 校验）：
 
-- `pubspec.yaml` 的 `version: x.y.z+code`（code = 10000 + 主版本×100 + 次版本×10 + 修订号，如 1.9.6 → `10196`、2.0.5 → `10205`；code 必须单调递增）
+- `pubspec.yaml` 的 `version: x.y.z+code`（code = 主版本×10000 + 次版本×100 + 修订号，如 2.3.7 → `20307`、2.4.0 → `20400`；code 必须单调递增。2.3.6 及以前用的是旧算法，如 `10236`）
 - `lib/services/app_update_service.dart` 的 `fallbackVersionName` / `fallbackVersionCode`
 - `lib/data/release_notes.dart` 的 `entries` 开头新增一条 `ReleaseNoteEntry`（中英文标题与 2–3 条要点，首次打开新版本时弹窗展示）
 - `docs/index.html` 下载页的 `version-chip`
@@ -155,7 +155,7 @@ flutter build apk --release --split-per-abi \
 
 **3. 打包并发布**，二选一：
 
-- **CI 发布**：在 GitHub Actions 手动触发 `Build and Release APK`（`.github/workflows/release.yml`）。需要仓库 Secrets：`JJYY_KEYSTORE_BASE64`、`JJYY_KEYSTORE_PASSWORD`、`JJYY_KEY_ALIAS`、`JJYY_KEY_PASSWORD`、`CNB_TOKEN`、`WXPUSHER_APP_TOKEN`、`WXPUSHER_UID`。
+- **CI 发布**：在 GitHub Actions 手动触发 `Build and Release APK`（`.github/workflows/release.yml`）。需要仓库 Secrets：`JJYY_KEYSTORE_BASE64`、`JJYY_KEYSTORE_PASSWORD`、`JJYY_KEY_ALIAS`、`JJYY_KEY_PASSWORD`、`CNB_TOKEN`。
 - **本地发布**（CI 缺少密钥时）：
   1. 按上文构建正式版 APK
   2. `python tool/release/build_release_meta.py --apk-dir build/app/outputs/flutter-apk --out-dir <临时目录> --tag vX.Y.Z`，生成 `release_notes.md` 与 `update.json`
@@ -193,7 +193,13 @@ flutter build apk --release --split-per-abi \
 
   提交 `docs/app` 并推送到两个仓库，Pages 约 1 分钟后更新。
 
-更新后分别打开两个网址下的 `version.json`，确认版本号正确，再打开网页看一眼。`server/relay` 下的程序有改动时，还要另外更新服务器上的对应文件。
+更新后分别打开两个网址下的 `version.json`，确认版本号正确，再打开网页看一眼。`server/relay` 下的程序有改动时，还要另外更新服务器上的对应文件，见 [server/relay/README.md](server/relay/README.md)。
+
+---
+
+## 隐私
+
+应用保存和发送哪些信息，见 [PRIVACY.md](PRIVACY.md)。
 
 ---
 

@@ -57,6 +57,22 @@ void main() {
     expect(ReleaseNotes.current.highlights, isNotEmpty);
   });
 
+  test('version codes follow the formula and never go backwards', () {
+    // Android refuses to install a lower code over a higher one.
+    const lastOldStyleCode = 10236;
+    final codes = [for (final e in ReleaseNotes.entries) e.versionCode];
+    for (var i = 1; i < codes.length; i++) {
+      expect(codes[i - 1], greaterThan(codes[i]));
+    }
+    if (ReleaseNotes.current.versionCode > lastOldStyleCode) {
+      final v = AppVersion.parse(ReleaseNotes.current.versionName);
+      expect(
+        ReleaseNotes.current.versionCode,
+        v.major * 10000 + v.minor * 100 + v.patch,
+      );
+    }
+  });
+
   group('AppVersion & GitHub Release parsing', () {
     test('AppVersion.parse compares semantic versions and build codes', () {
       final v130 = AppVersion.parse('1.3.0+10130');

@@ -5,8 +5,8 @@
 // 或手动发放的邀请码（用 invite.mjs 管理）。
 //
 // 环境变量：INVITES_FILE（邀请码文件）、USERS_DB（用户库）、MAIL_CONFIG（发信
-// 设置，缺少时不能注册）、WEB_ROOT（网页目录）、PORT、
-// TLS_CERT / TLS_KEY（证书；缺少时只监听本机）。
+// 设置，缺少时不能注册）、FEEDBACK_CONFIG（意见反馈的推送凭证，缺少时不能反馈）、
+// WEB_ROOT（网页目录）、PORT、TLS_CERT / TLS_KEY（证书；缺少时只监听本机）。
 import { createServer as createHttp, request as httpRequest } from 'node:http';
 import { createServer as createHttps, request as httpsRequest } from 'node:https';
 import { readFile } from 'node:fs/promises';
@@ -18,6 +18,7 @@ import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
 import { createAccounts } from './accounts.mjs';
+import { createFeedback, createPusher } from './feedback.mjs';
 import { createLimiter, MINUTE_MS } from './limits.mjs';
 import { createMailer } from './mailer.mjs';
 import { openUserStore } from './user_store.mjs';
@@ -42,6 +43,7 @@ const RESPONSE_HEADERS = new Set([
 ]);
 const MAX_REQUEST_BYTES = 1024 * 1024;
 const MAX_ACCOUNT_BYTES = 1024;
+const MAX_FEEDBACK_BYTES = 16 * 1024;
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 20_000;
 const MAX_CONCURRENT = 20;
@@ -70,6 +72,24 @@ const MIME = {
   '.png': 'image/png', '.otf': 'font/otf', '.ttf': 'font/ttf',
 };
 const COMPRESSIBLE = new Set(['.html', '.js', '.json', '.wasm', '.otf', '.ttf']);
+
+/**
+ * Only scripts of this site may run. Connections stay open to HTTPS sites, as
+ * the app checks for updates and users may back up to their own WebDAV server.
+ */
+const PAGE_POLICY = [
+  "default-src 'self'",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "font-src 'self' data: https:",
+  "connect-src 'self' data: blob: https:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 
 const compress = promisify(gzip);
 
@@ -215,9 +235,9 @@ function* chunksOf(buffer) {
 
 /** Creates the request handler. The options after [sendCode] exist for tests. */
 export function createHandler({
-  invitesFile, webRoot, store, sendCode,
+  invitesFile, webRoot, store, sendCode, pushFeedback,
   allowedOrigins = ALLOWED_ORIGINS, loginOrigin = IDS_ORIGIN, limits = LIMITS,
-  accountLimits,
+  accountLimits, feedbackLimits,
 }) {
   if (!invitesFile || !webRoot) {
     throw new Error('INVITES_FILE and WEB_ROOT are required');
@@ -227,9 +247,10 @@ export function createHandler({
   const allowTrialRequest = createLimiter(limits.trialRequests);
   const allowLogin = createLimiter(limits.logins);
   const allowWrongCode = createLimiter(limits.wrongCode);
-  const accounts = createAccounts({
-    store, sendCode, limits: accountLimits,
-    fail: (status, message) => new RelayError(status, message),
+  const fail = (status, message) => new RelayError(status, message);
+  const accounts = createAccounts({ store, sendCode, limits: accountLimits, fail });
+  const sendFeedback = createFeedback({
+    push: pushFeedback, limits: feedbackLimits, fail,
   });
   let active = 0;
 
@@ -296,7 +317,12 @@ export function createHandler({
       throw new RelayError(404, 'not found');
     }
     // Always revalidate: updates show at once and unchanged files cost nothing.
-    const caching = { 'Cache-Control': 'private, no-cache', ETag: file.etag };
+    const caching = {
+      'Cache-Control': 'private, no-cache',
+      ETag: file.etag,
+      // Also with 304, or browsers keep the headers they have cached.
+      'Content-Security-Policy': PAGE_POLICY,
+    };
     if (req.headers['if-none-match'] === file.etag) {
       res.writeHead(304, caching).end();
       return;
@@ -330,11 +356,11 @@ export function createHandler({
   }
 
   /** Reads a JSON request; the type check keeps other web sites out. */
-  async function readJson(req) {
+  async function readJson(req, limit = MAX_ACCOUNT_BYTES) {
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) {
       throw new RelayError(415, 'JSON only');
     }
-    const raw = await readBody(req, MAX_ACCOUNT_BYTES, 413);
+    const raw = await readBody(req, limit, 413);
     let data;
     try {
       data = JSON.parse(raw.toString('utf8'));
@@ -357,6 +383,12 @@ export function createHandler({
       replyJson(res, 200, accounts.verifyCode(await readJson(req))),
     redeem: async (req, res) =>
       replyJson(res, 200, accounts.redeemHandoff(await readJson(req))),
+    // No sign-in: the Android app sends feedback here as well.
+    feedback: async (req, res) => {
+      await sendFeedback(
+        await readJson(req, MAX_FEEDBACK_BYTES), req.socket.remoteAddress);
+      replyJson(res, 200, { ok: true });
+    },
   };
 
   async function relay(req, res) {
@@ -415,7 +447,8 @@ export function createHandler({
 
 function main() {
   const {
-    INVITES_FILE, USERS_DB, MAIL_CONFIG, WEB_ROOT, PORT = '8787', TLS_CERT, TLS_KEY,
+    INVITES_FILE, USERS_DB, MAIL_CONFIG, FEEDBACK_CONFIG, WEB_ROOT, PORT = '8787',
+    TLS_CERT, TLS_KEY,
   } = process.env;
   const store = openUserStore(USERS_DB);
   store.removeStaleTrials();
@@ -423,6 +456,7 @@ function main() {
   const handler = createHandler({
     invitesFile: INVITES_FILE, webRoot: WEB_ROOT, store,
     sendCode: createMailer(MAIL_CONFIG),
+    pushFeedback: createPusher(FEEDBACK_CONFIG),
   });
   if (!TLS_CERT || !TLS_KEY) {
     // Passwords pass through here, so plain HTTP stays on this machine.

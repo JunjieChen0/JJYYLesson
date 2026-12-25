@@ -12,17 +12,17 @@ void main() {
   });
 
   group('FeedbackService', () {
-    test('submits WxPusher Markdown payload and enforces 30s cooldown', () async {
+    test('submits Markdown payload to the server and enforces 30s cooldown', () async {
       var now = DateTime.utc(2026, 12, 2, 3, 0, 0);
       Map<String, dynamic>? capturedBody;
 
       final client = MockClient((req) async {
-        expect(req.url, FeedbackService.wxPusherSendUri);
+        expect(req.url, FeedbackService.serverEndpoint);
         expect(req.method, 'POST');
         capturedBody =
             jsonDecode(utf8.decode(req.bodyBytes)) as Map<String, dynamic>;
         return http.Response(
-          jsonEncode({'code': 1000, 'msg': '处理成功', 'success': true}),
+          jsonEncode({'ok': true}),
           200,
           headers: {'content-type': 'application/json; charset=utf-8'},
         );
@@ -30,13 +30,9 @@ void main() {
 
       final service = FeedbackService(
         client: client,
-        appToken: 'AT_MOCK_TOKEN',
-        uid: 'UID_MOCK_USER',
         nowProvider: () => now,
       );
       addTearDown(service.dispose);
-
-      expect(service.isConfigured, isTrue);
 
       final first = await service.submit(
         category: FeedbackCategory.schedule,
@@ -47,10 +43,7 @@ void main() {
         semesterHint: '2026-2027-1 · 13个时段',
       );
       expect(first.success, isTrue);
-      expect(capturedBody?['appToken'], 'AT_MOCK_TOKEN');
-      expect(capturedBody?['uids'], ['UID_MOCK_USER']);
-      expect(capturedBody?['contentType'], 3);
-      expect(capturedBody?['verifyPayType'], 0);
+      expect(capturedBody?.keys, unorderedEquals(['summary', 'content']));
       expect(capturedBody?['summary'], startsWith('JJYY课表 · 课表解析：'));
       final md = capturedBody?['content'] as String;
       expect(md, contains('课表解析'));
@@ -81,24 +74,18 @@ void main() {
       expect(third.success, isTrue);
     });
 
-    test('validates length, missing config, HTTP errors, and API error codes', () async {
+    test('validates length and reports HTTP errors', () async {
       var called = false;
-      var statusCode = 500;
-      var bodyJson = <String, dynamic>{'code': 1001, 'msg': 'invalid uid', 'success': false};
 
       final client = MockClient((_) async {
         called = true;
-        return http.Response(jsonEncode(bodyJson), statusCode);
+        return http.Response('{}', 500);
       });
 
-      final unconfigured = FeedbackService(
-        client: client,
-        appToken: '',
-        uid: '',
-      );
-      expect(unconfigured.isConfigured, isFalse);
+      final service = FeedbackService(client: client);
+      addTearDown(service.dispose);
 
-      final tooShort = await unconfigured.submit(
+      final tooShort = await service.submit(
         category: FeedbackCategory.other,
         content: '你好呀',
         appVersion: 'v1.3.6',
@@ -108,24 +95,7 @@ void main() {
       expect(tooShort.message, contains('至少输入 4 个字'));
       expect(called, isFalse);
 
-      final missingCfg = await unconfigured.submit(
-        category: FeedbackCategory.other,
-        content: '超过四个字的内容测试',
-        appVersion: 'v1.3.6',
-        platformLabel: 'android',
-      );
-      expect(missingCfg.success, isFalse);
-      expect(missingCfg.message, contains('未配置推送通道'));
-      expect(called, isFalse);
-
-      final configured = FeedbackService(
-        client: client,
-        appToken: 'AT_MOCK',
-        uid: 'UID_MOCK',
-      );
-      addTearDown(configured.dispose);
-
-      final httpFail = await configured.submit(
+      final httpFail = await service.submit(
         category: FeedbackCategory.bug,
         content: '服务器 500 错误测试内容',
         appVersion: 'v1.3.6',
@@ -133,20 +103,11 @@ void main() {
       );
       expect(httpFail.success, isFalse);
       expect(httpFail.message, contains('HTTP 500'));
-
-      statusCode = 200;
-      final apiFail = await configured.submit(
-        category: FeedbackCategory.bug,
-        content: 'WxPusher 返回非 1000 错误码测试',
-        appVersion: 'v1.3.6',
-        platformLabel: 'android',
-      );
-      expect(apiFail.success, isFalse);
-      expect(apiFail.message, contains('invalid uid'));
+      expect(called, isTrue);
     });
 
     test('formatPlainText creates structured clipboard fallback text', () {
-      final service = FeedbackService(appToken: '', uid: '');
+      final service = FeedbackService();
       final text = service.formatPlainText(
         FeedbackSubmission(
           category: FeedbackCategory.feature,
