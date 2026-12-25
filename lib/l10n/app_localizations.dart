@@ -890,10 +890,16 @@ abstract class AppLocalizations {
   /// **'查看原网页'**
   String get xgOriginalPage;
 
+  /// No description provided for @xgTableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'左右滑动看其余列'**
+  String get xgTableHint;
+
   /// No description provided for @xgLayoutHint.
   ///
   /// In zh, this message translates to:
-  /// **'原文含有图片或表格，这里只显示文字'**
+  /// **'原文含有图片，这里没有显示'**
   String get xgLayoutHint;
 
   /// No description provided for @xgUploadMaterial.

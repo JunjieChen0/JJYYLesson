@@ -5,8 +5,10 @@ import '../l10n/l10n.dart';
 import '../models/student_affairs_models.dart';
 import '../services/pan_download_service.dart';
 import '../services/student_affairs_client.dart';
+import '../utils/html_blocks.dart';
 import '../utils/html_text.dart';
 import '../utils/open_external_link.dart';
+import '../widgets/html_blocks_view.dart';
 import '../widgets/pan_download_bar.dart';
 import '../widgets/student_affairs_widgets.dart';
 import 'student_affairs_page.dart';
@@ -158,6 +160,20 @@ class _StudentNoticesPageState extends State<StudentNoticesPage> {
   }
 }
 
+/// A notice with its text prepared once, as some run to hundreds of kilobytes
+/// and the page is rebuilt while a download makes progress.
+class _NoticeContent {
+  _NoticeContent(this.detail)
+      : body = HtmlBlocksView(parseHtmlBlocks(detail.html)),
+        links = htmlLinks(detail.html),
+        hasImages = htmlHasImages(detail.html);
+
+  final XgNoticeDetail detail;
+  final Widget body;
+  final List<({String text, Uri uri})> links;
+  final bool hasImages;
+}
+
 /// One notice with its attachments.
 class StudentNoticePage extends StatefulWidget {
   const StudentNoticePage({
@@ -269,23 +285,25 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
               onOpen: _openSaved,
               onClose: () => setState(() => _download = null),
             ),
-      body: XgLoader<XgNoticeDetail>(
+      body: XgLoader<_NoticeContent>(
         client: widget.client,
-        load: () => widget.client.loadNotice(widget.notice.id),
-        builder: (context, detail) => ListView(
+        load: () async =>
+            _NoticeContent(await widget.client.loadNotice(widget.notice.id)),
+        builder: (context, content) => ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           physics: const AlwaysScrollableScrollPhysics(),
-          children: _buildContent(context, detail),
+          children: _buildContent(context, content),
         ),
       ),
     );
   }
 
-  List<Widget> _buildContent(BuildContext context, XgNoticeDetail detail) {
+  List<Widget> _buildContent(BuildContext context, _NoticeContent content) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
+    final detail = content.detail;
     final notice = detail.notice;
-    final links = htmlLinks(detail.html);
+    final links = content.links;
     return [
       Text(notice.title, style: theme.textTheme.titleLarge),
       const SizedBox(height: 4),
@@ -310,12 +328,9 @@ class _StudentNoticePageState extends State<StudentNoticePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SelectableText(
-              htmlToText(detail.html),
-              style: theme.textTheme.bodyLarge?.copyWith(height: 1.6),
-            ),
-            if (htmlNeedsLayout(detail.html)) ...[
-              const SizedBox(height: 12),
+            content.body,
+            if (content.hasImages) ...[
+              const SizedBox(height: 4),
               Text(l10n.xgLayoutHint, style: theme.textTheme.bodySmall),
               TextButton(
                 onPressed: _openOriginal,

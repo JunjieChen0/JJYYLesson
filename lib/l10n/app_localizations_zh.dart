@@ -434,7 +434,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get xgOriginalPage => '查看原网页';
 
   @override
-  String get xgLayoutHint => '原文含有图片或表格，这里只显示文字';
+  String get xgTableHint => '左右滑动看其余列';
+
+  @override
+  String get xgLayoutHint => '原文含有图片，这里没有显示';
 
   @override
   String get xgUploadMaterial => '去上报材料';

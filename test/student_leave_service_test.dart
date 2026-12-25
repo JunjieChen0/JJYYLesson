@@ -299,7 +299,8 @@ void main() {
         '<a href="https://a.example/">甲</a><a href="javascript:x">乙</a></div>';
     expect(htmlToText(html), '一 二\n三\n四\n甲乙');
     expect(htmlLinks(html).single.uri, Uri.parse('https://a.example/'));
-    expect(htmlNeedsLayout(html), isFalse);
-    expect(htmlNeedsLayout('<p><img src="x"></p>'), isTrue);
+    expect(htmlHasImages(html), isFalse);
+    expect(htmlHasImages('<table><tr><td>一</td></tr></table>'), isFalse);
+    expect(htmlHasImages('<p><img src="x"></p>'), isTrue);
   });
 }

@@ -456,8 +456,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get xgOriginalPage => 'View original page';
 
   @override
+  String get xgTableHint => 'Swipe sideways for the other columns';
+
+  @override
   String get xgLayoutHint =>
-      'The original has pictures or tables. Only the text is shown here.';
+      'The original has pictures that are not shown here.';
 
   @override
   String get xgUploadMaterial => 'Hand in material';

@@ -136,10 +136,58 @@ void main() {
     await openHome(tester);
     await tapText(tester, '测试通知');
     expect(find.byType(StudentNoticePage), findsOneWidget);
-    expect(find.text('第一段\n第二段\n换行 链接'), findsOneWidget);
+    expect(find.text('第一段'), findsOneWidget);
+    expect(find.text('第二段\n换行 链接'), findsOneWidget);
+    expect(find.text('查看原网页'), findsNothing);
     expect(find.text('附件一.pdf'), findsOneWidget);
     await tapText(tester, '链接');
     expect(launched, ['https://example.com/a']);
+  });
+
+  testWidgets('a notice lays out its tables', (tester) async {
+    void answer(String content) {
+      server.overrides['receive-notice-detail/notice-1'] =
+          () => FakeStudentAffairs.json({
+                'uuid': 'notice-1',
+                'noticeTitle': '测试通知',
+                'noticeContent': content,
+              });
+    }
+
+    String row(List<String> cells) =>
+        '<tr>${cells.map((cell) => '<td>$cell</td>').join()}</tr>';
+    String table(int columns) => '<table>'
+        '<tr><td colspan="$columns"><b>名单$columns</b></td></tr>'
+        '${row([for (var i = 0; i < columns; i++) '<b>表头$i</b>'])}'
+        '${row([for (var i = 0; i < columns; i++) '第$i列的内容'])}'
+        '</table>';
+
+    answer('${table(2)}<p style="text-align:right">落款</p><p><img src="x"></p>');
+    await openHome(tester);
+    await tapText(tester, '测试通知');
+    expect(tester.takeException(), isNull);
+    expect(find.text('名单2'), findsOneWidget);
+    double left(String text) => tester.getTopLeft(find.text(text)).dx;
+    double top(String text) => tester.getTopLeft(find.text(text)).dy;
+    expect(top('表头0'), top('表头1'));
+    expect(left('表头0'), lessThan(left('表头1')));
+    expect(top('第0列的内容'), greaterThan(top('表头0')));
+    expect(find.text('左右滑动看其余列'), findsNothing);
+    // The rows fill the card even when the columns need less.
+    expect(tester.getSize(find.byType(Table)).width, greaterThan(300));
+    expect(find.text('原文含有图片，这里没有显示'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    answer('${table(8)}${table(9)}');
+    await tapText(tester, '测试通知');
+    expect(tester.takeException(), isNull);
+    expect(find.text('左右滑动看其余列'), findsOneWidget);
+    expect(find.text('原文含有图片，这里没有显示'), findsNothing);
+    final before = left('第8列的内容');
+    await tester.drag(find.text('第0列的内容').last, const Offset(-300, 0));
+    await tester.pumpAndSettle();
+    expect(left('第8列的内容'), lessThan(before));
   });
 
   testWidgets('asks to sign in without a campus session', (tester) async {
