@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.7',
+      versionCode: 20307,
+      title: '后台同步更可靠，隐私保护更好',
+      highlights: [
+        '后台同步需要验证码时只提醒一次；同步期间你做的修改不再被旧数据覆盖',
+        '编辑自定义课程会保留学分、分类和备注，名称或周次填错时会直接提示',
+        '启动失败时会显示原因并可重试，不再停在启动画面',
+        '诊断日志会隐去更多个人信息，意见反馈改由应用自己的服务器转发',
+      ],
+      titleEn: 'More reliable background sync and better privacy',
+      highlightsEn: [
+        'Background sync asks for a captcha only once, and no longer overwrites changes you make while it runs',
+        'Editing a custom course keeps its credits, category and notes, and a missing name or invalid weeks are pointed out',
+        'If the app fails to start, it shows the reason and lets you retry',
+        'Diagnostic logs hide more personal details, and feedback now goes through our own server',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.6',
       versionCode: 10236,
       title: '同步更稳，本地数据更安全',
