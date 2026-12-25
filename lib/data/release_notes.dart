@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.4.1',
+      versionCode: 20401,
+      title: '同步更快，修复教学评价',
+      highlights: [
+        '同步更快：课表、成绩和考试同时获取，登录仍有效时不再重复登录',
+        '修复教学评价有时误报“可能尚未开放评教”',
+        '教务系统临时出错时会自动重试，仍失败则如实提示',
+      ],
+      titleEn: 'Faster sync and a course evaluation fix',
+      highlightsEn: [
+        'Faster sync: schedule, grades and exams are fetched together, without signing in again while the session still works',
+        'Course evaluation no longer reports by mistake that evaluation may not be open',
+        'Temporary errors of the academic system are retried, and reported as such if they persist',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.4.0',
       versionCode: 20400,
       title: '校园云盘、南理学工+ 和第二成绩单',
