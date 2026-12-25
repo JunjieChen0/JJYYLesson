@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.3.8',
+      versionCode: 20308,
+      title: '新手引导更好用',
+      highlights: [
+        '修复新手引导「校园工具」一步的提示卡跑到屏幕外的问题',
+        '引导中按返回键只会关闭引导，不再退出应用',
+        '更正引导和功能导览里过时的说明，例如万年历在课表页「更多 → 按日期查看」',
+        '功能导览的小字更清楚，翻页时顶部标签会跟着移动',
+      ],
+      titleEn: 'A better first-time tour',
+      highlightsEn: [
+        'The campus tools step of the tour no longer pushes its card off the screen',
+        'Pressing back during the tour closes the tour instead of the app',
+        'Outdated tips in the tour and feature guide are corrected, such as finding the calendar under "More → Go to date" on the schedule',
+        'Small text in the feature guide is easier to read, and its tabs follow the current page',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.3.7',
       versionCode: 20307,
       title: '后台同步更可靠，隐私保护更好',
