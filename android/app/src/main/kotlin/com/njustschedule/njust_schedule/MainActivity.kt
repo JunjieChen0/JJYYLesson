@@ -21,6 +21,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.njustschedule.njust_schedule.files.DownloadSaver
+import com.njustschedule.njust_schedule.files.PdfPages
 import com.njustschedule.njust_schedule.qr.QrScannerActivity
 import com.njustschedule.njust_schedule.security.CredentialVault
 import com.njustschedule.njust_schedule.sync.BackgroundSyncWorker
@@ -103,6 +104,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DownloadSaver.CHANNEL)
             .setMethodCallHandler(DownloadSaver(this))
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, PdfPages.CHANNEL)
+            .setMethodCallHandler(PdfPages(this))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, UPDATER_CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

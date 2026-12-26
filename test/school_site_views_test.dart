@@ -7,6 +7,7 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/pan_download_service.dart';
 import 'package:njust_schedule/views/innovation_page.dart';
+import 'package:njust_schedule/views/lab_action_pages.dart';
 import 'package:njust_schedule/views/lab_page.dart';
 import 'package:njust_schedule/views/school_site_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -170,11 +171,11 @@ void main() {
       expect(find.text('乙课实验'), findsOneWidget);
     });
 
-    testWidgets('an action opens its own page', (
-      tester,
-    ) async {
+    testWidgets('handing in happens on the school page', (tester) async {
+      server.pages['/student/lbyx.aspx'] = (_) => labPreviewHtml;
       await open(tester, const LabPage());
-      await tester.tap(find.text('预习报告'));
+      await tap(tester, '预习报告');
+      await tester.tap(find.text('去网页提交'));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       expect(find.byType(SchoolSitePage), findsOneWidget);
@@ -186,6 +187,7 @@ void main() {
       final before = server.requestsTo(_tasks).length;
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
+      expect(find.byType(LabReportPage), findsOneWidget);
       expect(server.requestsTo(_tasks).length, greaterThan(before));
     });
 

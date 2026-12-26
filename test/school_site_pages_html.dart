@@ -225,3 +225,74 @@ const innovationMaterialHtml = '''
 <span data-command="data" data-name="extension" value="pdf"></span>
 <span data-command="data" data-name="name" value="示例指南.pdf"></span></div></button>
 </div></div></body></html>''';
+
+const labPreviewHtml = '''
+<form id="form1"><table>
+<tr><td>预习要求</td><td><span id="lblxm">先看 <b>示例指南</b></span></td></tr>
+<tr><td>预习附件</td><td><span id="lblyx">
+<a href="../upfiles/sybgs/示例指南(第一版).pdf">查看附件</a>
+<a href="../upfiles/sybgs/示例代码.zip">查看附件</a>
+<a href="https://example.com/upfiles/x.pdf">别处</a></span></td></tr>
+<tr><td>预习报告</td><td><input type="file" name="UpFile" id="UpFile"></td></tr>
+<tr><td>其他附件</td><td><input type="file" name="UpFile2" id="UpFile2"></td></tr>
+<tr><td><input type="submit" name="btnSubmit" id="btnSubmit" value="提 交"></td></tr>
+</table></form>''';
+
+String labReportHtml({bool isGraded = false}) {
+  final hidden = isGraded ? '' : ' style="display: none;"';
+  return '''
+<form id="form1"><table>
+<tr$hidden><td>项目成绩</td><td><span id="lblxm">91</span></td></tr>
+<tr$hidden><td>总成绩</td><td><span id="lblzong">88</span></td></tr>
+<tr><td>实验要求</td><td><textarea id="txtYq" name="txtYq">&lt;p&gt;写清步骤&lt;/p&gt;</textarea></td></tr>
+<tr><td>报告正文</td><td><textarea id="txtReportText" name="txtReportText">第一行
+第二行</textarea></td></tr>
+<tr><td>实验报告</td><td><input type="file" id="UpFile" name="UpFile">
+<a href="../upfiles/sybgs/2026-2027-1/示例实验报告.pdf">示例实…</a></td></tr>
+<tr><td>其他附件</td><td><input type="file" id="UpFile2" name="UpFile2">
+<a href="../upfiles/sybgs/2026-2027-1/数据.xlsx">数据</a></td></tr>
+<tr><td><span id="lblState">状态:${isGraded ? '已评阅' : '待评阅'}</span></td></tr>
+</table></form>''';
+}
+
+String labMessagesHtml({bool isEmpty = false}) => '''
+<form id="Form1"><table id="gvUser">${isEmpty ? '<tr><td>没有数据记录！！</td></tr>' : '''
+<tr><th>主题</th><th>发件人</th><th>时间</th><th></th></tr>
+<tr><td>示例消息</td><td>王老师</td><td>2026-12-28</td><td></td></tr>
+<tr><td></td><td></td><td></td><td></td></tr>
+<tr><td colspan="4"><table>
+<tr><td>1</td><td>2</td><td>3</td><td>4</td></tr></table></td></tr>'''}</table></form>''';
+
+/// [chosen] is the number of stars the school has kept for every item.
+String labRatingHtml({
+  int chosen = 0,
+  String size = '1',
+  String? book,
+  String text = '',
+  bool isOpen = true,
+}) {
+  String radio(String id, String value, String label) =>
+      '<td><input type="radio" id="$id" name="rbl1" value="$value"'
+      '${value == book ? ' checked="checked"' : ''}>'
+      '<label for="$id">$label</label></td>';
+  String select(String name, String id) => '<select name="$name" id="$id">'
+      '<option value="0">请选择</option>${[
+        for (var n = 1; n <= 5; n++)
+          '<option value="v$n"${n == chosen ? ' selected="selected"' : ''}>'
+              '${'☆' * n}</option>',
+      ].join()}</select>';
+  return '''
+<script>function check() { alert('请选择总体评价'); }</script>
+<form id="form1"><input type="hidden" name="__VIEWSTATE" value="rate">
+<table>
+<tr><td>总体评价</td><td>${select('ddlzong', 'ddlzong')}</td></tr>
+<tr><td><input type="hidden" name="Repeater1\$ctl01\$hid" value="7">讲解清晰</td>
+<td>${select(r'Repeater1$ctl01$ddlpj', 'Repeater1_ctl01_ddlpj')}</td></tr>
+<tr><td>实验</td><td><input type="text" name="tbrs" id="tbrs" value="$size">人／每组</td></tr>
+<tr><td>有无教材</td><td><table id="rbl1"><tr>
+${radio('rbl1_0', '1', '有')}${radio('rbl1_1', '0', '无')}
+</tr></table></td></tr>
+<tr><td>对实验项目的评价</td><td><textarea name="tbpjtext" id="tbpjtext">$text</textarea></td></tr>
+<tr><td><input type="submit" name="btnSubmit" id="btnSubmit" value="提 交"${isOpen ? '' : ' disabled="disabled"'}></td></tr>
+</table></form>''';
+}

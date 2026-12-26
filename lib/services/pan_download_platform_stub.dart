@@ -7,7 +7,9 @@ Future<String> downloadToTemp({
   required String fileName,
   required void Function(int received, int? total) onProgress,
   required bool Function() isCancelled,
+  bool acceptsPlainFiles = false,
+  String folderName = '',
 }) =>
     throw UnsupportedError('downloadToTemp');
 
-Future<void> clearDownloadTemp() async {}
+Future<void> deleteDownload(String path) async {}

@@ -431,6 +431,117 @@ class AppLocalizationsEn extends AppLocalizations {
   String get labBook => 'Book';
 
   @override
+  String get labPreviewTitle => 'Preparation';
+
+  @override
+  String get labReportTitle => 'Lab report';
+
+  @override
+  String get labMessagesTitle => 'Messages';
+
+  @override
+  String get labRatingTitle => 'Rate this lab';
+
+  @override
+  String get labReportEmpty =>
+      'Nothing here yet. Check again once the teacher has arranged this lab';
+
+  @override
+  String get labRequirement => 'Requirements';
+
+  @override
+  String get labNotWritten => 'The teacher left this empty';
+
+  @override
+  String get labTeacherFiles => 'Files from the teacher';
+
+  @override
+  String get labHandedIn => 'Handed in';
+
+  @override
+  String get labNotHandedIn => 'Nothing handed in yet';
+
+  @override
+  String get labOtherFiles => 'Other files';
+
+  @override
+  String get labReportBody => 'Report text';
+
+  @override
+  String get labState => 'Status';
+
+  @override
+  String get labScore => 'Lab score';
+
+  @override
+  String get labTotalScore => 'Total score';
+
+  @override
+  String get labTapToPreview => 'Tap to preview';
+
+  @override
+  String get labTapToDownload => 'Tap to download';
+
+  @override
+  String get labDownload => 'Download';
+
+  @override
+  String get labSubmitOnSite => 'Hand in on the website';
+
+  @override
+  String get labNoMessages => 'No messages yet';
+
+  @override
+  String get labMessageOnSite => 'Write on the website';
+
+  @override
+  String get labRatingGroupSize => 'People per group';
+
+  @override
+  String get labRatingBook => 'Textbook or guide provided';
+
+  @override
+  String get labRatingOptional => 'Optional';
+
+  @override
+  String get labRatingSubmit => 'Submit';
+
+  @override
+  String get labRatingConfirm =>
+      'Send this rating to the school\'s lab system?';
+
+  @override
+  String get labRatingIncomplete =>
+      'Rate every item, then fill in the group size and the textbook';
+
+  @override
+  String get labRatingDone => 'Rating submitted';
+
+  @override
+  String get labRatingClosed => 'This rating cannot be submitted now';
+
+  @override
+  String get labRatingUnconfirmed =>
+      'Could not confirm that the school received it. Open this page again or check the school\'s website';
+
+  @override
+  String get pdfTitle => 'Preview';
+
+  @override
+  String get pdfUnreadable =>
+      'This file cannot be previewed here. Download it to open it in another app';
+
+  @override
+  String labStars(int n) {
+    return '$n stars';
+  }
+
+  @override
+  String pdfPage(int page, int count) {
+    return 'Page $page of $count';
+  }
+
+  @override
   String get innovationProjects => 'My projects';
 
   @override

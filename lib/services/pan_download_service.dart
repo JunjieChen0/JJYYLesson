@@ -34,8 +34,10 @@ class SavedPanFile {
 
 /// Downloads one file at a time into the phone's Downloads folder.
 class PanDownloadService {
-  PanDownloadService({http.Client Function()? createClient})
-      : _createClient = createClient ?? http.Client.new;
+  PanDownloadService({
+    http.Client Function()? createClient,
+    this.acceptsPlainFiles = false,
+  }) : _createClient = createClient ?? http.Client.new;
 
   static const MethodChannel channel =
       MethodChannel('com.junjie.jjyylesson/files');
@@ -45,6 +47,9 @@ class PanDownloadService {
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   final http.Client Function() _createClient;
+
+  /// See [downloadToTemp].
+  final bool acceptsPlainFiles;
   http.Client? _active;
   bool _cancelled = false;
 
@@ -65,14 +70,16 @@ class PanDownloadService {
     final client = _active = _createClient();
     _cancelled = false;
     final safeName = safeFileName(fileName);
+    String? path;
     try {
       final request = await createRequest();
-      final path = await downloadToTemp(
+      path = await downloadToTemp(
         client: client,
         request: request,
         fileName: safeName,
         onProgress: onProgress,
         isCancelled: () => _cancelled,
+        acceptsPlainFiles: acceptsPlainFiles,
       );
       return await _save(path, safeName);
     } catch (_) {
@@ -84,7 +91,7 @@ class PanDownloadService {
     } finally {
       _active = null;
       client.close();
-      await clearDownloadTemp();
+      if (path != null) await deleteDownload(path);
     }
   }
 

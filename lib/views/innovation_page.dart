@@ -9,7 +9,6 @@ import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
 import '../services/school_http_client.dart';
 import '../services/school_site_client.dart';
-import '../widgets/pan_download_bar.dart';
 import '../widgets/school_site_widgets.dart';
 import '../widgets/student_affairs_widgets.dart';
 
@@ -56,63 +55,18 @@ class _InnovationTabs extends StatefulWidget {
   State<_InnovationTabs> createState() => _InnovationTabsState();
 }
 
-class _InnovationTabsState extends State<_InnovationTabs> {
+class _InnovationTabsState extends State<_InnovationTabs>
+    with SiteDownloads {
   late final InnovationClient _client = widget.createClient();
-  late final PanDownloadService _downloads =
-      widget.downloads ??
-      PanDownloadService(createClient: createSchoolHttpClient);
   final _projects = GlobalKey<XgLoaderState<InnovationOverview>>();
-  PanDownloadStatus? _download;
 
   @override
-  void dispose() {
-    _downloads.cancel();
-    super.dispose();
-  }
+  late final PanDownloadService downloads =
+      widget.downloads ??
+      PanDownloadService(createClient: createSchoolHttpClient);
 
-  Future<void> _startDownload(Uri uri, String name) async {
-    if (_download?.isRunning ?? false) {
-      return showXgMessage(context, context.l10n.panDownloadBusy);
-    }
-    final loginVm = AppScope.of(context).loginViewModel;
-    setState(() => _download = PanDownloadStatus.running(name));
-    try {
-      final saved = await _downloads.download(
-        createRequest: () =>
-            loginVm.runWithAutoRelogin(() => _client.createDownload(uri)),
-        fileName: name,
-        onProgress: (received, total) {
-          if (!mounted) return;
-          setState(
-            () => _download = PanDownloadStatus.running(
-              name,
-              received: received,
-              total: total,
-            ),
-          );
-        },
-      );
-      if (mounted) {
-        setState(() => _download = PanDownloadStatus.saved(name, saved));
-      }
-    } catch (e) {
-      if (!mounted) return;
-      final cancelled = e is PanDownloadException &&
-          e.failure == PanDownloadFailure.cancelled;
-      setState(
-        () => _download = cancelled
-            ? null
-            : PanDownloadStatus.failed(name, describeSiteError(context, e)),
-      );
-    }
-  }
-
-  Future<void> _openSaved(SavedPanFile file) async {
-    final message = context.l10n.panNoApp;
-    if (!await _downloads.open(file) && mounted) {
-      showXgMessage(context, message);
-    }
-  }
+  void _startDownload(Uri uri, String name) =>
+      startDownload(() => _client.createDownload(uri), name);
 
   /// What was filled in on the school's page may show up here.
   Future<void> _openSite(Uri uri) async {
@@ -126,17 +80,7 @@ class _InnovationTabsState extends State<_InnovationTabs> {
     return SiteTabs(
       title: l10n.featureInnovationTitle,
       client: _client,
-      bottomBar: switch (_download) {
-        null => null,
-        final status => PanDownloadBar(
-            status: status,
-            liquidGlass:
-                AppScope.of(context).settingsViewModel.settings.liquidGlass,
-            onCancel: _downloads.cancel,
-            onOpen: _openSaved,
-            onClose: () => setState(() => _download = null),
-          ),
-      },
+      bottomBar: buildDownloadBar(context),
       tabs: [
         (
           label: l10n.innovationProjects,

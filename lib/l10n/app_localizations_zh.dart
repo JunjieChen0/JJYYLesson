@@ -409,6 +409,112 @@ class AppLocalizationsZh extends AppLocalizations {
   String get labBook => '去预约';
 
   @override
+  String get labPreviewTitle => '预习报告';
+
+  @override
+  String get labReportTitle => '实验报告';
+
+  @override
+  String get labMessagesTitle => '交流互动';
+
+  @override
+  String get labRatingTitle => '实验评价';
+
+  @override
+  String get labReportEmpty => '这里还没有内容，等老师安排好实验后再来看';
+
+  @override
+  String get labRequirement => '要求';
+
+  @override
+  String get labNotWritten => '老师没有填写';
+
+  @override
+  String get labTeacherFiles => '老师的附件';
+
+  @override
+  String get labHandedIn => '已交的报告';
+
+  @override
+  String get labNotHandedIn => '还没有提交';
+
+  @override
+  String get labOtherFiles => '其他附件';
+
+  @override
+  String get labReportBody => '报告正文';
+
+  @override
+  String get labState => '状态';
+
+  @override
+  String get labScore => '项目成绩';
+
+  @override
+  String get labTotalScore => '总成绩';
+
+  @override
+  String get labTapToPreview => '点按预览';
+
+  @override
+  String get labTapToDownload => '点按下载';
+
+  @override
+  String get labDownload => '下载';
+
+  @override
+  String get labSubmitOnSite => '去网页提交';
+
+  @override
+  String get labNoMessages => '还没有消息';
+
+  @override
+  String get labMessageOnSite => '去网页发消息';
+
+  @override
+  String get labRatingGroupSize => '每组人数';
+
+  @override
+  String get labRatingBook => '有无实验教材或指导书';
+
+  @override
+  String get labRatingOptional => '选填';
+
+  @override
+  String get labRatingSubmit => '提交评价';
+
+  @override
+  String get labRatingConfirm => '提交到学校的实验教学系统？';
+
+  @override
+  String get labRatingIncomplete => '请先给每一项打分，并填好每组人数和有无教材';
+
+  @override
+  String get labRatingDone => '评价已提交';
+
+  @override
+  String get labRatingClosed => '这份评价现在不能提交';
+
+  @override
+  String get labRatingUnconfirmed => '没能确认学校是否收到，请重新打开这一页或到学校网页查看';
+
+  @override
+  String get pdfTitle => '附件预览';
+
+  @override
+  String get pdfUnreadable => '这个文件无法在应用内预览，可以下载后用其他应用打开';
+
+  @override
+  String labStars(int n) {
+    return '$n 星';
+  }
+
+  @override
+  String pdfPage(int page, int count) {
+    return '第 $page / $count 页';
+  }
+
+  @override
   String get innovationProjects => '我的项目';
 
   @override

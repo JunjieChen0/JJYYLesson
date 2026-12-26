@@ -112,6 +112,24 @@ abstract class SchoolSiteClient {
     }
   }
 
+  /// What the form on a page sends, apart from its buttons.
+  static Map<String, String> formOf(Document document) => {
+        for (final input in document.querySelectorAll(
+          'input[type="hidden"], input[type="text"]',
+        ))
+          ?input.attributes['name']: input.attributes['value'] ?? '',
+        for (final select in document.querySelectorAll('select'))
+          ?select.attributes['name']: ?_selected(select)?.attributes['value'],
+      };
+
+  static Element? _selected(Element select) {
+    final options = select.querySelectorAll('option');
+    for (final option in options) {
+      if (option.attributes.containsKey('selected')) return option;
+    }
+    return options.firstOrNull;
+  }
+
   static String textOf(Node? node) =>
       (node?.text ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
 }

@@ -77,7 +77,10 @@ void main() {
             .having((e) => e.failure, 'failure', failure),
       );
 
-  void expectNoLeftovers() => expect(cache.listSync(), isEmpty);
+  void expectNoLeftovers() => expect(
+        cache.listSync(recursive: true).whereType<File>(),
+        isEmpty,
+      );
 
   test('saves the streamed file under a safe name and cleans up', () async {
     final progress = <int>[];
@@ -100,6 +103,45 @@ void main() {
     await expectLater(run(service), failsWith(PanDownloadFailure.incomplete));
     expect(savedName, isNull);
     expect(service.isActive, isFalse);
+    expectNoLeftovers();
+  });
+
+  test('a plain file is only saved where that is expected', () async {
+    PanDownloadService service({required bool isExpected, String? type}) =>
+        PanDownloadService(
+          acceptsPlainFiles: isExpected,
+          createClient: () => MockClient.streaming(
+            (_, _) async => http.StreamedResponse(
+              Stream.value(utf8.encode('hello')),
+              200,
+              headers: {'content-type': type ?? 'application/pdf'},
+            ),
+          ),
+        );
+    await expectLater(
+      run(service(isExpected: false)),
+      failsWith(PanDownloadFailure.refused),
+    );
+    await expectLater(
+      run(service(isExpected: true, type: 'Text/HTML; charset=utf-8')),
+      failsWith(PanDownloadFailure.refused),
+    );
+    expect(savedName, isNull);
+    await run(service(isExpected: true));
+    expect(savedText, 'hello');
+    expectNoLeftovers();
+  });
+
+  test('two downloads do not disturb each other', () async {
+    final slow = StreamController<List<int>>();
+    final first = run(serviceFor(slow.stream), name: 'a.txt');
+    slow.add(utf8.encode('one'));
+    await pumpEventQueue(times: 200);
+    await run(serviceFor(Stream.value(utf8.encode('two'))), name: 'b.txt');
+    expect((savedName, savedText), ('b.txt', 'two'));
+    await slow.close();
+    await first;
+    expect((savedName, savedText), ('a.txt', 'one'));
     expectNoLeftovers();
   });
 

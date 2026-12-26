@@ -5,16 +5,26 @@ import '../l10n/l10n.dart';
 import '../models/lab_models.dart';
 import '../services/lab_client.dart';
 import '../services/njust_session.dart';
+import '../services/pan_download_service.dart';
+import '../services/pdf_preview_service.dart';
 import '../services/school_site_client.dart';
 import '../widgets/school_site_widgets.dart';
 import '../widgets/student_affairs_widgets.dart';
+import 'lab_action_pages.dart';
 
 /// Lab courses: schedule, grades and rooms to book.
 class LabPage extends StatelessWidget {
-  const LabPage({super.key, this.createClient = LabClient.new});
+  const LabPage({
+    super.key,
+    this.createClient = LabClient.new,
+    this.downloads,
+    this.createPreview,
+  });
 
   /// Replaced in tests.
   final LabClient Function(NjustSession session) createClient;
+  final PanDownloadService? downloads;
+  final PdfPreviewService Function()? createPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -25,15 +35,24 @@ class LabPage extends StatelessWidget {
       builder: (context, _) => _LabTabs(
         key: ValueKey(controller.loginViewModel.sessionEpoch),
         createClient: () => createClient(controller.session),
+        downloads: downloads,
+        createPreview: createPreview,
       ),
     );
   }
 }
 
 class _LabTabs extends StatefulWidget {
-  const _LabTabs({super.key, required this.createClient});
+  const _LabTabs({
+    super.key,
+    required this.createClient,
+    this.downloads,
+    this.createPreview,
+  });
 
   final LabClient Function() createClient;
+  final PanDownloadService? downloads;
+  final PdfPreviewService Function()? createPreview;
 
   @override
   State<_LabTabs> createState() => _LabTabsState();
@@ -57,11 +76,16 @@ class _LabTabsState extends State<_LabTabs> {
             itemBuilder: (context, table, task, reload) => _TaskCard(
               task: task,
               onOpen: (action) async {
-                await openSchoolSite(
+                await openLabAction(
                   context,
-                  _client,
-                  find: () => _client.findActionPage(table, action),
-                  isDone: _client.isTasksPage,
+                  LabActionContext(
+                    client: _client,
+                    table: table,
+                    task: task,
+                    action: action,
+                    downloads: widget.downloads,
+                    createPreview: widget.createPreview,
+                  ),
                 );
                 reload();
               },

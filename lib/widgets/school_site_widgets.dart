@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -8,8 +9,10 @@ import '../models/site_option.dart';
 import '../services/network_error.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
+import '../services/pdf_preview_service.dart';
 import '../services/school_site_client.dart';
 import '../views/school_site_page.dart';
+import 'pan_download_bar.dart';
 import 'student_affairs_widgets.dart';
 
 /// What went wrong, for display. Raw network errors quote addresses and are
@@ -23,6 +26,7 @@ String describeSiteError(BuildContext context, Object error) {
       l10n.panSaveFailed,
     PanDownloadException(failure: PanDownloadFailure.incomplete) =>
       l10n.panIncomplete,
+    PdfUnreadableException() => l10n.pdfUnreadable,
     TimeoutException() => l10n.schoolSiteNetworkError,
     _ when isNetworkUnreachableError(error) => l10n.schoolSiteNetworkError,
     _ => l10n.schoolSiteOpenFailed,
@@ -47,6 +51,77 @@ Future<void> openSchoolSite(
         ),
       ),
     );
+
+/// Saves files to the phone, one at a time, and shows how far it is.
+mixin SiteDownloads<T extends StatefulWidget> on State<T> {
+  PanDownloadService get downloads;
+
+  PanDownloadStatus? _download;
+
+  @override
+  void dispose() {
+    downloads.cancel();
+    super.dispose();
+  }
+
+  Future<void> startDownload(
+    Future<http.Request> Function() createRequest,
+    String name,
+  ) async {
+    if (_download?.isRunning ?? false) {
+      return showXgMessage(context, context.l10n.panDownloadBusy);
+    }
+    final loginVm = AppScope.of(context).loginViewModel;
+    setState(() => _download = PanDownloadStatus.running(name));
+    try {
+      final saved = await downloads.download(
+        createRequest: () => loginVm.runWithAutoRelogin(createRequest),
+        fileName: name,
+        onProgress: (received, total) {
+          if (!mounted) return;
+          setState(
+            () => _download = PanDownloadStatus.running(
+              name,
+              received: received,
+              total: total,
+            ),
+          );
+        },
+      );
+      if (mounted) {
+        setState(() => _download = PanDownloadStatus.saved(name, saved));
+      }
+    } catch (e) {
+      if (!mounted) return;
+      final cancelled = e is PanDownloadException &&
+          e.failure == PanDownloadFailure.cancelled;
+      setState(
+        () => _download = cancelled
+            ? null
+            : PanDownloadStatus.failed(name, describeSiteError(context, e)),
+      );
+    }
+  }
+
+  Future<void> _openSaved(SavedPanFile file) async {
+    final message = context.l10n.panNoApp;
+    if (!await downloads.open(file) && mounted) {
+      showXgMessage(context, message);
+    }
+  }
+
+  Widget? buildDownloadBar(BuildContext context) => switch (_download) {
+        null => null,
+        final status => PanDownloadBar(
+            status: status,
+            liquidGlass:
+                AppScope.of(context).settingsViewModel.settings.liquidGlass,
+            onCancel: downloads.cancel,
+            onOpen: _openSaved,
+            onClose: () => setState(() => _download = null),
+          ),
+      };
+}
 
 /// The parts of a school system behind a row of buttons. A part loads when it
 /// is first shown and is kept from then on.

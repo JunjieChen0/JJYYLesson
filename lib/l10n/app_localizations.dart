@@ -848,6 +848,210 @@ abstract class AppLocalizations {
   /// **'去预约'**
   String get labBook;
 
+  /// No description provided for @labPreviewTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'预习报告'**
+  String get labPreviewTitle;
+
+  /// No description provided for @labReportTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验报告'**
+  String get labReportTitle;
+
+  /// No description provided for @labMessagesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'交流互动'**
+  String get labMessagesTitle;
+
+  /// No description provided for @labRatingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验评价'**
+  String get labRatingTitle;
+
+  /// No description provided for @labReportEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里还没有内容，等老师安排好实验后再来看'**
+  String get labReportEmpty;
+
+  /// No description provided for @labRequirement.
+  ///
+  /// In zh, this message translates to:
+  /// **'要求'**
+  String get labRequirement;
+
+  /// No description provided for @labNotWritten.
+  ///
+  /// In zh, this message translates to:
+  /// **'老师没有填写'**
+  String get labNotWritten;
+
+  /// No description provided for @labTeacherFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'老师的附件'**
+  String get labTeacherFiles;
+
+  /// No description provided for @labHandedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已交的报告'**
+  String get labHandedIn;
+
+  /// No description provided for @labNotHandedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有提交'**
+  String get labNotHandedIn;
+
+  /// No description provided for @labOtherFiles.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他附件'**
+  String get labOtherFiles;
+
+  /// No description provided for @labReportBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告正文'**
+  String get labReportBody;
+
+  /// No description provided for @labState.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get labState;
+
+  /// No description provided for @labScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'项目成绩'**
+  String get labScore;
+
+  /// No description provided for @labTotalScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'总成绩'**
+  String get labTotalScore;
+
+  /// No description provided for @labTapToPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按预览'**
+  String get labTapToPreview;
+
+  /// No description provided for @labTapToDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'点按下载'**
+  String get labTapToDownload;
+
+  /// No description provided for @labDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get labDownload;
+
+  /// No description provided for @labSubmitOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'去网页提交'**
+  String get labSubmitOnSite;
+
+  /// No description provided for @labNoMessages.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有消息'**
+  String get labNoMessages;
+
+  /// No description provided for @labMessageOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'去网页发消息'**
+  String get labMessageOnSite;
+
+  /// No description provided for @labRatingGroupSize.
+  ///
+  /// In zh, this message translates to:
+  /// **'每组人数'**
+  String get labRatingGroupSize;
+
+  /// No description provided for @labRatingBook.
+  ///
+  /// In zh, this message translates to:
+  /// **'有无实验教材或指导书'**
+  String get labRatingBook;
+
+  /// No description provided for @labRatingOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'选填'**
+  String get labRatingOptional;
+
+  /// No description provided for @labRatingSubmit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交评价'**
+  String get labRatingSubmit;
+
+  /// No description provided for @labRatingConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交到学校的实验教学系统？'**
+  String get labRatingConfirm;
+
+  /// No description provided for @labRatingIncomplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先给每一项打分，并填好每组人数和有无教材'**
+  String get labRatingIncomplete;
+
+  /// No description provided for @labRatingDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'评价已提交'**
+  String get labRatingDone;
+
+  /// No description provided for @labRatingClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这份评价现在不能提交'**
+  String get labRatingClosed;
+
+  /// No description provided for @labRatingUnconfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能确认学校是否收到，请重新打开这一页或到学校网页查看'**
+  String get labRatingUnconfirmed;
+
+  /// No description provided for @pdfTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'附件预览'**
+  String get pdfTitle;
+
+  /// No description provided for @pdfUnreadable.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个文件无法在应用内预览，可以下载后用其他应用打开'**
+  String get pdfUnreadable;
+
+  /// No description provided for @labStars.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 星'**
+  String labStars(int n);
+
+  /// No description provided for @pdfPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page} / {count} 页'**
+  String pdfPage(int page, int count);
+
   /// No description provided for @innovationProjects.
   ///
   /// In zh, this message translates to:

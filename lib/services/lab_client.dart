@@ -1,9 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
+import 'package:http/http.dart' as http;
 
+import '../l10n/l10n.dart';
+import '../models/lab_action_models.dart';
 import '../models/lab_models.dart';
 import '../models/site_option.dart';
+import 'lab_action_pages.dart';
 import 'njust_session.dart';
 import 'school_site.dart';
 import 'school_site_client.dart';
@@ -93,7 +97,7 @@ class LabClient extends SchoolSiteClient {
     final document = html_parser.parse(
       await fetch((_) => site.root.resolve(_roomsPath), form: form),
     );
-    final fields = _formOf(document);
+    final fields = SchoolSiteClient.formOf(document);
     final pager = document.querySelector(r'select[id$="ddlCurrentPage"]');
     final pagerName = pager?.attributes['name'];
     final page = int.tryParse(fields[pagerName] ?? '') ?? 1;
@@ -110,38 +114,91 @@ class LabClient extends SchoolSiteClient {
     );
   }
 
-  /// The page behind [action], a button in [table].
-  Future<Uri> findActionPage(LabTable<LabTask> table, LabAction action) async {
+  /// The address of the page behind [action], a button in [table].
+  Future<Uri> findActionPage(
+    LabTable<LabTask> table,
+    LabAction action,
+  ) async =>
+      (await _press(table, action)).finalUri;
+
+  Future<HttpFetchResult> _press(
+    LabTable<LabTask> table,
+    LabAction action,
+  ) async {
     final result = await fetchResult(
       (home) => _pageUri(home, _tasksPath),
       form: {...table.form, ...action.fields},
     );
     // The button did nothing.
     if (isTasksPage(result.finalUri)) throw SchoolSiteException.pageChanged();
-    return result.finalUri;
+    return result;
   }
+
+  Future<LabReport> loadReport(
+    LabTable<LabTask> table,
+    LabAction action,
+  ) async {
+    final result = await _press(table, action);
+    return LabActionPages.parseReport(result.response.body, result.finalUri);
+  }
+
+  Future<LabMessages> loadMessages(
+    LabTable<LabTask> table,
+    LabAction action,
+  ) async {
+    final result = await _press(table, action);
+    return LabActionPages.parseMessages(result.response.body, result.finalUri);
+  }
+
+  Future<LabRating> loadRating(
+    LabTable<LabTask> table,
+    LabAction action,
+  ) async {
+    final result = await _press(table, action);
+    return LabActionPages.parseRating(result.response.body, result.finalUri);
+  }
+
+  /// Sends [rating] with what the student chose, by field.
+  Future<void> submitRating(
+    LabRating rating,
+    Map<String, String> choices,
+  ) async {
+    final answer = await fetch(
+      (_) => rating.uri,
+      form: {...rating.form, ...choices},
+    );
+    final message = LabActionPages.alertsOf(answer)
+        .difference(rating.alerts)
+        .lastOrNull;
+    if (message != null) {
+      if (LabActionPages.meansSuccess(message)) return;
+      throw SchoolSiteException(message);
+    }
+    if (!await _hasKept(rating.uri, choices)) {
+      throw SchoolSiteException(appL10n.labRatingUnconfirmed);
+    }
+  }
+
+  /// Whether the page now shows everything that was sent.
+  Future<bool> _hasKept(Uri uri, Map<String, String> choices) async {
+    try {
+      final kept = LabActionPages.parseRating(await fetch((_) => uri), uri);
+      return mapEquals(kept.choices, choices);
+    } catch (_) {
+      // The rating was sent, so this must not look like a failed connection.
+      return false;
+    }
+  }
+
+  /// Files are plain addresses on the site.
+  Future<http.Request> createDownload(Uri uri) async =>
+      http.Request('GET', uri)
+        ..headers['Cookie'] = session.cookieJar.cookieHeaderFor(uri);
 
   bool isTasksPage(Uri uri) =>
       uri.path.toLowerCase() == site.root.resolve(_tasksPath).path;
 
   Uri get roomsUri => site.root.resolve(_roomsPath);
-
-  static Map<String, String> _formOf(Document document) => {
-        for (final input in document.querySelectorAll(
-          'input[type="hidden"], input[type="text"]',
-        ))
-          ?input.attributes['name']: input.attributes['value'] ?? '',
-        for (final select in document.querySelectorAll('select'))
-          ?select.attributes['name']: ?_selected(select)?.attributes['value'],
-      };
-
-  static Element? _selected(Element select) {
-    final options = select.querySelectorAll('option');
-    for (final option in options) {
-      if (option.attributes.containsKey('selected')) return option;
-    }
-    return options.firstOrNull;
-  }
 
   static LabTable<T> _parseTable<T>(
     String html,
@@ -161,7 +218,7 @@ class LabClient extends SchoolSiteClient {
               SchoolSiteClient.textOf(option),
             ),
         ];
-    final form = _formOf(document);
+    final form = SchoolSiteClient.formOf(document);
     return LabTable(
       terms: optionsOf(terms),
       term: form[_termField] ?? '',

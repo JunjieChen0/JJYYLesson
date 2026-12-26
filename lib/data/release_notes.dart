@@ -46,6 +46,7 @@ class ReleaseNotes {
       title: '实验教学和大创项目',
       highlights: [
         '新增实验教学：查看实验安排、报告截止日期、成绩和开放预约的实验室',
+        '预习报告和实验报告的 PDF 附件可以直接预览，实验评价可以在应用里提交',
         '新增大创项目：查看项目进度，搜索选题，下载资料；登录一次即可',
         '修复南理学工公告的表格和段落排版',
         '修复周课表中只占一节课的考试显示不全',
@@ -53,6 +54,7 @@ class ReleaseNotes {
       titleEn: 'Lab courses and innovation projects',
       highlightsEn: [
         'Lab courses: see sessions, report deadlines, grades and labs open for booking',
+        'Preview PDF files of lab preparations and reports, and submit lab ratings in the app',
         'Innovation projects: follow your projects, search topics and download files, with a single sign-in',
         'Student affairs notices now keep their tables and paragraphs',
         'Exams that take up one period are shown in full in the weekly schedule',

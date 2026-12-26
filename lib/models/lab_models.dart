@@ -1,5 +1,18 @@
 import 'site_option.dart';
 
+/// The buttons that have a page of their own in the app.
+enum LabActionKind {
+  preview('lbyx'),
+  report('lbbg'),
+  messages('btnhd'),
+  rating('btnpj');
+
+  const LabActionKind(this.control);
+
+  /// What the school's page calls the button, after the row it is in.
+  final String control;
+}
+
 /// A button on the school's page that opens another page.
 class LabAction {
   const LabAction({required this.label, required this.fields});
@@ -9,6 +22,16 @@ class LabAction {
 
   /// What pressing it adds to the form of the page.
   final Map<String, String> fields;
+
+  LabActionKind? get kind {
+    final controls = {
+      for (final name in fields.entries.expand((e) => [e.key, e.value]))
+        name.split(r'$').last,
+    };
+    return LabActionKind.values
+        .where((kind) => controls.contains(kind.control))
+        .firstOrNull;
+  }
 }
 
 /// One lab session of a course.
