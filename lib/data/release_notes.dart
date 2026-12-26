@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.4.2',
+      versionCode: 20402,
+      title: '实验教学和大创项目',
+      highlights: [
+        '新增实验教学：查看实验安排、报告截止日期、成绩和开放预约的实验室',
+        '新增大创项目：查看项目进度，搜索选题，下载资料；登录一次即可',
+        '修复南理学工公告的表格和段落排版',
+        '修复周课表中只占一节课的考试显示不全',
+      ],
+      titleEn: 'Lab courses and innovation projects',
+      highlightsEn: [
+        'Lab courses: see sessions, report deadlines, grades and labs open for booking',
+        'Innovation projects: follow your projects, search topics and download files, with a single sign-in',
+        'Student affairs notices now keep their tables and paragraphs',
+        'Exams that take up one period are shown in full in the weekly schedule',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.4.1',
       versionCode: 20401,
       title: '同步更快，修复教学评价',
