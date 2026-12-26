@@ -41,6 +41,20 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.4.3',
+      versionCode: 20403,
+      title: '实验页面更新',
+      highlights: [
+        '预习报告、实验报告、交流互动和实验评价改成应用自己的界面',
+        'PDF 附件可以直接预览，实验评价可以在应用里提交',
+      ],
+      titleEn: 'New lab pages',
+      highlightsEn: [
+        'Lab preparations, reports, messages and ratings now open in the app’s own pages',
+        'Preview PDF files and submit lab ratings in the app',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.4.2',
       versionCode: 20402,
       title: '实验教学和大创项目',
