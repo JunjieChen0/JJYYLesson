@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../app/app_scope.dart';
@@ -9,6 +11,7 @@ import '../services/campus_balance_service.dart';
 import '../services/campus_pan_client_config.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
+import '../services/school_site.dart';
 import '../services/student_affairs_client.dart';
 import '../services/student_affairs_service.dart';
 import '../utils/open_external_link.dart';
@@ -32,6 +35,8 @@ import 'donate_page.dart';
 import 'empty_classroom_page.dart';
 import 'exams_page.dart';
 import 'feature_onboarding_page.dart';
+import 'innovation_page.dart';
+import 'lab_page.dart';
 import 'library_page.dart';
 import 'login_page.dart';
 import 'lost_found_page.dart';
@@ -53,6 +58,8 @@ final _balanceServiceEpochs = Expando<int>();
 const _defaultToolOrder = [
   'feature_card_xg',
   'feature_card_selection',
+  'feature_card_lab',
+  'feature_card_innovation',
   'feature_card_classroom',
   'feature_card_teacher_course',
   'feature_card_peer_schedule',
@@ -65,6 +72,16 @@ const _defaultToolOrder = [
   'feature_card_campus_portal',
 ];
 const _mapToolId = 'feature_card_map';
+
+/// The user's order. Cards added to the app since then go to their default
+/// place.
+List<String> _arrangeTools(Iterable<String> kept) {
+  final order = {...kept}.toList();
+  for (final (index, id) in _defaultToolOrder.indexed) {
+    if (!order.contains(id)) order.insert(min(index, order.length), id);
+  }
+  return order;
+}
 
 class FeaturesPage extends StatefulWidget {
   const FeaturesPage({
@@ -244,6 +261,32 @@ class _FeaturesPageState extends State<FeaturesPage> {
                 : openExternalLink(context, StudentAffairsService.entryUri),
           ),
           _FeatureToolSpec(
+            key: const ValueKey('feature_card_lab'),
+            keywords: '实验 实验课 实验课表 实验成绩 实验室 预约 lab experiment',
+            icon: Icons.science_outlined,
+            title: context.l10n.featureLabTitle,
+            subtitle: context.l10n.featureLabSubtitle,
+            badge: context.l10n.featureLabBadge,
+            tint: scheme.secondary,
+            onTap: () => PanDownloadService.isSupported
+                ? _openPage(context, const LabPage())
+                : openExternalLink(context, SchoolSite.lab.browserUri),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_innovation'),
+            keywords: '大学生创新创业训练计划管理系统 大创 科研训练 创新 创业 选题 立项 '
+                '中期 结题 '
+                'innovation project',
+            icon: Icons.lightbulb_outline_rounded,
+            title: context.l10n.featureInnovationTitle,
+            subtitle: context.l10n.featureInnovationSubtitle,
+            badge: context.l10n.featureInnovationBadge,
+            tint: scheme.primary,
+            onTap: () => PanDownloadService.isSupported
+                ? _openPage(context, const InnovationPage())
+                : openExternalLink(context, SchoolSite.innovation.browserUri),
+          ),
+          _FeatureToolSpec(
             key: const ValueKey('feature_card_pan'),
             keywords: '云盘 网盘 文件 下载 存储 pan cloud drive file download',
             icon: Icons.cloud_outlined,
@@ -267,10 +310,9 @@ class _FeaturesPageState extends State<FeaturesPage> {
           ),
         ];
         final toolById = {for (final tool in tools) tool.key.value: tool};
-        final toolIds = {
-          ...settingsVm.settings.toolOrder.where(toolById.containsKey),
-          ..._defaultToolOrder,
-        }.toList();
+        final toolIds = _arrangeTools(
+          settingsVm.settings.toolOrder.where(toolById.containsKey),
+        );
 
         return Scaffold(
           backgroundColor: liquidGlass ? Colors.transparent : null,

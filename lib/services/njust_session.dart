@@ -10,6 +10,7 @@ import 'package:pointycastle/export.dart';
 
 import 'body_timeout.dart';
 import 'diagnostic_log.dart';
+import 'school_http_client.dart';
 import 'session_cookie_jar.dart';
 import 'webvpn_service.dart';
 import '../l10n/l10n.dart';
@@ -102,7 +103,7 @@ class NjustSession {
     http.Client? client,
   })  : cookieJar = cookieJar ?? SessionCookieJar(),
         log = log ?? DiagnosticLog(),
-        _client = client ?? http.Client();
+        _client = client ?? createSchoolHttpClient();
 
   /// How long to wait for the response, and for each further part of it.
   static const Duration _responseTimeout = Duration(seconds: 25);
@@ -1151,7 +1152,9 @@ class NjustSession {
     if (nextUri.scheme == 'http' &&
         (host == 'ids.njust.edu.cn' ||
             host == 'ehall2.njust.edu.cn' ||
-            host == 'szfz.njust.edu.cn')) {
+            host == 'szfz.njust.edu.cn' ||
+            host == 'syjx.njust.edu.cn' ||
+            host == 'bqw.njust.edu.cn')) {
       nextUri = Uri(
         scheme: 'https',
         userInfo: nextUri.userInfo.isNotEmpty ? nextUri.userInfo : null,

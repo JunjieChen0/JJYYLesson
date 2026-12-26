@@ -371,6 +371,185 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featurePanBadge => 'Read-only';
 
   @override
+  String get featureLabTitle => 'Lab courses';
+
+  @override
+  String get featureLabSubtitle => 'Timetable, grades, booking';
+
+  @override
+  String get featureLabBadge => 'CAS login';
+
+  @override
+  String get featureInnovationTitle => 'Innovation projects';
+
+  @override
+  String get featureInnovationSubtitle => 'Topics, proposals and reports';
+
+  @override
+  String get featureInnovationBadge => 'CAS login';
+
+  @override
+  String get schoolSiteNeedsLogin =>
+      'Sign in with your campus account to open this';
+
+  @override
+  String get schoolSiteSigningIn => 'Signing in…';
+
+  @override
+  String get schoolSiteNetworkError =>
+      'Could not connect. Check your network and try again';
+
+  @override
+  String get schoolSiteOpenFailed =>
+      'Could not sign in right now. Try again later';
+
+  @override
+  String get labTasks => 'Schedule';
+
+  @override
+  String get labGrades => 'Grades';
+
+  @override
+  String get labRooms => 'Booking';
+
+  @override
+  String get labNoCourses => 'No lab courses this term';
+
+  @override
+  String get labNoTasks => 'No labs scheduled for this course yet';
+
+  @override
+  String get labNoGrades => 'No lab grades here yet';
+
+  @override
+  String get labNoRooms => 'No rooms can be booked right now';
+
+  @override
+  String get labBookable => 'Open';
+
+  @override
+  String get labBook => 'Book';
+
+  @override
+  String get innovationProjects => 'My projects';
+
+  @override
+  String get innovationTopics => 'Topics';
+
+  @override
+  String get innovationMaterials => 'Files';
+
+  @override
+  String get innovationDeadlines => 'Submission dates';
+
+  @override
+  String get innovationNoProjects =>
+      'You have no projects yet. Have a look at the topics';
+
+  @override
+  String get innovationStepProposal => 'Proposal';
+
+  @override
+  String get innovationStepContract => 'Contract';
+
+  @override
+  String get innovationStepReports => 'Quarterly reports';
+
+  @override
+  String get innovationStepMidterm => 'Midterm review';
+
+  @override
+  String get innovationStepConclusion => 'Conclusion';
+
+  @override
+  String get innovationExport => 'Export PDF';
+
+  @override
+  String get innovationOpen => 'Continue';
+
+  @override
+  String get innovationSearchHint => 'Search topics';
+
+  @override
+  String get innovationFilterBatch => 'Batch';
+
+  @override
+  String get innovationFilterType => 'Type';
+
+  @override
+  String get innovationFilterLevel => 'Level';
+
+  @override
+  String get innovationFilterCollege => 'School';
+
+  @override
+  String get innovationFilterAny => 'Any';
+
+  @override
+  String get innovationChoose => 'View and choose';
+
+  @override
+  String get innovationNoTopics => 'No matching topics';
+
+  @override
+  String get innovationNoMaterials => 'Nothing here yet';
+
+  @override
+  String get schoolSiteTerm => 'Term';
+
+  @override
+  String get schoolSiteOpenSite => 'Open the school\'s website';
+
+  @override
+  String get schoolSitePageChanged =>
+      'The school changed this page. Open the school\'s website instead';
+
+  @override
+  String labHours(String n) {
+    return '$n hours';
+  }
+
+  @override
+  String labPreviewDue(String date) {
+    return 'Preview due $date';
+  }
+
+  @override
+  String labReportDue(String date) {
+    return 'Report due $date';
+  }
+
+  @override
+  String labUntil(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String innovationScore(String score) {
+    return 'Score $score';
+  }
+
+  @override
+  String innovationTopicCount(String n) {
+    return '$n topics';
+  }
+
+  @override
+  String innovationPeriod(String start, String end) {
+    return '$start to $end';
+  }
+
+  @override
+  String innovationReportCount(String done, String total) {
+    return '$done of $total submitted';
+  }
+
+  @override
+  String schoolSiteHttpError(int status) {
+    return 'The school system is not available right now ($status)';
+  }
+
+  @override
   String get portalXgSubtitle => 'Student affairs system, CAS login';
 
   @override

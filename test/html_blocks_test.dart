@@ -74,6 +74,23 @@ void main() {
     );
   });
 
+  test('a line break at the start keeps the style of its paragraph', () {
+    expect(
+      _parse('<p style="text-align:right">学生工作处</p><p><br>附注</p>'
+          '<p style="text-align:center"><br>标题</p>'),
+      ['end|学生工作处', 'start|附注', 'center|标题'],
+    );
+  });
+
+  test('a merged cell ends at a full-width row', () {
+    expect(
+      _parse('<table><tr><td rowspan="3">一组</td><td>甲</td></tr>'
+          '<tr><td colspan="2">小标题</td></tr>'
+          '<tr><td>乙</td><td>丙</td></tr></table>'),
+      ['一组,甲', 'center|小标题', '乙,丙'],
+    );
+  });
+
   test('merged cells keep the other cells in their columns', () {
     expect(
       _parse('<table>'

@@ -734,6 +734,318 @@ abstract class AppLocalizations {
   /// **'只读'**
   String get featurePanBadge;
 
+  /// No description provided for @featureLabTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验教学'**
+  String get featureLabTitle;
+
+  /// No description provided for @featureLabSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验课表、成绩和预约'**
+  String get featureLabSubtitle;
+
+  /// No description provided for @featureLabBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一认证'**
+  String get featureLabBadge;
+
+  /// No description provided for @featureInnovationTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'大创项目'**
+  String get featureInnovationTitle;
+
+  /// No description provided for @featureInnovationSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选题、立项、中期和结题'**
+  String get featureInnovationSubtitle;
+
+  /// No description provided for @featureInnovationBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'统一认证'**
+  String get featureInnovationBadge;
+
+  /// No description provided for @schoolSiteNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录统一认证后即可打开'**
+  String get schoolSiteNeedsLogin;
+
+  /// No description provided for @schoolSiteSigningIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在登录…'**
+  String get schoolSiteSigningIn;
+
+  /// No description provided for @schoolSiteNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败，请检查网络后重试'**
+  String get schoolSiteNetworkError;
+
+  /// No description provided for @schoolSiteOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校的系统暂时无法登录，请稍后重试'**
+  String get schoolSiteOpenFailed;
+
+  /// No description provided for @labTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验安排'**
+  String get labTasks;
+
+  /// No description provided for @labGrades.
+  ///
+  /// In zh, this message translates to:
+  /// **'成绩'**
+  String get labGrades;
+
+  /// No description provided for @labRooms.
+  ///
+  /// In zh, this message translates to:
+  /// **'开放预约'**
+  String get labRooms;
+
+  /// No description provided for @labNoCourses.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个学期没有实验课'**
+  String get labNoCourses;
+
+  /// No description provided for @labNoTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'这门课还没有实验安排'**
+  String get labNoTasks;
+
+  /// No description provided for @labNoGrades.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里还没有实验成绩'**
+  String get labNoGrades;
+
+  /// No description provided for @labNoRooms.
+  ///
+  /// In zh, this message translates to:
+  /// **'目前没有可以预约的实验室'**
+  String get labNoRooms;
+
+  /// No description provided for @labBookable.
+  ///
+  /// In zh, this message translates to:
+  /// **'可预约'**
+  String get labBookable;
+
+  /// No description provided for @labBook.
+  ///
+  /// In zh, this message translates to:
+  /// **'去预约'**
+  String get labBook;
+
+  /// No description provided for @innovationProjects.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的项目'**
+  String get innovationProjects;
+
+  /// No description provided for @innovationTopics.
+  ///
+  /// In zh, this message translates to:
+  /// **'选题库'**
+  String get innovationTopics;
+
+  /// No description provided for @innovationMaterials.
+  ///
+  /// In zh, this message translates to:
+  /// **'资料'**
+  String get innovationMaterials;
+
+  /// No description provided for @innovationDeadlines.
+  ///
+  /// In zh, this message translates to:
+  /// **'申报日期'**
+  String get innovationDeadlines;
+
+  /// No description provided for @innovationNoProjects.
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有大创项目，可以到“选题库”看看'**
+  String get innovationNoProjects;
+
+  /// No description provided for @innovationStepProposal.
+  ///
+  /// In zh, this message translates to:
+  /// **'立项'**
+  String get innovationStepProposal;
+
+  /// No description provided for @innovationStepContract.
+  ///
+  /// In zh, this message translates to:
+  /// **'实施协议'**
+  String get innovationStepContract;
+
+  /// No description provided for @innovationStepReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'季度报告'**
+  String get innovationStepReports;
+
+  /// No description provided for @innovationStepMidterm.
+  ///
+  /// In zh, this message translates to:
+  /// **'中期检查'**
+  String get innovationStepMidterm;
+
+  /// No description provided for @innovationStepConclusion.
+  ///
+  /// In zh, this message translates to:
+  /// **'结题'**
+  String get innovationStepConclusion;
+
+  /// No description provided for @innovationExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出 PDF'**
+  String get innovationExport;
+
+  /// No description provided for @innovationOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'去办理'**
+  String get innovationOpen;
+
+  /// No description provided for @innovationSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索选题名称'**
+  String get innovationSearchHint;
+
+  /// No description provided for @innovationFilterBatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'批次'**
+  String get innovationFilterBatch;
+
+  /// No description provided for @innovationFilterType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get innovationFilterType;
+
+  /// No description provided for @innovationFilterLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'级别'**
+  String get innovationFilterLevel;
+
+  /// No description provided for @innovationFilterCollege.
+  ///
+  /// In zh, this message translates to:
+  /// **'学院'**
+  String get innovationFilterCollege;
+
+  /// No description provided for @innovationFilterAny.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get innovationFilterAny;
+
+  /// No description provided for @innovationChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看并选择'**
+  String get innovationChoose;
+
+  /// No description provided for @innovationNoTopics.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合条件的选题'**
+  String get innovationNoTopics;
+
+  /// No description provided for @innovationNoMaterials.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无资料'**
+  String get innovationNoMaterials;
+
+  /// No description provided for @schoolSiteTerm.
+  ///
+  /// In zh, this message translates to:
+  /// **'学期'**
+  String get schoolSiteTerm;
+
+  /// No description provided for @schoolSiteOpenSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开学校网页'**
+  String get schoolSiteOpenSite;
+
+  /// No description provided for @schoolSitePageChanged.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校的页面格式有变化，暂时无法显示，可以打开学校网页查看'**
+  String get schoolSitePageChanged;
+
+  /// No description provided for @labHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'{n} 学时'**
+  String labHours(String n);
+
+  /// No description provided for @labPreviewDue.
+  ///
+  /// In zh, this message translates to:
+  /// **'预习截止 {date}'**
+  String labPreviewDue(String date);
+
+  /// No description provided for @labReportDue.
+  ///
+  /// In zh, this message translates to:
+  /// **'报告截止 {date}'**
+  String labReportDue(String date);
+
+  /// No description provided for @labUntil.
+  ///
+  /// In zh, this message translates to:
+  /// **'预约截止 {date}'**
+  String labUntil(String date);
+
+  /// No description provided for @innovationScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'总分 {score}'**
+  String innovationScore(String score);
+
+  /// No description provided for @innovationTopicCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {n} 个选题'**
+  String innovationTopicCount(String n);
+
+  /// No description provided for @innovationPeriod.
+  ///
+  /// In zh, this message translates to:
+  /// **'{start} 至 {end}'**
+  String innovationPeriod(String start, String end);
+
+  /// No description provided for @innovationReportCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已交 {done} / {total}'**
+  String innovationReportCount(String done, String total);
+
+  /// No description provided for @schoolSiteHttpError.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校的系统暂时无法访问（{status}）'**
+  String schoolSiteHttpError(int status);
+
   /// No description provided for @portalXgSubtitle.
   ///
   /// In zh, this message translates to:

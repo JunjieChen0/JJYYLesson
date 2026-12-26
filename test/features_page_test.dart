@@ -23,8 +23,9 @@ import 'student_affairs_fake_server.dart';
 
 const _field = ValueKey('feature_search_field');
 const _defaultOrder = [
-  'xg', 'selection', 'classroom', 'teacher_course', //
-  'peer_schedule', 'evaluation', 'pan', 'lost_found',
+  'xg', 'selection', 'lab', 'innovation', //
+  'classroom', 'teacher_course', 'peer_schedule', 'evaluation', //
+  'pan', 'lost_found',
 ];
 const _repository = FeatureSearchRepository();
 final _android = TargetPlatformVariant.only(TargetPlatform.android);
@@ -135,45 +136,55 @@ void main() {
     testWidgets('starts with the chosen default', (tester) async {
       await open(tester);
       final order = _order(tester);
-      expect(order.take(8), _defaultOrder);
-      expect(order, hasLength(12));
+      expect(order.take(10), _defaultOrder);
+      expect(order, hasLength(14));
     });
 
     testWidgets('dragging moves a card and is remembered', (tester) async {
       final controller = await open(tester);
       await drag(tester, 'pan', 'xg');
-      expect(_order(tester).take(4), ['pan', 'xg', 'selection', 'classroom']);
-      await drag(tester, 'pan', 'classroom');
-      expect(_order(tester).take(4), ['xg', 'selection', 'classroom', 'pan']);
+      expect(_order(tester).take(4), ['pan', 'xg', 'selection', 'lab']);
+      await drag(tester, 'pan', 'lab');
+      expect(_order(tester).take(4), ['xg', 'selection', 'lab', 'pan']);
 
       final saved = AppSettings.fromJson(
         controller.settingsViewModel.settings.toJson(),
       ).toolOrder;
-      expect(saved, hasLength(12));
+      expect(saved, hasLength(14));
       await tester.pumpWidget(const SizedBox());
       await open(tester);
-      expect(_order(tester).take(4), ['xg', 'selection', 'classroom', 'pan']);
+      expect(_order(tester).take(4), ['xg', 'selection', 'lab', 'pan']);
     });
 
-    testWidgets('unknown cards are dropped and new ones come last', (
+    testWidgets('an order kept from before new cards takes them in', (
       tester,
     ) async {
+      const kept = [
+        'pan', 'xg', 'library', 'map', 'selection', 'classroom', //
+        'teacher_course', 'peer_schedule', 'evaluation', 'lost_found', //
+        'calendar', 'campus_portal',
+      ];
       final controller = await open(tester);
       await controller.settingsViewModel.update(
         controller.settingsViewModel.settings.copyWith(
-          toolOrder: ['feature_card_gone', 'feature_card_library'],
+          toolOrder: [
+            'feature_card_gone',
+            for (final id in kept) 'feature_card_$id',
+          ],
         ),
       );
       await tester.pumpAndSettle();
-      expect(_order(tester).take(3), ['library', 'xg', 'selection']);
-      expect(_order(tester), hasLength(12));
+      expect(
+        _order(tester),
+        [...kept.take(2), 'lab', 'innovation', ...kept.skip(2)],
+      );
     });
 
     testWidgets('a tap still opens and a swipe does not move', (tester) async {
       await open(tester);
       await tester.drag(_card('xg'), const Offset(0, 60));
       await tester.pumpAndSettle();
-      expect(_order(tester).take(8), _defaultOrder);
+      expect(_order(tester).take(10), _defaultOrder);
       await tester.tap(_card('map'));
       await tester.pumpAndSettle();
       expect(find.text('南京校区'), findsOneWidget);

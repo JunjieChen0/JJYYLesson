@@ -118,6 +118,7 @@ class _BlockParser {
     final tag = node.localName;
     if (htmlHiddenTags.contains(tag)) return;
     if (tag == 'br') {
+      if (_pieces.isEmpty) _paragraphStyle = style;
       _pieces.add((text: null, bold: false));
       return;
     }
@@ -234,6 +235,7 @@ class _BlockParser {
     for (final (:cells, :style) in source) {
       if (cells.length == 1 && _span(cells.single, 'colspan') >= columns) {
         endTable();
+        covered.fillRange(0, columns, 0);
         _addCaption(cells.single, style);
         continue;
       }

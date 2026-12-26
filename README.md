@@ -54,6 +54,8 @@
 - **功能页搜索与排序**：搜索框可直接打开二级页面（南理学工+ 的各项功能、服务导航网站、第二成绩单等），记住最近搜索；长按卡片可拖动调整顺序；最近一场考试的倒计时显示在页面顶部。
 - **校园云盘（只读）**：用统一认证登录 `pan.njust.edu.cn`，在应用内浏览个人文件并下载到「下载/JJYY课表」；还没有开通云盘的账号会转到学校的开通页面；网页版在浏览器中打开。
 - **南理学工+**：用统一认证自动登录，在应用内查看待办和通知公告、提交和撤销请假申请；其他功能打开学校的手机版页面并套用应用配色。网页版在浏览器中打开。
+- **实验教学**：用统一认证自动登录实验教学管理系统（`syjx.njust.edu.cn`），按学期和课程查看实验安排、报告截止日期和成绩，浏览开放预约的实验室；选课、预习报告、实验报告、交流互动和评价直接打开学校网页的对应页面，预约也在学校网页中进行。网页版在浏览器中打开。
+- **大创项目**：用统一认证自动登录大学生创新创业训练计划管理系统（`bqw.njust.edu.cn:81`），把同一项目从立项到结题的进度合并显示，可搜索和筛选选题、下载资料和 PDF；选择选题和填报打开学校网页。网页版在浏览器中打开。
 - **服务导航黄页**：内置 `webvpn.njust.edu.cn` 校内网址/IP 双向转换器与 14 项常用校内系统直达（支持全局 WebVPN 模式开关与收藏），以及南京/江阴双校区常用办公、24 小时保卫报警、校医院急诊与网络水电报修电话黄页。
 
 ### 6. 个性化外观、引导与数据流转
@@ -154,9 +156,11 @@ flutter build apk --release --split-per-abi \
 - `lib/data/release_notes.dart` 的 `entries` 开头新增一条 `ReleaseNoteEntry`（中英文标题与 2–3 条要点，首次打开新版本时弹窗展示）
 - `docs/index.html` 下载页的 `version-chip`
 
-**2. 提交并推送** 到 GitHub（`origin`）与 CNB（`cnb`）两个仓库，并打 `vX.Y.Z` 标签。
+**2. 发版前检查**：`flutter analyze` 和全部测试通过后，让 Antigravity CLI（`agy`，模型 `gemini-4-neon-xhigh`）对上个版本以来的全部改动做一次独立的只读审查，逐条核实；有真问题就先修好再发。审查在一份单独的代码副本里进行，不包含签名文件和密码。
 
-**3. 打包并发布**，二选一：
+**3. 提交并推送** 到 GitHub（`origin`）与 CNB（`cnb`）两个仓库，并打 `vX.Y.Z` 标签。
+
+**4. 打包并发布**，二选一：
 
 - **CI 发布**：在 GitHub Actions 手动触发 `Build and Release APK`（`.github/workflows/release.yml`）。需要仓库 Secrets：`JJYY_KEYSTORE_BASE64`、`JJYY_KEYSTORE_PASSWORD`、`JJYY_KEY_ALIAS`、`JJYY_KEY_PASSWORD`、`CNB_TOKEN`。
 - **本地发布**（CI 缺少密钥时）：
@@ -167,7 +171,7 @@ flutter build apk --release --split-per-abi \
 
 应用内检查更新读取 `dist` 分支的 `update.json`（CNB 优先，GitHub 作镜像），推送后老用户即可收到更新。
 
-**4. 更新网页版**。网页版有两份，都由 `tool/release/build_web.py` 构建（需要 `pip install fonttools` 和 Noto Sans SC 可变字体，默认读取 `C:/Windows/Fonts/NotoSansSC-VF.ttf`）；Windows 上 `--flutter` 要写 `flutter.bat` 的完整路径。以下命令在 Git Bash 中运行。
+**5. 更新网页版**。网页版有两份，都由 `tool/release/build_web.py` 构建（需要 `pip install fonttools` 和 Noto Sans SC 可变字体，默认读取 `C:/Windows/Fonts/NotoSansSC-VF.ttf`）；Windows 上 `--flutter` 要写 `flutter.bat` 的完整路径。以下命令在 Git Bash 中运行。
 
 - **中转版**（下载页「网页版」按钮指向的，用户实际在用）：由服务器上的 `jjyy-relay` 服务提供，网页目录是 `/opt/jjyy-relay/relayweb`。
 

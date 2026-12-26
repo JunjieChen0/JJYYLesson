@@ -5,6 +5,7 @@ import 'package:webview_flutter_platform_interface/webview_flutter_platform_inte
 /// Records what the app asks of the web view.
 class FakeWebView extends WebViewPlatform {
   final loaded = <Uri>[];
+  final cookies = <WebViewCookie>[];
   final scripts = <String>[];
   final pages = <({String html, String? baseUrl})>[];
   String? title;
@@ -59,8 +60,10 @@ class FakeController extends PlatformWebViewController {
   @override
   Future<String?> getTitle() async => view.title;
   @override
-  Future<Object> runJavaScriptReturningResult(String script) async =>
-      view.routerHasPrevious ? 1 : 0;
+  Future<Object> runJavaScriptReturningResult(String script) async {
+    view.scripts.add(script);
+    return view.routerHasPrevious ? 1 : 0;
+  }
   @override
   Future<void> runJavaScript(String script) async => view.scripts.add(script);
   @override
@@ -76,6 +79,9 @@ class FakeCookies extends PlatformWebViewCookieManager {
 
   final FakeWebView view;
 
+  @override
+  Future<void> setCookie(WebViewCookie cookie) async =>
+      view.cookies.add(cookie);
   @override
   Future<bool> clearCookies() async {
     view.cookiesCleared++;

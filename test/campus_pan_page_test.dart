@@ -12,6 +12,8 @@ import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/pan_download_service.dart';
 import 'package:njust_schedule/views/campus_pan_page.dart';
 import 'package:njust_schedule/views/features_page.dart';
+import 'package:njust_schedule/views/innovation_page.dart';
+import 'package:njust_schedule/views/lab_page.dart';
 import 'package:njust_schedule/views/student_affairs_home_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -406,6 +408,30 @@ void main() {
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
+
+    for (final (card, page, site) in [
+      ('feature_card_lab', LabPage, 'https://syjx.njust.edu.cn/casLogin.aspx'),
+      (
+        'feature_card_innovation',
+        InnovationPage,
+        'https://bqw.njust.edu.cn:81/CXCY/NJUST',
+      ),
+    ]) {
+      testWidgets('$card opens in the app on Android', (tester) async {
+        await tapCard(tester, card);
+        expect(find.byType(page), findsOneWidget);
+        expect(launched, isEmpty);
+      });
+
+      testWidgets(
+        '$card opens in the browser elsewhere',
+        (tester) async {
+          await tapCard(tester, card);
+          expect(launched, [site]);
+        },
+        variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      );
+    }
 
     testWidgets('the drive opens in the app on Android', (tester) async {
       await tapCard(tester, 'feature_card_pan');

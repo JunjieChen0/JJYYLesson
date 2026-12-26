@@ -233,6 +233,8 @@ class XgLoader<T> extends StatefulWidget {
     this.client,
     required this.load,
     required this.builder,
+    this.onLoaded,
+    this.onRefresh,
     this.onError,
     this.loginHint,
     this.describeError = describeXgError,
@@ -241,6 +243,12 @@ class XgLoader<T> extends StatefulWidget {
   final StudentAffairsClient? client;
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+
+  /// Called with data that is about to be shown, not with what came too late.
+  final void Function(T data)? onLoaded;
+
+  /// What pulling down does, if more than [XgLoaderState.reload].
+  final Future<void> Function()? onRefresh;
 
   /// A further way out, offered below “retry”.
   final Widget? onError;
@@ -288,6 +296,7 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
           .loginViewModel
           .runWithAutoRelogin(widget.load);
       if (!mounted || request != _request) return;
+      widget.onLoaded?.call(data);
       setState(() => _data = data);
     } catch (e) {
       if (!mounted || request != _request) return;
@@ -348,7 +357,7 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
     final data = _data;
     if (data == null) return const Center(child: CircularProgressIndicator());
     return RefreshIndicator(
-      onRefresh: reload,
+      onRefresh: widget.onRefresh ?? reload,
       child: widget.builder(context, data),
     );
   }

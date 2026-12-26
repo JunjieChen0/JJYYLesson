@@ -352,6 +352,180 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featurePanBadge => '只读';
 
   @override
+  String get featureLabTitle => '实验教学';
+
+  @override
+  String get featureLabSubtitle => '实验课表、成绩和预约';
+
+  @override
+  String get featureLabBadge => '统一认证';
+
+  @override
+  String get featureInnovationTitle => '大创项目';
+
+  @override
+  String get featureInnovationSubtitle => '选题、立项、中期和结题';
+
+  @override
+  String get featureInnovationBadge => '统一认证';
+
+  @override
+  String get schoolSiteNeedsLogin => '登录统一认证后即可打开';
+
+  @override
+  String get schoolSiteSigningIn => '正在登录…';
+
+  @override
+  String get schoolSiteNetworkError => '连接失败，请检查网络后重试';
+
+  @override
+  String get schoolSiteOpenFailed => '学校的系统暂时无法登录，请稍后重试';
+
+  @override
+  String get labTasks => '实验安排';
+
+  @override
+  String get labGrades => '成绩';
+
+  @override
+  String get labRooms => '开放预约';
+
+  @override
+  String get labNoCourses => '这个学期没有实验课';
+
+  @override
+  String get labNoTasks => '这门课还没有实验安排';
+
+  @override
+  String get labNoGrades => '这里还没有实验成绩';
+
+  @override
+  String get labNoRooms => '目前没有可以预约的实验室';
+
+  @override
+  String get labBookable => '可预约';
+
+  @override
+  String get labBook => '去预约';
+
+  @override
+  String get innovationProjects => '我的项目';
+
+  @override
+  String get innovationTopics => '选题库';
+
+  @override
+  String get innovationMaterials => '资料';
+
+  @override
+  String get innovationDeadlines => '申报日期';
+
+  @override
+  String get innovationNoProjects => '你还没有大创项目，可以到“选题库”看看';
+
+  @override
+  String get innovationStepProposal => '立项';
+
+  @override
+  String get innovationStepContract => '实施协议';
+
+  @override
+  String get innovationStepReports => '季度报告';
+
+  @override
+  String get innovationStepMidterm => '中期检查';
+
+  @override
+  String get innovationStepConclusion => '结题';
+
+  @override
+  String get innovationExport => '导出 PDF';
+
+  @override
+  String get innovationOpen => '去办理';
+
+  @override
+  String get innovationSearchHint => '搜索选题名称';
+
+  @override
+  String get innovationFilterBatch => '批次';
+
+  @override
+  String get innovationFilterType => '类型';
+
+  @override
+  String get innovationFilterLevel => '级别';
+
+  @override
+  String get innovationFilterCollege => '学院';
+
+  @override
+  String get innovationFilterAny => '全部';
+
+  @override
+  String get innovationChoose => '查看并选择';
+
+  @override
+  String get innovationNoTopics => '没有符合条件的选题';
+
+  @override
+  String get innovationNoMaterials => '暂无资料';
+
+  @override
+  String get schoolSiteTerm => '学期';
+
+  @override
+  String get schoolSiteOpenSite => '打开学校网页';
+
+  @override
+  String get schoolSitePageChanged => '学校的页面格式有变化，暂时无法显示，可以打开学校网页查看';
+
+  @override
+  String labHours(String n) {
+    return '$n 学时';
+  }
+
+  @override
+  String labPreviewDue(String date) {
+    return '预习截止 $date';
+  }
+
+  @override
+  String labReportDue(String date) {
+    return '报告截止 $date';
+  }
+
+  @override
+  String labUntil(String date) {
+    return '预约截止 $date';
+  }
+
+  @override
+  String innovationScore(String score) {
+    return '总分 $score';
+  }
+
+  @override
+  String innovationTopicCount(String n) {
+    return '共 $n 个选题';
+  }
+
+  @override
+  String innovationPeriod(String start, String end) {
+    return '$start 至 $end';
+  }
+
+  @override
+  String innovationReportCount(String done, String total) {
+    return '已交 $done / $total';
+  }
+
+  @override
+  String schoolSiteHttpError(int status) {
+    return '学校的系统暂时无法访问（$status）';
+  }
+
+  @override
   String get portalXgSubtitle => '学生工作系统，统一认证登录';
 
   @override
