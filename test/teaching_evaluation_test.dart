@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -879,6 +880,33 @@ void main() {
       expect(find.byType(TeachingEvaluationPage), findsOneWidget);
       expect(find.text('教师乙'), findsOneWidget);
       expect(find.text('教师甲'), findsNothing);
+    });
+
+    testWidgets('semester headers show the credits', (tester) async {
+      final controller = await pump(tester, const ScoresPage());
+      await tester.binding.setSurfaceSize(const Size(375, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await controller.scoresViewModel.setScores([
+        for (final (semester, text) in [
+          ('2026-2027-1', '请评教'),
+          ('2026-2027-1', '92'),
+          ('2025-2026-2', '92'),
+        ])
+          ScoreEntry(
+            id: '$semester$text',
+            semester: semester,
+            courseCode: '$semester$text',
+            courseName: '课程',
+            scoreText: text,
+            credit: 12.5,
+          ),
+      ]);
+      await tester.pumpAndSettle();
+      final headers = find.textContaining(RegExp(r'^GPA .*学分$'));
+      expect(headers, findsNWidgets(2));
+      for (final header in tester.renderObjectList<RenderParagraph>(headers)) {
+        expect(header.didExceedMaxLines, isFalse);
+      }
     });
 
     testWidgets('semester header links to evaluation only while one is due',

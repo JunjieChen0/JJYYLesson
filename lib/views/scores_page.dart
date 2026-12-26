@@ -820,52 +820,55 @@ class _ScoresPageState extends State<ScoresPage> {
           onTap: () => vm.toggleSemesterCollapsed(semester),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  collapsed
-                      ? Icons.keyboard_arrow_right_rounded
-                      : Icons.keyboard_arrow_down_rounded,
-                  size: 20,
-                  color: scheme.primary,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  _semesterDisplayLabel(context, semester),
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                ),
-                const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1.5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: scheme.primaryContainer.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    context.l10n.scoresCourseCountShort(entries.length),
-                    style: TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      color: scheme.onPrimaryContainer,
+                Row(
+                  children: [
+                    Icon(
+                      collapsed
+                          ? Icons.keyboard_arrow_right_rounded
+                          : Icons.keyboard_arrow_down_rounded,
+                      size: 20,
+                      color: scheme.primary,
                     ),
-                  ),
+                    const SizedBox(width: 4),
+                    Text(
+                      _semesterDisplayLabel(context, semester),
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    const SizedBox(width: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 1.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primaryContainer.withValues(alpha: 0.75),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        context.l10n.scoresCourseCountShort(entries.length),
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w600,
+                          color: scheme.onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                    if (needsEvaluation) ...[
+                      const SizedBox(width: 6),
+                      _buildEvaluateButton(context, semester),
+                    ],
+                  ],
                 ),
-                if (needsEvaluation) ...[
-                  const SizedBox(width: 6),
-                  _buildEvaluateButton(context, semester),
-                ],
-                const SizedBox(width: 8),
-                Expanded(
+                Padding(
+                  // Below the semester, past the arrow.
+                  padding: const EdgeInsets.only(left: 24, top: 2),
                   child: Text(
                     statsText,
-                    textAlign: TextAlign.end,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: scheme.onSurfaceVariant,
                           fontWeight: FontWeight.w500,

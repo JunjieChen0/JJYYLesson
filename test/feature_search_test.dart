@@ -49,6 +49,9 @@ void main() {
       '打赏': '支持作者',
       'BACKUP': '教务同步与本地备份',
       '课程 添加': '自定义课程与调课',
+      // Words that are only in the text on the card.
+      'webvpn': '服务导航黄页',
+      '二维码': '好友空闲对比',
     };
     for (final MapEntry(key: query, value: title) in expected.entries) {
       await search(tester, query);

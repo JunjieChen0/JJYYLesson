@@ -1,6 +1,8 @@
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/l10n/l10n.dart';
 import 'package:njust_schedule/models/course_adjustment.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
@@ -12,6 +14,48 @@ import 'package:njust_schedule/views/peer_schedule_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  for (final scale in [1.0, 1.5]) {
+    testWidgets('the text on every card is shown in full (font ×$scale)', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.binding.setSurfaceSize(const Size(375, 2400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: const [Locale('zh', 'CN')],
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: scale,
+              maxScaleFactor: scale,
+              child: const FeaturesPage(),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final text in ['二维码扫码或口令查共同空闲', 'WebVPN链接转换与双校区黄页']) {
+        final paragraph =
+            tester.renderObject<RenderParagraph>(find.text(text));
+        expect(
+          paragraph.size.height,
+          greaterThanOrEqualTo(
+            paragraph.getMaxIntrinsicHeight(paragraph.size.width),
+          ),
+          reason: text,
+        );
+      }
+    });
+  }
+
   testWidgets(
     'FeaturesPage displays all 9 toolbox cards with strictly identical dimensions in Material and Liquid Glass modes',
     (tester) async {
@@ -49,7 +93,7 @@ void main() {
       ];
       final firstMatSize = materialSizes.first;
       expect(firstMatSize.width, greaterThan(140));
-      expect(firstMatSize.height, closeTo(116.0, 0.01));
+      expect(firstMatSize.height, closeTo(122.0, 0.01));
       for (final sz in materialSizes) {
         expect(sz.width, closeTo(firstMatSize.width, 0.01));
         expect(sz.height, closeTo(firstMatSize.height, 0.01));

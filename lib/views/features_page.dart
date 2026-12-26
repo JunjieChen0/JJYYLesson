@@ -155,7 +155,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
         final liquidGlass = settingsVm.settings.liquidGlass;
         final textScale =
             MediaQuery.textScalerOf(context).scale(1.0).clamp(1.0, 1.35);
-        final unifiedCardHeight = (116.0 * textScale).roundToDouble();
+        final unifiedCardHeight = (122.0 * textScale).roundToDouble();
         final tools = <_FeatureToolSpec>[
           _FeatureToolSpec(
             key: const ValueKey('feature_card_map'),
@@ -351,7 +351,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
                       icon: tool.icon,
                       title: tool.title,
                       location: context.l10n.navFeatures,
-                      keywords: tool.keywords,
+                      keywords: '${tool.subtitle} ${tool.keywords}',
                       onTap: tool.onTap,
                     ),
                   ..._xgEntries(context),
