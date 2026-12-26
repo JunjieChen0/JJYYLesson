@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:charset/charset.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 
@@ -10,14 +11,14 @@ import 'school_site_client.dart';
 /// Reads the pages behind the buttons of a lab.
 abstract final class LabActionPages {
   static final _alert = RegExp(r'''alert\(\s*(['"])(.*?)\1''');
-  static final _failure = RegExp('失败|[不未没].{0,3}成功');
+  static final _success = RegExp(r'^[^，,。；;：:失不未没无请才]{0,8}成功[！!。.]*$');
 
   /// Marks something written with an editor. A `<` in a formula or code does
   /// not, not even in `a<b, b>c`: a tag has nothing but attributes inside.
   static final _markup = RegExp(
     '</?(p|br|div|span|b|strong|i|em|u|font|center|pre|blockquote|a|img|hr|'
     'table|tbody|tr|td|th|ul|ol|li|h[1-6])'
-    r'''([ \t]+[a-z_][\w:-]*\s*=\s*("[^"]*"|'[^']*'|[^\s"'<>]+))*\s*/?>'''
+    r'''([ \t]+[a-z_][\w:-]*[ \t]*=[ \t]*("[^"]*"|'[^']*'|[^\s"'<>]+))*[ \t]*/?>'''
     r'|&(lt|gt|amp|nbsp|quot|#\d+);',
     caseSensitive: false,
   );
@@ -146,11 +147,12 @@ abstract final class LabActionPages {
   }
 
   /// The message boxes in the scripts of a page.
-  static Set<String> alertsOf(String html) =>
-      {for (final match in _alert.allMatches(html)) match.group(2)!};
+  static List<String> alertsOf(String html) =>
+      [for (final match in _alert.allMatches(html)) match.group(2)!];
 
-  static bool meansSuccess(String message) =>
-      message.contains('成功') && !_failure.hasMatch(message);
+  /// Only plain words such as `提交成功！`. Anything else is for the student to
+  /// read.
+  static bool meansSuccess(String message) => _success.hasMatch(message.trim());
 
   static LabRatingItem? _ratingItemOf(Element select) {
     final field = select.attributes['name'];
@@ -184,7 +186,23 @@ abstract final class LabActionPages {
         uri.path.endsWith('/')) {
       return null;
     }
-    return LabFile(name: uri.pathSegments.last, uri: uri);
+    return LabFile(name: _nameOf(uri), uri: uri);
+  }
+
+  static String _nameOf(Uri uri) {
+    final name = uri.path.split('/').last;
+    try {
+      return Uri.decodeComponent(name);
+    } on FormatException {
+      // Older addresses are not in UTF-8.
+      return gbk.decode(
+        latin1.encode(Uri.decodeQueryComponent(
+          name.replaceAll('+', '%2B'),
+          encoding: latin1,
+        )),
+        allowMalformed: true,
+      );
+    }
   }
 
   /// Empty for what the page keeps hidden, such as a score not yet published.

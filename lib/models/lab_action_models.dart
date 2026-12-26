@@ -101,7 +101,7 @@ class LabRating {
     required this.bookOptions,
     required this.book,
     required this.canSubmit,
-    this.alerts = const {},
+    this.alerts = const [],
   });
 
   final Uri uri;
@@ -120,7 +120,7 @@ class LabRating {
   final bool canSubmit;
 
   /// Message boxes the page has in any case, for example for empty fields.
-  final Set<String> alerts;
+  final List<String> alerts;
 
   /// What is filled in, by field.
   Map<String, String> get choices => {

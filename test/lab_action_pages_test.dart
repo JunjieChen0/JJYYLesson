@@ -63,6 +63,8 @@ void main() {
         'if (x<i+1 && j>0)',
         '当0<u时，输出I>0',
         '条件：0<u\nI = U/R > 0',
+        '条件：0<u\n> 提示：记录电压',
+        '条件：0<u I\n= U/R > 0',
       ]) {
         expect(requirement(text.replaceAll('<', '&lt;')), text);
       }
@@ -89,6 +91,17 @@ void main() {
       );
       expect(report.teacherFiles.single.name, '示例.pdf');
       expect(report.reports, isEmpty);
+    });
+
+    test('a file name in the old Chinese encoding is read', () {
+      final report = LabActionPages.parseReport(
+        '<table><tr><td id="lblxm">'
+        '<a href="../upfiles/%CA%B5%D1%E9.pdf">附件</a></td></tr></table>',
+        Uri.parse('https://syjx.njust.edu.cn/student/lbyx.aspx'),
+      );
+      final file = report.teacherFiles.single;
+      expect(file.name, '实验.pdf');
+      expect(file.uri.path, '/upfiles/%CA%B5%D1%E9.pdf');
     });
 
     test('nothing at all means not arranged yet', () {
@@ -212,6 +225,32 @@ void main() {
       await client.submitRating(rating, choices());
     });
 
+    test('plain words of success count', () async {
+      for (final message in ['提交成功！', '保存成功', '您的评价已提交成功。']) {
+        respond("<script>alert('$message');</script>", '');
+        await client.submitRating(rating, choices());
+      }
+    });
+
+    test('success counts on a page that hides the filled in form', () async {
+      respond(
+        "<script>function check() { alert('请选择总体评价'); }</script>"
+        "<form id='form1'></form><script>alert('提交成功！');</script>",
+        '',
+      );
+      await client.submitRating(rating, choices());
+    });
+
+    test('what the page had before proves nothing', () async {
+      final kept = labRatingHtml(chosen: 5, size: '2', book: '1', text: '很好');
+      rating = LabActionPages.parseRating(kept, rating.uri);
+      respond('', kept);
+      await expectLater(
+        client.submitRating(rating, choices()),
+        failsWith('没能确认'),
+      );
+    });
+
     test('the same stars alone do not prove it', () async {
       respond('', labRatingHtml(chosen: 5, size: '2', book: '1', text: '旧的'));
       await expectLater(
@@ -222,13 +261,66 @@ void main() {
 
     test('a refusal is passed on whatever the page shows', () async {
       final kept = labRatingHtml(chosen: 5, size: '2', book: '1', text: '很好');
-      for (final message in ['评价时间已过', '提交不成功', '未能提交成功', '保存失败']) {
+      for (final message in [
+        '评价时间已过',
+        '提交不成功',
+        '未能提交成功',
+        '保存失败',
+        '无法提交成功',
+        '不能在截止时间后提交成功',
+        '您已评价成功，请勿重复提交',
+        '请先提交实验报告才能评价成功',
+      ]) {
         respond('<script>alert("$message");</script>', kept);
         await expectLater(
           client.submitRating(rating, choices()),
           failsWith(message),
         );
       }
+    });
+
+    test('one refusal among several messages counts', () async {
+      respond("<script>alert('保存失败');alert('操作成功');</script>", '');
+      await expectLater(
+        client.submitRating(rating, choices()),
+        failsWith('保存失败'),
+      );
+    });
+
+    test('a refusal in the words of the page itself is noticed', () async {
+      final kept = labRatingHtml(chosen: 5, size: '2', book: '1', text: '很好');
+      const refusal = "<script>alert('请选择总体评价');</script>";
+      // With the page around it, and without.
+      for (final answer in ['$kept$refusal', refusal]) {
+        respond(answer, kept);
+        await expectLater(
+          client.submitRating(rating, choices()),
+          failsWith('请选择总体评价'),
+        );
+      }
+    });
+
+    test('messages of another page do not count', () async {
+      const other = "<script>function f() { alert('退选成功'); }</script>";
+      server.pages['/student/other.aspx'] = (_) => other;
+      server.redirects[path] = '/student/other.aspx';
+      await expectLater(
+        client.submitRating(rating, choices()),
+        failsWith('没能确认'),
+      );
+      server.pages[path] =
+          (_) => labRatingHtml(chosen: 5, size: '2', book: '1', text: '很好');
+      await client.submitRating(rating, choices());
+    });
+
+    test('the same page in other letters is still the same page', () async {
+      const other = '/Student/BtnPj.aspx';
+      server.pages[other] = (_) => "<script>alert('评价时间已过');</script>";
+      server.redirects[path] = other;
+      await expectLater(
+        client.submitRating(rating, choices()),
+        failsWith('评价时间已过'),
+      );
     });
 
     test('without any sign it is not called done', () async {

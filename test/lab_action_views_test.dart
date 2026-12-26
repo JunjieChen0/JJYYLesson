@@ -368,10 +368,14 @@ void main() {
   testWidgets('signing in as somebody else closes the page', (tester) async {
     final controller = await open(tester, '实验评价');
     expect(find.text('提交评价'), findsOneWidget);
+    server.requests.clear();
     await controller.loginViewModel.importRawCookies('JSESSIONID=1');
     await tester.pumpAndSettle();
     expect(find.text('提交评价'), findsNothing);
     expect(find.text('实验安排'), findsOneWidget);
+    // Only the new list asks the school, after signing in.
+    expect(server.requests.first.url.host, 'ids.njust.edu.cn');
+    expect(server.requestsTo('/student/xkkebiao.aspx'), hasLength(1));
     expect(tester.takeException(), isNull);
   });
 

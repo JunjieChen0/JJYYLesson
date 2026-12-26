@@ -76,6 +76,8 @@ class _LabTabsState extends State<_LabTabs> {
             itemBuilder: (context, table, task, reload) => _TaskCard(
               task: task,
               onOpen: (action) async {
+                final login = AppScope.of(context).loginViewModel;
+                final epoch = login.sessionEpoch;
                 await openLabAction(
                   context,
                   LabActionContext(
@@ -87,7 +89,8 @@ class _LabTabsState extends State<_LabTabs> {
                     createPreview: widget.createPreview,
                   ),
                 );
-                reload();
+                // Somebody else's sign-in starts a list of its own.
+                if (login.sessionEpoch == epoch) reload();
               },
             ),
           ),

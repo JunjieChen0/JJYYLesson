@@ -163,18 +163,27 @@ class LabClient extends SchoolSiteClient {
     LabRating rating,
     Map<String, String> choices,
   ) async {
-    final answer = await fetch(
+    final answer = await fetchResult(
       (_) => rating.uri,
       form: {...rating.form, ...choices},
     );
-    final message = LabActionPages.alertsOf(answer)
-        .difference(rating.alerts)
-        .lastOrNull;
-    if (message != null) {
-      if (LabActionPages.meansSuccess(message)) return;
-      throw SchoolSiteException(message);
+    // Another page has message boxes of its own.
+    if (answer.finalUri.path.toLowerCase() == rating.uri.path.toLowerCase()) {
+      final body = answer.response.body;
+      final messages = LabActionPages.alertsOf(body);
+      // Those of the page itself only come with its form.
+      if (html_parser.parse(body).querySelector('form') != null) {
+        rating.alerts.forEach(messages.remove);
+      }
+      for (final message in messages) {
+        if (!LabActionPages.meansSuccess(message)) {
+          throw SchoolSiteException(message);
+        }
+      }
+      if (messages.isNotEmpty) return;
     }
-    if (!await _hasKept(rating.uri, choices)) {
+    if (mapEquals(rating.choices, choices) ||
+        !await _hasKept(rating.uri, choices)) {
       throw SchoolSiteException(appL10n.labRatingUnconfirmed);
     }
   }

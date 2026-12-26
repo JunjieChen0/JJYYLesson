@@ -22,6 +22,9 @@ class FakeSchoolSites {
   /// Pages by path; anything else is empty.
   final pages = <String, String Function(http.Request request)>{};
 
+  /// Where the site goes after a form was sent to a path.
+  final redirects = <String, String>{};
+
   late final http.Client client = MockClient(_answer);
 
   Iterable<http.Request> requestsTo(String path) =>
@@ -90,6 +93,9 @@ class FakeSchoolSites {
       if (button != null && buttonsWork) {
         return _go('${button.split(r'$').last}.aspx?id=1&sid=S1');
       }
+    }
+    if (redirects[url.path] case final target? when request.method == 'POST') {
+      return _go(target);
     }
     return _html(pages[url.path]?.call(request) ?? '');
   }
