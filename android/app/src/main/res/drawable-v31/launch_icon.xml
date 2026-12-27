@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The system draws this 288dp wide, which leaves 96dp for the icon: the same
+     size as in launch_overlay.xml -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:drawable="@mipmap/launch_image"
+        android:gravity="center" />
+</layer-list>

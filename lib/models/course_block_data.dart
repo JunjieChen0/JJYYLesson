@@ -47,6 +47,28 @@ class CourseBlockData {
 
   bool isActiveInWeek(int week) => weekSpec.containsWeek(week);
 
+  /// Tells this course apart from the others in its slot of the week. Stays
+  /// the same across syncs, unlike [id]. One course may be there twice, with
+  /// other weeks or in another room.
+  String get slotKey => '$weekday-$startSection-${name.trim()}'
+      '-${weekSpec.formatCompact()}-$classroom';
+
+  /// Which of [courses] was last chosen to be shown on top. More than one can
+  /// have been, in weeks when the others were not there.
+  static CourseBlockData? pinnedAmong(
+    Iterable<CourseBlockData> courses,
+    Set<String> pinned,
+  ) {
+    for (final key in pinned.toList().reversed) {
+      for (final course in courses) {
+        if (course.slotKey == key) return course;
+      }
+    }
+    return null;
+  }
+
+  bool get isSports => '$name${category ?? ''}'.contains('体育');
+
   bool overlapsWith(CourseBlockData other) {
     if (weekday != other.weekday) return false;
     return startSection <= other.endSection && endSection >= other.startSection;

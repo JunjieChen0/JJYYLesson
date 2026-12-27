@@ -24,6 +24,7 @@ class CampusBalanceCard extends StatefulWidget {
     this.loadDiskCache,
     this.saveDiskCache,
     this.onFetchError,
+    this.footer,
   });
 
   final Future<CampusBalances> Function() fetch;
@@ -39,6 +40,9 @@ class CampusBalanceCard extends StatefulWidget {
 
   /// Called with the raw error whenever a fetch fails, so it can be logged.
   final void Function(Object error, StackTrace stack)? onFetchError;
+
+  /// A further line below the balances.
+  final Widget? footer;
 
   /// User-facing text for a fetch failure that is neither an expired login
   /// nor a [FormatException] from the portal API.
@@ -359,6 +363,7 @@ class _CampusBalanceCardState extends State<CampusBalanceCard> {
                   ],
                 ),
               ),
+            ?widget.footer,
           ],
         ),
       ),

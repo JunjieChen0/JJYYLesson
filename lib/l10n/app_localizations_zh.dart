@@ -1795,12 +1795,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get login14 => '启用后台自动同步（Keystore 硬件加密）';
 
   @override
-  String get login13 => '通过 webvpn.njust.edu.cn (AES-CFB) 接入';
-
-  @override
-  String get login12 => '校外使用 WebVPN 访问';
-
-  @override
   String get login11 => '点击左侧图片可刷新验证码';
 
   @override
@@ -2500,10 +2494,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard51 =>
-      '校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打，接入智慧理工失物招领。';
+      '校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。';
 
   @override
-  String get onboard50 => '服务导航与失物招领';
+  String get onboard50 => '服务导航、失物招领与宿舍电费';
 
   @override
   String get onboard49 => '生成分享口令（可隐藏课程名），导入多位好友后用热力图找出大家都有空的时间。';
@@ -2512,7 +2506,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard48 => '好友共同空闲';
 
   @override
-  String get onboard47 => '双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选。';
+  String get onboard47 =>
+      '双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选，点开教室能看整周课表。';
 
   @override
   String get onboard46 => '校区地图、万年历校历与空教室';
@@ -2531,7 +2526,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard41 =>
-      '课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位。';
+      '课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位；日程任务也可以到点提醒。';
 
   @override
   String get onboard40 => '课前与考前提醒';
@@ -2594,7 +2589,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard22 => '成绩绩点';
 
   @override
-  String get onboard21 => '点开课程可记下老师邮箱、复制群号、添加作业截止提醒；还能把课表导出成分享长图或 9:20 锁屏壁纸。';
+  String get onboard21 =>
+      '点开课程可记下老师邮箱、复制群号、添加作业截止提醒；「日程与待办」把任务、考试和实验截止放在一起，写一句话就能添加。课表可导出成分享长图或 9:20 锁屏壁纸。';
 
   @override
   String get onboard20 => '课程备忘、作业 DDL 与导出';
@@ -2638,10 +2634,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboard8 => '本地备份与导出';
 
   @override
-  String get onboard7 => '不用另装 VPN 客户端，在校外切到 WebVPN 模式就能查空教室、校历和失物招领。';
+  String get onboard7 => '不用另装 VPN 客户端。连不上教务系统时会自动改走 WebVPN，也可以在“网络通道”里固定一条线路。';
 
   @override
-  String get onboard6 => '校外直接走 WebVPN';
+  String get onboard6 => '校外自动走 WebVPN';
 
   @override
   String get onboard5 =>
@@ -6542,4 +6538,471 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exactAlarmPromptLater => '以后再说';
+
+  @override
+  String get rowHeightFit => '一屏显示';
+
+  @override
+  String get settingsRowHeight => '课表行高';
+
+  @override
+  String get courseShowOnTop => '时间冲突时默认显示这门课';
+
+  @override
+  String get courseSportsVenue => '在地图上查看场地';
+
+  @override
+  String get settingsSearchHint => '搜索设置';
+
+  @override
+  String get settingsSearchEmpty => '没有找到相关设置';
+
+  @override
+  String get screenshotHint => '截图里可能有成绩或学号，分享前记得打码';
+
+  @override
+  String get backupOpenFailed => '打不开这个备份文件，请在「教务同步与本地备份」里选择文件恢复';
+
+  @override
+  String get backupOpenDemo => '演示模式下不能恢复备份，请先退出演示模式';
+
+  @override
+  String get featureAgendaTitle => '日程与待办';
+
+  @override
+  String get featureAgendaSubtitle => '任务、考试和截止日期';
+
+  @override
+  String get featureAgendaBadge => '一句话速记';
+
+  @override
+  String get agendaTomorrow => '明天';
+
+  @override
+  String get agendaViewDay => '日';
+
+  @override
+  String get agendaViewWeek => '周';
+
+  @override
+  String get agendaViewMonth => '月';
+
+  @override
+  String agendaMonth(Object p0, Object p1) {
+    return '$p0年$p1月';
+  }
+
+  @override
+  String get agendaPrevious => '往前';
+
+  @override
+  String get agendaNext => '往后';
+
+  @override
+  String get agendaOverdue => '已逾期';
+
+  @override
+  String get agendaUndated => '未定日期的课程待办';
+
+  @override
+  String get agendaNothing => '没有安排';
+
+  @override
+  String get agendaRepeatLabel => '重复';
+
+  @override
+  String get agendaRepeatNone => '不重复';
+
+  @override
+  String get agendaRepeatDaily => '每天';
+
+  @override
+  String get agendaRepeatWeekly => '每周';
+
+  @override
+  String get agendaRepeatBiweekly => '隔周';
+
+  @override
+  String get agendaRemindLabel => '提醒';
+
+  @override
+  String get agendaRemindNone => '不提醒';
+
+  @override
+  String get agendaRemindOnTime => '准时提醒';
+
+  @override
+  String get agendaRemindSameDay => '当天';
+
+  @override
+  String agendaRemindMinutes(Object p0) {
+    return '提前$p0分钟';
+  }
+
+  @override
+  String agendaRemindHours(Object p0) {
+    return '提前$p0小时';
+  }
+
+  @override
+  String agendaRemindDays(Object p0) {
+    return '提前$p0天';
+  }
+
+  @override
+  String get agendaExactAlarmHint => '没有精确闹钟权限，提醒可能不准时';
+
+  @override
+  String get agendaTitleLabel => '要做什么';
+
+  @override
+  String get agendaNoteLabel => '备注';
+
+  @override
+  String get agendaAllDay => '全天';
+
+  @override
+  String get agendaSave => '保存';
+
+  @override
+  String get agendaDelete => '删除';
+
+  @override
+  String agendaDeleted(Object p0) {
+    return '已删除「$p0」';
+  }
+
+  @override
+  String get agendaUndo => '撤销';
+
+  @override
+  String get agendaAdd => '添加';
+
+  @override
+  String get agendaEditDetails => '设置详情';
+
+  @override
+  String get agendaQuickHint => '明天下午3点 交实验报告';
+
+  @override
+  String get agendaLabReport => '实验报告截止';
+
+  @override
+  String get agendaLabPreview => '预习截止';
+
+  @override
+  String get agendaLoadLabs => '获取实验截止日期';
+
+  @override
+  String agendaLabsLoaded(Object p0) {
+    return '已更新，共 $p0 个实验截止日期';
+  }
+
+  @override
+  String get agendaShowTray => '在课表上方显示今日待办';
+
+  @override
+  String agendaTrayToday(Object p0) {
+    return '今日 $p0 项';
+  }
+
+  @override
+  String agendaTrayOverdue(Object p0) {
+    return '逾期 $p0 项';
+  }
+
+  @override
+  String get agendaTrayAll => '全部日程';
+
+  @override
+  String get agendaTrayOpen => '展开今日待办';
+
+  @override
+  String get agendaTrayClose => '收起今日待办';
+
+  @override
+  String remindDeadlineTitle(Object p0) {
+    return '明天截止：$p0';
+  }
+
+  @override
+  String get remindDeadlineSwitch => '课程待办与实验截止提醒';
+
+  @override
+  String get remindDeadlineHint => '截止前一天 20:00 提醒；日程任务按各自设定的时间提醒';
+
+  @override
+  String backupImportTasks(Object p0) {
+    return '日程任务也会换成备份里的 $p0 条。';
+  }
+
+  @override
+  String get featureWidgetsTitle => '桌面小组件';
+
+  @override
+  String get featureWidgetsSubtitle => '课表卡片和上课提醒';
+
+  @override
+  String get featureWidgetsBadge => '添加到桌面';
+
+  @override
+  String get roomOnMap => '在地图上查看';
+
+  @override
+  String get roomPreviousWeek => '上一周';
+
+  @override
+  String get roomNextWeek => '下一周';
+
+  @override
+  String roomWeek(Object p0) {
+    return '第$p0周';
+  }
+
+  @override
+  String get roomNoData => '教务系统没有给出这间教室本周的安排';
+
+  @override
+  String get roomHint => '点有课的格子看教师、周次和班级';
+
+  @override
+  String get roomWholeWeek => '整周课表';
+
+  @override
+  String roomNotOnMap(Object p0) {
+    return '地图上没有标出$p0';
+  }
+
+  @override
+  String get featureJobsTitle => '就业信息';
+
+  @override
+  String get featureJobsSubtitle => '学校就业网的招聘会与岗位';
+
+  @override
+  String get featureJobsBadge => '招聘会·宣讲会';
+
+  @override
+  String get jobsFairs => '招聘会';
+
+  @override
+  String get jobsTalks => '宣讲会';
+
+  @override
+  String get jobsPositions => '岗位';
+
+  @override
+  String get jobsNotices => '公告';
+
+  @override
+  String get studyRoomTitle => '研讨室预约';
+
+  @override
+  String get studyRoomSubtitle => '图书馆四到六楼，三人以上可约';
+
+  @override
+  String get studyRoomNote => '这个系统有单独的账号：用户名是校园卡号，初始密码为空，登录后建议修改。打不开时请连接校园网。';
+
+  @override
+  String get networkMode => '网络通道';
+
+  @override
+  String get networkAuto => '自动';
+
+  @override
+  String get networkAutoHint => '连不上教务系统时改走 WebVPN';
+
+  @override
+  String get networkDirect => '仅直连';
+
+  @override
+  String get networkDirectHint => '始终直接访问学校';
+
+  @override
+  String get networkWebVpn => '仅 WebVPN';
+
+  @override
+  String get networkWebVpnHint => '始终经过 webvpn.njust.edu.cn';
+
+  @override
+  String get networkCheck => '检测两条线路';
+
+  @override
+  String get networkChecking => '正在检测…';
+
+  @override
+  String get networkNoAnswer => '无响应';
+
+  @override
+  String networkAnswered(Object p0) {
+    return '可用，$p0 毫秒';
+  }
+
+  @override
+  String get courseDetailPlaceholder => '点一门课，在这里查看详情';
+
+  @override
+  String get networkDirectRoute => '直连';
+
+  @override
+  String get dormPower => '宿舍电费';
+
+  @override
+  String dormPowerOf(Object p0) {
+    return '宿舍电费 · $p0';
+  }
+
+  @override
+  String get dormPowerChoose => '选择宿舍';
+
+  @override
+  String get dormPowerChange => '更换宿舍';
+
+  @override
+  String dormPowerKwh(Object p0) {
+    return '$p0 度';
+  }
+
+  @override
+  String dormPowerYuan(Object p0) {
+    return '$p0 元';
+  }
+
+  @override
+  String get dormPowerLoginHint => '登录后才能查询宿舍电费';
+
+  @override
+  String get dormPowerNoMeter => '没有查到这间宿舍的电表';
+
+  @override
+  String get dormPowerLowTitle => '宿舍电量不足';
+
+  @override
+  String dormPowerLowBody(Object p0, Object p1) {
+    return '$p0 还剩 $p1，记得及时充值';
+  }
+
+  @override
+  String get dormPowerLowHint => '电量不足，记得及时充值';
+
+  @override
+  String dormPowerMeterTime(Object p0) {
+    return '抄表时间 $p0';
+  }
+
+  @override
+  String get dormBuilding => '楼栋';
+
+  @override
+  String get dormFloor => '楼层';
+
+  @override
+  String get dormRoom => '房间';
+
+  @override
+  String get dormNanjing => '南京校区';
+
+  @override
+  String get dormJiangyin => '江阴校区';
+
+  @override
+  String get dormAccount => '宿舍号';
+
+  @override
+  String get dormAccountHint => '与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致';
+
+  @override
+  String get dormPowerQuery => '查询';
+
+  @override
+  String get dormPowerAlert => '低电量提醒';
+
+  @override
+  String dormPowerAlertHint(Object p0) {
+    return '低于 $p0 时通知一次，充值后重新计';
+  }
+
+  @override
+  String get dormPowerNeedsSync => '打开「后台自动同步」后才会提醒';
+
+  @override
+  String get lostFoundPublish => '发布';
+
+  @override
+  String get lostFoundPublishTitle => '发布失物招领';
+
+  @override
+  String get lostFoundMine => '我的发布';
+
+  @override
+  String lostFoundMineEmpty(Object p0) {
+    return '还没有发布过$p0信息';
+  }
+
+  @override
+  String get lostFoundFieldTitle => '标题';
+
+  @override
+  String get lostFoundFieldType => '物品类型';
+
+  @override
+  String get lostFoundFieldDescription => '物品描述';
+
+  @override
+  String get lostFoundFieldPlace => '领取地点';
+
+  @override
+  String get lostFoundPlaceDefault => '线下联系自取';
+
+  @override
+  String get lostFoundFieldName => '联系人';
+
+  @override
+  String get lostFoundFieldContactType => '联系方式';
+
+  @override
+  String get lostFoundFieldContact => '号码或账号';
+
+  @override
+  String get lostFoundFieldCardName => '证件上的姓名（选填）';
+
+  @override
+  String get lostFoundFieldCardNumber => '证件号（选填，建议只写后四位）';
+
+  @override
+  String get lostFoundRequired => '请填写';
+
+  @override
+  String get lostFoundPublishHint => '发布后全校师生都能看到联系方式。暂不支持配图，需要配图请到网页发布。';
+
+  @override
+  String get lostFoundPublishConfirm => '确认发布？';
+
+  @override
+  String lostFoundPublishConfirmBody(Object p0, Object p1) {
+    return '「$p0」和联系方式 $p1 会公开给全校师生。';
+  }
+
+  @override
+  String get lostFoundPublished => '已发布，可在「我的发布」里查看';
+
+  @override
+  String get lostFoundPublishFailed => '学校没有接受这次发布，请稍后再试或到网页发布';
+
+  @override
+  String get lostFoundPublishUnclear => '没有收到学校的确认，请先到「我的发布」看看是否已经发布，以免重复';
+
+  @override
+  String lostFoundDeleteConfirm(Object p0) {
+    return '删除「$p0」？';
+  }
+
+  @override
+  String get lostFoundDeleteBody => '删除后无法恢复。';
+
+  @override
+  String get lostFoundDeleted => '已删除';
+
+  @override
+  String get lostFoundDeleteFailed => '删除失败，请稍后再试';
 }

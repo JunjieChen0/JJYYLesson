@@ -9,6 +9,8 @@ import '../services/njust_ehall_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
+import 'lost_found_publish_page.dart';
+import 'my_lost_found_page.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
 
@@ -169,6 +171,30 @@ class _LostFoundPageState extends State<LostFoundPage> {
     }
   }
 
+  Future<void> _openPublish() async {
+    final isPublished = await Navigator.push(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) => LostFoundPublishPage(
+          ehall: _ehall,
+          postType: _postType,
+          categories: _categories,
+        ),
+      ),
+    );
+    if (mounted && (isPublished ?? false)) await _fetchPage(page: 1);
+  }
+
+  Future<void> _openMine() async {
+    final hasDeleted = await Navigator.push(
+      context,
+      MaterialPageRoute<bool>(
+        builder: (_) => MyLostFoundPage(ehall: _ehall, postType: _postType),
+      ),
+    );
+    if (mounted && (hasDeleted ?? false)) await _fetchPage(page: 1);
+  }
+
   Future<void> _openWebPortal() async {
     await launchUrl(
       NjustEhallService.swzlWebPortalUri,
@@ -201,6 +227,13 @@ class _LostFoundPageState extends State<LostFoundPage> {
                   child: Text(context.l10n.lostFound2),
                 ),
                 actions: [
+                  if (!_needsLogin)
+                    IconButton(
+                      key: const ValueKey('lost_found_mine'),
+                      tooltip: context.l10n.lostFoundMine,
+                      icon: const Icon(Icons.person_search_outlined),
+                      onPressed: _openMine,
+                    ),
                   IconButton(
                     tooltip: context.l10n.lostFound3,
                     icon: const Icon(Icons.open_in_new_rounded),
@@ -214,6 +247,14 @@ class _LostFoundPageState extends State<LostFoundPage> {
                   const DonateActionButton(),
                 ],
               ),
+              floatingActionButton: _needsLogin
+                  ? null
+                  : FloatingActionButton.extended(
+                      key: const ValueKey('lost_found_publish'),
+                      onPressed: _openPublish,
+                      icon: const Icon(Icons.edit_outlined),
+                      label: Text(context.l10n.lostFoundPublish),
+                    ),
               body: Column(
                 children: [
                   Padding(
@@ -414,7 +455,8 @@ class _LostFoundPageState extends State<LostFoundPage> {
     return RefreshIndicator(
       onRefresh: () => _fetchPage(page: 1),
       child: ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        // Room for the button above the last item.
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
         itemCount: _items.length + (_hasMore ? 1 : 1),
         itemBuilder: (context, idx) {
           if (idx == _items.length) {

@@ -9,6 +9,8 @@ import '../l10n/l10n.dart';
 import 'schedule_result.dart';
 
 enum ScheduleRowHeightMode {
+  /// All periods on one screen; the grid works out the height itself.
+  fit('fit', 46.0),
   compact('compact', 46.0),
   standard('standard', 56.0),
   comfortable('comfortable', 66.0);
@@ -19,6 +21,7 @@ enum ScheduleRowHeightMode {
   final double slotHeight;
 
   String get label => switch (this) {
+        ScheduleRowHeightMode.fit => appL10n.rowHeightFit,
         ScheduleRowHeightMode.compact => appL10n.rowHeightCompact,
         ScheduleRowHeightMode.standard => appL10n.rowHeightStandard,
         ScheduleRowHeightMode.comfortable => appL10n.rowHeightComfortable,
@@ -28,8 +31,33 @@ enum ScheduleRowHeightMode {
     for (final mode in values) {
       if (mode.id == id) return mode;
     }
-    return ScheduleRowHeightMode.standard;
+    return AppSettings.defaultRowHeightMode;
   }
+}
+
+/// How the app reaches the academic system.
+enum NetworkMode {
+  /// Directly, or through WebVPN when that does not work.
+  auto,
+  direct,
+  webVpn;
+
+  String get label => switch (this) {
+        NetworkMode.auto => appL10n.networkAuto,
+        NetworkMode.direct => appL10n.networkDirect,
+        NetworkMode.webVpn => appL10n.networkWebVpn,
+      };
+
+  String get description => switch (this) {
+        NetworkMode.auto => appL10n.networkAutoHint,
+        NetworkMode.direct => appL10n.networkDirectHint,
+        NetworkMode.webVpn => appL10n.networkWebVpnHint,
+      };
+
+  static NetworkMode fromJson(Map<String, dynamic> json) =>
+      values.asNameMap()[json['networkMode']] ??
+      // Up to 2.4.4 there was only a switch.
+      (json['useWebVpn'] == true ? webVpn : auto);
 }
 
 /// In-app display language. [system] follows the OS: English when the OS
@@ -54,7 +82,7 @@ enum AppLanguage {
 
 /// Persisted UI, semester, and sync preferences for JJYY课表.
 class AppSettings {
-  static const ScheduleRowHeightMode fixedRowHeightMode =
+  static const ScheduleRowHeightMode defaultRowHeightMode =
       ScheduleRowHeightMode.compact;
   static const bool fixedShowWeekend = true;
   static const bool fixedShowNonCurrentWeek = false;
@@ -73,7 +101,7 @@ class AppSettings {
     this.themeMode = ThemeMode.light,
     this.language = AppLanguage.system,
     this.colorSetId = CourseColorSets.defaultId,
-    this.rowHeightMode = fixedRowHeightMode,
+    this.rowHeightMode = defaultRowHeightMode,
     this.showWeekend = fixedShowWeekend,
     this.showNonCurrentWeek = fixedShowNonCurrentWeek,
     this.showSectionEndTime = fixedShowSectionEndTime,
@@ -83,12 +111,14 @@ class AppSettings {
     this.backgroundOpacity = defaultBackgroundOpacity,
     this.semesterStartDate,
     this.totalWeeks = 20,
-    this.useWebVpn = false,
+    this.networkMode = NetworkMode.auto,
     this.rememberPassword = true,
     this.proxyBaseUrl = '',
     this.avatarBase64,
     this.courseColorOverrides = const {},
     this.toolOrder = const [],
+    this.pinnedCourses = const {},
+    this.showAgendaTray = true,
   });
 
   final ThemeMode themeMode;
@@ -104,16 +134,25 @@ class AppSettings {
   final double backgroundOpacity;
   final DateTime? semesterStartDate;
   final int totalWeeks;
-  final bool useWebVpn;
+  final NetworkMode networkMode;
   final bool rememberPassword;
   final String proxyBaseUrl;
   final String? avatarBase64;
+
+  bool get useWebVpn => networkMode == NetworkMode.webVpn;
 
   /// Map of course name -> hex color override (e.g. "#D1FAE5").
   final Map<String, String> courseColorOverrides;
 
   /// Cards of the tools page as the user arranged them; empty until then.
   final List<String> toolOrder;
+
+  /// [CourseBlockData.slotKey] of the courses shown on top where several
+  /// share a slot of the timetable.
+  final Set<String> pinnedCourses;
+
+  /// Whether the timetable shows what is left to do today.
+  final bool showAgendaTray;
 
   static DateTime get defaultSemesterStart =>
       ScheduleResult.fallbackStartForDate(ScheduleTimeFormat.todayBeijing());
@@ -149,19 +188,21 @@ class AppSettings {
     DateTime? semesterStartDate,
     bool clearSemesterStartDate = false,
     int? totalWeeks,
-    bool? useWebVpn,
+    NetworkMode? networkMode,
     bool? rememberPassword,
     String? proxyBaseUrl,
     String? avatarBase64,
     bool clearAvatar = false,
     Map<String, String>? courseColorOverrides,
     List<String>? toolOrder,
+    Set<String>? pinnedCourses,
+    bool? showAgendaTray,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       language: language ?? this.language,
       colorSetId: colorSetId ?? this.colorSetId,
-      rowHeightMode: fixedRowHeightMode,
+      rowHeightMode: rowHeightMode ?? this.rowHeightMode,
       showWeekend: fixedShowWeekend,
       showNonCurrentWeek: fixedShowNonCurrentWeek,
       showSectionEndTime: fixedShowSectionEndTime,
@@ -175,12 +216,14 @@ class AppSettings {
           ? null
           : (semesterStartDate ?? this.semesterStartDate),
       totalWeeks: totalWeeks ?? this.totalWeeks,
-      useWebVpn: useWebVpn ?? this.useWebVpn,
+      networkMode: networkMode ?? this.networkMode,
       rememberPassword: rememberPassword ?? this.rememberPassword,
       proxyBaseUrl: proxyBaseUrl ?? this.proxyBaseUrl,
       avatarBase64: clearAvatar ? null : (avatarBase64 ?? this.avatarBase64),
       courseColorOverrides: courseColorOverrides ?? this.courseColorOverrides,
       toolOrder: toolOrder ?? this.toolOrder,
+      pinnedCourses: pinnedCourses ?? this.pinnedCourses,
+      showAgendaTray: showAgendaTray ?? this.showAgendaTray,
     );
   }
 
@@ -189,7 +232,7 @@ class AppSettings {
         'themeMode': themeMode.name,
         'language': language.id,
         'colorSetId': colorSetId,
-        'rowHeightMode': fixedRowHeightMode.id,
+        'rowHeightMode': rowHeightMode.id,
         'showWeekend': fixedShowWeekend,
         'showNonCurrentWeek': fixedShowNonCurrentWeek,
         'showSectionEndTime': fixedShowSectionEndTime,
@@ -201,12 +244,16 @@ class AppSettings {
             ? null
             : ScheduleTimeFormat.formatBeijingDateIso(semesterStartDate!),
         'totalWeeks': totalWeeks,
+        'networkMode': networkMode.name,
+        // For versions up to 2.4.4, which may read a backup of this one.
         'useWebVpn': useWebVpn,
         'rememberPassword': rememberPassword,
         'proxyBaseUrl': proxyBaseUrl,
         'avatarBase64': avatarBase64,
         'courseColorOverrides': courseColorOverrides,
         'toolOrder': toolOrder,
+        'pinnedCourses': pinnedCourses.toList(),
+        'showAgendaTray': showAgendaTray,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
@@ -235,7 +282,10 @@ class AppSettings {
               hasOldDefaults && savedColorSet == 'vivid'
           ? CourseColorSets.defaultId
           : savedColorSet,
-      rowHeightMode: fixedRowHeightMode,
+      // Versions that saved another value back then did not apply it.
+      rowHeightMode: hasOldDefaults
+          ? defaultRowHeightMode
+          : ScheduleRowHeightMode.fromId(json['rowHeightMode'] as String?),
       showWeekend: fixedShowWeekend,
       showNonCurrentWeek: fixedShowNonCurrentWeek,
       showSectionEndTime: fixedShowSectionEndTime,
@@ -254,7 +304,7 @@ class AppSettings {
             )
           : null,
       totalWeeks: ((json['totalWeeks'] as num?) ?? 20).toInt().clamp(1, 30),
-      useWebVpn: (json['useWebVpn'] as bool?) ?? false,
+      networkMode: NetworkMode.fromJson(json),
       rememberPassword: (json['rememberPassword'] as bool?) ?? true,
       proxyBaseUrl: (json['proxyBaseUrl'] as String?) ?? '',
       avatarBase64: json['avatarBase64'] as String?,
@@ -263,6 +313,11 @@ class AppSettings {
         if (json['toolOrder'] case final List<dynamic> order)
           ...order.whereType<String>(),
       ],
+      pinnedCourses: {
+        if (json['pinnedCourses'] case final List<dynamic> pinned)
+          ...pinned.whereType<String>(),
+      },
+      showAgendaTray: json['showAgendaTray'] as bool? ?? true,
     );
   }
 }

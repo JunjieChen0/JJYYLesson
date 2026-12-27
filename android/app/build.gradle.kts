@@ -56,6 +56,19 @@ android {
         versionName = flutter.versionName
     }
 
+    // Drops the texts of the libraries in languages the app does not have.
+    androidResources {
+        localeFilters += listOf("zh", "zh-rCN", "en")
+    }
+
+    // Compressed libraries halve the download. They are unpacked on install, so
+    // the installed app takes more room.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     signingConfigs {
         if (hasReleaseSigning) {
             create("release") {

@@ -7,6 +7,7 @@
     <string name="widget_week_overview_label">JJYY · 本周课表概览</string>
     <string name="widget_week_overview_desc">整周彩色格子总览，支持小组件内前后切周</string>
     <string name="app_name">JJYY课表</string>
+    <string name="launch_subtitle">课表 · 成绩 · 校园服务</string>
     <string name="w_tap_to_sync">点击同步课表与考试</string>
     <string name="w_login_hint">登录后自动显示下一节课程与考试</string>
     <string name="room_tbd">教室待定</string>
@@ -93,6 +94,10 @@
     <string name="score_public_body">教务发布了新成绩，解锁屏幕后查看详情</string>
     <string name="ch_course_name">上课前提醒</string>
     <string name="ch_course_desc">在每节课开始前准点推送教室与时间提醒</string>
+    <string name="ch_agenda_name">日程与截止提醒</string>
+    <string name="ch_agenda_desc">按你设定的时间提醒日程任务，以及课程待办和实验报告的截止日期</string>
+    <string name="ch_power_name">宿舍电量提醒</string>
+    <string name="ch_power_desc">宿舍剩余电量低于你设定的数值时通知</string>
     <string name="ch_exam_name">考试倒计时提醒</string>
     <string name="ch_exam_desc">在考试前一天与开考前推送考场和座位提醒</string>
     <string name="ch_score_name">新出成绩提醒</string>

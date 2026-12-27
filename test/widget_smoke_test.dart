@@ -204,7 +204,7 @@ void main() {
       scrollable: find.descendant(
         of: find.byType(ListView).last,
         matching: find.byType(Scrollable),
-      ),
+      ).first,
     );
     expect(find.text('检查更新'), findsOneWidget);
     expect(
@@ -318,7 +318,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.text('意见反馈'), 250);
+    await tester.scrollUntilVisible(
+      find.text('意见反馈'),
+      250,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('意见反馈'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('意见反馈'));
@@ -502,7 +506,7 @@ void main() {
     final settingsScroll = find.descendant(
       of: find.byType(ListView).last,
       matching: find.byType(Scrollable),
-    );
+    ).first;
     await tester.scrollUntilVisible(
       find.text('液态玻璃效果'),
       200,

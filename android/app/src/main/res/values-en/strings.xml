@@ -7,6 +7,7 @@
     <string name="widget_week_overview_label">JJYY · This week</string>
     <string name="widget_week_overview_desc">Colorful grid of the whole week; flip weeks inside the widget</string>
     <string name="app_name">JJYY Schedule</string>
+    <string name="launch_subtitle">Timetable · Grades · Campus services</string>
     <string name="w_tap_to_sync">Tap to sync schedule &amp; exams</string>
     <string name="w_login_hint">Sign in to see your next class and exam</string>
     <string name="room_tbd">Room TBD</string>
@@ -93,6 +94,10 @@
     <string name="score_public_body">New grades were posted. Unlock to view details.</string>
     <string name="ch_course_name">Class reminders</string>
     <string name="ch_course_desc">Room and time reminder before each class</string>
+    <string name="ch_agenda_name">Tasks and deadlines</string>
+    <string name="ch_agenda_desc">Your tasks at the time you set, and due dates of course to-dos and lab reports</string>
+    <string name="ch_power_name">Dorm electricity</string>
+    <string name="ch_power_desc">When the electricity left in your room falls below the amount you set</string>
     <string name="ch_exam_name">Exam countdown</string>
     <string name="ch_exam_desc">Room and seat reminders the day before and right before each exam</string>
     <string name="ch_score_name">New grades</string>

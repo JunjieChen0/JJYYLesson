@@ -7,6 +7,16 @@ import 'package:njust_schedule/views/startup_error_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('a token after its scheme is taken out too', () {
+    for (final line in [
+      'synjones-auth: bearer eyJhbGci.x',
+      'Authorization: Basic eyJhbGci.x',
+      '{Authorization: Bearer eyJhbGci.x}',
+    ]) {
+      expect(DiagnosticLog.sanitize(line), isNot(contains('eyJ')));
+    }
+  });
+
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('errors survive a restart without personal data', () async {

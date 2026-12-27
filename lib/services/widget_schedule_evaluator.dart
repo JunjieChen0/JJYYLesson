@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
+import '../models/agenda.dart';
 import '../models/app_settings.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
@@ -11,6 +12,7 @@ import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 
 import '../l10n/l10n.dart';
+import 'agenda_reminders.dart';
 
 class WidgetCourseOccurrence {
   const WidgetCourseOccurrence({
@@ -244,6 +246,7 @@ class WidgetScheduleEvaluator {
     required int totalWeeks,
     required ReminderSettings reminderSettings,
     List<LibraryLoanRecord> libraryLoans = const [],
+    Agenda agenda = const Agenda(),
     required DateTime now,
     int horizonDays = 30,
   }) {
@@ -369,6 +372,15 @@ class WidgetScheduleEvaluator {
       }
     }
 
+    queue.addAll(
+      AgendaReminders.build(
+        agenda,
+        now: now,
+        horizonDays: horizonDays,
+        includesDeadlines: reminderSettings.deadlineReminderEnabled,
+      ),
+    );
+
     queue.sort((a, b) => a.triggerAtEpochMs.compareTo(b.triggerAtEpochMs));
     if (queue.length > maxQueuedReminders) {
       return queue.sublist(0, maxQueuedReminders);
@@ -461,6 +473,7 @@ class WidgetScheduleEvaluator {
     required ReminderSettings reminderSettings,
     required Set<String> coursesWithPendingTodos,
     List<LibraryLoanRecord> libraryLoans = const [],
+    Agenda agenda = const Agenda(),
     DateTime? now,
   }) {
     final clock = now ?? ScheduleTimeFormat.nowBeijing();
@@ -522,6 +535,7 @@ class WidgetScheduleEvaluator {
       totalWeeks: totalWeeks,
       reminderSettings: reminderSettings,
       libraryLoans: libraryLoans,
+      agenda: agenda,
       now: clock,
     );
 

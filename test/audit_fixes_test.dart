@@ -6,8 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:njust_schedule/data/schedule_time_format.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/l10n/l10n.dart';
+import 'package:njust_schedule/models/agenda_models.dart';
 import 'package:njust_schedule/models/course_adjustment.dart';
 import 'package:njust_schedule/models/course_block_data.dart';
 import 'package:njust_schedule/models/course_category_catalog.dart';
@@ -17,6 +19,7 @@ import 'package:njust_schedule/models/library_models.dart';
 import 'package:njust_schedule/models/schedule_result.dart';
 import 'package:njust_schedule/models/score_entry.dart';
 import 'package:njust_schedule/models/week_spec.dart';
+import 'package:njust_schedule/repositories/agenda_repository.dart';
 import 'package:njust_schedule/repositories/course_notes_repository.dart';
 import 'package:njust_schedule/repositories/exams_repository.dart';
 import 'package:njust_schedule/repositories/schedule_repository.dart';
@@ -110,6 +113,7 @@ class _FakeJwc extends NjustJwcService {
 
 class _FakeBridge implements BackgroundSyncBridge {
   int notices = 0;
+  String? payload;
 
   @override
   Future<({String studentId, String password})> readCredentials() async =>
@@ -125,7 +129,8 @@ class _FakeBridge implements BackgroundSyncBridge {
       notices++;
 
   @override
-  Future<void> refreshWidgets([String? payloadJson]) async {}
+  Future<void> refreshWidgets([String? payloadJson]) async =>
+      payload = payloadJson;
 
   @override
   Future<void> finish({
@@ -384,6 +389,24 @@ void main() {
         );
       }
       expect(bridge.notices, 2);
+    });
+
+    test('keeps the reminders of the agenda', () async {
+      SharedPreferences.setMockInitialValues({'jjyy_is_logged_in': true});
+      final due = ScheduleTimeFormat.todayBeijing().add(const Duration(days: 3));
+      await AgendaRepository().saveTasks([
+        AgendaTask(id: 'a', title: '交报告', due: due, remindMinutes: 0),
+      ]);
+      final session = _FakeSession()..valid = true;
+      final bridge = _FakeBridge();
+      await BackgroundSyncService.runSync(
+        bridge: bridge,
+        sessionOverride: session,
+        jwcOverride: _FakeJwc(session),
+      );
+      final reminders =
+          (jsonDecode(bridge.payload!) as Map)['reminders'] as List;
+      expect(reminders.map((r) => (r as Map)['title']), contains('交报告'));
     });
 
     test('keeps what the user changed while it was fetching', () async {

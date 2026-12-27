@@ -737,6 +737,28 @@ class _ReminderWidgetSettingsPageState extends State<ReminderWidgetSettingsPage>
                       ],
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  LiquidGlassCard(
+                    enabled: liquidGlass,
+                    child: SwitchListTile(
+                      key: const ValueKey('deadline_reminder_switch'),
+                      secondary: Icon(
+                        Icons.checklist_rounded,
+                        color: scheme.secondary,
+                      ),
+                      title: Text(context.l10n.remindDeadlineSwitch),
+                      subtitle: Text(context.l10n.remindDeadlineHint),
+                      value: rSettings.deadlineReminderEnabled,
+                      onChanged: (v) async {
+                        if (v && !_permStatus.notificationsGranted) {
+                          await _ensureNotificationPermission();
+                        }
+                        await sys.updateReminderSettings(
+                          rSettings.copyWith(deadlineReminderEnabled: v),
+                        );
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     context.l10n.remind60,

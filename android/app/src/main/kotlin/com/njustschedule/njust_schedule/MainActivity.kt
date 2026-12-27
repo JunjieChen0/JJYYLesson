@@ -20,6 +20,7 @@ import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.njustschedule.njust_schedule.files.BackupOpenActivity
 import com.njustschedule.njust_schedule.files.DownloadSaver
 import com.njustschedule.njust_schedule.files.PdfPages
 import com.njustschedule.njust_schedule.qr.QrScannerActivity
@@ -33,6 +34,7 @@ import com.njustschedule.njust_schedule.widget.WeekOverviewWidgetProvider
 import com.njustschedule.njust_schedule.widget.WidgetSnapshotStore
 import com.njustschedule.njust_schedule.widget.WidgetUpdater
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.RenderMode
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
@@ -49,16 +51,58 @@ class MainActivity : FlutterActivity() {
     private var pendingLaunchRoute: String? = null
     private var pendingNotifResult: MethodChannel.Result? = null
     private var pendingQrResult: MethodChannel.Result? = null
+    private var screenshotWatcher: ScreenshotWatcher? = null
+    private var isActivityStarted = false
+    private var launchOverlay: LaunchOverlay? = null
+    private var isAskedToHoldFirstDraw = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        launchOverlay = LaunchOverlay(this)
         captureLaunchRoute(intent)
+    }
+
+    /**
+     * FlutterActivity asks twice while it creates its view. The first answer only
+     * decides whether the window may draw before Flutter does: it must, or the
+     * overlay would stay invisible. The second one picks the real surface.
+     */
+    override fun getRenderMode(): RenderMode {
+        if (!isAskedToHoldFirstDraw) return super.getRenderMode()
+        isAskedToHoldFirstDraw = false
+        return RenderMode.texture
+    }
+
+    override fun onFlutterUiDisplayed() {
+        super.onFlutterUiDisplayed()
+        launchOverlay?.fadeOut()
+    }
+
+    override fun onDestroy() {
+        launchOverlay?.dismiss()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         captureLaunchRoute(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isActivityStarted = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            screenshotWatcher?.visible = true
+        }
+    }
+
+    override fun onStop() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            screenshotWatcher?.visible = false
+        }
+        isActivityStarted = false
+        super.onStop()
     }
 
     private fun captureLaunchRoute(intent: Intent?) {
@@ -214,7 +258,14 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_INTEGRATION_CHANNEL)
+        val systemChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SYSTEM_INTEGRATION_CHANNEL)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            screenshotWatcher = ScreenshotWatcher(this) {
+                systemChannel.invokeMethod("onScreenshot", null)
+            }.also { it.visible = isActivityStarted }
+        }
+        systemChannel
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "syncSnapshot" -> {
@@ -321,6 +372,17 @@ class MainActivity : FlutterActivity() {
                         val route = pendingLaunchRoute
                         pendingLaunchRoute = null
                         result.success(route)
+                    }
+
+                    "takeIncomingBackup" -> {
+                        result.success(BackupOpenActivity.take(applicationContext))
+                    }
+
+                    "watchScreenshots" -> {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                            screenshotWatcher?.wanted = call.argument<Boolean>("enabled") == true
+                        }
+                        result.success(null)
                     }
 
                     "vaultSave" -> {

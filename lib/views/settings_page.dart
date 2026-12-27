@@ -21,6 +21,7 @@ import '../widgets/donate_action_button.dart';
 import '../widgets/feedback_dialog.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/local_background_image.dart';
+import '../widgets/network_mode_sheet.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
@@ -29,8 +30,74 @@ import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
 import 'web_import_page.dart';
 
-class SettingsPage extends StatelessWidget {
+/// The groups of the settings page, with the words that find them.
+enum _SettingsGroup {
+  account(
+    '账号 登录 退出 学号 头像 教务同步 备份 恢复 导入 导出 日历 坚果云 '
+    '桌面小组件 卡片 上课提醒 考试提醒 通知 闹钟 后台 实况 account sign '
+    'out avatar sync backup restore import export calendar webdav '
+    'widget reminder notification alarm background live '
+    '网络通道 校外 校园网 直连 webvpn vpn network route proxy',
+  ),
+  semester(
+    '学期 开学 第一周 周数 校历 semester start week',
+  ),
+  language(
+    '语言 中文 英文 language chinese english',
+  ),
+  theme(
+    '主题 外观 深色 暗色 夜间 浅色 亮色 配色 颜色 液态玻璃 课表行高 '
+    '格子 一屏显示 标准 紧凑 宽松 fit screen standard comfortable theme appearance dark light color liquid glass row '
+    'height compact',
+  ),
+  background(
+    '背景 图片 壁纸 不透明 透明度 background picture wallpaper opacity',
+  ),
+  app(
+    '应用 引导 导览 新手 检查更新 版本 更新日志 意见反馈 问题 关于 开源 '
+    '隐私 app tour guide update version changelog release notes feedback about '
+    'privacy',
+  );
+
+  const _SettingsGroup(this.keywords);
+
+  /// Words that are not all on the page, in both languages; never shown.
+  final String keywords;
+
+  String title(AppLocalizations l10n) => switch (this) {
+        account => l10n.settingsSectionAccount,
+        semester => l10n.settingsSectionSemester,
+        language => l10n.settingsSectionLanguage,
+        theme => l10n.settingsSectionTheme,
+        background => l10n.settingsSectionBackground,
+        app => l10n.settingsSectionApp,
+      };
+}
+
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> {
+  final TextEditingController _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  /// Whether every word searched for occurs in [group].
+  bool _shows(_SettingsGroup group) {
+    final text = '${group.title(context.l10n)} ${group.keywords}'.toLowerCase();
+    return _search.text
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .every(text.contains);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,6 +136,28 @@ class SettingsPage extends StatelessWidget {
           body: ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
+              TextField(
+                key: const ValueKey('settings_search'),
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: context.l10n.settingsSearchHint,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _search.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: context.l10n.panClose,
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(_search.clear),
+                        ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 14),
+              if (_shows(_SettingsGroup.account)) ...[
               Text(context.l10n.settingsSectionAccount, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
@@ -192,6 +281,10 @@ class SettingsPage extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (!isWebRelay) ...[
+                      const Divider(height: 1),
+                      const NetworkModeTile(),
+                    ],
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(Icons.sync_rounded),
@@ -233,8 +326,12 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              const _DonateCard(),
-              const SizedBox(height: 14),
+              ],
+              if (_search.text.trim().isEmpty) ...const [
+                _DonateCard(),
+                SizedBox(height: 14),
+              ],
+              if (_shows(_SettingsGroup.semester)) ...[
               Text(context.l10n.settingsSectionSemester, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
@@ -300,6 +397,8 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              ],
+              if (_shows(_SettingsGroup.language)) ...[
               Text(
                 context.l10n.settingsSectionLanguage,
                 style: Theme.of(context).textTheme.titleSmall,
@@ -336,6 +435,8 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              ],
+              if (_shows(_SettingsGroup.theme)) ...[
               Text(context.l10n.settingsSectionTheme, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
@@ -542,6 +643,30 @@ class SettingsPage extends StatelessWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      Text(
+                        context.l10n.settingsRowHeight,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          for (final mode in ScheduleRowHeightMode.values)
+                            ChoiceChip(
+                              key: ValueKey('row_height_${mode.id}'),
+                              showCheckmark: false,
+                              label: Text(mode.label),
+                              selected: s.rowHeightMode == mode,
+                              onSelected: (_) => settingsVm.update(
+                                s.copyWith(rowHeightMode: mode),
+                              ),
+                            ),
+                        ],
+                      ),
                       const Divider(height: 22),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
@@ -560,6 +685,8 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              ],
+              if (_shows(_SettingsGroup.background)) ...[
               Text(context.l10n.settingsSectionBackground, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
@@ -593,6 +720,8 @@ class SettingsPage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
+              ],
+              if (_shows(_SettingsGroup.app)) ...[
               Text(context.l10n.settingsSectionApp, style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 6),
               LiquidGlassCard(
@@ -611,8 +740,12 @@ class SettingsPage extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => controller.onboardingService
-                          .requestInteractiveTourReplay(),
+                      onTap: () {
+                        // The tour points at settings a search may hide.
+                        setState(_search.clear);
+                        controller.onboardingService
+                            .requestInteractiveTourReplay();
+                      },
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -686,6 +819,15 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              ],
+              if (!_SettingsGroup.values.any(_shows))
+                Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(
+                    context.l10n.settingsSearchEmpty,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
             ],
           ),
         );

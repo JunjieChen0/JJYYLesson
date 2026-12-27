@@ -11,6 +11,7 @@ import '../l10n/l10n.dart';
 import '../services/pending_qr_login.dart';
 import '../services/relay_client.dart';
 import '../widgets/donate_action_button.dart';
+import '../widgets/network_mode_sheet.dart';
 import 'web_import_page.dart';
 import 'wechat_login_page.dart';
 
@@ -294,17 +295,7 @@ class _LoginPageState extends State<LoginPage> {
                   style: Theme.of(context).textTheme.bodySmall,
                 )
               else ...[
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  visualDensity: const VisualDensity(vertical: -3),
-                  title: Text(context.l10n.login12),
-                  subtitle: Text(context.l10n.login13),
-                  value: settings.useWebVpn,
-                  onChanged: (v) {
-                    settingsVm.update(settings.copyWith(useWebVpn: v));
-                  },
-                ),
+                const NetworkModeTile(dense: true),
                 CheckboxListTile(
                   key: const ValueKey('remember_password_checkbox'),
                   contentPadding: EdgeInsets.zero,

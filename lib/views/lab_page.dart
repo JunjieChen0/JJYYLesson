@@ -61,6 +61,17 @@ class _LabTabs extends StatefulWidget {
 class _LabTabsState extends State<_LabTabs> {
   late final LabClient _client = widget.createClient();
 
+  /// The one the school shows first.
+  String? _currentTerm;
+
+  /// So that the agenda shows what the current term asks for.
+  void _keepDeadlines(LabTable<LabTask> table) {
+    final term = _currentTerm ??= table.term;
+    if (table.term == term) {
+      AppScope.of(context).agendaViewModel.saveLabTable(table);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -72,6 +83,7 @@ class _LabTabsState extends State<_LabTabs> {
           label: l10n.labTasks,
           child: _LabTableView<LabTask>(
             load: _client.loadTasks,
+            onLoaded: _keepDeadlines,
             emptyText: l10n.labNoTasks,
             itemBuilder: (context, table, task, reload) => _TaskCard(
               task: task,
@@ -134,6 +146,7 @@ class _LabTableView<T> extends StatefulWidget {
     required this.load,
     required this.itemBuilder,
     required this.emptyText,
+    this.onLoaded,
   });
 
   final Future<LabTable<T>> Function({
@@ -148,6 +161,7 @@ class _LabTableView<T> extends StatefulWidget {
     VoidCallback reload,
   ) itemBuilder;
   final String emptyText;
+  final ValueChanged<LabTable<T>>? onLoaded;
 
   @override
   State<_LabTableView<T>> createState() => _LabTableViewState<T>();
@@ -185,7 +199,10 @@ class _LabTableViewState<T> extends State<_LabTableView<T>> {
   Widget build(BuildContext context) => XgLoader<LabTable<T>>(
         key: _loader,
         load: _load,
-        onLoaded: (table) => _table = table,
+        onLoaded: (table) {
+          _table = table;
+          widget.onLoaded?.call(table);
+        },
         loginHint: context.l10n.schoolSiteNeedsLogin,
         describeError: describeSiteError,
         builder: _buildTable,
@@ -216,7 +233,7 @@ class _LabTableViewState<T> extends State<_LabTableView<T>> {
             ),
             for (final option in table.courses)
               ChoiceChip(
-                label: Text(_nameOf(option.label)),
+                label: Text(labCourseName(option.label)),
                 selected: option.value == course,
                 onSelected: isBusy
                     ? null
@@ -246,14 +263,6 @@ class _LabTableViewState<T> extends State<_LabTableView<T>> {
             ),
       ],
     );
-  }
-
-  /// The course name out of “[未完成][04026806]模拟电子线路:2.5学分8学时”.
-  static String _nameOf(String label) {
-    final name = label
-        .replaceFirst(RegExp(r'^(\[[^\]]*\])+'), '')
-        .replaceFirst(RegExp(r'[:：][\d.]+学分.*$'), '');
-    return name.isEmpty ? label : name;
   }
 }
 

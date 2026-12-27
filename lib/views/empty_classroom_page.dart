@@ -9,6 +9,8 @@ import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import 'login_page.dart';
 import '../l10n/l10n.dart';
+import 'campus_map_page.dart';
+import 'classroom_timetable_page.dart';
 import '../widgets/donate_action_button.dart';
 
 class EmptyClassroomPage extends StatefulWidget {
@@ -17,11 +19,20 @@ class EmptyClassroomPage extends StatefulWidget {
     this.initialWeek,
     this.initialWeekday,
     this.initialBigSectionIndex,
+    this.initialCampusId,
+    this.isInitialBuilding,
   });
 
   final int? initialWeek;
   final int? initialWeekday;
   final int? initialBigSectionIndex;
+
+  /// Replaces the campus chosen last time.
+  final String? initialCampusId;
+
+  /// Tells by its name the building to start with. The one chosen last time
+  /// stays if the school has no such building.
+  final bool Function(String buildingName)? isInitialBuilding;
 
   @override
   State<EmptyClassroomPage> createState() => _EmptyClassroomPageState();
@@ -52,6 +63,7 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
   String? _errorMessage;
   List<ClassroomStatus>? _rooms;
   bool _initialized = false;
+  bool _initialBuildingUsed = false;
 
   @override
   void didChangeDependencies() {
@@ -104,6 +116,10 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
         });
       }
     } catch (_) {}
+    final initialCampus = widget.initialCampusId;
+    if (mounted && initialCampus != null) {
+      setState(() => _selectedCampusId = initialCampus);
+    }
     if (mounted) {
       await _loadMetaAndBuildings();
     }
@@ -141,9 +157,16 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       final buildings = await controller.loginViewModel
           .runWithAutoRelogin(() => jwc.fetchBuildingsForCampus(campusId));
       if (!mounted) return;
-      final validBuildingId = buildings.any((b) => b.id == _selectedBuildingId)
-          ? _selectedBuildingId
-          : '';
+      final wanted = _initialBuildingUsed || widget.isInitialBuilding == null
+          ? null
+          : buildings
+              .where((b) => widget.isInitialBuilding!(b.name))
+              .firstOrNull;
+      _initialBuildingUsed = true;
+      final validBuildingId = wanted?.id ??
+          (buildings.any((b) => b.id == _selectedBuildingId)
+              ? _selectedBuildingId
+              : '');
       setState(() {
         _campuses = campuses;
         _selectedCampusId = campusId;
@@ -302,7 +325,9 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
       MaterialPageRoute<void>(builder: (_) => const LoginPage(isGate: false)),
     );
     if (mounted && AppScope.of(context).loginViewModel.hasSessionCookies) {
-      await _loadMetaAndBuildings();
+      await (_initialBuildingUsed
+          ? _loadMetaAndBuildings()
+          : _loadSavedSelectionThenMeta());
     }
   }
 
@@ -922,13 +947,48 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
     );
   }
 
+  BuildingOption? _buildingOf(ClassroomStatus room) =>
+      _buildings.where((b) => b.id == _selectedBuildingId).firstOrNull ??
+      buildingOfRoom(room.name, _buildings);
+
+  void _openWeek(ClassroomStatus room) {
+    final building = _buildingOf(room);
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => ClassroomTimetablePage(
+          roomName: room.name,
+          semester: _selectedSemester,
+          campusId: _selectedCampusId,
+          buildingId: building?.id ?? '',
+          initialWeek: _selectedWeek,
+          inJiangyin: _isInJiangyin(building),
+        ),
+      ),
+    );
+  }
+
+  bool _isInJiangyin(BuildingOption? building) =>
+      _selectedCampusId == '4y' || (building?.name.contains('江阴') ?? false);
+
+  void _openMap(ClassroomStatus room) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => CampusMapPage(
+            classroom: room.name,
+            classroomInJiangyin: _isInJiangyin(_buildingOf(room)),
+          ),
+        ),
+      );
+
   void _showRoomOccupancySheet(BuildContext context, ClassroomStatus room) {
     final scheme = Theme.of(context).colorScheme;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -1002,6 +1062,30 @@ class _EmptyClassroomPageState extends State<EmptyClassroomPage> {
                     ],
                   ),
                 ),
+              const SizedBox(height: 4),
+              Wrap(
+                spacing: 10,
+                runSpacing: 8,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('room_whole_week'),
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _openWeek(room);
+                    },
+                    icon: const Icon(Icons.calendar_view_week_outlined),
+                    label: Text(ctx.l10n.roomWholeWeek),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _openMap(room);
+                    },
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(ctx.l10n.roomOnMap),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

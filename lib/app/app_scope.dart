@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../models/agenda.dart';
 import '../models/course_category_catalog.dart';
+import '../repositories/agenda_repository.dart';
 import '../repositories/course_notes_repository.dart';
 import '../repositories/exams_repository.dart';
 import '../repositories/schedule_repository.dart';
@@ -21,6 +23,7 @@ import '../services/relay_client.dart';
 import '../services/relay_invite.dart';
 import '../services/system_integration_service.dart';
 import '../services/whats_new_service.dart';
+import '../viewmodels/agenda_view_model.dart';
 import '../viewmodels/course_notes_view_model.dart';
 import '../viewmodels/exams_view_model.dart';
 import '../viewmodels/login_view_model.dart';
@@ -46,12 +49,14 @@ class AppController {
     required this.scoresViewModel,
     required this.examsViewModel,
     required this.courseNotesViewModel,
+    required this.agendaViewModel,
     required this.loginViewModel,
   }) {
     scheduleViewModel.addListener(_scheduleNativeSync);
     examsViewModel.addListener(_scheduleNativeSync);
     settingsViewModel.addListener(_scheduleNativeSync);
     courseNotesViewModel.addListener(_scheduleNativeSync);
+    agendaViewModel.addListener(_scheduleNativeSync);
     systemIntegrationService.addListener(_scheduleNativeSync);
   }
 
@@ -71,6 +76,15 @@ class AppController {
   final ScoresViewModel scoresViewModel;
   final ExamsViewModel examsViewModel;
   final CourseNotesViewModel courseNotesViewModel;
+  final AgendaViewModel agendaViewModel;
+
+  /// Everything with a date, gathered from the view models.
+  Agenda get agenda => Agenda(
+        tasks: agendaViewModel.tasks,
+        notes: courseNotesViewModel.allNotes,
+        exams: examsViewModel.allExams,
+        labs: agendaViewModel.labs,
+      );
   final LoginViewModel loginViewModel;
   final TourAnchors tourAnchors = TourAnchors();
   final RouteObserver<ModalRoute<dynamic>> routeObserver =
@@ -105,6 +119,7 @@ class AppController {
       exams: examsViewModel.allExams,
       settings: settingsViewModel.settings,
       coursesWithPendingTodos: courseNotesViewModel.coursesWithPendingTodos,
+      agenda: agenda,
     );
   }
 
@@ -218,6 +233,9 @@ class AppController {
     final notesVm = CourseNotesViewModel(repository: notesRepo);
     await notesVm.initialize();
 
+    final agendaVm = AgendaViewModel(repository: AgendaRepository());
+    await agendaVm.initialize();
+
     final loginVm = LoginViewModel(
       session: effectiveSession,
       settingsRepository: settingsRepo,
@@ -226,6 +244,7 @@ class AppController {
       examsViewModel: examsVm,
       settingsViewModel: settingsVm,
       courseNotesViewModel: notesVm,
+      agendaViewModel: agendaVm,
       systemIntegrationService: sysIntegration,
       jwcFactory: jwcFactory,
     );
@@ -246,6 +265,7 @@ class AppController {
       scoresViewModel: scoresVm,
       examsViewModel: examsVm,
       courseNotesViewModel: notesVm,
+      agendaViewModel: agendaVm,
       loginViewModel: loginVm,
     );
     final prefs = await SharedPreferences.getInstance();
@@ -262,6 +282,7 @@ class AppController {
     examsViewModel.removeListener(_scheduleNativeSync);
     settingsViewModel.removeListener(_scheduleNativeSync);
     courseNotesViewModel.removeListener(_scheduleNativeSync);
+    agendaViewModel.removeListener(_scheduleNativeSync);
     systemIntegrationService.removeListener(_scheduleNativeSync);
     session.dispose();
     relayInvite?.dispose();
@@ -275,6 +296,7 @@ class AppController {
     scoresViewModel.dispose();
     examsViewModel.dispose();
     courseNotesViewModel.dispose();
+    agendaViewModel.dispose();
     loginViewModel.dispose();
   }
 }

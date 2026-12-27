@@ -1,4 +1,5 @@
 import '../data/schedule_time_format.dart';
+import '../models/agenda_models.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_block_data.dart';
 import '../models/course_note.dart';
@@ -294,6 +295,22 @@ class DemoModeService {
         campus: '孝陵卫校区',
         examType: '期末考试',
       ),
+    ];
+  }
+
+  static List<AgendaTask> buildDemoTasks() {
+    final today = ScheduleTimeFormat.todayBeijing();
+    DateTime at(int days, int hour) =>
+        DateTime(today.year, today.month, today.day + days, hour);
+    return [
+      AgendaTask(
+        id: 'demo_a1',
+        title: '科创项目组会',
+        due: at(1, 19),
+        hasTime: true,
+        repeat: AgendaRepeat.weekly,
+      ),
+      AgendaTask(id: 'demo_a2', title: '还图书馆的书', due: at(2, 0)),
     ];
   }
 

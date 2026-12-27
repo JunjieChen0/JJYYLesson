@@ -11,6 +11,7 @@ class ReminderSettings {
     this.examReminderEnabled = false,
     this.examDayBeforeEvening = true,
     this.examLeadMinutes = 60,
+    this.deadlineReminderEnabled = false,
     this.widgetFollowTheme = true,
     this.backgroundSyncEnabled = false,
     this.backgroundSyncIntervalHours = defaultBackgroundSyncIntervalHours,
@@ -26,6 +27,9 @@ class ReminderSettings {
   final bool examReminderEnabled;
   final bool examDayBeforeEvening;
   final int examLeadMinutes;
+
+  /// The evening before a course to-do or a lab report is due.
+  final bool deadlineReminderEnabled;
   final bool widgetFollowTheme;
   final bool backgroundSyncEnabled;
   final int backgroundSyncIntervalHours;
@@ -41,6 +45,7 @@ class ReminderSettings {
     bool? examReminderEnabled,
     bool? examDayBeforeEvening,
     int? examLeadMinutes,
+    bool? deadlineReminderEnabled,
     bool? widgetFollowTheme,
     bool? backgroundSyncEnabled,
     int? backgroundSyncIntervalHours,
@@ -57,6 +62,8 @@ class ReminderSettings {
       examReminderEnabled: examReminderEnabled ?? this.examReminderEnabled,
       examDayBeforeEvening: examDayBeforeEvening ?? this.examDayBeforeEvening,
       examLeadMinutes: examLeadMinutes ?? this.examLeadMinutes,
+      deadlineReminderEnabled:
+          deadlineReminderEnabled ?? this.deadlineReminderEnabled,
       widgetFollowTheme: widgetFollowTheme ?? this.widgetFollowTheme,
       backgroundSyncEnabled:
           backgroundSyncEnabled ?? this.backgroundSyncEnabled,
@@ -77,6 +84,7 @@ class ReminderSettings {
         'examReminderEnabled': examReminderEnabled,
         'examDayBeforeEvening': examDayBeforeEvening,
         'examLeadMinutes': examLeadMinutes,
+        'deadlineReminderEnabled': deadlineReminderEnabled,
         'widgetFollowTheme': widgetFollowTheme,
         'backgroundSyncEnabled': backgroundSyncEnabled,
         'backgroundSyncIntervalHours': backgroundSyncIntervalHours,
@@ -97,6 +105,8 @@ class ReminderSettings {
       examDayBeforeEvening: json['examDayBeforeEvening'] as bool? ?? true,
       examLeadMinutes:
           (json['examLeadMinutes'] as num?)?.toInt().clamp(15, 180) ?? 60,
+      deadlineReminderEnabled:
+          json['deadlineReminderEnabled'] as bool? ?? false,
       widgetFollowTheme: json['widgetFollowTheme'] as bool? ?? true,
       backgroundSyncEnabled: json['backgroundSyncEnabled'] as bool? ?? false,
       backgroundSyncIntervalHours:

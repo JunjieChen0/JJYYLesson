@@ -161,7 +161,8 @@ void main() {
       await open(tester);
       expect(find.text('学校暂未公布选课轮次'), findsOneWidget);
       expect(find.text('去教务处官网选课'), findsOneWidget);
-      expect(requests.map((r) => r.method).toSet(), {'GET'});
+      // Only reads; HEAD is the check of the network route.
+      expect(requests.map((r) => r.method).toSet(), {'HEAD', 'GET'});
     });
 
     testWidgets('lists rounds with their status', (tester) async {

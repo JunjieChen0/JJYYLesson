@@ -87,6 +87,14 @@ class LabGrade {
   bool get hasScore => double.tryParse(score) != null;
 }
 
+/// The course name out of “[未完成][04026806]模拟电子线路:2.5学分8学时”.
+String labCourseName(String label) {
+  final name = label
+      .replaceFirst(RegExp(r'^(\[[^\]]*\])+'), '')
+      .replaceFirst(RegExp(r'[:：][\d.]+学分.*$'), '');
+  return name.isEmpty ? label : name;
+}
+
 /// The rows of one course in one term, with what else can be chosen.
 class LabTable<T> {
   const LabTable({

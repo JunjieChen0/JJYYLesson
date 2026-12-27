@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'diagnostic_log.dart';
+import '../models/agenda.dart';
 import '../models/app_settings.dart';
 import '../models/course_category_catalog.dart';
 import '../models/exam_entry.dart';
@@ -11,6 +12,7 @@ import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
+import '../repositories/agenda_repository.dart';
 import '../repositories/course_notes_repository.dart';
 import '../repositories/exams_repository.dart';
 import '../repositories/schedule_repository.dart';
@@ -18,6 +20,8 @@ import '../repositories/scores_repository.dart';
 import '../repositories/settings_repository.dart';
 import '../repositories/sync_diff_repository.dart';
 import 'course_category_service.dart';
+import 'dorm_power_alert.dart';
+import 'dorm_power_service.dart';
 import 'library_opac_service.dart';
 import 'njust_jwc_service.dart';
 import 'njust_session.dart';
@@ -177,6 +181,9 @@ class BackgroundSyncService {
   /// foreground app only reloads from disk when something actually changed.
   static const String dataVersionKey = 'bg_sync_data_version';
 
+  /// Android ends the whole sync after two minutes.
+  static const Duration _dormPowerTimeout = Duration(seconds: 30);
+
   static Future<ReminderSettings> _loadReminderSettings() async {
     final prefs = await SharedPreferences.getInstance();
     // Must read the same key the settings page writes.
@@ -270,6 +277,24 @@ class BackgroundSyncService {
     if (outcome.wroteData) {
       await prefs.setInt(dataVersionKey, DateTime.now().millisecondsSinceEpoch);
     }
+    try {
+      await DormPowerAlert.check(
+        bridge: bridge,
+        service: DormPowerService(session),
+        studentId: studentId,
+        signedIn: <T>(action) => _withRelogin(
+          action,
+          bridge: bridge,
+          session: session,
+          settingsRepo: settingsRepo,
+          isSameAccount: isSameAccount,
+          renewIds: true,
+        ),
+        isSameAccount: isSameAccount,
+      ).timeout(_dormPowerTimeout);
+    } catch (e) {
+      logIgnoredError('BackgroundSync.dormPower', e);
+    }
     return finish(outcome);
   }
 
@@ -279,13 +304,66 @@ class BackgroundSyncService {
     NjustSession? sessionOverride,
   }) async {
     final session = sessionOverride ?? NjustSession();
-    session.useWebVpn = appSettings.useWebVpn;
     session.proxyBaseUrl = appSettings.proxyBaseUrl;
+    session.useWebVpn = switch (appSettings.networkMode) {
+      NetworkMode.auto =>
+        session.proxyBaseUrl.trim().isEmpty &&
+            (await session.needsWebVpn() ?? false),
+      NetworkMode.direct => false,
+      NetworkMode.webVpn => true,
+    };
     final cookiesJson = await settingsRepo.loadSessionCookies();
     if (cookiesJson.isNotEmpty) {
       session.cookieJar.loadFromJsonString(cookiesJson);
     }
     return session;
+  }
+
+  /// Runs [action], signing in once with the saved password if needed.
+  ///
+  /// [renewIds] is for sites other than JWC: a session that still works there
+  /// says nothing about IDS.
+  static Future<T> _withRelogin<T>(
+    Future<T> Function() action, {
+    required BackgroundSyncBridge bridge,
+    required NjustSession session,
+    required SettingsRepository settingsRepo,
+    required Future<bool> Function() isSameAccount,
+    bool renewIds = false,
+  }) async {
+    try {
+      return await action();
+    } on IdsLoginException catch (e) {
+      if (e.needsCaptcha) rethrow;
+      // The saved password may already be that of the next account.
+      if (!await isSameAccount()) rethrow;
+      final creds = await bridge.readCredentials();
+      if (creds.studentId.isEmpty ||
+          creds.password.isEmpty ||
+          await settingsRepo.loadSavedPasswordRejected()) {
+        // The user may have signed in another way, such as WeChat.
+        if (!await session.renewFromTicket()) rethrow;
+      } else {
+        try {
+          await session.login(
+            username: creds.studentId,
+            password: creds.password,
+            forceIdsLogin: renewIds,
+          );
+        } on IdsLoginException catch (loginError) {
+          if (loginError.credentialsRejected && await isSameAccount()) {
+            await settingsRepo.saveSavedPasswordRejected(true);
+          }
+          rethrow;
+        }
+      }
+      if (!await isSameAccount()) rethrow;
+      await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
+      // The app must take the new session over even if no data changes.
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(dataVersionKey, DateTime.now().millisecondsSinceEpoch);
+      return await action();
+    }
   }
 
   static Future<({BackgroundSyncOutcome? outcome, _FetchedAcademicBundle? bundle})>
@@ -304,34 +382,13 @@ class BackgroundSyncService {
       logIgnoredError('BackgroundSync.loadCatalog', e);
     }
 
-    Future<T> attempt<T>(Future<T> Function() action) async {
-      try {
-        return await action();
-      } on IdsLoginException catch (e) {
-        if (e.needsCaptcha) rethrow;
-        final creds = await bridge.readCredentials();
-        if (creds.studentId.isEmpty || creds.password.isEmpty) rethrow;
-        if (await settingsRepo.loadSavedPasswordRejected()) {
-          // The user may have signed in another way since, such as WeChat.
-          if (!await session.renewFromTicket()) rethrow;
-        } else {
-          try {
-            await session.login(
-              username: creds.studentId,
-              password: creds.password,
-            );
-          } on IdsLoginException catch (loginError) {
-            if (loginError.credentialsRejected && await isSameAccount()) {
-              await settingsRepo.saveSavedPasswordRejected(true);
-            }
-            rethrow;
-          }
-        }
-        if (!await isSameAccount()) rethrow;
-        await settingsRepo.saveSessionCookies(session.cookieJar.toJsonString());
-        return await action();
-      }
-    }
+    Future<T> attempt<T>(Future<T> Function() action) => _withRelogin(
+          action,
+          bridge: bridge,
+          session: session,
+          settingsRepo: settingsRepo,
+          isSameAccount: isSameAccount,
+        );
 
     try {
       final nextSchedule = await attempt(() => jwc.fetchSchedule(catalog: catalog));
@@ -609,6 +666,7 @@ class BackgroundSyncService {
     final customExams = await examsRepo.loadCustomExams();
     final notes = await notesRepo.loadNotes();
     final libraryLoans = await LibraryOpacService.loadSavedLoans();
+    final agendaRepo = AgendaRepository();
     final coursesWithPendingTodos = notes.values
         .where((n) => n.hasPendingTodos)
         .map((n) => n.courseKey.trim())
@@ -624,6 +682,11 @@ class BackgroundSyncService {
         reminderSettings: reminderSettings,
         coursesWithPendingTodos: coursesWithPendingTodos,
         libraryLoans: libraryLoans,
+        agenda: Agenda(
+          tasks: await agendaRepo.loadTasks(),
+          notes: notes.values.toList(),
+          labs: await agendaRepo.loadLabs(),
+        ),
       ),
     );
     payload['liveCourseNotificationEnabled'] =

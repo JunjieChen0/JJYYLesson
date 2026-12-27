@@ -10,6 +10,7 @@ import '../models/course_block_data.dart';
 import '../models/course_note.dart';
 import '../viewmodels/course_notes_view_model.dart';
 import '../l10n/l10n.dart';
+import '../views/campus_map_page.dart';
 
 class CourseDetailSheet extends StatelessWidget {
   const CourseDetailSheet({
@@ -17,11 +18,18 @@ class CourseDetailSheet extends StatelessWidget {
     required this.coursesAtSlot,
     required this.selectedWeek,
     this.onEditCustom,
+    this.onClose,
   });
 
   final List<CourseBlockData> coursesAtSlot;
   final int selectedWeek;
   final ValueChanged<CourseBlockData>? onEditCustom;
+
+  /// How to go away when this is not a sheet of its own.
+  final VoidCallback? onClose;
+
+  void _close(BuildContext context) =>
+      onClose == null ? Navigator.pop(context) : onClose!();
 
   static Future<void> show(
     BuildContext context, {
@@ -112,6 +120,22 @@ class CourseDetailSheet extends StatelessWidget {
                         Icons.location_on_outlined,
                         context.l10n.courseDetailSheet9(course.classroom),
                       ),
+                    if (course.isSports)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('course_sports_venue_btn'),
+                          icon: const Icon(Icons.map_outlined, size: 18),
+                          label: Text(context.l10n.courseSportsVenue),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute<void>(
+                              builder: (_) =>
+                                  CampusMapPage(sportsVenue: course.classroom),
+                            ),
+                          ),
+                        ),
+                      ),
                     if (course.teacher.isNotEmpty)
                       _detailRow(Icons.person_outline, context.l10n.courseDetailSheet10(course.teacher)),
                     if (course.courseCode.isNotEmpty)
@@ -132,6 +156,24 @@ class CourseDetailSheet extends StatelessWidget {
                       ),
                     if (course.note != null && course.note!.isNotEmpty)
                       _detailRow(Icons.notes_rounded, context.l10n.courseDetailSheet14(course.note!)),
+                    if (coursesAtSlot.length > 1)
+                      SwitchListTile(
+                        key: ValueKey('course_pin_${course.id}'),
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        title: Text(context.l10n.courseShowOnTop),
+                        value: identical(
+                          CourseBlockData.pinnedAmong(
+                            coursesAtSlot,
+                            settings.pinnedCourses,
+                          ),
+                          course,
+                        ),
+                        onChanged: (pinned) => settingsVm.pinCourse(
+                          pinned ? course : null,
+                          slot: coursesAtSlot,
+                        ),
+                      ),
                     const SizedBox(height: 14),
                     _buildNotesAndTodosCard(
                       context,
@@ -208,7 +250,7 @@ class CourseDetailSheet extends StatelessWidget {
                                 reason: context.l10n.courseDetailSheet18,
                               ),
                             );
-                            if (context.mounted) Navigator.pop(context);
+                            if (context.mounted) _close(context);
                           },
                         ),
                         OutlinedButton.icon(
@@ -223,7 +265,7 @@ class CourseDetailSheet extends StatelessWidget {
                             icon: const Icon(Icons.edit_outlined, size: 18),
                             label: Text(context.l10n.courseDetailSheet20),
                             onPressed: () {
-                              Navigator.pop(context);
+                              _close(context);
                               onEditCustom!(course);
                             },
                           ),
@@ -521,7 +563,7 @@ class CourseDetailSheet extends StatelessWidget {
           reason: reason,
         ),
       );
-      if (context.mounted) Navigator.pop(context);
+      if (context.mounted) _close(context);
     }
   }
 

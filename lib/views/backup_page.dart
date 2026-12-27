@@ -368,6 +368,7 @@ class BackupPage extends StatelessWidget {
       exams: controller.examsViewModel.allExams,
       settings: controller.settingsViewModel.settings,
       courseNotes: controller.courseNotesViewModel.allNotes,
+      agendaTasks: controller.agendaViewModel.tasks,
       reminderSettings: controller.systemIntegrationService.reminderSettings,
     );
     return BackupService.encodeBackupBytes(payload);
@@ -387,6 +388,7 @@ class BackupPage extends StatelessWidget {
     final prevCetScores = List.of(controller.scoresViewModel.cetScores);
     final prevExams = List.of(controller.examsViewModel.allExams);
     final prevCourseNotes = List.of(controller.courseNotesViewModel.allNotes);
+    final prevTasks = controller.agendaViewModel.tasks;
     final prevReminderSettings =
         controller.systemIntegrationService.reminderSettings;
 
@@ -412,6 +414,7 @@ class BackupPage extends StatelessWidget {
         controller.scoresViewModel.initialize(),
         controller.examsViewModel.initialize(),
         controller.courseNotesViewModel.initialize(),
+        controller.agendaViewModel.initialize(),
         controller.systemIntegrationService.initialize(),
       ]);
       return;
@@ -434,6 +437,9 @@ class BackupPage extends StatelessWidget {
         custom: payload.exams.where((e) => e.isCustom).toList(),
       );
       await controller.courseNotesViewModel.replaceAll(payload.courseNotes);
+      if (payload.agendaTasks case final tasks?) {
+        await controller.agendaViewModel.replaceTasks(tasks);
+      }
       if (payload.reminderSettings != null) {
         await controller.systemIntegrationService
             .updateReminderSettings(payload.reminderSettings!);
@@ -469,6 +475,9 @@ class BackupPage extends StatelessWidget {
       await safeRevert(
         () => controller.courseNotesViewModel.replaceAll(prevCourseNotes),
       );
+      await safeRevert(
+        () => controller.agendaViewModel.replaceTasks(prevTasks),
+      );
       if (payload.reminderSettings != null) {
         await safeRevert(
           () => controller.systemIntegrationService
@@ -479,7 +488,27 @@ class BackupPage extends StatelessWidget {
     }
   }
 
-  @visibleForTesting
+  /// Asks before restoring the backup file opened from another app.
+  static Future<void> restoreIncoming(
+    BuildContext context,
+    AppController controller,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final bytes = await controller.systemIntegrationService.takeIncomingBackup();
+    if (!context.mounted) return;
+    if (controller.loginViewModel.isDemoMode) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupOpenDemo)));
+      return;
+    }
+    try {
+      if (bytes == null) throw const FormatException();
+      await importBackupBytes(context, controller, bytes);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.backupOpenFailed)));
+    }
+  }
+
   static Future<bool> importBackupBytes(
     BuildContext context,
     AppController controller,
@@ -495,15 +524,19 @@ class BackupPage extends StatelessWidget {
       builder: (dialogContext) => AlertDialog(
         title: Text(dialogContext.l10n.backupImportConfirmTitle),
         content: Text(
-          dialogContext.l10n.backupImportConfirmContent(
-            payload.schedule?.courses.length ?? 0,
-            payload.customCourses.length,
-            payload.adjustments.length,
-            payload.scores.length,
-            payload.cetScores.length,
-            payload.exams.length,
-            payload.courseNotes.length,
-          ),
+          [
+            dialogContext.l10n.backupImportConfirmContent(
+              payload.schedule?.courses.length ?? 0,
+              payload.customCourses.length,
+              payload.adjustments.length,
+              payload.scores.length,
+              payload.cetScores.length,
+              payload.exams.length,
+              payload.courseNotes.length,
+            ),
+            if (payload.agendaTasks case final tasks?)
+              dialogContext.l10n.backupImportTasks(tasks.length),
+          ].join('\n'),
         ),
         actions: [
           TextButton(

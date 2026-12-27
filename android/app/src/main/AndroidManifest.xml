@@ -8,6 +8,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE"/>
     <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT"/>
     <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
@@ -35,6 +36,46 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+
+        <!-- Opens .jjyybackup files from WeChat and file managers. A pattern stops at
+             the first dot, so there is one for each number of dots before the ending. -->
+        <activity
+            android:name=".files.BackupOpenActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:host="*"/>
+                <data android:mimeType="*/*"/>
+                <data android:pathPattern="/.*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="content"/>
+                <data android:host="*"/>
+                <data android:pathPattern="/.*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
+                <data android:pathPattern="/.*\\..*\\..*\\..*\\..*\\..*\\..*\\.jjyybackup"/>
             </intent-filter>
         </activity>
 

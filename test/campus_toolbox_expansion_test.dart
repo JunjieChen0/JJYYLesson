@@ -85,7 +85,10 @@ void main() {
         ValueKey('feature_card_campus_portal'),
         ValueKey('feature_card_teacher_course'),
         ValueKey('feature_card_library'),
+        ValueKey('feature_card_jobs'),
         ValueKey('feature_card_evaluation'),
+        ValueKey('feature_card_agenda'),
+        ValueKey('feature_card_widgets'),
       ];
 
       final materialSizes = <Size>[

@@ -8,6 +8,9 @@ import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 import '../models/app_settings.dart';
 import '../utils/live_clock.dart';
+import '../services/agenda_reminders.dart';
+import '../services/dorm_power_alert.dart';
+import '../utils/wide_layout.dart';
 import '../viewmodels/schedule_view_model.dart';
 import '../widgets/academic_updates_dialog.dart';
 import '../widgets/app_about_dialog.dart';
@@ -17,6 +20,9 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/swipe_tab_pager.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
+import 'agenda_page.dart';
+import 'backup_page.dart';
+import 'dorm_power_page.dart';
 import 'exams_page.dart';
 import 'features_page.dart';
 import 'library_page.dart';
@@ -56,6 +62,7 @@ class _RootPageState extends State<RootPage>
   bool _promptOpen = false;
   bool _firstRunAboutOpen = false;
   bool _updateCheckRunning = false;
+  bool _watchingScreenshots = false;
 
   @override
   void initState() {
@@ -88,6 +95,7 @@ class _RootPageState extends State<RootPage>
     _controller?.onboardingService.removeListener(_onOnboardingChanged);
     _controller?.loginViewModel.removeListener(_onLoginChanged);
     _controller?.routeObserver.unsubscribe(this);
+    _watchScreenshots(false);
     WidgetsBinding.instance.removeObserver(this);
     liveClock.removeListener(_onClockTick);
     super.dispose();
@@ -346,6 +354,24 @@ class _RootPageState extends State<RootPage>
           MaterialPageRoute<void>(builder: (_) => const LibraryPage()),
         );
         break;
+      case AgendaReminders.launchRoute:
+        await AgendaPage.open(context);
+        break;
+      case DormPowerAlert.launchRoute:
+        setState(() => _selectedIndex = 2);
+        await Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const DormPowerPage()),
+        );
+        break;
+      case 'backup_file':
+        _promptOpen = true;
+        try {
+          await BackupPage.restoreIncoming(context, controller);
+        } finally {
+          _promptOpen = false;
+        }
+        break;
       case 'login':
       case '/login':
         Navigator.push(
@@ -354,6 +380,28 @@ class _RootPageState extends State<RootPage>
         );
         break;
     }
+  }
+
+  /// The grades tab shows grades and the settings tab the student ID.
+  bool _showsPersonalData(AppController controller) =>
+      (_selectedIndex == 1 || _selectedIndex == 3) &&
+      !_coveredByChildRoute &&
+      !controller.loginViewModel.isDemoMode;
+
+  void _watchScreenshots(bool watch) {
+    if (watch == _watchingScreenshots) return;
+    _watchingScreenshots = watch;
+    unawaited(
+      _controller?.systemIntegrationService
+          .watchScreenshots(watch ? _onScreenshot : null),
+    );
+  }
+
+  void _onScreenshot() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.screenshotHint)));
   }
 
   Future<void> _autoCheckUpdate(AppController controller) async {
@@ -405,16 +453,45 @@ class _RootPageState extends State<RootPage>
         ),
       ];
 
+  Widget _navigationRail(BuildContext context) {
+    final anchors = AppScope.of(context).tourAnchors;
+    final keys = [
+      null,
+      anchors.navScoresTabKey,
+      anchors.navFeaturesTabKey,
+      anchors.navSettingsTabKey,
+    ];
+    return NavigationRail(
+      backgroundColor: Colors.transparent,
+      labelType: NavigationRailLabelType.all,
+      groupAlignment: 0,
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+      destinations: [
+        for (final (i, item) in _destinations(context.l10n).indexed)
+          NavigationRailDestination(
+            // Only one of the two is there at a time.
+            icon: KeyedSubtree(key: keys[i], child: Icon(item.icon)),
+            selectedIcon:
+                KeyedSubtree(key: keys[i], child: Icon(item.selectedIcon)),
+            label: Text(item.label),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = AppScope.of(context);
     final anchors = controller.tourAnchors;
+    _watchScreenshots(_showsPersonalData(controller));
     return ListenableBuilder(
       listenable: controller.settingsViewModel,
       builder: (context, _) {
         final settings = controller.settingsViewModel.settings;
         const floating = AppSettings.fixedFloatingNavBar;
         final liquidGlass = settings.liquidGlass;
+        final wide = isWideLayout(context);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -422,8 +499,15 @@ class _RootPageState extends State<RootPage>
             Scaffold(
               backgroundColor: liquidGlass ? Colors.transparent : null,
               extendBody: floating,
-              // Lifts tab pages' FABs above the floating bar.
-              body: FloatingNavBodyInsets(
+              body: Row(
+                children: [
+                  // Always there, so that turning a tablet keeps the pages.
+                  if (wide)
+                    _navigationRail(context)
+                  else
+                    const SizedBox.shrink(),
+                  // Lifts tab pages' FABs above the floating bar.
+                  Expanded(child: FloatingNavBodyInsets(
                 child: SwipeTabPager(
                   index: _selectedIndex,
                   onIndexChanged: (idx) =>
@@ -444,8 +528,10 @@ class _RootPageState extends State<RootPage>
                     const SettingsPage(),
                   ],
                 ),
+              )),
+                ],
               ),
-              bottomNavigationBar: FloatingNavBar(
+              bottomNavigationBar: wide ? null : FloatingNavBar(
                 selectedIndex: _selectedIndex,
                 destinations: _destinations(context.l10n),
                 itemKeys: [
@@ -470,7 +556,11 @@ class _RootPageState extends State<RootPage>
                 onFinish: () {
                   if (!mounted) return;
                   setState(() => _tourActive = false);
-                  unawaited(_refreshAcademicAndNotify(controller));
+                  unawaited(
+                    _checkPendingLaunchRoute().then((_) async {
+                      if (mounted) await _refreshAcademicAndNotify(controller);
+                    }),
+                  );
                 },
               ),
           ],

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'diagnostic_log.dart';
+import '../models/agenda.dart';
 import '../models/app_settings.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
@@ -101,6 +102,9 @@ class SystemIntegrationService extends ChangeNotifier {
   bool get _isAndroidNative =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  /// Whether the phone can be asked to remind.
+  bool get supportsReminders => _isAndroidNative;
+
   Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(reminderSettingsKey);
@@ -172,6 +176,7 @@ class SystemIntegrationService extends ChangeNotifier {
     required List<ExamEntry> exams,
     required AppSettings settings,
     required Set<String> coursesWithPendingTodos,
+    Agenda agenda = const Agenda(),
   }) async {
     if (!_isAndroidNative) return;
     try {
@@ -187,6 +192,7 @@ class SystemIntegrationService extends ChangeNotifier {
           reminderSettings: _reminderSettings,
           coursesWithPendingTodos: coursesWithPendingTodos,
           libraryLoans: loans,
+          agenda: agenda,
         ),
       );
       payload['liveCourseNotificationEnabled'] =
@@ -312,7 +318,8 @@ class SystemIntegrationService extends ChangeNotifier {
   /// alarm permission is missing.
   Future<bool> consumeExactAlarmPrompt() async {
     if (!_reminderSettings.courseReminderEnabled &&
-        !_reminderSettings.examReminderEnabled) {
+        !_reminderSettings.examReminderEnabled &&
+        !_reminderSettings.deadlineReminderEnabled) {
       return false;
     }
     final prefs = await SharedPreferences.getInstance();
@@ -368,6 +375,39 @@ class SystemIntegrationService extends ChangeNotifier {
       return null;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// The backup file opened from another app, once; null when it was unreadable.
+  Future<Uint8List?> takeIncomingBackup() async {
+    if (!_isAndroidNative) return null;
+    try {
+      return await _channel.invokeMethod<Uint8List>('takeIncomingBackup');
+    } catch (e) {
+      logIgnoredError('SystemIntegration.takeIncomingBackup', e);
+      return null;
+    }
+  }
+
+  /// Calls [onScreenshot] after each screenshot (Android 14 and later); null
+  /// stops it.
+  Future<void> watchScreenshots(VoidCallback? onScreenshot) async {
+    if (!_isAndroidNative) return;
+    _channel.setMethodCallHandler(
+      onScreenshot == null
+          ? null
+          : (call) async {
+              if (call.method == 'onScreenshot') onScreenshot();
+            },
+    );
+    try {
+      await _channel.invokeMethod<void>('watchScreenshots', {
+        'enabled': onScreenshot != null,
+      });
+    } on MissingPluginException {
+      // Ignored in tests.
+    } catch (e) {
+      logIgnoredError('SystemIntegration.watchScreenshots', e);
     }
   }
 

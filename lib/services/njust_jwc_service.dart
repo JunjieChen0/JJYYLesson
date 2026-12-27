@@ -753,6 +753,95 @@ class NjustJwcService {
     return parseClassroomTimetableHtml(html, targetWeekday: weekday);
   }
 
+  /// The timetable of one classroom for a whole week.
+  Future<ClassroomWeek> fetchClassroomWeek({
+    required String semester,
+    required String campusId,
+    required String buildingId,
+    required int week,
+    required String roomName,
+  }) async {
+    final html = await session.postFormHtml(
+      classroomTimetableIfrUri,
+      {
+        'xnxqh': semester,
+        'skyx': '',
+        'xqid': campusId,
+        'jzwid': buildingId,
+        'zc1': '$week',
+        'zc2': '$week',
+        'xq': '1',
+        'xq2': '7',
+        'jc1': '',
+        'jc2': '',
+      },
+      headers: {
+        'Referer': session.resolveTargetUri(classroomQueryUri).toString(),
+      },
+    );
+    _assertValidJwcPage(html, pageLabel: '教室课表');
+    return parseClassroomWeekHtml(html, roomName: roomName);
+  }
+
+  /// Picks one room out of a table that lists a whole building. Only its row
+  /// is parsed: the page is over half a megabyte.
+  static ClassroomWeek parseClassroomWeekHtml(
+    String html, {
+    required String roomName,
+  }) {
+    final start = html.indexOf(RegExp('<table[^>]*id=["\']?kbtable'));
+    if (start < 0) return const {};
+    final rows = html.substring(start).split(RegExp('(?=<tr[ >])')).skip(1);
+    final headers = rows.take(2).join();
+    for (final row in rows.skip(2)) {
+      if (!row.contains(roomName)) continue;
+      final end = row.indexOf('</tr>');
+      final cells = end < 0 ? row : row.substring(0, end);
+      // Not in the first cell, which is compared with the name of the room.
+      final text = cells.replaceAllMapped(
+        RegExp(r'<br\s*/?>|</div>'),
+        (mark) => mark.start < cells.indexOf('</td>') ? ' ' : _lineMark,
+      );
+      final table = '<table id="kbtable">$headers$text</tr></table>';
+      final week = <int, ClassroomStatus>{};
+      for (var day = 1; day <= 7; day++) {
+        final rooms = parseClassroomTimetableHtml(table, targetWeekday: day);
+        if (rooms.length != 1 || rooms.single.name != roomName) break;
+        week[day] = _withLines(rooms.single);
+      }
+      if (week.isNotEmpty) return week;
+    }
+    return const {};
+  }
+
+  /// Stands for a line break until the text has been cleaned up.
+  static const String _lineMark = '\u0001';
+
+  static ClassroomStatus _withLines(ClassroomStatus room) => ClassroomStatus(
+        name: room.name,
+        capacity: room.capacity,
+        slots: [
+          for (final slot in room.slots)
+            () {
+              final text = slot.occupiedText
+                  .split(_lineMark)
+                  .map((line) => line.trim())
+                  .where((line) => line.isNotEmpty)
+                  .join('\n');
+              return ClassroomSlotStatus(
+                slotIndex: slot.slotIndex,
+                label: slot.label,
+                startSection: slot.startSection,
+                endSection: slot.endSection,
+                isFree: !slot.isUnknown &&
+                    const {'', '-', '无', '空闲'}.contains(text),
+                occupiedText: text,
+                isUnknown: slot.isUnknown,
+              );
+            }(),
+        ],
+      );
+
   /// Parses QiangZhi `kbxx_classroom_ifr` HTML matrix into normalized 5-period classroom availability.
   static List<ClassroomStatus> parseClassroomTimetableHtml(
     String html, {

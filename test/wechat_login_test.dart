@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -39,6 +41,7 @@ class _School {
       '<html><div id="Top1_divLoginName">某同学(900000000001)</div></html>';
   Map<String, String>? submitted;
   int tokens = 0;
+  Future<void>? beforeProbe;
 
   late final MockClient client = MockClient((req) async {
     http.Response html(String body) => http.Response(body, 200,
@@ -49,6 +52,7 @@ class _School {
           'set-cookie': ?cookie,
         });
 
+    if (req.method == 'HEAD') await beforeProbe;
     if (req.url.host == 'ids.njust.edu.cn') {
       switch (req.url.path) {
         case '/authserver/qrCode/getToken':
@@ -93,6 +97,19 @@ class _School {
     if (req.url.path == '/njlgdx/framework/xsMain.jsp') return html(mainPage);
     return html('<html></html>');
   });
+}
+
+/// Answers only when told to.
+class _SlowJwc extends _FakeJwc {
+  _SlowJwc(super.session, this.gate);
+
+  final Future<void> gate;
+
+  @override
+  Future<List<ScoreEntry>> fetchScores({String? semester}) async {
+    await gate;
+    return super.fetchScores(semester: semester);
+  }
 }
 
 class _FakeJwc extends NjustJwcService {
@@ -260,7 +277,7 @@ void main() {
 
   Future<bool> signIn(AppController controller) async {
     final vm = controller.loginViewModel;
-    final session = vm.createQrSession();
+    final session = await vm.createQrSession();
     final id = await session.completeQrLogin(await session.startQrLogin());
     return vm.loginAndSyncAll(
       studentId: id!,
@@ -271,11 +288,45 @@ void main() {
   }
 
   group('view model', () {
+    test('what arrives after signing out is not kept', () async {
+      final gate = Completer<void>();
+      final controller = await AppController.create(
+        loadAssets: false,
+        session: NjustSession(client: _School().client),
+        jwcFactory: (session) => _SlowJwc(session, gate.future),
+      );
+      addTearDown(controller.dispose);
+      final vm = controller.loginViewModel;
+      final sync = vm.syncWithExistingSession(syncSchedule: false);
+      await pumpEventQueue();
+      await vm.logout(clearCachedData: true);
+      gate.complete();
+      expect(await sync, isFalse);
+      expect(controller.scoresViewModel.baseScores, isEmpty);
+    });
+
+    test('signing out while the route is looked at stays signed out', () async {
+      final school = _School();
+      final gate = Completer<void>();
+      final controller = await create(school);
+      expect(await signIn(controller), isTrue);
+      final vm = controller.loginViewModel;
+      vm.doubtRoute(http.ClientException('gone'));
+      school.beforeProbe = gate.future;
+      final sync = vm.syncWithExistingSession(syncSchedule: false);
+      await pumpEventQueue();
+      await vm.logout();
+      gate.complete();
+      expect(await sync, isFalse);
+      expect(vm.isAuthenticated, isFalse);
+      expect(vm.hasSessionCookies, isFalse);
+    });
+
     test('an unfinished code leaves the current session alone', () async {
       final controller = await create(_School());
       final vm = controller.loginViewModel;
 
-      await vm.createQrSession().startQrLogin();
+      await (await vm.createQrSession()).startQrLogin();
 
       expect(vm.hasSessionCookies, isFalse);
       expect(vm.isAuthenticated, isFalse);

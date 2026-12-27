@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/app_settings.dart';
+import '../models/course_block_data.dart';
 import '../repositories/settings_repository.dart';
 
 class SettingsViewModel extends ChangeNotifier {
@@ -32,6 +33,23 @@ class SettingsViewModel extends ChangeNotifier {
     }
     await update(_settings.copyWith(courseColorOverrides: map));
   }
+
+  /// Shows [course] on top of the others in [slot], or, with null, goes back
+  /// to the usual order.
+  Future<void> pinCourse(
+    CourseBlockData? course, {
+    required List<CourseBlockData> slot,
+  }) =>
+      update(
+        _settings.copyWith(
+          pinnedCourses: {
+            ..._settings.pinnedCourses.difference({
+              for (final other in slot) other.slotKey,
+            }),
+            ?course?.slotKey,
+          },
+        ),
+      );
 
   Future<void> setThemeMode(ThemeMode mode) =>
       update(_settings.copyWith(themeMode: mode));

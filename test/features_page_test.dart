@@ -23,7 +23,7 @@ import 'student_affairs_fake_server.dart';
 
 const _field = ValueKey('feature_search_field');
 const _defaultOrder = [
-  'xg', 'selection', 'lab', 'innovation', //
+  'xg', 'selection', 'lab', 'innovation', 'agenda', 'widgets', //
   'classroom', 'teacher_course', 'peer_schedule', 'evaluation', //
   'pan', 'lost_found',
 ];
@@ -136,8 +136,8 @@ void main() {
     testWidgets('starts with the chosen default', (tester) async {
       await open(tester);
       final order = _order(tester);
-      expect(order.take(10), _defaultOrder);
-      expect(order, hasLength(14));
+      expect(order.take(12), _defaultOrder);
+      expect(order, hasLength(17));
     });
 
     testWidgets('dragging moves a card and is remembered', (tester) async {
@@ -150,7 +150,7 @@ void main() {
       final saved = AppSettings.fromJson(
         controller.settingsViewModel.settings.toJson(),
       ).toolOrder;
-      expect(saved, hasLength(14));
+      expect(saved, hasLength(17));
       await tester.pumpWidget(const SizedBox());
       await open(tester);
       expect(_order(tester).take(4), ['xg', 'selection', 'lab', 'pan']);
@@ -176,7 +176,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         _order(tester),
-        [...kept.take(2), 'lab', 'innovation', ...kept.skip(2)],
+        [
+          ...kept.take(2), 'lab', 'innovation', 'agenda', 'widgets', //
+          ...kept.skip(2).take(9), 'jobs', ...kept.skip(11),
+        ],
       );
     });
 
@@ -184,7 +187,7 @@ void main() {
       await open(tester);
       await tester.drag(_card('xg'), const Offset(0, 60));
       await tester.pumpAndSettle();
-      expect(_order(tester).take(10), _defaultOrder);
+      expect(_order(tester).take(12), _defaultOrder);
       await tester.tap(_card('map'));
       await tester.pumpAndSettle();
       expect(find.text('南京校区'), findsOneWidget);

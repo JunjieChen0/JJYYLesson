@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../models/agenda_models.dart';
 import '../models/app_settings.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_adjustment.dart';
@@ -10,6 +11,7 @@ import '../models/exam_entry.dart';
 import '../models/reminder_settings.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
+import '../repositories/agenda_repository.dart';
 import '../l10n/l10n.dart';
 
 /// Complete versioned JSON backup payload for JJYY课表.
@@ -25,6 +27,7 @@ class BackupPayload {
     required this.exams,
     required this.settings,
     this.courseNotes = const [],
+    this.agendaTasks,
     this.reminderSettings,
   });
 
@@ -38,6 +41,10 @@ class BackupPayload {
   final List<ExamEntry> exams;
   final AppSettings settings;
   final List<CourseNoteData> courseNotes;
+
+  /// Null in backups from before there were tasks: restoring one keeps those
+  /// on the phone.
+  final List<AgendaTask>? agendaTasks;
   final ReminderSettings? reminderSettings;
 }
 
@@ -62,6 +69,8 @@ class BackupService {
       'settings': payload.settings.toJson(),
       if (payload.courseNotes.isNotEmpty)
         'courseNotes': payload.courseNotes.map((n) => n.toJson()).toList(),
+      if (payload.agendaTasks case final tasks?)
+        'agendaTasks': [for (final task in tasks) task.toJson()],
       if (payload.reminderSettings != null)
         'reminderSettings': payload.reminderSettings!.toJson(),
     };
@@ -153,6 +162,15 @@ class BackupService {
       required: false,
     ).where((n) => n.courseKey.isNotEmpty && !n.isEmpty).toList();
 
+    final agendaTasks = decoded['agendaTasks'] == null
+        ? null
+        : _decodeObjectList(
+            decoded,
+            'agendaTasks',
+            AgendaTask.fromJson,
+            required: true,
+          );
+
     final reminderRaw = decoded['reminderSettings'];
     ReminderSettings? reminderSettings;
     if (reminderRaw != null) {
@@ -181,6 +199,7 @@ class BackupService {
       exams: exams,
       settings: settings,
       courseNotes: courseNotes,
+      agendaTasks: agendaTasks,
       reminderSettings: reminderSettings,
     );
   }
@@ -275,6 +294,9 @@ class BackupService {
         activeCustomExams.map((e) => e.toJson()).toList(),
       ),
       'njust_course_notes_v1': jsonEncode(compactNotes),
+      if (payload.agendaTasks case final tasks?)
+        AgendaRepository.tasksKey:
+            jsonEncode([for (final task in tasks) task.toJson()]),
       if (payload.reminderSettings != null)
         'njust_reminder_settings_v1':
             jsonEncode(payload.reminderSettings!.toJson()),

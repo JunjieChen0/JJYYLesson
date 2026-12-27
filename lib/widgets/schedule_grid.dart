@@ -37,6 +37,8 @@ class ScheduleGrid extends StatelessWidget {
     this.isSemesterOverview = false,
     this.liquidGlass = false,
     this.coursesWithPendingTodos = const <String>{},
+    this.pinnedCourses = const <String>{},
+    this.fitsScreen = false,
   });
 
   final List<CourseBlockData> courses;
@@ -56,6 +58,54 @@ class ScheduleGrid extends StatelessWidget {
   final bool isSemesterOverview;
   final bool liquidGlass;
   final Set<String> coursesWithPendingTodos;
+
+  /// [CourseBlockData.slotKey] of the courses shown on top of their slot.
+  final Set<String> pinnedCourses;
+
+  /// Works out the row height so that all periods fit, ignoring [slotHeight].
+  final bool fitsScreen;
+
+  static const double _headerHeight = 44;
+  // Keeps the last rows clear of the floating navigation bar.
+  static const double _bottomPadding = 84;
+  static const double _noonRowFactor = 1.35;
+
+  ScheduleGrid _fittedTo(double height, double textScale) {
+    final hasNoonCourses = _hasNoonCourses(_buildDisplayGroups(_dayCount));
+    final bands = ScheduleTimeFormat.breakBands.length - (hasNoonCourses ? 1 : 0);
+    final rows =
+        ScheduleTimeFormat.totalSections + (hasNoonCourses ? _noonRowFactor : 0);
+    final free =
+        height - _headerHeight - _bottomPadding - bands * breakBandHeight;
+    // Period number and start time must stay readable; below that it scrolls.
+    final fitted = (free / rows).clamp(28.0 * textScale, 96.0 * textScale);
+    return ScheduleGrid(
+      courses: courses,
+      selectedWeek: selectedWeek,
+      semesterStartDate: semesterStartDate,
+      slotHeight: fitted,
+      showWeekend: showWeekend,
+      showNonCurrentWeek: showNonCurrentWeek,
+      showEndTime: showEndTime && fitted >= 40 * textScale,
+      colorSetId: colorSetId,
+      colorOverrides: colorOverrides,
+      onTapCourses: onTapCourses,
+      exams: exams,
+      onTapExam: onTapExam,
+      onTapDayHeader: onTapDayHeader,
+      breakBandHeight: breakBandHeight,
+      isSemesterOverview: isSemesterOverview,
+      liquidGlass: liquidGlass,
+      coursesWithPendingTodos: coursesWithPendingTodos,
+      pinnedCourses: pinnedCourses,
+    );
+  }
+
+  int get _dayCount => showWeekend ? 7 : 5;
+
+  static bool _hasNoonCourses(List<List<CourseBlockData>> groups) => groups.any(
+        (g) => ScheduleTimeFormat.isNoonSection(g.first.startSection),
+      );
 
   double _bandHeightFor(ScheduleBreakBand band, double noonBandHeight) =>
       band.afterSection == 5 ? noonBandHeight : breakBandHeight;
@@ -90,10 +140,17 @@ class ScheduleGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (fitsScreen) {
+      final textScale = MediaQuery.textScalerOf(context).scale(1);
+      return LayoutBuilder(
+        builder: (_, constraints) =>
+            _fittedTo(constraints.maxHeight, textScale),
+      );
+    }
     final scheme = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
     final isDark = brightness == Brightness.dark;
-    final dayCount = showWeekend ? 7 : 5;
+    final dayCount = _dayCount;
     final monday = DateTime(
       semesterStartDate.year,
       semesterStartDate.month,
@@ -107,11 +164,9 @@ class ScheduleGrid extends StatelessWidget {
     final now = ScheduleTimeFormat.nowBeijing();
     final dayBuckets = _buildDisplayGroups(dayCount);
     final weekExams = _buildWeekExams(weekStart, dayCount);
-    final hasNoonCourses = dayBuckets.any(
-      (g) => ScheduleTimeFormat.isNoonSection(g.first.startSection),
-    );
+    final hasNoonCourses = _hasNoonCourses(dayBuckets);
     final effectiveNoonBandHeight = hasNoonCourses
-        ? math.max(breakBandHeight, slotHeight * 1.35)
+        ? math.max(breakBandHeight, slotHeight * _noonRowFactor)
         : breakBandHeight;
 
     final totalGridHeight = ScheduleTimeFormat.totalSections * slotHeight +
@@ -146,7 +201,7 @@ class ScheduleGrid extends StatelessWidget {
         // Scrollable timetable body
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.only(bottom: 84),
+            padding: const EdgeInsets.only(bottom: _bottomPadding),
             child: SizedBox(
               height: totalGridHeight,
               child: Row(
@@ -298,7 +353,7 @@ class ScheduleGrid extends StatelessWidget {
     required DateTime now,
   }) {
     return Container(
-      height: 44,
+      height: _headerHeight,
       decoration: BoxDecoration(
         color: liquidGlass
             ? (isDark
@@ -444,7 +499,19 @@ class ScheduleGrid extends StatelessWidget {
         groups.add([course]);
       }
     }
-    return groups;
+    return [for (final group in groups) _pinnedFirst(group)];
+  }
+
+  /// A course that is not held this week never covers one that is.
+  List<CourseBlockData> _pinnedFirst(List<CourseBlockData> group) {
+    bool isActive(CourseBlockData c) =>
+        isSemesterOverview || c.isActiveInWeek(selectedWeek);
+    final pinned = CourseBlockData.pinnedAmong(
+      group.where((c) => isActive(c) == isActive(group.first)),
+      pinnedCourses,
+    );
+    if (pinned == null) return group;
+    return [pinned, ...group.where((c) => !identical(c, pinned))];
   }
 
   Widget _buildBreakBandRow({

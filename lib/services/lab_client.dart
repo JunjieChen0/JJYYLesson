@@ -52,6 +52,18 @@ class LabClient extends SchoolSiteClient {
   }) =>
       _loadTable(_tasksPath, parseTasks, from, term, course);
 
+  /// Every course of the current term.
+  Future<List<LabTable<LabTask>>> loadAllTasks() async {
+    final first = await loadTasks();
+    var tables = [first];
+    for (final option in first.courses) {
+      if (option.value == first.course) continue;
+      final table = await loadTasks(from: tables.last, course: option.value);
+      tables = [...tables, table];
+    }
+    return tables;
+  }
+
   Future<LabTable<LabGrade>> loadGrades({
     LabTable<LabGrade>? from,
     String? term,

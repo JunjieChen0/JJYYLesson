@@ -240,7 +240,7 @@ void main() {
       final settingsScroll = find.descendant(
         of: find.byType(SettingsPage),
         matching: find.byType(Scrollable),
-      );
+      ).first;
       await tester.scrollUntilVisible(
         find.text('图文功能导览'),
         220,

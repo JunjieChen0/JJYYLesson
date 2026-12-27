@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Plain HTTP is only allowed for campus hosts that still serve it
-  (bkjw.njust.edu.cn, the library OPAC at 202.119.83.14 and the cloud drive
+  (bkjw.njust.edu.cn, the library OPAC at 202.119.83.14, its study rooms at
+  202.119.83.29, the campus card site ecard.njust.edu.cn and the cloud drive
   pan.njust.edu.cn); everything else, including update downloads and WebDAV, must use HTTPS.
 -->
 <network-security-config>
@@ -10,6 +11,8 @@
         <domain includeSubdomains="false">bkjw.njust.edu.cn</domain>
         <domain includeSubdomains="false">pan.njust.edu.cn</domain>
         <domain includeSubdomains="false">202.119.83.14</domain>
+        <domain includeSubdomains="false">202.119.83.29</domain>
+        <domain includeSubdomains="false">ecard.njust.edu.cn</domain>
         <domain includeSubdomains="false">202.119.81.112</domain>
         <domain includeSubdomains="false">202.119.81.113</domain>
         <domain includeSubdomains="false">127.0.0.1</domain>

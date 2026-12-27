@@ -3362,18 +3362,6 @@ abstract class AppLocalizations {
   /// **'启用后台自动同步（Keystore 硬件加密）'**
   String get login14;
 
-  /// No description provided for @login13.
-  ///
-  /// In zh, this message translates to:
-  /// **'通过 webvpn.njust.edu.cn (AES-CFB) 接入'**
-  String get login13;
-
-  /// No description provided for @login12.
-  ///
-  /// In zh, this message translates to:
-  /// **'校外使用 WebVPN 访问'**
-  String get login12;
-
   /// No description provided for @login11.
   ///
   /// In zh, this message translates to:
@@ -4655,13 +4643,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboard51.
   ///
   /// In zh, this message translates to:
-  /// **'校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打，接入智慧理工失物招领。'**
+  /// **'校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。'**
   String get onboard51;
 
   /// No description provided for @onboard50.
   ///
   /// In zh, this message translates to:
-  /// **'服务导航与失物招领'**
+  /// **'服务导航、失物招领与宿舍电费'**
   String get onboard50;
 
   /// No description provided for @onboard49.
@@ -4679,7 +4667,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard47.
   ///
   /// In zh, this message translates to:
-  /// **'双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选。'**
+  /// **'双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选，点开教室能看整周课表。'**
   String get onboard47;
 
   /// No description provided for @onboard46.
@@ -4715,7 +4703,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard41.
   ///
   /// In zh, this message translates to:
-  /// **'课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位。'**
+  /// **'课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位；日程任务也可以到点提醒。'**
   String get onboard41;
 
   /// No description provided for @onboard40.
@@ -4835,7 +4823,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboard21.
   ///
   /// In zh, this message translates to:
-  /// **'点开课程可记下老师邮箱、复制群号、添加作业截止提醒；还能把课表导出成分享长图或 9:20 锁屏壁纸。'**
+  /// **'点开课程可记下老师邮箱、复制群号、添加作业截止提醒；「日程与待办」把任务、考试和实验截止放在一起，写一句话就能添加。课表可导出成分享长图或 9:20 锁屏壁纸。'**
   String get onboard21;
 
   /// No description provided for @onboard20.
@@ -4919,13 +4907,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboard7.
   ///
   /// In zh, this message translates to:
-  /// **'不用另装 VPN 客户端，在校外切到 WebVPN 模式就能查空教室、校历和失物招领。'**
+  /// **'不用另装 VPN 客户端。连不上教务系统时会自动改走 WebVPN，也可以在“网络通道”里固定一条线路。'**
   String get onboard7;
 
   /// No description provided for @onboard6.
   ///
   /// In zh, this message translates to:
-  /// **'校外直接走 WebVPN'**
+  /// **'校外自动走 WebVPN'**
   String get onboard6;
 
   /// No description provided for @onboard5.
@@ -11614,6 +11602,852 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'以后再说'**
   String get exactAlarmPromptLater;
+
+  /// No description provided for @rowHeightFit.
+  ///
+  /// In zh, this message translates to:
+  /// **'一屏显示'**
+  String get rowHeightFit;
+
+  /// No description provided for @settingsRowHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表行高'**
+  String get settingsRowHeight;
+
+  /// No description provided for @courseShowOnTop.
+  ///
+  /// In zh, this message translates to:
+  /// **'时间冲突时默认显示这门课'**
+  String get courseShowOnTop;
+
+  /// No description provided for @courseSportsVenue.
+  ///
+  /// In zh, this message translates to:
+  /// **'在地图上查看场地'**
+  String get courseSportsVenue;
+
+  /// No description provided for @settingsSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索设置'**
+  String get settingsSearchHint;
+
+  /// No description provided for @settingsSearchEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到相关设置'**
+  String get settingsSearchEmpty;
+
+  /// No description provided for @screenshotHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'截图里可能有成绩或学号，分享前记得打码'**
+  String get screenshotHint;
+
+  /// No description provided for @backupOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打不开这个备份文件，请在「教务同步与本地备份」里选择文件恢复'**
+  String get backupOpenFailed;
+
+  /// No description provided for @backupOpenDemo.
+  ///
+  /// In zh, this message translates to:
+  /// **'演示模式下不能恢复备份，请先退出演示模式'**
+  String get backupOpenDemo;
+
+  /// No description provided for @featureAgendaTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'日程与待办'**
+  String get featureAgendaTitle;
+
+  /// No description provided for @featureAgendaSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'任务、考试和截止日期'**
+  String get featureAgendaSubtitle;
+
+  /// No description provided for @featureAgendaBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'一句话速记'**
+  String get featureAgendaBadge;
+
+  /// No description provided for @agendaTomorrow.
+  ///
+  /// In zh, this message translates to:
+  /// **'明天'**
+  String get agendaTomorrow;
+
+  /// No description provided for @agendaViewDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'日'**
+  String get agendaViewDay;
+
+  /// No description provided for @agendaViewWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'周'**
+  String get agendaViewWeek;
+
+  /// No description provided for @agendaViewMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'月'**
+  String get agendaViewMonth;
+
+  /// No description provided for @agendaMonth.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}年{p1}月'**
+  String agendaMonth(Object p0, Object p1);
+
+  /// No description provided for @agendaPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'往前'**
+  String get agendaPrevious;
+
+  /// No description provided for @agendaNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'往后'**
+  String get agendaNext;
+
+  /// No description provided for @agendaOverdue.
+  ///
+  /// In zh, this message translates to:
+  /// **'已逾期'**
+  String get agendaOverdue;
+
+  /// No description provided for @agendaUndated.
+  ///
+  /// In zh, this message translates to:
+  /// **'未定日期的课程待办'**
+  String get agendaUndated;
+
+  /// No description provided for @agendaNothing.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有安排'**
+  String get agendaNothing;
+
+  /// No description provided for @agendaRepeatLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'重复'**
+  String get agendaRepeatLabel;
+
+  /// No description provided for @agendaRepeatNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'不重复'**
+  String get agendaRepeatNone;
+
+  /// No description provided for @agendaRepeatDaily.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天'**
+  String get agendaRepeatDaily;
+
+  /// No description provided for @agendaRepeatWeekly.
+  ///
+  /// In zh, this message translates to:
+  /// **'每周'**
+  String get agendaRepeatWeekly;
+
+  /// No description provided for @agendaRepeatBiweekly.
+  ///
+  /// In zh, this message translates to:
+  /// **'隔周'**
+  String get agendaRepeatBiweekly;
+
+  /// No description provided for @agendaRemindLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'提醒'**
+  String get agendaRemindLabel;
+
+  /// No description provided for @agendaRemindNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'不提醒'**
+  String get agendaRemindNone;
+
+  /// No description provided for @agendaRemindOnTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'准时提醒'**
+  String get agendaRemindOnTime;
+
+  /// No description provided for @agendaRemindSameDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'当天'**
+  String get agendaRemindSameDay;
+
+  /// No description provided for @agendaRemindMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前{p0}分钟'**
+  String agendaRemindMinutes(Object p0);
+
+  /// No description provided for @agendaRemindHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前{p0}小时'**
+  String agendaRemindHours(Object p0);
+
+  /// No description provided for @agendaRemindDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'提前{p0}天'**
+  String agendaRemindDays(Object p0);
+
+  /// No description provided for @agendaExactAlarmHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有精确闹钟权限，提醒可能不准时'**
+  String get agendaExactAlarmHint;
+
+  /// No description provided for @agendaTitleLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'要做什么'**
+  String get agendaTitleLabel;
+
+  /// No description provided for @agendaNoteLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'备注'**
+  String get agendaNoteLabel;
+
+  /// No description provided for @agendaAllDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'全天'**
+  String get agendaAllDay;
+
+  /// No description provided for @agendaSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get agendaSave;
+
+  /// No description provided for @agendaDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get agendaDelete;
+
+  /// No description provided for @agendaDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除「{p0}」'**
+  String agendaDeleted(Object p0);
+
+  /// No description provided for @agendaUndo.
+  ///
+  /// In zh, this message translates to:
+  /// **'撤销'**
+  String get agendaUndo;
+
+  /// No description provided for @agendaAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加'**
+  String get agendaAdd;
+
+  /// No description provided for @agendaEditDetails.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置详情'**
+  String get agendaEditDetails;
+
+  /// No description provided for @agendaQuickHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'明天下午3点 交实验报告'**
+  String get agendaQuickHint;
+
+  /// No description provided for @agendaLabReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'实验报告截止'**
+  String get agendaLabReport;
+
+  /// No description provided for @agendaLabPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预习截止'**
+  String get agendaLabPreview;
+
+  /// No description provided for @agendaLoadLabs.
+  ///
+  /// In zh, this message translates to:
+  /// **'获取实验截止日期'**
+  String get agendaLoadLabs;
+
+  /// No description provided for @agendaLabsLoaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已更新，共 {p0} 个实验截止日期'**
+  String agendaLabsLoaded(Object p0);
+
+  /// No description provided for @agendaShowTray.
+  ///
+  /// In zh, this message translates to:
+  /// **'在课表上方显示今日待办'**
+  String get agendaShowTray;
+
+  /// No description provided for @agendaTrayToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日 {p0} 项'**
+  String agendaTrayToday(Object p0);
+
+  /// No description provided for @agendaTrayOverdue.
+  ///
+  /// In zh, this message translates to:
+  /// **'逾期 {p0} 项'**
+  String agendaTrayOverdue(Object p0);
+
+  /// No description provided for @agendaTrayAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部日程'**
+  String get agendaTrayAll;
+
+  /// No description provided for @agendaTrayOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'展开今日待办'**
+  String get agendaTrayOpen;
+
+  /// No description provided for @agendaTrayClose.
+  ///
+  /// In zh, this message translates to:
+  /// **'收起今日待办'**
+  String get agendaTrayClose;
+
+  /// No description provided for @remindDeadlineTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'明天截止：{p0}'**
+  String remindDeadlineTitle(Object p0);
+
+  /// No description provided for @remindDeadlineSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程待办与实验截止提醒'**
+  String get remindDeadlineSwitch;
+
+  /// No description provided for @remindDeadlineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'截止前一天 20:00 提醒；日程任务按各自设定的时间提醒'**
+  String get remindDeadlineHint;
+
+  /// No description provided for @backupImportTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'日程任务也会换成备份里的 {p0} 条。'**
+  String backupImportTasks(Object p0);
+
+  /// No description provided for @featureWidgetsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'桌面小组件'**
+  String get featureWidgetsTitle;
+
+  /// No description provided for @featureWidgetsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'课表卡片和上课提醒'**
+  String get featureWidgetsSubtitle;
+
+  /// No description provided for @featureWidgetsBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加到桌面'**
+  String get featureWidgetsBadge;
+
+  /// No description provided for @roomOnMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'在地图上查看'**
+  String get roomOnMap;
+
+  /// No description provided for @roomPreviousWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一周'**
+  String get roomPreviousWeek;
+
+  /// No description provided for @roomNextWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一周'**
+  String get roomNextWeek;
+
+  /// No description provided for @roomWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'第{p0}周'**
+  String roomWeek(Object p0);
+
+  /// No description provided for @roomNoData.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务系统没有给出这间教室本周的安排'**
+  String get roomNoData;
+
+  /// No description provided for @roomHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点有课的格子看教师、周次和班级'**
+  String get roomHint;
+
+  /// No description provided for @roomWholeWeek.
+  ///
+  /// In zh, this message translates to:
+  /// **'整周课表'**
+  String get roomWholeWeek;
+
+  /// No description provided for @roomNotOnMap.
+  ///
+  /// In zh, this message translates to:
+  /// **'地图上没有标出{p0}'**
+  String roomNotOnMap(Object p0);
+
+  /// No description provided for @featureJobsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'就业信息'**
+  String get featureJobsTitle;
+
+  /// No description provided for @featureJobsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校就业网的招聘会与岗位'**
+  String get featureJobsSubtitle;
+
+  /// No description provided for @featureJobsBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'招聘会·宣讲会'**
+  String get featureJobsBadge;
+
+  /// No description provided for @jobsFairs.
+  ///
+  /// In zh, this message translates to:
+  /// **'招聘会'**
+  String get jobsFairs;
+
+  /// No description provided for @jobsTalks.
+  ///
+  /// In zh, this message translates to:
+  /// **'宣讲会'**
+  String get jobsTalks;
+
+  /// No description provided for @jobsPositions.
+  ///
+  /// In zh, this message translates to:
+  /// **'岗位'**
+  String get jobsPositions;
+
+  /// No description provided for @jobsNotices.
+  ///
+  /// In zh, this message translates to:
+  /// **'公告'**
+  String get jobsNotices;
+
+  /// No description provided for @studyRoomTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'研讨室预约'**
+  String get studyRoomTitle;
+
+  /// No description provided for @studyRoomSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'图书馆四到六楼，三人以上可约'**
+  String get studyRoomSubtitle;
+
+  /// No description provided for @studyRoomNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个系统有单独的账号：用户名是校园卡号，初始密码为空，登录后建议修改。打不开时请连接校园网。'**
+  String get studyRoomNote;
+
+  /// No description provided for @networkMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络通道'**
+  String get networkMode;
+
+  /// No description provided for @networkAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动'**
+  String get networkAuto;
+
+  /// No description provided for @networkAutoHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'连不上教务系统时改走 WebVPN'**
+  String get networkAutoHint;
+
+  /// No description provided for @networkDirect.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅直连'**
+  String get networkDirect;
+
+  /// No description provided for @networkDirectHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'始终直接访问学校'**
+  String get networkDirectHint;
+
+  /// No description provided for @networkWebVpn.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅 WebVPN'**
+  String get networkWebVpn;
+
+  /// No description provided for @networkWebVpnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'始终经过 webvpn.njust.edu.cn'**
+  String get networkWebVpnHint;
+
+  /// No description provided for @networkCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检测两条线路'**
+  String get networkCheck;
+
+  /// No description provided for @networkChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检测…'**
+  String get networkChecking;
+
+  /// No description provided for @networkNoAnswer.
+  ///
+  /// In zh, this message translates to:
+  /// **'无响应'**
+  String get networkNoAnswer;
+
+  /// No description provided for @networkAnswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'可用，{p0} 毫秒'**
+  String networkAnswered(Object p0);
+
+  /// No description provided for @courseDetailPlaceholder.
+  ///
+  /// In zh, this message translates to:
+  /// **'点一门课，在这里查看详情'**
+  String get courseDetailPlaceholder;
+
+  /// No description provided for @networkDirectRoute.
+  ///
+  /// In zh, this message translates to:
+  /// **'直连'**
+  String get networkDirectRoute;
+
+  /// No description provided for @dormPower.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍电费'**
+  String get dormPower;
+
+  /// No description provided for @dormPowerOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍电费 · {p0}'**
+  String dormPowerOf(Object p0);
+
+  /// No description provided for @dormPowerChoose.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择宿舍'**
+  String get dormPowerChoose;
+
+  /// No description provided for @dormPowerChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'更换宿舍'**
+  String get dormPowerChange;
+
+  /// No description provided for @dormPowerKwh.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 度'**
+  String dormPowerKwh(Object p0);
+
+  /// No description provided for @dormPowerYuan.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 元'**
+  String dormPowerYuan(Object p0);
+
+  /// No description provided for @dormPowerLoginHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后才能查询宿舍电费'**
+  String get dormPowerLoginHint;
+
+  /// No description provided for @dormPowerNoMeter.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有查到这间宿舍的电表'**
+  String get dormPowerNoMeter;
+
+  /// No description provided for @dormPowerLowTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍电量不足'**
+  String get dormPowerLowTitle;
+
+  /// No description provided for @dormPowerLowBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 还剩 {p1}，记得及时充值'**
+  String dormPowerLowBody(Object p0, Object p1);
+
+  /// No description provided for @dormPowerLowHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'电量不足，记得及时充值'**
+  String get dormPowerLowHint;
+
+  /// No description provided for @dormPowerMeterTime.
+  ///
+  /// In zh, this message translates to:
+  /// **'抄表时间 {p0}'**
+  String dormPowerMeterTime(Object p0);
+
+  /// No description provided for @dormBuilding.
+  ///
+  /// In zh, this message translates to:
+  /// **'楼栋'**
+  String get dormBuilding;
+
+  /// No description provided for @dormFloor.
+  ///
+  /// In zh, this message translates to:
+  /// **'楼层'**
+  String get dormFloor;
+
+  /// No description provided for @dormRoom.
+  ///
+  /// In zh, this message translates to:
+  /// **'房间'**
+  String get dormRoom;
+
+  /// No description provided for @dormNanjing.
+  ///
+  /// In zh, this message translates to:
+  /// **'南京校区'**
+  String get dormNanjing;
+
+  /// No description provided for @dormJiangyin.
+  ///
+  /// In zh, this message translates to:
+  /// **'江阴校区'**
+  String get dormJiangyin;
+
+  /// No description provided for @dormAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'宿舍号'**
+  String get dormAccount;
+
+  /// No description provided for @dormAccountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致'**
+  String get dormAccountHint;
+
+  /// No description provided for @dormPowerQuery.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询'**
+  String get dormPowerQuery;
+
+  /// No description provided for @dormPowerAlert.
+  ///
+  /// In zh, this message translates to:
+  /// **'低电量提醒'**
+  String get dormPowerAlert;
+
+  /// No description provided for @dormPowerAlertHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'低于 {p0} 时通知一次，充值后重新计'**
+  String dormPowerAlertHint(Object p0);
+
+  /// No description provided for @dormPowerNeedsSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开「后台自动同步」后才会提醒'**
+  String get dormPowerNeedsSync;
+
+  /// No description provided for @lostFoundPublish.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布'**
+  String get lostFoundPublish;
+
+  /// No description provided for @lostFoundPublishTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布失物招领'**
+  String get lostFoundPublishTitle;
+
+  /// No description provided for @lostFoundMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的发布'**
+  String get lostFoundMine;
+
+  /// No description provided for @lostFoundMineEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有发布过{p0}信息'**
+  String lostFoundMineEmpty(Object p0);
+
+  /// No description provided for @lostFoundFieldTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题'**
+  String get lostFoundFieldTitle;
+
+  /// No description provided for @lostFoundFieldType.
+  ///
+  /// In zh, this message translates to:
+  /// **'物品类型'**
+  String get lostFoundFieldType;
+
+  /// No description provided for @lostFoundFieldDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'物品描述'**
+  String get lostFoundFieldDescription;
+
+  /// No description provided for @lostFoundFieldPlace.
+  ///
+  /// In zh, this message translates to:
+  /// **'领取地点'**
+  String get lostFoundFieldPlace;
+
+  /// No description provided for @lostFoundPlaceDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'线下联系自取'**
+  String get lostFoundPlaceDefault;
+
+  /// No description provided for @lostFoundFieldName.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系人'**
+  String get lostFoundFieldName;
+
+  /// No description provided for @lostFoundFieldContactType.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系方式'**
+  String get lostFoundFieldContactType;
+
+  /// No description provided for @lostFoundFieldContact.
+  ///
+  /// In zh, this message translates to:
+  /// **'号码或账号'**
+  String get lostFoundFieldContact;
+
+  /// No description provided for @lostFoundFieldCardName.
+  ///
+  /// In zh, this message translates to:
+  /// **'证件上的姓名（选填）'**
+  String get lostFoundFieldCardName;
+
+  /// No description provided for @lostFoundFieldCardNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'证件号（选填，建议只写后四位）'**
+  String get lostFoundFieldCardNumber;
+
+  /// No description provided for @lostFoundRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写'**
+  String get lostFoundRequired;
+
+  /// No description provided for @lostFoundPublishHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布后全校师生都能看到联系方式。暂不支持配图，需要配图请到网页发布。'**
+  String get lostFoundPublishHint;
+
+  /// No description provided for @lostFoundPublishConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确认发布？'**
+  String get lostFoundPublishConfirm;
+
+  /// No description provided for @lostFoundPublishConfirmBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'「{p0}」和联系方式 {p1} 会公开给全校师生。'**
+  String lostFoundPublishConfirmBody(Object p0, Object p1);
+
+  /// No description provided for @lostFoundPublished.
+  ///
+  /// In zh, this message translates to:
+  /// **'已发布，可在「我的发布」里查看'**
+  String get lostFoundPublished;
+
+  /// No description provided for @lostFoundPublishFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校没有接受这次发布，请稍后再试或到网页发布'**
+  String get lostFoundPublishFailed;
+
+  /// No description provided for @lostFoundPublishUnclear.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的确认，请先到「我的发布」看看是否已经发布，以免重复'**
+  String get lostFoundPublishUnclear;
+
+  /// No description provided for @lostFoundDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除「{p0}」？'**
+  String lostFoundDeleteConfirm(Object p0);
+
+  /// No description provided for @lostFoundDeleteBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除后无法恢复。'**
+  String get lostFoundDeleteBody;
+
+  /// No description provided for @lostFoundDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除'**
+  String get lostFoundDeleted;
+
+  /// No description provided for @lostFoundDeleteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败，请稍后再试'**
+  String get lostFoundDeleteFailed;
 }
 
 class _AppLocalizationsDelegate

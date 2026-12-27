@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -6,10 +8,13 @@ import '../data/course_color_sets.dart';
 import '../data/schedule_time_format.dart';
 import '../l10n/l10n.dart';
 import '../models/course_block_data.dart';
+import '../models/app_settings.dart';
 import '../models/exam_entry.dart';
 import '../utils/live_clock.dart';
+import '../utils/wide_layout.dart';
 import '../viewmodels/login_view_model.dart';
 import '../viewmodels/schedule_view_model.dart';
+import '../widgets/agenda_tray.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/course_detail_sheet.dart';
 import '../widgets/donate_action_button.dart';
@@ -20,6 +25,7 @@ import '../widgets/schedule_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/sync_diff_sheet.dart';
 import '../widgets/week_selector.dart';
+import 'agenda_page.dart';
 import 'custom_courses_page.dart';
 import 'login_page.dart';
 import 'schedule_fullscreen_page.dart';
@@ -36,6 +42,30 @@ class _SchedulePageState extends State<SchedulePage> {
   PageController? _pageController;
   String? _presentedDiffId;
   LoginViewModel? _loginVm;
+
+  /// What the column beside a wide timetable shows.
+  ({List<CourseBlockData> courses, int week})? _detail;
+
+  /// Whether the timetable still has [course] as it was: a sync or an edit
+  /// elsewhere replaces it.
+  static bool _isCurrent(
+    ScheduleViewModel scheduleVm,
+    CourseBlockData course,
+    int week,
+  ) {
+    // The view of the whole semester leaves out changes of single weeks.
+    final shown = scheduleVm.isSemesterView
+        ? scheduleVm.allBaseCourses
+        : scheduleVm.coursesForWeek(week, includeInactive: true);
+    return shown.any(
+      (other) =>
+          identical(other, course) ||
+          // Moved and added classes are made anew each time.
+          course.id.contains(RegExp('#move_|^add_')) &&
+              other.id == course.id &&
+              jsonEncode(other.toJson()) == jsonEncode(course.toJson()),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -151,6 +181,7 @@ class _SchedulePageState extends State<SchedulePage> {
         settingsVm,
         examsVm,
         notesVm,
+        controller.agendaViewModel,
         liveClock,
       ]),
       builder: (context, _) {
@@ -392,6 +423,9 @@ class _SchedulePageState extends State<SchedulePage> {
                         totalWeeks: totalWeeks,
                       );
                       break;
+                    case 'agenda':
+                      AgendaPage.open(context);
+                      break;
                     case 'custom':
                       Navigator.push(
                         context,
@@ -445,6 +479,15 @@ class _SchedulePageState extends State<SchedulePage> {
                     child: ListTile(
                       leading: Icon(Icons.calendar_month_outlined),
                       title: Text(context.l10n.scheduleViewByDate),
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'agenda',
+                    child: ListTile(
+                      leading: const Icon(Icons.checklist_rounded),
+                      title: Text(context.l10n.featureAgendaTitle),
                       contentPadding: EdgeInsets.zero,
                       dense: true,
                     ),
@@ -519,7 +562,7 @@ class _SchedulePageState extends State<SchedulePage> {
               ),
             ],
           ),
-          body: Stack(
+          body: _withDetailColumn(context, Stack(
             children: [
               Column(
                 children: [
@@ -538,6 +581,19 @@ class _SchedulePageState extends State<SchedulePage> {
                                 scheduleVm.selectWeek(w, totalWeeks: totalWeeks),
                           ),
                   ),
+                  if (settings.showAgendaTray)
+                    AnimatedSize(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.topCenter,
+                      child: scheduleVm.isSemesterView
+                          ? const SizedBox(width: double.infinity)
+                          : AgendaTray(
+                              agenda: controller.agenda,
+                              now: now,
+                              liquidGlass: settings.liquidGlass,
+                            ),
+                    ),
                   Expanded(
                     // Tapping blank space cycles day / week / semester view;
                     // courses, exams and headers claim their own taps first.
@@ -583,6 +639,9 @@ class _SchedulePageState extends State<SchedulePage> {
                                   selectedWeek: week,
                                   semesterStartDate: effectiveStart,
                                   slotHeight: settings.rowHeightMode.slotHeight,
+                                  fitsScreen:
+                                      settings.rowHeightMode == ScheduleRowHeightMode.fit,
+                                  pinnedCourses: settings.pinnedCourses,
                                   showWeekend: settings.showWeekend,
                                   showNonCurrentWeek:
                                       settings.showNonCurrentWeek,
@@ -612,6 +671,9 @@ class _SchedulePageState extends State<SchedulePage> {
                               semesterStartDate: effectiveStart,
                               isSemesterOverview: true,
                               slotHeight: settings.rowHeightMode.slotHeight,
+                              fitsScreen:
+                                  settings.rowHeightMode == ScheduleRowHeightMode.fit,
+                              pinnedCourses: settings.pinnedCourses,
                               showWeekend: settings.showWeekend,
                               showNonCurrentWeek: true,
                               showEndTime: settings.showSectionEndTime,
@@ -635,9 +697,64 @@ class _SchedulePageState extends State<SchedulePage> {
                 ],
               ),
             ],
-          ),
+          )),
         );
       },
+    );
+  }
+
+  Widget _withDetailColumn(BuildContext context, Widget timetable) {
+    final wide = isWideLayout(context);
+    final controller = AppScope.of(context);
+    final shown = _detail;
+    final detail = shown != null &&
+            shown.courses.every(
+              (c) => _isCurrent(controller.scheduleViewModel, c, shown.week),
+            )
+        ? shown
+        : null;
+    final scheme = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        // Always first, so that turning the tablet keeps its state.
+        Expanded(child: timetable),
+        if (wide)
+          SizedBox(
+            key: const ValueKey('course_detail_column'),
+            width: 340,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(4, 8, 12, 12),
+              child: LiquidGlassCard(
+                enabled: controller.settingsViewModel.settings.liquidGlass,
+                child: detail == null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(
+                            context.l10n.courseDetailPlaceholder,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      )
+                    : Align(
+                        alignment: Alignment.topCenter,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 14),
+                          child: CourseDetailSheet(
+                            coursesAtSlot: detail.courses,
+                            selectedWeek: detail.week,
+                            onEditCustom: _editCustom,
+                            onClose: () {
+                              if (mounted) setState(() => _detail = null);
+                            },
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -1357,20 +1474,24 @@ class _SchedulePageState extends State<SchedulePage> {
     List<CourseBlockData> group,
     int week,
   ) {
+    if (isWideLayout(context)) {
+      setState(() => _detail = (courses: group, week: week));
+      return;
+    }
     CourseDetailSheet.show(
       context,
       coursesAtSlot: group,
       selectedWeek: week,
-      onEditCustom: (course) {
-        Navigator.push(
-          context,
-          MaterialPageRoute<void>(
-            builder: (_) => CustomCoursesPage(initialEditCourse: course),
-          ),
-        );
-      },
+      onEditCustom: _editCustom,
     );
   }
+
+  void _editCustom(CourseBlockData course) => Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+          builder: (_) => CustomCoursesPage(initialEditCourse: course),
+        ),
+      );
 }
 
 /// Day-view horizontal swipe: follows the finger and commits on either

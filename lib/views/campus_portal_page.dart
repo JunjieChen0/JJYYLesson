@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
 import '../data/app_type_scale.dart';
+import '../models/app_settings.dart';
 import '../services/campus_pan_client_config.dart';
 import '../services/pan_download_service.dart';
 import '../services/student_affairs_service.dart';
@@ -173,12 +174,20 @@ String _portalUrl(_PortalEntry entry, {required bool useWebVpn}) {
   return WebVpnService.toWebVpnUri(Uri.parse(entry.url)).toString();
 }
 
+/// Chosen by the user, or found to be needed.
+bool _usesWebVpn(BuildContext context) {
+  final controller = AppScope.of(context);
+  return switch (controller.settingsViewModel.settings.networkMode) {
+    NetworkMode.auto => controller.session.useWebVpn,
+    final mode => mode == NetworkMode.webVpn,
+  };
+}
+
 /// The school websites of the directory, for the search on the tools page,
 /// which has entries of its own for those the app shows itself.
 List<FeatureSearchEntry> portalSearchEntries(BuildContext context) {
   final l10n = context.l10n;
-  final useWebVpn =
-      AppScope.of(context).settingsViewModel.settings.useWebVpn;
+  final useWebVpn = _usesWebVpn(context);
   return [
     for (final entry in _portalEntries(l10n))
       if (entry.id != 'xg' && entry.id != 'pan')
@@ -416,8 +425,7 @@ class _CampusPortalPageState extends State<CampusPortalPage> {
     super.didChangeDependencies();
     if (_initialized) return;
     _initialized = true;
-    final settings = AppScope.of(context).settingsViewModel.settings;
-    _useWebVpnMode = settings.useWebVpn;
+    _useWebVpnMode = _usesWebVpn(context);
     _loadFavorites();
   }
 

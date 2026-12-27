@@ -253,4 +253,135 @@ void main() {
       expect(find.textContaining('原版导览图'), findsOneWidget);
     },
   );
+
+  group('opened for a classroom', () {
+    Future<void> open(
+      WidgetTester tester,
+      String classroom, {
+      bool inJiangyin = false,
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      final bundle = await _loadRealVectorBundle(tester);
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: MaterialApp(
+            home: CampusMapPage(
+              initialBundle: bundle,
+              classroom: classroom,
+              classroomInJiangyin: inJiangyin,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    for (final (room, inJiangyin, building) in [
+      ('IV-B205', false, '第四教学楼'),
+      ('I-106', false, '第一教学楼'),
+      ('江阴致理A108', true, '致理楼'),
+    ]) {
+      testWidgets('$room is found in $building', (tester) async {
+        await open(tester, room, inJiangyin: inJiangyin);
+        expect(find.text(building), findsWidgets);
+        expect(find.byTooltip('关闭详情'), findsOneWidget);
+      });
+    }
+
+    testWidgets('a room it does not know is reported', (tester) async {
+      await open(tester, '专业教室9');
+      expect(find.text('地图上没有标出专业教室9'), findsOneWidget);
+      expect(find.byTooltip('关闭详情'), findsNothing);
+    });
+  });
+
+  group('opened from a sports course', () {
+    Future<void> open(
+      WidgetTester tester, {
+      required String venue,
+      String otherClassroom = '',
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      final bundle = await _loadRealVectorBundle(tester);
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+      await controller.scheduleViewModel.setSchedule(
+        ScheduleResult(
+          semester: '2026-2027-1',
+          courses: [
+            CourseBlockData(
+              id: 'other',
+              name: '编译原理',
+              weekday: 1,
+              startSection: 1,
+              endSection: 2,
+              weekSpec: WeekSpec.parse('1-16(周)'),
+              classroom: otherClassroom,
+            ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: MaterialApp(
+            home: CampusMapPage(initialBundle: bundle, sportsVenue: venue),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    CampusVectorMapPainter painter(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<CampusVectorMapPainter>()
+        .first;
+
+    testWidgets('it zooms in on the venue', (tester) async {
+      await open(tester, venue: '体育中心二楼');
+      expect(find.textContaining('承办室内体育课'), findsOneWidget);
+      expect(painter(tester).zoomScale, greaterThan(2));
+    });
+
+    testWidgets('it does so too when the map still has to load', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = await AppController.create(loadAssets: false);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(home: CampusMapPage(sportsVenue: '体育中心')),
+        ),
+      );
+      for (var i = 0; i < 40 && find.byType(SegmentedButton<int>).evaluate().isNotEmpty && find.textContaining('承办室内体育课').evaluate().isEmpty; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await tester.pumpAndSettle();
+      expect(find.textContaining('承办室内体育课'), findsOneWidget);
+      expect(painter(tester).zoomScale, greaterThan(2));
+    });
+
+    testWidgets('it picks the campus of the other courses', (tester) async {
+      await open(tester, venue: '游泳馆', otherClassroom: '格物楼A101');
+      expect(find.textContaining('体育馆南侧'), findsOneWidget);
+    });
+
+    testWidgets('an unknown venue shows all sports grounds', (tester) async {
+      await open(tester, venue: '');
+      final sports = tester
+          .widgetList<FilterChip>(find.byType(FilterChip))
+          .where((chip) => chip.selected);
+      expect(sports, hasLength(1));
+      expect(tester.takeException(), isNull);
+    });
+  });
 }

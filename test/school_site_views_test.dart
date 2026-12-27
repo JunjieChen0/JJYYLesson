@@ -4,8 +4,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/models/agenda_models.dart';
 import 'package:njust_schedule/services/njust_session.dart';
 import 'package:njust_schedule/services/pan_download_service.dart';
+import 'package:njust_schedule/views/agenda_page.dart';
 import 'package:njust_schedule/views/innovation_page.dart';
 import 'package:njust_schedule/views/lab_action_pages.dart';
 import 'package:njust_schedule/views/lab_page.dart';
@@ -116,6 +118,41 @@ void main() {
       expect(find.text('乙课实验'), findsOneWidget);
       expect(find.text('示例实验一'), findsNothing);
       expect(server.requestsTo(_tasks), hasLength(2));
+    });
+
+    testWidgets('keeps the deadlines of the current term', (tester) async {
+      final controller = await open(tester, const LabPage());
+      List<String> deadlines() => [
+            for (final lab in controller.agendaViewModel.labs)
+              '${lab.course} ${lab.name} ${agendaDayKey(lab.due)}',
+          ];
+      expect(deadlines(), [
+        '示例课程甲 示例实验一 2026-12-29',
+        '示例课程甲 示例实验一 2027-01-06',
+      ]);
+      final kept = deadlines();
+      await tap(tester, '2026-2027-1夏秋学期');
+      await tap(tester, '2025-2026春季学期');
+      expect(deadlines(), kept);
+    });
+
+    testWidgets('the agenda asks for all courses', (tester) async {
+      final controller = await open(tester, const AgendaPage());
+      await tester.tap(find.byKey(const ValueKey('agenda_load_labs')));
+      await tester.pumpAndSettle();
+      expect(server.requestsTo(_tasks), hasLength(2));
+      expect(
+        {for (final lab in controller.agendaViewModel.labs) lab.course},
+        contains('示例课程甲'),
+      );
+      expect(find.textContaining('个实验截止日期'), findsOneWidget);
+
+      server.pages[_tasks] = (_) => 'broken';
+      final kept = controller.agendaViewModel.labs.length;
+      await tester.tap(find.byKey(const ValueKey('agenda_load_labs')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('页面格式有变化'), findsOneWidget);
+      expect(controller.agendaViewModel.labs, hasLength(kept));
     });
 
     testWidgets('switches the term', (tester) async {

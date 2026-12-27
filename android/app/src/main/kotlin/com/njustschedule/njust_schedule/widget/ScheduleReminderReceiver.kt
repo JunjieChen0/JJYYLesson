@@ -67,6 +67,8 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
         private const val CHANNEL_DIFF_ALERT = "jjyy_schedule_diff"
         private const val CHANNEL_SYNC_STATUS = "jjyy_bg_sync_status"
         private const val CHANNEL_LIBRARY_ALERT = "jjyy_library_due"
+        private const val CHANNEL_AGENDA = "jjyy_agenda_reminder"
+        private const val CHANNEL_POWER = "jjyy_dorm_power"
 
         /**
          * One alarm covers every reminder due since [firstTriggerMs]: those for
@@ -225,6 +227,8 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                 "diff" -> CHANNEL_DIFF_ALERT
                 "sync_status" -> CHANNEL_SYNC_STATUS
                 "library" -> CHANNEL_LIBRARY_ALERT
+                "agenda" -> CHANNEL_AGENDA
+                "power" -> CHANNEL_POWER
                 else -> CHANNEL_COURSE
             }
             val contentIntent = WidgetUpdater.buildLaunchAppIntent(
@@ -313,6 +317,24 @@ class ScheduleReminderReceiver : BroadcastReceiver() {
                     NotificationManager.IMPORTANCE_DEFAULT,
                 ).apply {
                     description = lc.getString(R.string.ch_library_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_AGENDA,
+                    lc.getString(R.string.ch_agenda_name),
+                    NotificationManager.IMPORTANCE_HIGH,
+                ).apply {
+                    description = lc.getString(R.string.ch_agenda_desc)
+                },
+            )
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_POWER,
+                    lc.getString(R.string.ch_power_name),
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = lc.getString(R.string.ch_power_desc)
                 },
             )
         }

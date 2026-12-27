@@ -151,3 +151,53 @@ class LostFoundPageResult {
 
   bool get hasMore => pageNumber * pageSize < total;
 }
+
+/// What the user is about to post.
+class LostFoundDraft {
+  const LostFoundDraft({
+    required this.postType,
+    required this.title,
+    required this.categoryId,
+    required this.description,
+    required this.contactName,
+    required this.contactType,
+    required this.contact,
+    this.place = '',
+    this.cardName = '',
+    this.cardNumber = '',
+  });
+
+  static const List<String> contactTypes = [
+    'LXFS_SJ',
+    'LXFS_WX',
+    'LXFS_QQ',
+    'LXFS_YX',
+  ];
+  static const Set<String> _cards = {'WP_YKT', 'WP_XSZ', 'WP_SFZ'};
+
+  /// Whether [categoryId] is a card with a name and number on it.
+  static bool isCard(String categoryId) => _cards.contains(categoryId);
+
+  final LostFoundPostType postType;
+  final String title;
+  final String categoryId;
+  final String description;
+  final String contactName;
+  final String contactType;
+  final String contact;
+  final String place;
+  final String cardName;
+  final String cardNumber;
+
+  /// Under the names of the school's form.
+  Map<String, String> toFields() => {
+        'BT': title,
+        'WPLX': categoryId,
+        'LXRXM': contactName,
+        'LXFSLX': contactType,
+        'LXFS': contact,
+        'WPMS': description,
+        if (postType == LostFoundPostType.found) 'LQDD': place,
+        if (isCard(categoryId)) ...{'KPXM': cardName, 'KPHM': cardNumber},
+      };
+}

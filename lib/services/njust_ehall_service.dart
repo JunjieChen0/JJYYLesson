@@ -69,7 +69,8 @@ class NjustEhallService {
     return lower.contains('id="pwdfromid"') ||
         lower.contains('id="casloginform"') ||
         body.contains('<title>统一身份认证') ||
-        (lower.contains('authserver') && lower.contains('pwdencryptsalt'));
+        (lower.contains('authserver') && lower.contains('pwdencryptsalt')) ||
+        lower.contains('wengine-auth');
   }
 
   static bool _isImageBytes(Uint8List bytes) {
@@ -509,6 +510,114 @@ class NjustEhallService {
       pageNumber: pageNumber,
       pageSize: pageSize,
     );
+  }
+
+  /// What the user has posted.
+  Future<LostFoundPageResult> fetchMyItems({
+    required LostFoundPostType postType,
+    int pageNumber = 1,
+    int pageSize = 15,
+  }) async {
+    await ensureSwzlSession();
+    final decoded = await _postSwzlJson(
+      _swzl('api/getMyItemPagination.do'),
+      {
+        // Unlike everywhere else, this list calls lost items “xw”.
+        'type': postType == LostFoundPostType.found ? 'zl' : 'xw',
+        'pageNumber': '$pageNumber',
+        'pageSize': '$pageSize',
+      },
+      refererUri: swzlMobileIndexUri,
+    );
+    final payload = _extractListPayload(decoded);
+    if (payload == null) throw FormatException(appL10n.svcEhall15);
+    return _buildPageResult(
+      rawItems: payload.rows,
+      total: payload.total ?? payload.rows.length,
+      postType: postType,
+      pageNumber: pageNumber,
+      pageSize: pageSize,
+    );
+  }
+
+  /// Whether the school has deleted the user's [item].
+  Future<bool> deleteMyItem(LostFoundItem item) async {
+    await ensureSwzlSession();
+    final result = await _sendGet(
+      _swzl('api/itemRemoveByWid.do').replace(
+        queryParameters: {'WID': item.wid, 'type': item.postType.apiValue},
+      ),
+      headers: _ajaxHeaders(swzlMobileIndexUri),
+    );
+    final body = NjustSession.decodeResponseBytes(
+      result.response.bodyBytes,
+      contentType: result.response.headers['content-type'],
+    );
+    if (_looksLikeCasLogin(body)) throw IdsLoginException(appL10n.svcEhall10);
+    return switch (_tryDecode(body)) {
+      {'success': final Object success} => '$success' == 'true',
+      _ => false,
+    };
+  }
+
+  /// The name the school has for the user. Opens the pages that publishing
+  /// needs, so nothing has to be repeated when the post is sent.
+  Future<String> preparePublishing() async {
+    // The session may have ended while the post was being written.
+    _pcSessionWarmed = false;
+    await ensureSwzlSession(force: true);
+    await _ensurePcSwzlSession();
+    final decoded = await _postSwzlJson(
+      _swzl('sys/itservicecommon/api/getUserDetails.do', isShared: true),
+      const {},
+      refererUri: swzlPcIndexUri,
+    );
+    return switch (decoded) {
+      {'userName': final Object name} => '$name',
+      _ => '',
+    };
+  }
+
+  /// Sends [draft] once. True when the school confirms it, false when it
+  /// refuses, null when the answer says neither.
+  Future<bool?> publish(LostFoundDraft draft) async {
+    final isFound = draft.postType == LostFoundPostType.found;
+    final result = await session.postEncodedFormResponse(
+      _swzl(
+        isFound
+            ? 'modelpage/swzlxxgl/zl_insert.do'
+            : 'modelpage/xwxxgl/xwxx_insert.do',
+      ),
+      Uri(queryParameters: draft.toFields()).query,
+      headers: _ajaxHeaders(swzlPcIndexUri),
+      bypassWebVpn: !_useWebVpnForEhall,
+    );
+    final status = result.response.statusCode;
+    // After an error of the server the post may be there all the same.
+    if (result.redirectCount > 0 || status >= 500) return null;
+    if (status != 200) return false;
+    return switch (_tryDecode(
+      NjustSession.decodeResponseBytes(
+        result.response.bodyBytes,
+        contentType: result.response.headers['content-type'],
+      ),
+    )) {
+      {'code': final Object code} => '$code' == '0',
+      _ => null,
+    };
+  }
+
+  static Uri _swzl(String path, {bool isShared = false}) => Uri.parse(
+        'https://ehall.njust.edu.cn/publicappnew/'
+        '${isShared ? '' : 'sys/swzlxt/'}$path',
+      );
+
+  static Object? _tryDecode(String body) {
+    try {
+      return jsonDecode(body);
+    } on FormatException {
+      return null;
+    }
   }
 
   /// Fetches full item detail (`api/getItemDetailById.do` with `zl_select.do`/`xwxx_select.do` fallback)

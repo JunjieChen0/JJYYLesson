@@ -12,6 +12,42 @@ class BuildingOption {
   final String name;
 }
 
+/// The building a classroom is in, judged by its name, or null.
+BuildingOption? buildingOfRoom(String room, List<BuildingOption> buildings) {
+  // The school writes the numerals both as one character and as letters.
+  String plain(String text) => text
+      .replaceAll(RegExp(r'\s'), '')
+      .toUpperCase()
+      .replaceAll('Ⅳ', 'IV')
+      .replaceAll('Ⅲ', 'III')
+      .replaceAll('Ⅱ', 'II')
+      .replaceAll('Ⅰ', 'I');
+  // Rooms go without the 楼 of their building: 江阴格物B201 in 格物楼B.
+  final name = plain(room).replaceAll('楼', '');
+  // First with its wing, such as 楼A, then without. The longest name wins, as
+  // one may be part of another.
+  for (final ending in [r'^江阴|教学楼$', r'^江阴|教学楼$|楼[A-Z]?$']) {
+    BuildingOption? found;
+    var length = 0;
+    for (final building in buildings) {
+      final key = plain(building.name)
+          .replaceAll(RegExp(ending), '')
+          .replaceAll('楼', '');
+      if (key.length <= length) continue;
+      final isNumeral = RegExp(r'^[IV]+$').hasMatch(key);
+      if (isNumeral ? name.startsWith('$key-') : name.contains(key)) {
+        found = building;
+        length = key.length;
+      }
+    }
+    if (found != null) return found;
+  }
+  return null;
+}
+
+/// One room by weekday (1..7). Empty if the school lists no such room.
+typedef ClassroomWeek = Map<int, ClassroomStatus>;
+
 class ClassroomQueryMeta {
   const ClassroomQueryMeta({
     required this.semesters,

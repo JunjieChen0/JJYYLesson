@@ -10,6 +10,7 @@ import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/services/onboarding_service.dart';
 import 'package:njust_schedule/views/donate_page.dart';
+import 'package:njust_schedule/views/settings_page.dart';
 import 'package:njust_schedule/widgets/local_background_image_io.dart' as io;
 import 'package:njust_schedule/widgets/local_background_image_stub.dart' as web;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -99,7 +100,12 @@ void main() {
       await tester.scrollUntilVisible(
         find.text('选择背景图片'),
         200,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find
+            .descendant(
+              of: find.byType(SettingsPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       expect(find.text('已设置'), findsOneWidget);
       expect(find.textContaining('picked.png'), findsNothing);

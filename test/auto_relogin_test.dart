@@ -471,6 +471,8 @@ void main() {
           executions.add(req.bodyFields['execution']);
           throw http.ClientException('offline');
         }
+        // Finding out the route.
+        if (req.method == 'HEAD') return http.Response('', 200);
         forms++;
         return http.Response.bytes(
           utf8.encode(_casForm(execution: 'e$forms')),

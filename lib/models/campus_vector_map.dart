@@ -293,7 +293,7 @@ class CampusVectorMap {
     for (final course in courses) {
       final room = course.classroom.trim();
       if (room.isEmpty) continue;
-      final poi = _matchClassroomToPoi(room);
+      final poi = poiForClassroom(room);
       if (poi == null) continue;
       final list = matched.putIfAbsent(poi.id, () => []);
       final alreadyPresent = list.any(
@@ -307,7 +307,7 @@ class CampusVectorMap {
     return matched;
   }
 
-  CampusPoi? _matchClassroomToPoi(String classroom) {
+  CampusPoi? poiForClassroom(String classroom) {
     final lower = classroom
         .toLowerCase()
         .replaceAll(' ', '')
@@ -317,7 +317,8 @@ class CampusVectorMap {
         .replaceAll('ⅰ', '一工')
         .replaceAll('iv-', '四工')
         .replaceAll('iii-', '三工')
-        .replaceAll('ii-', '二工');
+        .replaceAll('ii-', '二工')
+        .replaceAll(RegExp('^i-'), '一工');
     for (final poi in pois) {
       if (poi.category != CampusPoiCategory.academic &&
           poi.category != CampusPoiCategory.sports) {

@@ -83,7 +83,10 @@ class _WechatLoginPageState extends State<WechatLoginPage>
       _stage = _Stage.loading;
       _error = null;
     });
-    final session = AppScope.of(context).loginViewModel.createQrSession();
+    final session = await AppScope.of(context)
+        .loginViewModel
+        .createQrSession(resumed: resumed?.request);
+    if (!mounted) return;
     try {
       if (resumed != null) {
         session.cookieJar.loadFromJsonString(resumed.cookies);
@@ -170,6 +173,7 @@ class _WechatLoginPageState extends State<WechatLoginPage>
         _fail(loginVm.errorMessage);
       }
     } catch (e) {
+      loginVm.doubtRoute(e);
       session.log.error('IDS', '微信登录失败: $e');
       _fail(e is IdsLoginException ? e.message : null);
     }

@@ -41,7 +41,7 @@ void main() {
               ],
               selectedWeek: 1,
               semesterStartDate: DateTime(2026, 12, 7),
-              slotHeight: AppSettings.fixedRowHeightMode.slotHeight,
+              slotHeight: AppSettings.defaultRowHeightMode.slotHeight,
               showWeekend: true,
               showNonCurrentWeek: false,
               showEndTime: true,

@@ -1862,12 +1862,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login14 => 'Enable background sync (Keystore hardware encryption)';
 
   @override
-  String get login13 => 'Connects via webvpn.njust.edu.cn (AES-CFB)';
-
-  @override
-  String get login12 => 'Use WebVPN off campus';
-
-  @override
   String get login11 => 'Tap the image on the left to refresh it';
 
   @override
@@ -2593,10 +2587,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard51 =>
-      'Convert between campus URLs and WebVPN addresses, open 12 common systems directly, call emergency numbers for both campuses, and browse Smart NJUST lost & found.';
+      'Convert between campus URLs and WebVPN addresses, open 12 common systems directly, and call emergency numbers for both campuses. Browse and post lost & found items, see your dorm electricity in the balance card, and find job fairs and study rooms.';
 
   @override
-  String get onboard50 => 'Service directory and lost & found';
+  String get onboard50 =>
+      'Service directory, lost & found and dorm electricity';
 
   @override
   String get onboard49 =>
@@ -2607,7 +2602,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard47 =>
-      'Zoomable vector maps of both campuses that can locate your classroom; a calendar with lunar dates, solar terms and holidays; free classrooms filterable by period.';
+      'Zoomable vector maps of both campuses that can locate your classroom; a calendar with lunar dates, solar terms and holidays; free classrooms filterable by period, with the whole week of each room.';
 
   @override
   String get onboard46 => 'Campus maps, calendar and free classrooms';
@@ -2627,7 +2622,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard41 =>
-      'Reminders 10–30 minutes before class (can be turned off per course; cancelled weeks are skipped); a heads-up at 20:00 the day before an exam, and another before it starts with your room and seat.';
+      'Reminders 10–30 minutes before class (can be turned off per course; cancelled weeks are skipped); a heads-up at 20:00 the day before an exam, and another before it starts with your room and seat. Agenda tasks can remind you too.';
 
   @override
   String get onboard40 => 'Class and exam reminders';
@@ -2695,7 +2690,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard21 =>
-      'Open a course to save the teacher\'s email, copy the group number or add homework deadlines; export the schedule as a long image or a 9:20 lock-screen wallpaper.';
+      'Open a course to save the teacher\'s email, copy the group number or add homework deadlines. The agenda gathers tasks, exams and lab deadlines, added with a single sentence. Export the schedule as a long image or a 9:20 lock-screen wallpaper.';
 
   @override
   String get onboard20 => 'Course notes, homework deadlines and export';
@@ -2743,7 +2738,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard7 =>
-      'No separate VPN client needed. Switch to WebVPN mode off campus to check free classrooms, the calendar and lost & found.';
+      'No separate VPN client needed. When the academic system does not answer, the app uses WebVPN by itself; Network route lets you fix one way.';
 
   @override
   String get onboard6 => 'WebVPN off campus';
@@ -6788,4 +6783,482 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exactAlarmPromptLater => 'Not now';
+
+  @override
+  String get rowHeightFit => 'Fit screen';
+
+  @override
+  String get settingsRowHeight => 'Row height';
+
+  @override
+  String get courseShowOnTop => 'Show this course when times overlap';
+
+  @override
+  String get courseSportsVenue => 'Find the venue on the map';
+
+  @override
+  String get settingsSearchHint => 'Search settings';
+
+  @override
+  String get settingsSearchEmpty => 'No matching settings';
+
+  @override
+  String get screenshotHint =>
+      'This screenshot may show your grades or student ID. Cover them before sharing.';
+
+  @override
+  String get backupOpenFailed =>
+      'Could not open this backup. Restore it from Sync & backup instead.';
+
+  @override
+  String get backupOpenDemo => 'Leave demo mode first to restore a backup.';
+
+  @override
+  String get featureAgendaTitle => 'Agenda & to-dos';
+
+  @override
+  String get featureAgendaSubtitle => 'Tasks, exams and deadlines';
+
+  @override
+  String get featureAgendaBadge => 'Quick add';
+
+  @override
+  String get agendaTomorrow => 'Tomorrow';
+
+  @override
+  String get agendaViewDay => 'Day';
+
+  @override
+  String get agendaViewWeek => 'Week';
+
+  @override
+  String get agendaViewMonth => 'Month';
+
+  @override
+  String agendaMonth(Object p0, Object p1) {
+    return '$p1/$p0';
+  }
+
+  @override
+  String get agendaPrevious => 'Previous';
+
+  @override
+  String get agendaNext => 'Next';
+
+  @override
+  String get agendaOverdue => 'Overdue';
+
+  @override
+  String get agendaUndated => 'Course to-dos without a date';
+
+  @override
+  String get agendaNothing => 'Nothing planned';
+
+  @override
+  String get agendaRepeatLabel => 'Repeat';
+
+  @override
+  String get agendaRepeatNone => 'Once';
+
+  @override
+  String get agendaRepeatDaily => 'Every day';
+
+  @override
+  String get agendaRepeatWeekly => 'Every week';
+
+  @override
+  String get agendaRepeatBiweekly => 'Every other week';
+
+  @override
+  String get agendaRemindLabel => 'Reminder';
+
+  @override
+  String get agendaRemindNone => 'None';
+
+  @override
+  String get agendaRemindOnTime => 'On time';
+
+  @override
+  String get agendaRemindSameDay => 'Same day';
+
+  @override
+  String agendaRemindMinutes(Object p0) {
+    return '$p0 min before';
+  }
+
+  @override
+  String agendaRemindHours(Object p0) {
+    return '$p0 h before';
+  }
+
+  @override
+  String agendaRemindDays(Object p0) {
+    return '$p0 d before';
+  }
+
+  @override
+  String get agendaExactAlarmHint =>
+      'Without the exact alarm permission reminders may be late';
+
+  @override
+  String get agendaTitleLabel => 'What to do';
+
+  @override
+  String get agendaNoteLabel => 'Note';
+
+  @override
+  String get agendaAllDay => 'All day';
+
+  @override
+  String get agendaSave => 'Save';
+
+  @override
+  String get agendaDelete => 'Delete';
+
+  @override
+  String agendaDeleted(Object p0) {
+    return 'Deleted “$p0”';
+  }
+
+  @override
+  String get agendaUndo => 'Undo';
+
+  @override
+  String get agendaAdd => 'Add';
+
+  @override
+  String get agendaEditDetails => 'Details';
+
+  @override
+  String get agendaQuickHint => 'Essay by Friday 5pm';
+
+  @override
+  String get agendaLabReport => 'Report due';
+
+  @override
+  String get agendaLabPreview => 'Preview due';
+
+  @override
+  String get agendaLoadLabs => 'Get lab deadlines';
+
+  @override
+  String agendaLabsLoaded(Object p0) {
+    return 'Updated: $p0 lab deadlines';
+  }
+
+  @override
+  String get agendaShowTray => 'Show today’s to-dos above the timetable';
+
+  @override
+  String agendaTrayToday(Object p0) {
+    return '$p0 today';
+  }
+
+  @override
+  String agendaTrayOverdue(Object p0) {
+    return '$p0 overdue';
+  }
+
+  @override
+  String get agendaTrayAll => 'Open agenda';
+
+  @override
+  String get agendaTrayOpen => 'Show today’s to-dos';
+
+  @override
+  String get agendaTrayClose => 'Hide today’s to-dos';
+
+  @override
+  String remindDeadlineTitle(Object p0) {
+    return 'Due tomorrow: $p0';
+  }
+
+  @override
+  String get remindDeadlineSwitch => 'To-do and lab deadlines';
+
+  @override
+  String get remindDeadlineHint =>
+      'At 20:00 the day before. Agenda tasks have their own reminder times.';
+
+  @override
+  String backupImportTasks(Object p0) {
+    return 'Your agenda tasks will be replaced by the $p0 in the backup.';
+  }
+
+  @override
+  String get featureWidgetsTitle => 'Home widgets';
+
+  @override
+  String get featureWidgetsSubtitle => 'Timetable cards and reminders';
+
+  @override
+  String get featureWidgetsBadge => 'Add to home';
+
+  @override
+  String get roomOnMap => 'Show on map';
+
+  @override
+  String get roomPreviousWeek => 'Previous week';
+
+  @override
+  String get roomNextWeek => 'Next week';
+
+  @override
+  String roomWeek(Object p0) {
+    return 'Week $p0';
+  }
+
+  @override
+  String get roomNoData =>
+      'The school system has no timetable for this room this week';
+
+  @override
+  String get roomHint => 'Tap a class to see its teacher, weeks and groups';
+
+  @override
+  String get roomWholeWeek => 'Whole week';
+
+  @override
+  String roomNotOnMap(Object p0) {
+    return '$p0 is not marked on the map';
+  }
+
+  @override
+  String get featureJobsTitle => 'Jobs';
+
+  @override
+  String get featureJobsSubtitle => 'Fairs and openings on the school job site';
+
+  @override
+  String get featureJobsBadge => 'Fairs & talks';
+
+  @override
+  String get jobsFairs => 'Fairs';
+
+  @override
+  String get jobsTalks => 'Talks';
+
+  @override
+  String get jobsPositions => 'Openings';
+
+  @override
+  String get jobsNotices => 'Notices';
+
+  @override
+  String get studyRoomTitle => 'Study rooms';
+
+  @override
+  String get studyRoomSubtitle => 'Library floors 4 to 6, for three or more';
+
+  @override
+  String get studyRoomNote =>
+      'This system has its own account: your campus card number, with an empty password at first. Change it after signing in. If it does not open, connect to the campus network.';
+
+  @override
+  String get networkMode => 'Network route';
+
+  @override
+  String get networkAuto => 'Automatic';
+
+  @override
+  String get networkAutoHint => 'Uses WebVPN when the school does not answer';
+
+  @override
+  String get networkDirect => 'Direct only';
+
+  @override
+  String get networkDirectHint => 'Always connects to the school directly';
+
+  @override
+  String get networkWebVpn => 'WebVPN only';
+
+  @override
+  String get networkWebVpnHint => 'Always goes through webvpn.njust.edu.cn';
+
+  @override
+  String get networkCheck => 'Check both routes';
+
+  @override
+  String get networkChecking => 'Checking…';
+
+  @override
+  String get networkNoAnswer => 'no answer';
+
+  @override
+  String networkAnswered(Object p0) {
+    return 'works, $p0 ms';
+  }
+
+  @override
+  String get courseDetailPlaceholder =>
+      'Select a class to see its details here';
+
+  @override
+  String get networkDirectRoute => 'Direct';
+
+  @override
+  String get dormPower => 'Dorm electricity';
+
+  @override
+  String dormPowerOf(Object p0) {
+    return 'Dorm electricity · $p0';
+  }
+
+  @override
+  String get dormPowerChoose => 'Choose your room';
+
+  @override
+  String get dormPowerChange => 'Change room';
+
+  @override
+  String dormPowerKwh(Object p0) {
+    return '$p0 kWh';
+  }
+
+  @override
+  String dormPowerYuan(Object p0) {
+    return '¥$p0';
+  }
+
+  @override
+  String get dormPowerLoginHint => 'Sign in to see your dorm electricity';
+
+  @override
+  String get dormPowerNoMeter => 'No electricity meter was found for this room';
+
+  @override
+  String get dormPowerLowTitle => 'Dorm electricity is low';
+
+  @override
+  String dormPowerLowBody(Object p0, Object p1) {
+    return '$p0 has $p1 left. Remember to top up.';
+  }
+
+  @override
+  String get dormPowerLowHint => 'Running low. Remember to top up.';
+
+  @override
+  String dormPowerMeterTime(Object p0) {
+    return 'Meter read at $p0';
+  }
+
+  @override
+  String get dormBuilding => 'Building';
+
+  @override
+  String get dormFloor => 'Floor';
+
+  @override
+  String get dormRoom => 'Room';
+
+  @override
+  String get dormNanjing => 'Nanjing';
+
+  @override
+  String get dormJiangyin => 'Jiangyin';
+
+  @override
+  String get dormAccount => 'Dormitory number';
+
+  @override
+  String get dormAccountHint => 'The one you sign in with at yff.njust.edu.cn';
+
+  @override
+  String get dormPowerQuery => 'Look up';
+
+  @override
+  String get dormPowerAlert => 'Low electricity alert';
+
+  @override
+  String dormPowerAlertHint(Object p0) {
+    return 'Notifies you once below $p0, and again after a top-up';
+  }
+
+  @override
+  String get dormPowerNeedsSync => 'Alerts need automatic background sync';
+
+  @override
+  String get lostFoundPublish => 'Post';
+
+  @override
+  String get lostFoundPublishTitle => 'New lost & found post';
+
+  @override
+  String get lostFoundMine => 'My posts';
+
+  @override
+  String lostFoundMineEmpty(Object p0) {
+    return 'You have not posted any “$p0” yet';
+  }
+
+  @override
+  String get lostFoundFieldTitle => 'Title';
+
+  @override
+  String get lostFoundFieldType => 'Type of item';
+
+  @override
+  String get lostFoundFieldDescription => 'Description';
+
+  @override
+  String get lostFoundFieldPlace => 'Where to collect it';
+
+  @override
+  String get lostFoundPlaceDefault => 'Contact me to collect it';
+
+  @override
+  String get lostFoundFieldName => 'Contact person';
+
+  @override
+  String get lostFoundFieldContactType => 'Contact by';
+
+  @override
+  String get lostFoundFieldContact => 'Number or account';
+
+  @override
+  String get lostFoundFieldCardName => 'Name on the card (optional)';
+
+  @override
+  String get lostFoundFieldCardNumber =>
+      'Card number (optional, last four digits are enough)';
+
+  @override
+  String get lostFoundRequired => 'Required';
+
+  @override
+  String get lostFoundPublishHint =>
+      'Everyone at the university will see your contact details. Photos can only be added on the website.';
+
+  @override
+  String get lostFoundPublishConfirm => 'Post this?';
+
+  @override
+  String lostFoundPublishConfirmBody(Object p0, Object p1) {
+    return '“$p0” and your contact $p1 will be visible to the whole university.';
+  }
+
+  @override
+  String get lostFoundPublished => 'Posted. You can find it in My posts.';
+
+  @override
+  String get lostFoundPublishFailed =>
+      'The school did not accept the post. Try again later or use the website.';
+
+  @override
+  String get lostFoundPublishUnclear =>
+      'No confirmation came back. Check My posts before trying again, so that it is not posted twice.';
+
+  @override
+  String lostFoundDeleteConfirm(Object p0) {
+    return 'Delete “$p0”?';
+  }
+
+  @override
+  String get lostFoundDeleteBody => 'This cannot be undone.';
+
+  @override
+  String get lostFoundDeleted => 'Deleted';
+
+  @override
+  String get lostFoundDeleteFailed => 'Could not delete it. Try again later.';
 }

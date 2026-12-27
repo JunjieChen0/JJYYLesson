@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n/l10n.dart';
 
 import '../models/account_type.dart';
+import '../models/app_settings.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_adjustment.dart';
 import '../models/course_block_data.dart';
@@ -13,6 +14,7 @@ import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
+import '../repositories/dorm_power_repository.dart';
 import '../repositories/json_list_store.dart';
 import '../repositories/feature_search_repository.dart';
 import '../repositories/settings_repository.dart';
@@ -20,12 +22,14 @@ import '../repositories/sync_diff_repository.dart';
 import '../services/campus_balance_service.dart';
 import '../services/demo_mode_service.dart';
 import '../services/diagnostic_log.dart';
+import '../services/network_error.dart';
 import '../services/njust_jwc_service.dart';
 import '../services/njust_session.dart';
 import '../services/relay_client.dart';
 import '../services/schedule_diff_service.dart';
 import '../services/sync_merge_policy.dart';
 import '../services/system_integration_service.dart';
+import 'agenda_view_model.dart';
 import 'course_notes_view_model.dart';
 import 'exams_view_model.dart';
 import 'schedule_view_model.dart';
@@ -41,6 +45,7 @@ class LoginViewModel extends ChangeNotifier {
     required ExamsViewModel examsViewModel,
     required SettingsViewModel settingsViewModel,
     CourseNotesViewModel? courseNotesViewModel,
+    AgendaViewModel? agendaViewModel,
     SyncDiffRepository? syncDiffRepository,
     SystemIntegrationService? systemIntegrationService,
     NjustJwcService Function(NjustSession session)? jwcFactory,
@@ -50,6 +55,7 @@ class LoginViewModel extends ChangeNotifier {
         _examsVm = examsViewModel,
         _settingsVm = settingsViewModel,
         _courseNotesVm = courseNotesViewModel,
+        _agendaVm = agendaViewModel,
         _syncDiffRepo = syncDiffRepository ?? SyncDiffRepository(),
         _systemIntegration = systemIntegrationService;
 
@@ -60,6 +66,7 @@ class LoginViewModel extends ChangeNotifier {
   final ExamsViewModel _examsVm;
   final SettingsViewModel _settingsVm;
   final CourseNotesViewModel? _courseNotesVm;
+  final AgendaViewModel? _agendaVm;
   final SyncDiffRepository _syncDiffRepo;
   final SystemIntegrationService? _systemIntegration;
   final NjustJwcService Function(NjustSession session) _jwcFactory;
@@ -128,8 +135,55 @@ class LoginViewModel extends ChangeNotifier {
   /// The web relay reaches JWC directly, so WebVPN and proxies do not apply.
   void _applyNetworkSettings() {
     final settings = _settingsVm.settings;
-    _session.useWebVpn = !isWebRelay && settings.useWebVpn;
+    _session.useWebVpn = !isWebRelay &&
+        switch (settings.networkMode) {
+          NetworkMode.auto =>
+            _autoWebVpn && settings.proxyBaseUrl.trim().isEmpty,
+          NetworkMode.direct => false,
+          NetworkMode.webVpn => true,
+        };
     _session.proxyBaseUrl = isWebRelay ? '' : settings.proxyBaseUrl;
+  }
+
+  /// What [NetworkMode.auto] came to, and when it was looked at; null when that
+  /// has to be done again. Leaving the campus breaks the direct way at once,
+  /// while WebVPN goes on working there.
+  bool _autoWebVpn = false;
+  DateTime? _routeCheckedAt;
+  static const Duration _directMaxAge = Duration(minutes: 1);
+  static const Duration _webVpnMaxAge = Duration(minutes: 10);
+
+  static bool _isConnectionError(Object error) =>
+      error is TimeoutException || isNetworkUnreachableError(error);
+
+  /// Has the route looked at again before the next action if [error] may be due
+  /// to it.
+  void doubtRoute(Object error) {
+    if (_isConnectionError(error)) _routeCheckedAt = null;
+  }
+
+  /// Like [_applyNetworkSettings], but first finds out which way works.
+  Future<void> _chooseRoute() async {
+    final settings = _settingsVm.settings;
+    final checkedAt = _routeCheckedAt;
+    final isKnown = checkedAt != null &&
+        DateTime.now().difference(checkedAt) <
+            (_autoWebVpn ? _webVpnMaxAge : _directMaxAge);
+    if (!isWebRelay &&
+        settings.networkMode == NetworkMode.auto &&
+        settings.proxyBaseUrl.trim().isEmpty &&
+        !isKnown) {
+      final needsWebVpn = await _session.needsWebVpn();
+      if (needsWebVpn != null) {
+        if (needsWebVpn != _autoWebVpn) {
+          _session.log
+              .info('网络', needsWebVpn ? '直连不通，改走 WebVPN' : '恢复直连');
+        }
+        _autoWebVpn = needsWebVpn;
+        _routeCheckedAt = DateTime.now();
+      }
+    }
+    _applyNetworkSettings();
   }
 
   Future<void> reloadDiffHistory() async {
@@ -170,10 +224,11 @@ class LoginViewModel extends ChangeNotifier {
 
   Future<void> importRawCookies(String cookieHeader) async {
     // 避免导入的 Cookie 被进行中的自动登录覆盖。
+    await _chooseRoute();
     await _silentReloginInFlight;
     _session.cookieJar.importRawCookieHeader(
       cookieHeader,
-      domain: _settingsVm.settings.useWebVpn
+      domain: _session.useWebVpn
           ? 'webvpn.njust.edu.cn'
           : 'bkjw.njust.edu.cn',
     );
@@ -259,6 +314,7 @@ class LoginViewModel extends ChangeNotifier {
   Future<T> _runWithRelogin<T>(Future<T> Function() action) async {
     final epoch = _sessionEpoch;
     final reloginCount = _silentReloginCount;
+    if (!_isBusy && !_isDemoMode) await _chooseRoute();
     try {
       return await action();
     } on IdsLoginException catch (e) {
@@ -267,6 +323,10 @@ class LoginViewModel extends ChangeNotifier {
       // 请求期间其他页面已经登录成功，直接重试即可。
       final alreadyRenewed = _silentReloginCount != reloginCount;
       if (!alreadyRenewed && !await _silentIdsReloginInternal()) rethrow;
+    } catch (e) {
+      // 下次操作前重新选择线路。这里不重试：不知道刚才的请求学校是否已经收到。
+      doubtRoute(e);
+      rethrow;
     }
     return action();
   }
@@ -288,7 +348,8 @@ class LoginViewModel extends ChangeNotifier {
     try {
       final studentId = (await sys.readVaultSecret('ids_student_id'))?.trim() ?? '';
       final password = await sys.readVaultSecret('ids_password') ?? '';
-      _applyNetworkSettings();
+      await _chooseRoute();
+      if (_sessionEpoch != epoch) return false;
       if (studentId.isEmpty ||
           password.isEmpty ||
           await _settingsRepository.loadSavedPasswordRejected()) {
@@ -313,6 +374,7 @@ class LoginViewModel extends ChangeNotifier {
       if (e is IdsLoginException && e.credentialsRejected) {
         await _settingsRepository.saveSavedPasswordRejected(true);
       }
+      doubtRoute(e);
       _session.resetPendingLogin();
       _session.log.warn('IDS', '静默续登失败: $e');
       return false;
@@ -338,6 +400,7 @@ class LoginViewModel extends ChangeNotifier {
       );
       _examsVm.setDemoExamsInMemory(DemoModeService.buildDemoExams(now: now));
       _courseNotesVm?.setDemoNotesInMemory(DemoModeService.buildDemoNotes());
+      _agendaVm?.setDemoTasksInMemory(DemoModeService.buildDemoTasks());
       _lastStudentId = 'DEMO2025001';
       _isDemoMode = true;
       _isAuthenticated = true;
@@ -363,6 +426,7 @@ class LoginViewModel extends ChangeNotifier {
       _scoresVm.initialize(),
       _examsVm.initialize(),
       ?_courseNotesVm?.initialize(),
+      ?_agendaVm?.initialize(),
     ]);
   }
 
@@ -415,6 +479,7 @@ class LoginViewModel extends ChangeNotifier {
     }
     if (clearCachedData) {
       await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
+      await const DormPowerRepository().clear(_lastStudentId);
       await const FeatureSearchRepository().clearAll();
       _lastStudentId = '';
       await _settingsRepository.saveLastStudentId('');
@@ -422,6 +487,7 @@ class LoginViewModel extends ChangeNotifier {
       await _scoresVm.clearAll();
       await _examsVm.clearAll();
       await _courseNotesVm?.clearAll();
+      await _agendaVm?.clearAll();
       await _syncDiffRepo.clearAll();
       await JsonListStore.discardDamagedCopies();
       _diffHistory = const [];
@@ -431,9 +497,12 @@ class LoginViewModel extends ChangeNotifier {
   }
 
   /// 微信登录在独立会话中进行，成功后交给 [loginAndSyncAll] 接管。
-  NjustSession createQrSession() {
-    _applyNetworkSettings();
-    return _session.detached();
+  /// [resumed]：上次没完成的登录，要沿用当时的线路。
+  Future<NjustSession> createQrSession({QrLoginRequest? resumed}) async {
+    if (resumed == null) await _chooseRoute();
+    final session = _session.detached();
+    if (resumed != null) session.useWebVpn = resumed.usesWebVpn;
+    return session;
   }
 
   /// [signedInSession]：已通过微信登录的会话，此时不使用密码。
@@ -509,7 +578,15 @@ class LoginViewModel extends ChangeNotifier {
         );
 
     try {
-      _applyNetworkSettings();
+      if (signedInSession == null) {
+        await _chooseRoute();
+      } else {
+        // Its cookies are only good for the way it signed in.
+        _autoWebVpn = signedInSession.useWebVpn;
+        _routeCheckedAt = DateTime.now();
+        _applyNetworkSettings();
+        _session.useWebVpn = signedInSession.useWebVpn;
+      }
 
       if (!sameAccount) {
         // The stored session belongs to the previous account; reusing it would
@@ -621,6 +698,8 @@ class LoginViewModel extends ChangeNotifier {
       final snapCustomExams = List<ExamEntry>.of(_examsVm.customExams);
       final snapNotes =
           List<CourseNoteData>.of(_courseNotesVm?.allNotes ?? const []);
+      final snapTasks = _agendaVm?.tasks ?? const [];
+      final snapLabs = _agendaVm?.labs ?? const [];
       final snapDiffHistory = await _syncDiffRepo.loadHistory();
       final snapLatestDiff = _latestSyncDiff;
       final snapVaultId =
@@ -659,6 +738,7 @@ class LoginViewModel extends ChangeNotifier {
           custom: const [],
         );
         await _courseNotesVm?.clearAll();
+        await _agendaVm?.clearAll();
         await _syncDiffRepo.clearAll();
         _diffHistory = const [];
         _latestSyncDiff = null;
@@ -673,6 +753,7 @@ class LoginViewModel extends ChangeNotifier {
         _isDemoMode = false;
         _sessionEpoch++;
         switchedCommitted = true;
+        unawaited(const DormPowerRepository().clear(savedId));
       } catch (e) {
         Future<void> bestEffort(Future<void> Function() action) async {
           try {
@@ -704,6 +785,10 @@ class LoginViewModel extends ChangeNotifier {
         );
         if (_courseNotesVm != null) {
           await bestEffort(() => _courseNotesVm.replaceAll(snapNotes));
+        }
+        if (_agendaVm != null) {
+          await bestEffort(() => _agendaVm.replaceTasks(snapTasks));
+          await bestEffort(() => _agendaVm.replaceLabs(snapLabs));
         }
         await bestEffort(() => _syncDiffRepo.replaceHistory(snapDiffHistory));
         _diffHistory = snapDiffHistory;
@@ -769,6 +854,7 @@ class LoginViewModel extends ChangeNotifier {
       if (!sameAccount && !switchedCommitted) {
         restoreSessionIdentityInMemory();
       }
+      doubtRoute(e);
       _session.log.error('SYNC', '同步异常: $e');
       _errorMessage = appL10n.loginVmSyncFailed('$e');
       return false;
@@ -789,8 +875,10 @@ class LoginViewModel extends ChangeNotifier {
     _sessionExpired = false;
     _statusMessage = appL10n.loginVmReusingSession;
     notifyListeners();
+    final epoch = _sessionEpoch;
     try {
-      _applyNetworkSettings();
+      await _chooseRoute();
+      if (_sessionEpoch != epoch) return false;
       return await _performJwcSync(
         syncSchedule: syncSchedule,
         syncScores: syncScores,
@@ -798,6 +886,8 @@ class LoginViewModel extends ChangeNotifier {
         successPrefix: appL10n.loginVmSessionSynced,
       );
     } on IdsLoginException catch (e) {
+      // 期间用户已退出登录：不能再登录回去。
+      if (_sessionEpoch != epoch) return false;
       if (!e.needsCaptcha && await _silentIdsReloginInternal()) {
         try {
           return await _performJwcSync(
@@ -824,6 +914,7 @@ class LoginViewModel extends ChangeNotifier {
       }
       return false;
     } catch (e) {
+      doubtRoute(e);
       _errorMessage = e.toString();
       return false;
     } finally {
@@ -850,10 +941,12 @@ class LoginViewModel extends ChangeNotifier {
     final prevStatus = _statusMessage;
     final prevError = _errorMessage;
     final prevLatest = _latestSyncDiff;
+    final epoch = _sessionEpoch;
     _isBusy = true;
     notifyListeners();
     try {
-      _applyNetworkSettings();
+      await _chooseRoute();
+      if (_sessionEpoch != epoch) return null;
       await runWithAutoRelogin(
         () => _performJwcSync(
           syncSchedule: false,
@@ -1042,6 +1135,7 @@ class LoginViewModel extends ChangeNotifier {
       } on IdsLoginException {
         rethrow;
       } catch (e) {
+        doubtRoute(e);
         _session.log.error('SYNC', '课表抓取失败: $e');
         scheduleError = appL10n.loginVmScheduleFetchFailed('$e');
       }
@@ -1067,6 +1161,7 @@ class LoginViewModel extends ChangeNotifier {
       } on IdsLoginException {
         rethrow;
       } catch (e) {
+        doubtRoute(e);
         _session.log.error('SYNC', '成绩抓取失败: $e');
         scoresError = appL10n.loginVmScoresFetchFailed('$e');
       }
@@ -1120,6 +1215,7 @@ class LoginViewModel extends ChangeNotifier {
       } on IdsLoginException {
         rethrow;
       } catch (e) {
+        doubtRoute(e);
         _session.log.warn('SYNC', '考试安排抓取警告: $e');
         examsWarning = appL10n.loginVmExamsNotSynced('$e');
       }
@@ -1214,6 +1310,7 @@ class LoginViewModel extends ChangeNotifier {
     // 换了账号：抓到空结果也必须覆盖，不能保留上一个账号的数据。
     bool accountChanged = false,
   }) async {
+    final epoch = _sessionEpoch;
     final staged = await _fetchJwcStage(
       syncSchedule: syncSchedule,
       syncScores: syncScores,
@@ -1222,6 +1319,8 @@ class LoginViewModel extends ChangeNotifier {
       keepExistingOnEmpty: keepExistingOnEmpty,
       accountChanged: accountChanged,
     );
+    // 抓取期间用户已退出登录：不能再把数据写回来。
+    if (_sessionEpoch != epoch) return false;
 
     if (staged.shouldWriteSchedule && staged.schedule != null) {
       await _scheduleVm.setSchedule(

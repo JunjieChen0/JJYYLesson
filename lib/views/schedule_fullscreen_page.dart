@@ -7,6 +7,7 @@ import '../widgets/exam_detail_sheet.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/schedule_grid.dart';
 import '../l10n/l10n.dart';
+import '../models/app_settings.dart';
 import '../widgets/donate_action_button.dart';
 
 class ScheduleFullscreenPage extends StatelessWidget {
@@ -84,6 +85,9 @@ class ScheduleFullscreenPage extends StatelessWidget {
                 ),
                 isSemesterOverview: scheduleVm.isSemesterView,
                 slotHeight: settings.rowHeightMode.slotHeight,
+                fitsScreen:
+                    settings.rowHeightMode == ScheduleRowHeightMode.fit,
+                pinnedCourses: settings.pinnedCourses,
                 showWeekend: settings.showWeekend,
                 showNonCurrentWeek: settings.showNonCurrentWeek,
                 showEndTime: settings.showSectionEndTime,

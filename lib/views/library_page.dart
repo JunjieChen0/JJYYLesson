@@ -10,6 +10,8 @@ import '../utils/live_clock.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
+import '../widgets/student_affairs_widgets.dart';
+import 'public_site_page.dart';
 
 /// NJUST Huiwen OPAC catalog search and loan return/renewal countdown tracker.
 class LibraryPage extends StatefulWidget {
@@ -216,6 +218,31 @@ class _LibraryPageState extends State<LibraryPage> {
               ),
               const SizedBox(height: 12),
               if (_tabIndex == 0) ...[
+                XgCard(
+                  onTap: () => PublicSitePage.openStudyRooms(context),
+                  child: Row(
+                    children: [
+                      Icon(Icons.groups_outlined, color: scheme.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.studyRoomTitle,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            Text(
+                              context.l10n.studyRoomSubtitle,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded),
+                    ],
+                  ),
+                ),
                 Row(
                   children: [
                     Expanded(

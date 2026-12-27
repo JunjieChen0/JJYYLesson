@@ -17,10 +17,24 @@ import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
 
 class CampusMapPage extends StatefulWidget {
-  const CampusMapPage({super.key, this.initialBundle});
+  const CampusMapPage({
+    super.key,
+    this.initialBundle,
+    this.sportsVenue,
+    this.classroom,
+    this.classroomInJiangyin = false,
+  });
 
   /// Optional pre-parsed vector map bundle (useful in tests and preloading).
   final CampusVectorBundle? initialBundle;
+
+  /// Where a sports course is held, as the timetable puts it. The map opens on
+  /// that place, or shows all sports grounds when it does not know it.
+  final String? sportsVenue;
+
+  /// A classroom to open the map on, and the campus it is on.
+  final String? classroom;
+  final bool classroomInJiangyin;
 
   @override
   State<CampusMapPage> createState() => _CampusMapPageState();
@@ -75,6 +89,7 @@ class _CampusMapPageState extends State<CampusMapPage>
   double _fitScale = 1.0;
   String? _fittedCampusId;
   bool _controllerPrimed = false;
+  bool _venueShown = false;
 
   @override
   void initState() {
@@ -108,6 +123,53 @@ class _CampusMapPageState extends State<CampusMapPage>
     _searchCtrl.dispose();
     _searchFocus.dispose();
     super.dispose();
+  }
+
+  /// Called while building; does its work once, when the map data is there but
+  /// not laid out yet.
+  void _showVenue() {
+    final venue = widget.sportsVenue ?? widget.classroom;
+    final campuses = _bundle?.campuses;
+    if (venue == null || campuses == null || campuses.isEmpty || _venueShown) {
+      return;
+    }
+    _venueShown = true;
+    if (widget.classroom case final classroom?) {
+      final campus =
+          (widget.classroomInJiangyin ? 1 : 0).clamp(0, campuses.length - 1);
+      final poi = campuses[campus].poiForClassroom(classroom);
+      _campusIndex = campus;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (poi != null) {
+          _focusOnPoi(poi);
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.roomNotOnMap(classroom))),
+          );
+        }
+      });
+      return;
+    }
+    // Both campuses have a gym: take the one the other courses are on.
+    final courses = AppScope.of(context).scheduleViewModel.allBaseCourses;
+    int coursesOn(int campus) => campuses[campus]
+        .matchCoursesByPoi(courses)
+        .values
+        .fold(0, (sum, list) => sum + list.length);
+    final order = [for (var i = 0; i < campuses.length; i++) i]
+      ..sort((a, b) => coursesOn(b).compareTo(coursesOn(a)));
+    for (final index in order) {
+      final poi = campuses[index].poiForClassroom(venue);
+      if (poi == null) continue;
+      _campusIndex = index;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _focusOnPoi(poi);
+      });
+      return;
+    }
+    _campusIndex = order.first;
+    _selectedCategory = CampusPoiCategory.sports;
   }
 
   Future<void> _loadVectorBundle() async {
@@ -363,6 +425,7 @@ class _CampusMapPageState extends State<CampusMapPage>
 
   @override
   Widget build(BuildContext context) {
+    _showVenue();
     final controller = AppScope.of(context);
     final settingsVm = controller.settingsViewModel;
     final scheduleVm = controller.scheduleViewModel;
@@ -1088,7 +1151,13 @@ class _CampusMapPageState extends State<CampusMapPage>
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute<void>(
-                        builder: (_) => const EmptyClassroomPage(),
+                        builder: (_) => EmptyClassroomPage(
+                          initialCampusId: _campusIndex == 1 ? '4y' : '01',
+                          isInitialBuilding: (name) =>
+                              (_campusIndex == 1 || !name.contains('江阴')) &&
+                              _currentVectorMap?.poiForClassroom(name)?.id ==
+                                  poi.id,
+                        ),
                       ),
                     ),
                     icon: const Icon(Icons.meeting_room_outlined, size: 16),

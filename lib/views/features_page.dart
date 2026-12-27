@@ -9,6 +9,7 @@ import '../repositories/feature_search_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
 import '../services/campus_pan_client_config.dart';
+import '../services/dorm_power_service.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
 import '../services/school_site.dart';
@@ -18,6 +19,7 @@ import '../utils/open_external_link.dart';
 import '../widgets/app_about_dialog.dart';
 import '../widgets/campus_balance_card.dart';
 import '../widgets/donate_action_button.dart';
+import '../widgets/dorm_power_row.dart';
 import '../widgets/exam_overview_card.dart';
 import '../widgets/feature_search.dart';
 import '../widgets/feedback_dialog.dart';
@@ -25,6 +27,7 @@ import '../widgets/liquid_glass.dart';
 import '../widgets/reorderable_card_grid.dart';
 import '../widgets/schedule_poster_sheet.dart';
 import '../widgets/sync_diff_sheet.dart';
+import 'agenda_page.dart';
 import 'backup_page.dart';
 import 'campus_map_page.dart';
 import 'campus_pan_page.dart';
@@ -32,6 +35,7 @@ import 'campus_portal_page.dart';
 import 'course_selection_page.dart';
 import 'custom_courses_page.dart';
 import 'donate_page.dart';
+import 'dorm_power_page.dart';
 import 'empty_classroom_page.dart';
 import 'exams_page.dart';
 import 'feature_onboarding_page.dart';
@@ -41,6 +45,7 @@ import 'library_page.dart';
 import 'login_page.dart';
 import 'lost_found_page.dart';
 import 'peer_schedule_page.dart';
+import 'public_site_page.dart';
 import 'reminder_widget_settings_page.dart';
 import 'schedule_fullscreen_page.dart';
 import 'school_calendar_page.dart';
@@ -60,6 +65,8 @@ const _defaultToolOrder = [
   'feature_card_selection',
   'feature_card_lab',
   'feature_card_innovation',
+  'feature_card_agenda',
+  'feature_card_widgets',
   'feature_card_classroom',
   'feature_card_teacher_course',
   'feature_card_peer_schedule',
@@ -69,6 +76,7 @@ const _defaultToolOrder = [
   _mapToolId,
   'feature_card_calendar',
   'feature_card_library',
+  'feature_card_jobs',
   'feature_card_campus_portal',
 ];
 const _mapToolId = 'feature_card_map';
@@ -168,6 +176,28 @@ class _FeaturesPageState extends State<FeaturesPage> {
             onTap: () => _openPage(context, const CampusMapPage()),
           ),
           _FeatureToolSpec(
+            key: const ValueKey('feature_card_agenda'),
+            keywords: '日程 待办 任务 作业 截止 提醒 闹钟 备忘 DDL '
+                'agenda todo task deadline reminder',
+            icon: Icons.checklist_rounded,
+            title: context.l10n.featureAgendaTitle,
+            subtitle: context.l10n.featureAgendaSubtitle,
+            badge: context.l10n.featureAgendaBadge,
+            tint: scheme.secondary,
+            onTap: () => AgendaPage.open(context),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_widgets'),
+            keywords: '小组件 桌面卡片 上课提醒 考试提醒 通知 闹钟 静音 '
+                'widget reminder notification',
+            icon: Icons.widgets_outlined,
+            title: context.l10n.featureWidgetsTitle,
+            subtitle: context.l10n.featureWidgetsSubtitle,
+            badge: context.l10n.featureWidgetsBadge,
+            tint: scheme.tertiary,
+            onTap: () => _openPage(context, const ReminderWidgetSettingsPage()),
+          ),
+          _FeatureToolSpec(
             key: const ValueKey('feature_card_calendar'),
             keywords: '校历 放假 假期 节假日 开学 calendar holiday',
             icon: Icons.calendar_month_outlined,
@@ -246,6 +276,17 @@ class _FeaturesPageState extends State<FeaturesPage> {
             badge: context.l10n.featureLibraryBadge,
             tint: scheme.tertiary,
             onTap: () => _openPage(context, const LibraryPage()),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_jobs'),
+            keywords: '就业 招聘 求职 实习 宣讲会 双选会 岗位 工作 '
+                'job career recruit internship',
+            icon: Icons.work_outline_rounded,
+            title: context.l10n.featureJobsTitle,
+            subtitle: context.l10n.featureJobsSubtitle,
+            badge: context.l10n.featureJobsBadge,
+            tint: scheme.primary,
+            onTap: () => PublicSitePage.openJobs(context),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_xg'),
@@ -354,6 +395,23 @@ class _FeaturesPageState extends State<FeaturesPage> {
                       keywords: '${tool.subtitle} ${tool.keywords}',
                       onTap: tool.onTap,
                     ),
+                  FeatureSearchEntry(
+                    icon: Icons.groups_outlined,
+                    title: context.l10n.studyRoomTitle,
+                    location: '${context.l10n.navFeatures} › '
+                        '${context.l10n.featureLibraryTitle}',
+                    keywords: '研讨室 研习室 研修小间 讨论室 图书馆 预约 '
+                        'study discussion room booking',
+                    onTap: () => PublicSitePage.openStudyRooms(context),
+                  ),
+                  if (DormPowerService.isSupported)
+                    FeatureSearchEntry(
+                      icon: Icons.bolt_outlined,
+                      title: context.l10n.dormPower,
+                      location: context.l10n.navFeatures,
+                      keywords: '电费 电量 宿舍 寝室 充值 electricity power dorm',
+                      onTap: () => _openPage(context, const DormPowerPage()),
+                    ),
                   ..._xgEntries(context),
                   ..._scoresEntries(context),
                   ..._scheduleMenuEntries(context),
@@ -391,6 +449,13 @@ class _FeaturesPageState extends State<FeaturesPage> {
                             context,
                             const LoginPage(isGate: false),
                           ),
+                          footer: DormPowerService.isSupported &&
+                                  loginVm.isAuthenticated
+                              ? DormPowerRow(
+                                  studentId: loginVm.lastStudentId,
+                                  isDemo: loginVm.isDemoMode,
+                                )
+                              : null,
                           onFetchError: (error, stack) {
                             final step =
                                 _balanceServices[controller.session]?.lastStep ?? '-';
@@ -641,12 +706,6 @@ class _FeaturesPageState extends State<FeaturesPage> {
         l10n.settingsSyncBackup,
         '备份 恢复 导出 日历 云备份 webdav ics backup restore export',
         () => _openPage(context, const BackupPage()),
-      ),
-      entry(
-        Icons.widgets_outlined,
-        l10n.settingsWidgetsReminders,
-        '小组件 桌面卡片 上课提醒 通知 闹钟 静音 widget reminder notification',
-        () => _openPage(context, const ReminderWidgetSettingsPage()),
       ),
       if (widget.onOpenSettings case final openSettings?)
         entry(

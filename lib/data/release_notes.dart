@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.4.9',
+      versionCode: 20409,
+      title: '日程、电费和更多校园功能',
+      highlights: [
+        '日程与待办：任务、考试和实验截止放在一起，写一句话就能添加',
+        '余额卡可查宿舍电费，电量不足时提醒；失物招领可以直接发布',
+        '教室整周课表、就业信息、研讨室预约；连不上教务时自动改走 WebVPN',
+      ],
+      titleEn: 'Agenda, dorm electricity and more',
+      highlightsEn: [
+        'Agenda: tasks, exams and lab deadlines in one place, added with a single sentence',
+        'See your dorm electricity and get a low alert; post lost & found items in the app',
+        'Weekly room timetables, job fairs and study rooms; WebVPN takes over when JWC is unreachable',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.4.4',
       versionCode: 20404,
       title: '实验页面更新',

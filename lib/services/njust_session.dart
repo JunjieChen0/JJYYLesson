@@ -75,6 +75,11 @@ class QrLoginRequest {
   final Uri loginUri;
   final Map<String, String> fields;
 
+  /// Whether confirming leads into WebVPN and not straight to the JWC.
+  bool get usesWebVpn =>
+      Uri.tryParse(loginUri.queryParameters['service'] ?? '')?.host ==
+      WebVpnService.webVpnHost;
+
   /// What the school's QR code contains; opening it in WeChat equals scanning.
   Uri get link => Uri.https(
         'ids.njust.edu.cn',
@@ -118,6 +123,11 @@ class NjustSession {
       Uri.parse('https://bkjw.njust.edu.cn/njlgdx/indexsso.jsp');
   static final Uri webVpnCasLogin =
       Uri.parse('https://webvpn.njust.edu.cn/login?cas_login=true');
+
+  static final Uri directProbeUri =
+      Uri.parse('https://bkjw.njust.edu.cn/njlgdx/');
+  static final Uri webVpnProbeUri = Uri.parse('https://webvpn.njust.edu.cn/');
+  static const Duration _probeTimeout = Duration(seconds: 5);
 
   final SessionCookieJar cookieJar;
   final DiagnosticLog log;
@@ -229,9 +239,34 @@ class NjustSession {
     return base64Encode(encrypted);
   }
 
+  /// Milliseconds until [uri] answers, whatever it says; null if it does not.
+  Future<int?> responseTime(Uri uri) async {
+    final watch = Stopwatch()..start();
+    try {
+      final request = http.Request('HEAD', uri)..followRedirects = false;
+      request.headers['User-Agent'] = userAgent;
+      final response = await _client.send(request).timeout(_probeTimeout);
+      await response.stream.drain<void>().timeout(_probeTimeout);
+      return watch.elapsedMilliseconds;
+    } catch (e) {
+      log.info('网络', '${uri.host} 无响应 ${e.runtimeType}');
+      return null;
+    }
+  }
+
+  /// Whether the academic system can only be reached through WebVPN now; null
+  /// when neither way works.
+  Future<bool?> needsWebVpn() async {
+    if (await responseTime(directProbeUri) != null) return false;
+    return await responseTime(webVpnProbeUri) == null ? null : true;
+  }
+
   /// Resolves a campus [uri] through WebVPN / proxy settings when enabled.
   Uri resolveTargetUri(Uri uri) {
-    final effective = useWebVpn ? WebVpnService.toWebVpnUri(uri) : uri;
+    // IDS is open to everyone, and its ticket is only good at its own address.
+    final effective = useWebVpn && uri.host != idsLoginBase.host
+        ? WebVpnService.toWebVpnUri(uri)
+        : uri;
     final proxy = proxyBaseUrl.trim();
     if (proxy.isEmpty) return effective;
     final normalizedProxy = proxy.endsWith('/') ? proxy : '$proxy/';
@@ -714,6 +749,15 @@ class NjustSession {
     if (!cookieJar.cookieNamesFor(idsLoginBase).contains('CASTGC')) {
       return false;
     }
+    if (useWebVpn) {
+      // WebVPN has a session of its own, which the ticket opens.
+      await _sendWithRedirectsDetailed(
+        'GET',
+        idsLoginBase.replace(
+          queryParameters: {'service': webVpnCasLogin.toString()},
+        ),
+      );
+    }
     final result = useWebVpn
         ? await _establishBkjwViaWebVpn()
         : await _followClientRedirectIfNeeded(
@@ -722,9 +766,13 @@ class NjustSession {
     final html = _decodeResponse(result.response);
     return result.response.statusCode == 200 &&
         !isTrustedIdsUri(result.finalUri) &&
+        !_isWebVpnLogin(result.finalUri) &&
         !_isSignedOutOrErrorHtml(html) &&
         !_looksLikeCasPageMarkers(html);
   }
+
+  static bool _isWebVpnLogin(Uri uri) =>
+      uri.host == WebVpnService.webVpnHost && uri.path == '/login';
 
   /// Follows the CAS hand-over into the JWC and returns the page reached.
   Future<String> _enterBkjwAfterCas(HttpFetchResult postResult) async {
@@ -934,12 +982,16 @@ class NjustSession {
     Uri uri,
     String encodedBody, {
     Map<String, String>? headers,
+    bool bypassWebVpn = false,
   }) =>
       _sendWithRedirectsDetailed(
         'POST',
-        resolveTargetUri(uri),
+        bypassWebVpn
+            ? _resolveDirectOrProxyUri(uri, bypassWebVpn: true)
+            : resolveTargetUri(uri),
         rawBody: encodedBody,
         resendBodyOnRedirect: false,
+        allowWebVpnRewrite: !bypassWebVpn,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           ...?headers,
@@ -1166,11 +1218,12 @@ class NjustSession {
       );
     }
 
-    // Signed in over https, CAS sends the browser back to the cloud drive over
-    // https too, but the drive's API port only speaks http.
+    // Signed in over https, CAS sends the browser back to the cloud drive and
+    // the campus card over https too, but the card and the drive's API port
+    // only speak http.
     if (nextUri.scheme == 'https' &&
-        host == 'pan.njust.edu.cn' &&
-        nextUri.port == 8081) {
+        (host == 'ecard.njust.edu.cn' ||
+            host == 'pan.njust.edu.cn' && nextUri.port == 8081)) {
       nextUri = nextUri.replace(scheme: 'http');
     }
 

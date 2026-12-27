@@ -905,8 +905,6 @@
   "login16": "课表",
   "login15": "仅保存在本机硬件安全区，触发验证码时立即暂停并通知手动确认",
   "login14": "启用后台自动同步（Keystore 硬件加密）",
-  "login13": "通过 webvpn.njust.edu.cn (AES-CFB) 接入",
-  "login12": "校外使用 WebVPN 访问",
   "login11": "点击左侧图片可刷新验证码",
   "login10": "图形验证码",
   "login9": "获取验证码",
@@ -1328,17 +1326,17 @@
   "onboard54": "液态玻璃外观与快速更新",
   "onboard53": "第六步 · 个性与更新",
   "onboard52": "个性外观",
-  "onboard51": "校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打，接入智慧理工失物招领。",
-  "onboard50": "服务导航与失物招领",
+  "onboard51": "校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。",
+  "onboard50": "服务导航、失物招领与宿舍电费",
   "onboard49": "生成分享口令（可隐藏课程名），导入多位好友后用热力图找出大家都有空的时间。",
   "onboard48": "好友共同空闲",
-  "onboard47": "双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选。",
+  "onboard47": "双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选，点开教室能看整周课表。",
   "onboard46": "校区地图、万年历校历与空教室",
   "onboard45": "地图、空教室、好友约课、服务导航、万年历校历和失物招领，一页直达",
   "onboard44": "南理工专属校园工具箱",
   "onboard43": "第五步 · 实用服务",
   "onboard42": "校园工具",
-  "onboard41": "课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位。",
+  "onboard41": "课前 10–30 分钟提醒（可按课程关闭，停课周自动跳过）；考前一天 20:00 预提醒，开考前再提醒考场座位；日程任务也可以到点提醒。",
   "onboard40": "课前与考前提醒",
   "onboard39": "针对小米澎湃 OS / MIUI、vivo OriginOS、OPPO ColorOS 和鸿蒙，提供「桌面快捷方式」权限的跳转入口与手动设置说明。",
   "onboard38": "国产系统授权指引",
@@ -1358,7 +1356,7 @@
   "onboard24": "成绩分析与绩点计算",
   "onboard23": "第三步 · 学业分析",
   "onboard22": "成绩绩点",
-  "onboard21": "点开课程可记下老师邮箱、复制群号、添加作业截止提醒；还能把课表导出成分享长图或 9:20 锁屏壁纸。",
+  "onboard21": "点开课程可记下老师邮箱、复制群号、添加作业截止提醒；「日程与待办」把任务、考试和实验截止放在一起，写一句话就能添加。课表可导出成分享长图或 9:20 锁屏壁纸。",
   "onboard20": "课程备忘、作业 DDL 与导出",
   "onboard19": "可手动添课、切换同一时段的课程，也能针对某一周停课、调课或加课，节假日补课也好处理。",
   "onboard18": "自定义添课与单周调课",
@@ -1372,8 +1370,8 @@
   "onboard10": "多维课表",
   "onboard9": "可导出 / 恢复 JSON 全量备份，也能导出教务 .xls 课表，或导出 .ics 文件导入系统日历。",
   "onboard8": "本地备份与导出",
-  "onboard7": "不用另装 VPN 客户端，在校外切到 WebVPN 模式就能查空教室、校历和失物招领。",
-  "onboard6": "校外直接走 WebVPN",
+  "onboard7": "不用另装 VPN 客户端。连不上教务系统时会自动改走 WebVPN，也可以在“网络通道”里固定一条线路。",
+  "onboard6": "校外自动走 WebVPN",
   "onboard5": "用统一身份认证登录本科教务 (bkjw)，自动同步课表、成绩、四六级和考试安排，口令加密保存（研究生系统暂未支持）。",
   "onboard4": "本科教务一键同步",
   "onboard3": "登录一次就能同步整学期的教务数据，断网或在校外也能查看",
@@ -4333,5 +4331,259 @@
   "selectionUnrecognized": "没能识别学校的选课页面，请到教务处官网查看",
   "exactAlarmPromptTitle": "提醒可能不准时",
   "exactAlarmPromptBody": "你开启了上课或考试提醒，但还没有允许「闹钟和提醒」权限，提醒可能晚几分钟甚至更久。允许后会准点提醒。",
-  "exactAlarmPromptLater": "以后再说"
+  "exactAlarmPromptLater": "以后再说",
+  "rowHeightFit": "一屏显示",
+  "settingsRowHeight": "课表行高",
+  "courseShowOnTop": "时间冲突时默认显示这门课",
+  "courseSportsVenue": "在地图上查看场地",
+  "settingsSearchHint": "搜索设置",
+  "settingsSearchEmpty": "没有找到相关设置",
+  "screenshotHint": "截图里可能有成绩或学号，分享前记得打码",
+  "backupOpenFailed": "打不开这个备份文件，请在「教务同步与本地备份」里选择文件恢复",
+  "backupOpenDemo": "演示模式下不能恢复备份，请先退出演示模式",
+  "featureAgendaTitle": "日程与待办",
+  "featureAgendaSubtitle": "任务、考试和截止日期",
+  "featureAgendaBadge": "一句话速记",
+  "agendaTomorrow": "明天",
+  "agendaViewDay": "日",
+  "agendaViewWeek": "周",
+  "agendaViewMonth": "月",
+  "agendaMonth": "{p0}年{p1}月",
+  "@agendaMonth": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "agendaPrevious": "往前",
+  "agendaNext": "往后",
+  "agendaOverdue": "已逾期",
+  "agendaUndated": "未定日期的课程待办",
+  "agendaNothing": "没有安排",
+  "agendaRepeatLabel": "重复",
+  "agendaRepeatNone": "不重复",
+  "agendaRepeatDaily": "每天",
+  "agendaRepeatWeekly": "每周",
+  "agendaRepeatBiweekly": "隔周",
+  "agendaRemindLabel": "提醒",
+  "agendaRemindNone": "不提醒",
+  "agendaRemindOnTime": "准时提醒",
+  "agendaRemindSameDay": "当天",
+  "agendaRemindMinutes": "提前{p0}分钟",
+  "@agendaRemindMinutes": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaRemindHours": "提前{p0}小时",
+  "@agendaRemindHours": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaRemindDays": "提前{p0}天",
+  "@agendaRemindDays": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaExactAlarmHint": "没有精确闹钟权限，提醒可能不准时",
+  "agendaTitleLabel": "要做什么",
+  "agendaNoteLabel": "备注",
+  "agendaAllDay": "全天",
+  "agendaSave": "保存",
+  "agendaDelete": "删除",
+  "agendaDeleted": "已删除「{p0}」",
+  "@agendaDeleted": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaUndo": "撤销",
+  "agendaAdd": "添加",
+  "agendaEditDetails": "设置详情",
+  "agendaQuickHint": "明天下午3点 交实验报告",
+  "agendaLabReport": "实验报告截止",
+  "agendaLabPreview": "预习截止",
+  "agendaLoadLabs": "获取实验截止日期",
+  "agendaLabsLoaded": "已更新，共 {p0} 个实验截止日期",
+  "@agendaLabsLoaded": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaShowTray": "在课表上方显示今日待办",
+  "agendaTrayToday": "今日 {p0} 项",
+  "@agendaTrayToday": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaTrayOverdue": "逾期 {p0} 项",
+  "@agendaTrayOverdue": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "agendaTrayAll": "全部日程",
+  "agendaTrayOpen": "展开今日待办",
+  "agendaTrayClose": "收起今日待办",
+  "remindDeadlineTitle": "明天截止：{p0}",
+  "@remindDeadlineTitle": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "remindDeadlineSwitch": "课程待办与实验截止提醒",
+  "remindDeadlineHint": "截止前一天 20:00 提醒；日程任务按各自设定的时间提醒",
+  "backupImportTasks": "日程任务也会换成备份里的 {p0} 条。",
+  "@backupImportTasks": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "featureWidgetsTitle": "桌面小组件",
+  "featureWidgetsSubtitle": "课表卡片和上课提醒",
+  "featureWidgetsBadge": "添加到桌面",
+  "roomOnMap": "在地图上查看",
+  "roomPreviousWeek": "上一周",
+  "roomNextWeek": "下一周",
+  "roomWeek": "第{p0}周",
+  "@roomWeek": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "roomNoData": "教务系统没有给出这间教室本周的安排",
+  "roomHint": "点有课的格子看教师、周次和班级",
+  "roomWholeWeek": "整周课表",
+  "roomNotOnMap": "地图上没有标出{p0}",
+  "@roomNotOnMap": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "featureJobsTitle": "就业信息",
+  "featureJobsSubtitle": "学校就业网的招聘会与岗位",
+  "featureJobsBadge": "招聘会·宣讲会",
+  "jobsFairs": "招聘会",
+  "jobsTalks": "宣讲会",
+  "jobsPositions": "岗位",
+  "jobsNotices": "公告",
+  "studyRoomTitle": "研讨室预约",
+  "studyRoomSubtitle": "图书馆四到六楼，三人以上可约",
+  "studyRoomNote": "这个系统有单独的账号：用户名是校园卡号，初始密码为空，登录后建议修改。打不开时请连接校园网。",
+  "networkMode": "网络通道",
+  "networkAuto": "自动",
+  "networkAutoHint": "连不上教务系统时改走 WebVPN",
+  "networkDirect": "仅直连",
+  "networkDirectHint": "始终直接访问学校",
+  "networkWebVpn": "仅 WebVPN",
+  "networkWebVpnHint": "始终经过 webvpn.njust.edu.cn",
+  "networkCheck": "检测两条线路",
+  "networkChecking": "正在检测…",
+  "networkNoAnswer": "无响应",
+  "networkAnswered": "可用，{p0} 毫秒",
+  "@networkAnswered": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "courseDetailPlaceholder": "点一门课，在这里查看详情",
+  "networkDirectRoute": "直连",
+  "dormPower": "宿舍电费",
+  "dormPowerOf": "宿舍电费 · {p0}",
+  "@dormPowerOf": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerChoose": "选择宿舍",
+  "dormPowerChange": "更换宿舍",
+  "dormPowerKwh": "{p0} 度",
+  "@dormPowerKwh": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerYuan": "{p0} 元",
+  "@dormPowerYuan": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerLoginHint": "登录后才能查询宿舍电费",
+  "dormPowerNoMeter": "没有查到这间宿舍的电表",
+  "dormPowerLowTitle": "宿舍电量不足",
+  "dormPowerLowBody": "{p0} 还剩 {p1}，记得及时充值",
+  "@dormPowerLowBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "dormPowerLowHint": "电量不足，记得及时充值",
+  "dormPowerMeterTime": "抄表时间 {p0}",
+  "@dormPowerMeterTime": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormBuilding": "楼栋",
+  "dormFloor": "楼层",
+  "dormRoom": "房间",
+  "dormNanjing": "南京校区",
+  "dormJiangyin": "江阴校区",
+  "dormAccount": "宿舍号",
+  "dormAccountHint": "与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致",
+  "dormPowerQuery": "查询",
+  "dormPowerAlert": "低电量提醒",
+  "dormPowerAlertHint": "低于 {p0} 时通知一次，充值后重新计",
+  "@dormPowerAlertHint": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerNeedsSync": "打开「后台自动同步」后才会提醒",
+  "lostFoundPublish": "发布",
+  "lostFoundPublishTitle": "发布失物招领",
+  "lostFoundMine": "我的发布",
+  "lostFoundMineEmpty": "还没有发布过{p0}信息",
+  "@lostFoundMineEmpty": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "lostFoundFieldTitle": "标题",
+  "lostFoundFieldType": "物品类型",
+  "lostFoundFieldDescription": "物品描述",
+  "lostFoundFieldPlace": "领取地点",
+  "lostFoundPlaceDefault": "线下联系自取",
+  "lostFoundFieldName": "联系人",
+  "lostFoundFieldContactType": "联系方式",
+  "lostFoundFieldContact": "号码或账号",
+  "lostFoundFieldCardName": "证件上的姓名（选填）",
+  "lostFoundFieldCardNumber": "证件号（选填，建议只写后四位）",
+  "lostFoundRequired": "请填写",
+  "lostFoundPublishHint": "发布后全校师生都能看到联系方式。暂不支持配图，需要配图请到网页发布。",
+  "lostFoundPublishConfirm": "确认发布？",
+  "lostFoundPublishConfirmBody": "「{p0}」和联系方式 {p1} 会公开给全校师生。",
+  "@lostFoundPublishConfirmBody": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "lostFoundPublished": "已发布，可在「我的发布」里查看",
+  "lostFoundPublishFailed": "学校没有接受这次发布，请稍后再试或到网页发布",
+  "lostFoundPublishUnclear": "没有收到学校的确认，请先到「我的发布」看看是否已经发布，以免重复",
+  "lostFoundDeleteConfirm": "删除「{p0}」？",
+  "@lostFoundDeleteConfirm": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "lostFoundDeleteBody": "删除后无法恢复。",
+  "lostFoundDeleted": "已删除",
+  "lostFoundDeleteFailed": "删除失败，请稍后再试"
 }
