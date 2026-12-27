@@ -61,8 +61,16 @@ class AppSettings {
   static const bool fixedShowSectionEndTime = true;
   static const bool fixedFloatingNavBar = true;
 
+  /// The picture shipped with the app, shown until the user picks or clears one.
+  static const String defaultBackgroundImage = 'assets/background/default.jpg';
+  static const double defaultBackgroundOpacity = 0.8;
+
+  /// Written with the settings since 2.4.4. Older ones hold the former
+  /// defaults (follow the system, no picture, vivid colours) where nothing was chosen.
+  static const int _defaultsVersion = 1;
+
   const AppSettings({
-    this.themeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.light,
     this.language = AppLanguage.system,
     this.colorSetId = CourseColorSets.defaultId,
     this.rowHeightMode = fixedRowHeightMode,
@@ -71,8 +79,8 @@ class AppSettings {
     this.showSectionEndTime = fixedShowSectionEndTime,
     this.floatingNavBar = fixedFloatingNavBar,
     this.liquidGlass = true,
-    this.backgroundImagePath,
-    this.backgroundOpacity = 0.22,
+    this.backgroundImagePath = defaultBackgroundImage,
+    this.backgroundOpacity = defaultBackgroundOpacity,
     this.semesterStartDate,
     this.totalWeeks = 20,
     this.useWebVpn = false,
@@ -177,6 +185,7 @@ class AppSettings {
   }
 
   Map<String, dynamic> toJson() => {
+        'defaultsVersion': _defaultsVersion,
         'themeMode': themeMode.name,
         'language': language.id,
         'colorSetId': colorSetId,
@@ -201,11 +210,17 @@ class AppSettings {
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> json) {
-    final themeName = (json['themeMode'] as String?) ?? 'system';
-    final theme = ThemeMode.values.firstWhere(
-      (e) => e.name == themeName,
-      orElse: () => ThemeMode.system,
+    final hasOldDefaults = json['defaultsVersion'] == null;
+    final savedTheme = ThemeMode.values.firstWhere(
+      (e) => e.name == json['themeMode'],
+      orElse: () => ThemeMode.light,
     );
+    final theme = hasOldDefaults && savedTheme == ThemeMode.system
+        ? ThemeMode.light
+        : savedTheme;
+    final savedColorSet = json['colorSetId'] as String?;
+    final savedBackground = json['backgroundImagePath'] as String?;
+    final usesNewBackground = hasOldDefaults && savedBackground == null;
     final rawOverrides = json['courseColorOverrides'];
     final overrides = <String, String>{};
     if (rawOverrides is Map<String, dynamic>) {
@@ -216,17 +231,23 @@ class AppSettings {
     return AppSettings(
       themeMode: theme,
       language: AppLanguage.fromId(json['language'] as String?),
-      colorSetId:
-          (json['colorSetId'] as String?) ?? CourseColorSets.defaultId,
+      colorSetId: savedColorSet == null ||
+              hasOldDefaults && savedColorSet == 'vivid'
+          ? CourseColorSets.defaultId
+          : savedColorSet,
       rowHeightMode: fixedRowHeightMode,
       showWeekend: fixedShowWeekend,
       showNonCurrentWeek: fixedShowNonCurrentWeek,
       showSectionEndTime: fixedShowSectionEndTime,
       floatingNavBar: fixedFloatingNavBar,
       liquidGlass: (json['liquidGlass'] as bool?) ?? true,
-      backgroundImagePath: json['backgroundImagePath'] as String?,
-      backgroundOpacity:
-          ((json['backgroundOpacity'] as num?) ?? 0.22).toDouble().clamp(0.05, 0.8),
+      backgroundImagePath:
+          usesNewBackground ? defaultBackgroundImage : savedBackground,
+      backgroundOpacity: usesNewBackground
+          ? defaultBackgroundOpacity
+          : ((json['backgroundOpacity'] as num?) ?? defaultBackgroundOpacity)
+              .toDouble()
+              .clamp(0.05, 0.8),
       semesterStartDate: json['semesterStartDate'] != null
           ? ScheduleTimeFormat.parseBeijingDate(
               json['semesterStartDate'].toString(),

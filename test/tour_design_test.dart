@@ -51,6 +51,7 @@ void main() {
   Future<void> startTour(
     WidgetTester tester, {
     AppLanguage language = AppLanguage.zh,
+    ThemeMode themeMode = ThemeMode.light,
     int skippedSteps = 0,
   }) async {
     SharedPreferences.setMockInitialValues({});
@@ -62,6 +63,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.settingsViewModel.setLanguage(language);
+    await controller.settingsViewModel.setThemeMode(themeMode);
     await controller.loginViewModel.enterDemoMode();
     await tester.pumpWidget(NjustScheduleApp(controller: controller));
     await tester.pumpAndSettle();
@@ -171,10 +173,11 @@ void main() {
   for (final dark in [false, true]) {
     testWidgets('guide: selected tab and small text are visible (dark: $dark)',
         (tester) async {
-      tester.platformDispatcher.platformBrightnessTestValue =
-          dark ? Brightness.dark : Brightness.light;
-      addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await startTour(tester, language: AppLanguage.en);
+      await startTour(
+        tester,
+        language: AppLanguage.en,
+        themeMode: dark ? ThemeMode.dark : ThemeMode.light,
+      );
       await tester.tap(_skip);
       await tester.pumpAndSettle();
       Navigator.of(tester.element(find.byType(RootPage))).push(

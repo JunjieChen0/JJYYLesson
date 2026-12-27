@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
+import 'package:njust_schedule/models/app_settings.dart';
 import 'package:njust_schedule/services/onboarding_service.dart';
 import 'package:njust_schedule/views/donate_page.dart';
 import 'package:njust_schedule/widgets/local_background_image_io.dart' as io;
@@ -128,6 +129,94 @@ void main() {
       );
     });
   }
+
+  testWidgets('the shipped picture is shown until it is cleared', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      OnboardingService.keyOnboardingCompleted: true,
+    });
+    final controller = await AppController.create(
+      loadAssets: false,
+      enableOnboardingGate: false,
+      enableAutoUpdateCheck: false,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(NjustScheduleApp(controller: controller));
+    for (var i = 0; i < 40 && pictures().evaluate().isEmpty; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await tester.pump();
+    }
+    expect(pictures(), findsOneWidget);
+
+    final vm = controller.settingsViewModel;
+    await vm.update(vm.settings.copyWith(clearBackgroundImage: true));
+    await tester.pumpAndSettle();
+    expect(pictures(), findsNothing);
+  });
+
+  group('defaults', () {
+    test('new users get the picture at 80%, light theme and glass', () {
+      for (final settings in [
+        const AppSettings(),
+        AppSettings.fromJson(const {}),
+      ]) {
+        expect(
+          settings.backgroundImagePath,
+          AppSettings.defaultBackgroundImage,
+        );
+        expect(settings.backgroundOpacity, 0.8);
+        expect(settings.themeMode, ThemeMode.light);
+        expect(settings.liquidGlass, isTrue);
+        expect(settings.colorSetId, 'wisteria_dusk');
+      }
+    });
+
+    test('settings from before 2.4.4 keep only what was chosen', () {
+      final untouched = AppSettings.fromJson(const {
+        'themeMode': 'system',
+        'colorSetId': 'vivid',
+        'backgroundImagePath': null,
+        'backgroundOpacity': 0.22,
+      });
+      expect(untouched.themeMode, ThemeMode.light);
+      expect(
+        untouched.backgroundImagePath,
+        AppSettings.defaultBackgroundImage,
+      );
+      expect(untouched.backgroundOpacity, 0.8);
+      expect(untouched.colorSetId, 'wisteria_dusk');
+
+      final chosen = AppSettings.fromJson(const {
+        'themeMode': 'dark',
+        'colorSetId': 'ocean_ink',
+        'liquidGlass': false,
+        'backgroundImagePath': '/own/picture',
+        'backgroundOpacity': 0.3,
+      });
+      expect(chosen.themeMode, ThemeMode.dark);
+      expect(chosen.liquidGlass, isFalse);
+      expect(chosen.colorSetId, 'ocean_ink');
+      expect(chosen.backgroundImagePath, '/own/picture');
+      expect(chosen.backgroundOpacity, 0.3);
+    });
+
+    test('former defaults chosen again survive a restart', () {
+      final saved = const AppSettings()
+          .copyWith(
+            clearBackgroundImage: true,
+            themeMode: ThemeMode.system,
+            colorSetId: 'vivid',
+          )
+          .toJson();
+      final loaded = AppSettings.fromJson(saved);
+      expect(loaded.backgroundImagePath, isNull);
+      expect(loaded.themeMode, ThemeMode.system);
+      expect(loaded.colorSetId, 'vivid');
+    });
+  });
 
   test('files: copies the picture and only deletes its own copies', () async {
     TestWidgetsFlutterBinding.ensureInitialized()

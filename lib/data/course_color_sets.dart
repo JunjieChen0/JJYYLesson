@@ -46,7 +46,7 @@ class CourseColorSet {
 class CourseColorSets {
   const CourseColorSets._();
 
-  static const String defaultId = 'vivid';
+  static const String defaultId = 'wisteria_dusk';
 
   static const List<CourseColorSet> all = [
     CourseColorSet(

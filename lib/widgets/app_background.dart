@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/app_settings.dart';
 import '../utils/background_legibility.dart';
 import 'local_background_image.dart';
 
@@ -77,7 +78,9 @@ class _AppBackgroundState extends State<AppBackground> {
     _Picture? next;
     if (path != null && path.isNotEmpty) {
       try {
-        final bytes = await readBackgroundImage(path);
+        final bytes = path == AppSettings.defaultBackgroundImage
+            ? Uint8List.sublistView(await rootBundle.load(path))
+            : await readBackgroundImage(path);
         if (bytes != null) next = await _Picture.decode(bytes);
       } catch (_) {
         // A damaged file counts as no picture; settings then shows "not set".
