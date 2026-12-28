@@ -7,6 +7,7 @@ import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/site_option.dart';
 import '../services/network_error.dart';
+import '../services/njust_ehall_service.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
 import '../services/pdf_preview_service.dart';
@@ -22,6 +23,7 @@ String describeSiteError(BuildContext context, Object error) {
   return switch (error) {
     SchoolSiteException(:final message) => message,
     IdsLoginException(:final message) => message,
+    EhallException(:final message) => message,
     PanDownloadException(failure: PanDownloadFailure.saveFailed) =>
       l10n.panSaveFailed,
     PanDownloadException(failure: PanDownloadFailure.incomplete) =>

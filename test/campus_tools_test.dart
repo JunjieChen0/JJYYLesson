@@ -293,6 +293,8 @@ void main() {
       String? capturedSearchText;
       String? capturedType;
 
+      // The school refuses this until the routes were asked for.
+      var isAllowed = false;
       final client = MockClient((req) async {
         final u = req.url.toString();
         seenUrls.add(u);
@@ -305,6 +307,16 @@ void main() {
               'set-cookie': '_WEU=mock_weu_token; Path=/publicappnew/sys/swzlxt',
             },
           );
+        }
+        if (u.contains('swzlxt/index.do')) {
+          return http.Response('<html>ok</html>', 200);
+        }
+        if (u.contains('swzlxt/configSet/noraml/getRouteConfig.do')) {
+          isAllowed = true;
+          return http.Response('{}', 200);
+        }
+        if (u.contains('getAllItemTypes') && !isAllowed) {
+          return http.Response('', 403);
         }
         if (u.contains('getAllItemTypes.do')) {
           return http.Response.bytes(

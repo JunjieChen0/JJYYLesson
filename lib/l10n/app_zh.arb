@@ -3756,7 +3756,7 @@
   "svcEhall17": "失物招领返回格式异常",
   "svcEhall15": "失物招领移动端返回格式未识别",
   "svcEhall14": "统一身份认证会话已失效，请重新登录",
-  "svcEhall12": "失物招领返回了非 JSON 页面（HTTP {p0}）",
+  "svcEhall12": "学校的系统返回了非 JSON 页面（HTTP {p0}）",
   "@svcEhall12": {
     "placeholders": {
       "p0": {
@@ -3764,7 +3764,7 @@
       }
     }
   },
-  "svcEhall11": "失物招领请求失败（HTTP {p0}）",
+  "svcEhall11": "学校的系统拒绝了请求（HTTP {p0}）",
   "@svcEhall11": {
     "placeholders": {
       "p0": {
@@ -3773,7 +3773,7 @@
     }
   },
   "svcEhall10": "统一身份认证会话已失效，请重新登录",
-  "svcEhall9": "失物招领接口返回了异常图片响应（HTTP {p0}）",
+  "svcEhall9": "学校的系统返回了异常图片响应（HTTP {p0}）",
   "@svcEhall9": {
     "placeholders": {
       "p0": {
@@ -3782,7 +3782,7 @@
     }
   },
   "svcEhall6": "统一身份认证会话已失效，请重新登录",
-  "svcEhall5": "失物招领服务暂时不可用（HTTP {p0}）",
+  "svcEhall5": "学校的系统暂时不可用（HTTP {p0}）",
   "@svcEhall5": {
     "placeholders": {
       "p0": {
@@ -4796,5 +4796,6 @@
       "p0": {}
     }
   },
-  "dormPowerRemoveHint": "只是不再在应用里显示和提醒，不影响宿舍的电费账户。"
+  "dormPowerRemoveHint": "只是不再在应用里显示和提醒，不影响宿舍的电费账户。",
+  "settingsDiagnosticSubtitle": "出问题时可以复制给开发者"
 }

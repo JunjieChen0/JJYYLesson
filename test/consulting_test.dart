@@ -50,6 +50,9 @@ class _Platform {
         'TP': null,
       };
 
+  /// The school only lets in whoever asked for the routes of the application.
+  bool isAllowed = false;
+
   /// Lets an answer come late.
   Future<void>? zonesHeldUp;
 
@@ -57,6 +60,14 @@ class _Platform {
     final path = request.url.path.split('/').last;
     if (request.method == 'POST') {
       requests.add((path: path, fields: request.bodyFields));
+    }
+    if (path == 'getRouteConfig.do') isAllowed = true;
+    if (request.method == 'POST' && path != 'getUserDetails.do' && !isAllowed) {
+      return http.Response.bytes(
+        const [0xFF, 0xD8, 0xFF, 0xE0],
+        403,
+        headers: {'content-type': 'image/jpeg'},
+      );
     }
     switch (path) {
       case 'queryConsultZoneByUser.do':

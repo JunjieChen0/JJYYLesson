@@ -5,6 +5,7 @@ import 'package:njust_schedule/app/app.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/services/onboarding_service.dart';
 import 'package:njust_schedule/viewmodels/schedule_view_model.dart';
+import 'package:njust_schedule/views/diagnostic_page.dart';
 import 'package:njust_schedule/views/feature_onboarding_page.dart';
 import 'package:njust_schedule/views/settings_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -254,6 +255,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('onboarding_skip_btn')));
       await tester.pumpAndSettle();
       expect(find.byType(FeatureOnboardingPage), findsNothing);
+
+      // The log for the developer can be opened from here.
+      final diagnostic =
+          find.byKey(const ValueKey('settings_diagnostic_tile'));
+      await tester.scrollUntilVisible(
+        diagnostic,
+        220,
+        scrollable: settingsScroll,
+      );
+      await tester.ensureVisible(diagnostic);
+      await tester.pumpAndSettle();
+      await tester.tap(diagnostic);
+      await tester.pumpAndSettle();
+      expect(find.byType(DiagnosticPage), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('settings_start_interactive_tour_tile')),
+      );
+      await tester.pumpAndSettle();
 
       // Now trigger '实操交互引导' -> jumps back to Schedule tab with spotlight overlay.
       await tester.tap(

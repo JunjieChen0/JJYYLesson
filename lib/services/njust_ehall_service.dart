@@ -5,6 +5,11 @@ import '../models/lost_found_item.dart';
 import 'njust_session.dart';
 import '../l10n/l10n.dart';
 
+/// The portal answered with something that is not what was asked for.
+class EhallException extends FormatException {
+  const EhallException(super.message);
+}
+
 /// Client for NJUST eHall Lost & Found portal (`https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/`).
 /// Its session and requests also serve the other applications of the portal.
 class NjustEhallService {
@@ -234,7 +239,20 @@ class NjustEhallService {
       'pc bootstrap status=${pcResp.statusCode} final=${pcRes.finalUri} cookies=${session.cookieJar.cookieNamesFor(pcRes.finalUri)}',
     );
     if (pcResp.statusCode >= 400 || pcIsImg) {
-      throw FormatException(appL10n.svcEhall5(pcResp.statusCode));
+      throw EhallException(appL10n.svcEhall5(pcResp.statusCode));
+    }
+    // Only this lets the session use the application (it changes the cookie
+    // `_WEU`); without it most requests are refused with 403 and a picture.
+    // “noraml” is how the school spells it.
+    final routes = await _sendGet(
+      indexUri.resolve('configSet/noraml/getRouteConfig.do'),
+      headers: _ajaxHeaders(indexUri),
+    );
+    if (routes.response.statusCode != 200) {
+      session.log.warn(
+        'EHALL',
+        '应用授权请求失败 status=${routes.response.statusCode}',
+      );
     }
   }
 
@@ -275,7 +293,7 @@ class NjustEhallService {
         'EHALL',
         '接口返回异常图片响应 status=${resp.statusCode} ct=$ct final=${res.finalUri}',
       );
-      throw FormatException(appL10n.svcEhall9(resp.statusCode));
+      throw EhallException(appL10n.svcEhall9(resp.statusCode));
     }
 
     final body = NjustSession.decodeResponseBytes(
@@ -286,11 +304,11 @@ class NjustEhallService {
       throw IdsLoginException(appL10n.svcEhall10);
     }
     if (resp.statusCode != 200) {
-      throw FormatException(appL10n.svcEhall11(resp.statusCode));
+      throw EhallException(appL10n.svcEhall11(resp.statusCode));
     }
     final trimmed = body.trimLeft();
     if (!trimmed.startsWith('{') && !trimmed.startsWith('[')) {
-      throw FormatException(appL10n.svcEhall12(resp.statusCode));
+      throw EhallException(appL10n.svcEhall12(resp.statusCode));
     }
     return jsonDecode(trimmed);
   }
@@ -299,6 +317,7 @@ class NjustEhallService {
   Future<List<LostFoundCategory>> fetchCategories() async {
     await ensureSwzlSession();
     try {
+      await _ensurePcSwzlSession();
       var res = await _sendGet(
         swzlCategoriesUri,
         headers: _ajaxHeaders(swzlMobileIndexUri),

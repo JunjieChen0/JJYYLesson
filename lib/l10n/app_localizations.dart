@@ -9960,13 +9960,13 @@ abstract class AppLocalizations {
   /// No description provided for @svcEhall12.
   ///
   /// In zh, this message translates to:
-  /// **'失物招领返回了非 JSON 页面（HTTP {p0}）'**
+  /// **'学校的系统返回了非 JSON 页面（HTTP {p0}）'**
   String svcEhall12(Object p0);
 
   /// No description provided for @svcEhall11.
   ///
   /// In zh, this message translates to:
-  /// **'失物招领请求失败（HTTP {p0}）'**
+  /// **'学校的系统拒绝了请求（HTTP {p0}）'**
   String svcEhall11(Object p0);
 
   /// No description provided for @svcEhall10.
@@ -9978,7 +9978,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcEhall9.
   ///
   /// In zh, this message translates to:
-  /// **'失物招领接口返回了异常图片响应（HTTP {p0}）'**
+  /// **'学校的系统返回了异常图片响应（HTTP {p0}）'**
   String svcEhall9(Object p0);
 
   /// No description provided for @svcEhall6.
@@ -9990,7 +9990,7 @@ abstract class AppLocalizations {
   /// No description provided for @svcEhall5.
   ///
   /// In zh, this message translates to:
-  /// **'失物招领服务暂时不可用（HTTP {p0}）'**
+  /// **'学校的系统暂时不可用（HTTP {p0}）'**
   String svcEhall5(Object p0);
 
   /// No description provided for @svcEhall4.
@@ -13126,6 +13126,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'只是不再在应用里显示和提醒，不影响宿舍的电费账户。'**
   String get dormPowerRemoveHint;
+
+  /// No description provided for @settingsDiagnosticSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'出问题时可以复制给开发者'**
+  String get settingsDiagnosticSubtitle;
 }
 
 class _AppLocalizationsDelegate

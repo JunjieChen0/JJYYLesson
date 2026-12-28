@@ -25,6 +25,7 @@ import '../widgets/network_mode_sheet.dart';
 import '../widgets/update_dialog.dart';
 import '../widgets/whats_new_dialog.dart';
 import 'backup_page.dart';
+import 'diagnostic_page.dart';
 import 'donate_page.dart';
 import 'feature_onboarding_page.dart';
 import 'reminder_widget_settings_page.dart';
@@ -802,6 +803,20 @@ class _SettingsPageState extends State<SettingsPage> {
                       subtitle: Text(context.l10n.settingsFeedbackSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => _openFeedback(context),
+                    ),
+                    const Divider(height: 1),
+                    ListTile(
+                      key: const ValueKey('settings_diagnostic_tile'),
+                      leading: const Icon(Icons.receipt_long_outlined),
+                      title: Text(context.l10n.diag0),
+                      subtitle: Text(context.l10n.settingsDiagnosticSubtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute<void>(
+                          builder: (_) => const DiagnosticPage(),
+                        ),
+                      ),
                     ),
                     const Divider(height: 1),
                     ListTile(

@@ -1660,12 +1660,12 @@
   "svcEhall17": "Unexpected lost & found response format",
   "svcEhall15": "Unrecognized lost & found mobile response format",
   "svcEhall14": "Unified authentication session expired. Please sign in again.",
-  "svcEhall12": "Lost & found returned a non-JSON page (HTTP {p0})",
-  "svcEhall11": "Lost & found request failed (HTTP {p0})",
+  "svcEhall12": "The school system returned a non-JSON page (HTTP {p0})",
+  "svcEhall11": "The school system refused the request (HTTP {p0})",
   "svcEhall10": "Unified authentication session expired. Please sign in again.",
-  "svcEhall9": "Lost & found API returned an unexpected image response (HTTP {p0})",
+  "svcEhall9": "The school system returned an unexpected image response (HTTP {p0})",
   "svcEhall6": "Unified authentication session expired. Please sign in again.",
-  "svcEhall5": "Lost & found service is temporarily unavailable (HTTP {p0})",
+  "svcEhall5": "The school system is temporarily unavailable (HTTP {p0})",
   "svcEhall4": "Unified authentication session expired. Please sign in again.",
   "svcEhall3": "Unified authentication session expired. Please sign in again.",
   "svcPeer25": "The v2 code has no time slot array",
@@ -2359,5 +2359,6 @@
   "dormPowerFull": "At most {p0} rooms",
   "dormPowerRemove": "Remove",
   "dormPowerRemoveOf": "Remove {p0}?",
-  "dormPowerRemoveHint": "It is only no longer shown here. The electricity account stays as it is."
+  "dormPowerRemoveHint": "It is only no longer shown here. The electricity account stays as it is.",
+  "settingsDiagnosticSubtitle": "Copy it for the developer when something goes wrong"
 }

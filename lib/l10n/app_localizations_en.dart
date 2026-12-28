@@ -5776,12 +5776,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcEhall12(Object p0) {
-    return 'Lost & found returned a non-JSON page (HTTP $p0)';
+    return 'The school system returned a non-JSON page (HTTP $p0)';
   }
 
   @override
   String svcEhall11(Object p0) {
-    return 'Lost & found request failed (HTTP $p0)';
+    return 'The school system refused the request (HTTP $p0)';
   }
 
   @override
@@ -5790,7 +5790,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcEhall9(Object p0) {
-    return 'Lost & found API returned an unexpected image response (HTTP $p0)';
+    return 'The school system returned an unexpected image response (HTTP $p0)';
   }
 
   @override
@@ -5799,7 +5799,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String svcEhall5(Object p0) {
-    return 'Lost & found service is temporarily unavailable (HTTP $p0)';
+    return 'The school system is temporarily unavailable (HTTP $p0)';
   }
 
   @override
@@ -7643,4 +7643,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dormPowerRemoveHint =>
       'It is only no longer shown here. The electricity account stays as it is.';
+
+  @override
+  String get settingsDiagnosticSubtitle =>
+      'Copy it for the developer when something goes wrong';
 }

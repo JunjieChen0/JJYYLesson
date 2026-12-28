@@ -5604,12 +5604,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String svcEhall12(Object p0) {
-    return '失物招领返回了非 JSON 页面（HTTP $p0）';
+    return '学校的系统返回了非 JSON 页面（HTTP $p0）';
   }
 
   @override
   String svcEhall11(Object p0) {
-    return '失物招领请求失败（HTTP $p0）';
+    return '学校的系统拒绝了请求（HTTP $p0）';
   }
 
   @override
@@ -5617,7 +5617,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String svcEhall9(Object p0) {
-    return '失物招领接口返回了异常图片响应（HTTP $p0）';
+    return '学校的系统返回了异常图片响应（HTTP $p0）';
   }
 
   @override
@@ -5625,7 +5625,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String svcEhall5(Object p0) {
-    return '失物招领服务暂时不可用（HTTP $p0）';
+    return '学校的系统暂时不可用（HTTP $p0）';
   }
 
   @override
@@ -7382,4 +7382,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get dormPowerRemoveHint => '只是不再在应用里显示和提醒，不影响宿舍的电费账户。';
+
+  @override
+  String get settingsDiagnosticSubtitle => '出问题时可以复制给开发者';
 }

@@ -41,6 +41,22 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.5.2',
+      versionCode: 20502,
+      title: '修复师生服务平台打不开',
+      highlights: [
+        '修复师生服务平台提示“暂时无法登录”、无法查看和提问的问题',
+        '修复失物招领的物品类别读取失败，以及由此可能导致的发布失败',
+        '设置里新增诊断日志，出问题时可以复制给开发者；学校系统出错时会显示状态码',
+      ],
+      titleEn: 'Questions to the school work again',
+      highlightsEn: [
+        'Fixed the questions to school offices, which could not be opened',
+        'Fixed the lost & found categories, which could also make publishing fail',
+        'Settings now has a diagnostic log to copy for the developer, and errors of school systems show their status code',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.5.1',
       versionCode: 20501,
       title: '师生服务平台、教务通知和导师信息',
