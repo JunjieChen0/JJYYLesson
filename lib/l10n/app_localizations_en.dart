@@ -2587,11 +2587,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboard51 =>
-      'Convert between campus URLs and WebVPN addresses, open 12 common systems directly, and call emergency numbers for both campuses. Browse and post lost & found items, see your dorm electricity in the balance card, and find job fairs and study rooms.';
+      'Convert between campus URLs and WebVPN addresses, open 12 common systems directly, and call emergency numbers for both campuses. Browse and post lost & found items and see your dorm electricity in the balance card. Ask the school offices, read academic notices, search for supervisors and find job fairs.';
 
   @override
-  String get onboard50 =>
-      'Service directory, lost & found and dorm electricity';
+  String get onboard50 => 'Campus services, notices and supervisors';
 
   @override
   String get onboard49 =>
@@ -7108,9 +7107,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dormPowerChoose => 'Choose your room';
 
   @override
-  String get dormPowerChange => 'Change room';
-
-  @override
   String dormPowerKwh(Object p0) {
     return '$p0 kWh';
   }
@@ -7161,7 +7157,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dormAccount => 'Dormitory number';
 
   @override
-  String get dormAccountHint => 'The one you sign in with at yff.njust.edu.cn';
+  String get dormAccountHint =>
+      'As at yff.njust.edu.cn, e.g. 10103, 教师公寓01103 or 诚意楼A102';
 
   @override
   String get dormPowerQuery => 'Look up';
@@ -7261,4 +7258,389 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lostFoundDeleteFailed => 'Could not delete it. Try again later.';
+
+  @override
+  String get featureConsultingTitle => 'Ask the school';
+
+  @override
+  String get featureConsultingSubtitle => 'Questions to its offices';
+
+  @override
+  String get featureConsultingBadge => 'Ask & read';
+
+  @override
+  String get featureNoticesTitle => 'Academic notices';
+
+  @override
+  String get featureNoticesSubtitle => 'From the academic office';
+
+  @override
+  String get featureNoticesBadge => 'Notices & news';
+
+  @override
+  String get featureTutorsTitle => 'Supervisors';
+
+  @override
+  String get featureTutorsSubtitle => 'Search all colleges';
+
+  @override
+  String get featureTutorsBadge => 'Search & stats';
+
+  @override
+  String get consultingAll => 'Browse';
+
+  @override
+  String get consultingMine => 'Mine';
+
+  @override
+  String get consultingAsk => 'Ask';
+
+  @override
+  String get consultingSearchHint => 'Search questions';
+
+  @override
+  String get consultingAnyOption => 'All';
+
+  @override
+  String get consultingZone => 'Office';
+
+  @override
+  String get consultingType => 'Type';
+
+  @override
+  String get consultingState => 'Status';
+
+  @override
+  String get consultingAnswered => 'Answered';
+
+  @override
+  String get consultingUnanswered => 'Open';
+
+  @override
+  String get consultingTypeQuestion => 'Question';
+
+  @override
+  String get consultingTypeSuggestion => 'Suggestion';
+
+  @override
+  String get consultingTypePraise => 'Praise';
+
+  @override
+  String get consultingTypeComplaint => 'Complaint';
+
+  @override
+  String consultingTotal(Object p0) {
+    return '$p0 in total';
+  }
+
+  @override
+  String get consultingNone => 'Nothing found';
+
+  @override
+  String get consultingMineNone => 'You have not asked anything yet';
+
+  @override
+  String get consultingNeedsLogin => 'Sign in to see the questions';
+
+  @override
+  String consultingReplyLine(Object p0, Object p1) {
+    return '$p0: $p1';
+  }
+
+  @override
+  String get consultingDetail => 'Question';
+
+  @override
+  String get consultingText => 'Question';
+
+  @override
+  String get consultingWish => 'What should happen';
+
+  @override
+  String get consultingFirstReply => 'First reply';
+
+  @override
+  String get consultingReply => 'Reply';
+
+  @override
+  String get consultingNoReply => 'No reply yet';
+
+  @override
+  String get consultingPicturesOnSite => 'See the pictures on the site';
+
+  @override
+  String get consultingPhotosFailed => 'The pictures could not be loaded';
+
+  @override
+  String get consultingRules => 'Rules';
+
+  @override
+  String get consultingAgree => 'I have read and agree';
+
+  @override
+  String consultingAgreeIn(Object p0) {
+    return 'Please read first ($p0 s)';
+  }
+
+  @override
+  String get consultingPublicTitle => 'Before you ask';
+
+  @override
+  String get consultingPublicHint =>
+      'You ask under your real name. Anyone signed in can read the question and the reply, and the school site also shows your name and student number. Leave out private details.';
+
+  @override
+  String get consultingWarned =>
+      'The school has a warning for your account. Confirm it on the school site first.';
+
+  @override
+  String get consultingZoneRequired => 'Choose an office';
+
+  @override
+  String get consultingFieldTitle => 'Title';
+
+  @override
+  String get consultingFieldPhone => 'Phone number';
+
+  @override
+  String get consultingNotice => 'Let the school notify me';
+
+  @override
+  String get consultingAskHint =>
+      'To attach pictures, ask on the school site (top right).';
+
+  @override
+  String get consultingSend => 'Send';
+
+  @override
+  String consultingConfirm(Object p0) {
+    return 'Send to “$p0”?';
+  }
+
+  @override
+  String get consultingSent => 'Sent';
+
+  @override
+  String get consultingRefused =>
+      'The school did not accept it. Try again later.';
+
+  @override
+  String get consultingUnclear =>
+      'No confirmation arrived, but it may have been sent. Check “Mine” before asking again.';
+
+  @override
+  String get noticesStudents => 'Students';
+
+  @override
+  String get noticesTeachers => 'Teachers';
+
+  @override
+  String get noticesNews => 'News';
+
+  @override
+  String get noticesColleges => 'Colleges';
+
+  @override
+  String get noticesPrevious => 'Previous';
+
+  @override
+  String get noticesNext => 'Next';
+
+  @override
+  String noticesTotal(Object p0, Object p1, Object p2) {
+    return '$p0 in total · page $p1 of $p2';
+  }
+
+  @override
+  String noticesPublished(Object p0) {
+    return 'Published $p0';
+  }
+
+  @override
+  String get noticesPdf => 'Open the PDF';
+
+  @override
+  String get noticesNone => 'Nothing here';
+
+  @override
+  String get tutorStats => 'Statistics';
+
+  @override
+  String get tutorSearchHint => 'Name, college or field';
+
+  @override
+  String get tutorKind => 'Who';
+
+  @override
+  String get tutorKindAll => 'Supervisors';
+
+  @override
+  String get tutorKindDoctoral => 'Doctoral';
+
+  @override
+  String get tutorKindEveryone => 'All teachers';
+
+  @override
+  String get tutorCollege => 'College';
+
+  @override
+  String get tutorCareer => 'Title';
+
+  @override
+  String get tutorAnyOption => 'Any';
+
+  @override
+  String get tutorDoctoral => 'Doctoral';
+
+  @override
+  String get tutorMaster => 'Master';
+
+  @override
+  String tutorTotal(Object p0) {
+    return '$p0 people';
+  }
+
+  @override
+  String get tutorNone => 'Nobody found';
+
+  @override
+  String get tutorNoProfile => 'This page is still empty';
+
+  @override
+  String get tutorCourses => 'Courses this term';
+
+  @override
+  String get tutorByCollege => 'By college';
+
+  @override
+  String get tutorByCollegeHint => 'Tap a college to list its supervisors';
+
+  @override
+  String get tutorByCareer => 'By title';
+
+  @override
+  String tutorCounts(Object p0, Object p1) {
+    return '$p0, $p1 doctoral';
+  }
+
+  @override
+  String get tutorOther => 'Not given';
+
+  @override
+  String get tutorStatsSource =>
+      'Counted from the personal pages teachers fill in themselves, so some may be missing. The graduate school publishes who may take students each year.';
+
+  @override
+  String get teacherQStats => 'Statistics';
+
+  @override
+  String get teacherQStatCourses => 'Courses';
+
+  @override
+  String get teacherQStatTeachers => 'Teachers';
+
+  @override
+  String get teacherQStatSections => 'Sections';
+
+  @override
+  String get teacherQStatBusiest => 'Busiest day';
+
+  @override
+  String teacherQStatSectionCount(Object p0) {
+    return '$p0 sections';
+  }
+
+  @override
+  String labTaskSummary(Object p0, Object p1, Object p2) {
+    return '$p0 labs · $p1 done · $p2 hours';
+  }
+
+  @override
+  String labGradeSummary(Object p0, Object p1, Object p2) {
+    return '$p0 labs · $p1 graded · $p2 hours';
+  }
+
+  @override
+  String get jobsOnSite => 'Openings';
+
+  @override
+  String get jobsSearchHint => 'Search employers';
+
+  @override
+  String get jobsNeedsLogin => 'Sign in to see fairs and talks';
+
+  @override
+  String get jobsNone => 'Nothing found';
+
+  @override
+  String jobsTotal(Object p0) {
+    return '$p0 in total';
+  }
+
+  @override
+  String get jobsOver => 'Over';
+
+  @override
+  String get jobsToday => 'Today';
+
+  @override
+  String jobsInDays(Object p0) {
+    return 'In $p0 days';
+  }
+
+  @override
+  String get jobsAddToAgenda => 'Add to the agenda';
+
+  @override
+  String jobsContact(Object p0) {
+    return 'Contact: $p0';
+  }
+
+  @override
+  String get dormKindStudent => 'Students';
+
+  @override
+  String get dormKindTeacher => 'Teachers';
+
+  @override
+  String get dormKindYouth => 'Young staff';
+
+  @override
+  String get dormBuildingNumber => 'Building no.';
+
+  @override
+  String get dormBuildingName => 'Building name';
+
+  @override
+  String dormExample(Object p0) {
+    return 'e.g. $p0';
+  }
+
+  @override
+  String get dormWholeNumber => 'Type the whole number';
+
+  @override
+  String dormPowerQueryOf(Object p0) {
+    return 'Look up $p0';
+  }
+
+  @override
+  String get dormPowerAdd => 'Add a room';
+
+  @override
+  String dormPowerFull(Object p0) {
+    return 'At most $p0 rooms';
+  }
+
+  @override
+  String get dormPowerRemove => 'Remove';
+
+  @override
+  String dormPowerRemoveOf(Object p0) {
+    return 'Remove $p0?';
+  }
+
+  @override
+  String get dormPowerRemoveHint =>
+      'It is only no longer shown here. The electricity account stays as it is.';
 }

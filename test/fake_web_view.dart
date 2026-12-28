@@ -10,6 +10,9 @@ class FakeWebView extends WebViewPlatform {
   final pages = <({String html, String? baseUrl})>[];
   String? title;
   bool routerHasPrevious = false;
+
+  /// What scripts answer, if not about the router.
+  Object? answer;
   int wentBack = 0;
   int cookiesCleared = 0;
   int storageCleared = 0;
@@ -62,7 +65,7 @@ class FakeController extends PlatformWebViewController {
   @override
   Future<Object> runJavaScriptReturningResult(String script) async {
     view.scripts.add(script);
-    return view.routerHasPrevious ? 1 : 0;
+    return view.answer ?? (view.routerHasPrevious ? 1 : 0);
   }
   @override
   Future<void> runJavaScript(String script) async => view.scripts.add(script);

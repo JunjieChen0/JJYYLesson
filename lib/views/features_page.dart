@@ -9,6 +9,7 @@ import '../repositories/feature_search_repository.dart';
 import '../services/app_update_service.dart';
 import '../services/campus_balance_service.dart';
 import '../services/campus_pan_client_config.dart';
+import '../services/consulting_service.dart';
 import '../services/dorm_power_service.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
@@ -33,6 +34,7 @@ import 'campus_map_page.dart';
 import 'campus_pan_page.dart';
 import 'campus_portal_page.dart';
 import 'course_selection_page.dart';
+import 'consulting_page.dart';
 import 'custom_courses_page.dart';
 import 'donate_page.dart';
 import 'dorm_power_page.dart';
@@ -40,6 +42,7 @@ import 'empty_classroom_page.dart';
 import 'exams_page.dart';
 import 'feature_onboarding_page.dart';
 import 'innovation_page.dart';
+import 'jobs_page.dart';
 import 'lab_page.dart';
 import 'library_page.dart';
 import 'login_page.dart';
@@ -54,6 +57,7 @@ import 'student_affairs_home_page.dart';
 import 'student_notice_pages.dart';
 import 'teacher_course_query_page.dart';
 import 'teaching_evaluation_page.dart';
+import 'tutors_page.dart';
 
 /// 每个登录会话复用一个余额服务，保留已建立的 ehall2 会话与 cardWid。
 final _balanceServices = Expando<CampusBalanceService>();
@@ -65,6 +69,9 @@ const _defaultToolOrder = [
   'feature_card_selection',
   'feature_card_lab',
   'feature_card_innovation',
+  'feature_card_consulting',
+  'feature_card_notices',
+  'feature_card_tutors',
   'feature_card_agenda',
   'feature_card_widgets',
   'feature_card_classroom',
@@ -286,7 +293,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
             subtitle: context.l10n.featureJobsSubtitle,
             badge: context.l10n.featureJobsBadge,
             tint: scheme.primary,
-            onTap: () => PublicSitePage.openJobs(context),
+            onTap: () => JobsPage.open(context),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_xg'),
@@ -326,6 +333,41 @@ class _FeaturesPageState extends State<FeaturesPage> {
             onTap: () => PanDownloadService.isSupported
                 ? _openPage(context, const InnovationPage())
                 : openExternalLink(context, SchoolSite.innovation.browserUri),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_consulting'),
+            keywords: '师生服务平台 咨询 建议 投诉 表扬 提问 反馈 部门 回复 '
+                'ask question complaint suggestion',
+            icon: Icons.forum_outlined,
+            title: context.l10n.featureConsultingTitle,
+            subtitle: context.l10n.featureConsultingSubtitle,
+            badge: context.l10n.featureConsultingBadge,
+            tint: scheme.secondary,
+            onTap: () => PanDownloadService.isSupported
+                ? _openPage(context, const ConsultingPage())
+                : openExternalLink(context, ConsultingService.siteUri),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_notices'),
+            keywords: '教务处 教务通知 学生通知 教师通知 公告 新闻 学院动态 '
+                'notice news announcement',
+            icon: Icons.campaign_outlined,
+            title: context.l10n.featureNoticesTitle,
+            subtitle: context.l10n.featureNoticesSubtitle,
+            badge: context.l10n.featureNoticesBadge,
+            tint: scheme.tertiary,
+            onTap: () => PublicSitePage.openNotices(context),
+          ),
+          _FeatureToolSpec(
+            key: const ValueKey('feature_card_tutors'),
+            keywords: '导师 研究生 博导 硕导 保研 考研 研究方向 教师主页 老师 '
+                'supervisor tutor graduate professor',
+            icon: Icons.school_outlined,
+            title: context.l10n.featureTutorsTitle,
+            subtitle: context.l10n.featureTutorsSubtitle,
+            badge: context.l10n.featureTutorsBadge,
+            tint: scheme.primary,
+            onTap: () => TutorsPage.open(context),
           ),
           _FeatureToolSpec(
             key: const ValueKey('feature_card_pan'),

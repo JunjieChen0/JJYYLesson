@@ -238,6 +238,7 @@ class XgLoader<T> extends StatefulWidget {
     this.onError,
     this.loginHint,
     this.describeError = describeXgError,
+    this.isPublic = false,
   });
 
   final StudentAffairsClient? client;
@@ -257,6 +258,9 @@ class XgLoader<T> extends StatefulWidget {
   final String? loginHint;
   final String Function(BuildContext context, Object error) describeError;
 
+  /// Whether it can be seen without signing in.
+  final bool isPublic;
+
   @override
   State<XgLoader<T>> createState() => XgLoaderState<T>();
 }
@@ -275,7 +279,8 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (AppScope.of(context).loginViewModel.hasSessionCookies) {
+    if (widget.isPublic ||
+        AppScope.of(context).loginViewModel.hasSessionCookies) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) reload();
       });
@@ -292,9 +297,11 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
       _error = null;
     });
     try {
-      final data = await AppScope.of(context)
-          .loginViewModel
-          .runWithAutoRelogin(widget.load);
+      final data = widget.isPublic
+          ? await widget.load()
+          : await AppScope.of(context)
+              .loginViewModel
+              .runWithAutoRelogin(widget.load);
       if (!mounted || request != _request) return;
       widget.onLoaded?.call(data);
       setState(() => _data = data);

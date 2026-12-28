@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app/app_scope.dart';
 import '../l10n/l10n.dart';
 import '../models/lab_models.dart';
+import '../models/site_option.dart';
 import '../services/lab_client.dart';
 import '../services/njust_session.dart';
 import '../services/pan_download_service.dart';
@@ -85,6 +86,11 @@ class _LabTabsState extends State<_LabTabs> {
             load: _client.loadTasks,
             onLoaded: _keepDeadlines,
             emptyText: l10n.labNoTasks,
+            summarize: (l10n, tasks) => l10n.labTaskSummary(
+              tasks.length,
+              tasks.where((task) => task.isDone).length,
+              _hoursOf(tasks.map((task) => task.hours)),
+            ),
             itemBuilder: (context, table, task, reload) => _TaskCard(
               task: task,
               onOpen: (action) async {
@@ -112,6 +118,11 @@ class _LabTabsState extends State<_LabTabs> {
           child: _LabTableView<LabGrade>(
             load: _client.loadGrades,
             emptyText: l10n.labNoGrades,
+            summarize: (l10n, grades) => l10n.labGradeSummary(
+              grades.length,
+              grades.where((grade) => grade.hasScore).length,
+              _hoursOf(grades.map((grade) => grade.hours)),
+            ),
             itemBuilder: (context, table, grade, reload) => _GradeCard(grade),
           ),
         ),
@@ -147,6 +158,7 @@ class _LabTableView<T> extends StatefulWidget {
     required this.itemBuilder,
     required this.emptyText,
     this.onLoaded,
+    this.summarize,
   });
 
   final Future<LabTable<T>> Function({
@@ -162,6 +174,9 @@ class _LabTableView<T> extends StatefulWidget {
   ) itemBuilder;
   final String emptyText;
   final ValueChanged<LabTable<T>>? onLoaded;
+
+  /// Counts the rows of a course in one line.
+  final String Function(AppLocalizations l10n, List<T> rows)? summarize;
 
   @override
   State<_LabTableView<T>> createState() => _LabTableViewState<T>();
@@ -217,32 +232,32 @@ class _LabTableViewState<T> extends State<_LabTableView<T>> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
       physics: const AlwaysScrollableScrollPhysics(),
       children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            SiteOptionButton(
-              title: l10n.schoolSiteTerm,
-              label: table.terms
-                      .where((option) => option.value == term)
-                      .firstOrNull
-                      ?.label ??
-                  l10n.schoolSiteTerm,
-              options: table.terms,
-              selected: term,
-              onSelected: isBusy ? null : (value) => _pick(term: value),
-            ),
-            for (final option in table.courses)
-              ChoiceChip(
-                label: Text(labCourseName(option.label)),
-                selected: option.value == course,
-                onSelected: isBusy
-                    ? null
-                    : (_) {
-                        if (option.value != course) _pick(course: option.value);
-                      },
-              ),
-          ],
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SiteOptionButton(
+            title: l10n.schoolSiteTerm,
+            label: table.terms
+                    .where((option) => option.value == term)
+                    .firstOrNull
+                    ?.label ??
+                l10n.schoolSiteTerm,
+            options: table.terms,
+            selected: term,
+            onSelected: isBusy ? null : (value) => _pick(term: value),
+          ),
         ),
+        if (table.courses.isNotEmpty)
+          _CourseRow(
+            courses: table.courses,
+            selected: course,
+            onSelected: isBusy ? null : (value) => _pick(course: value),
+          ),
+        if (widget.summarize?.call(l10n, table.rows) case final summary?
+            when table.rows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(summary, style: _mutedStyle(context)),
+          ),
         const SizedBox(height: 8),
         SizedBox(
           height: 4,
@@ -264,6 +279,89 @@ class _LabTableViewState<T> extends State<_LabTableView<T>> {
       ],
     );
   }
+}
+
+/// The courses of a term side by side, the chosen one in view.
+class _CourseRow extends StatefulWidget {
+  const _CourseRow({
+    required this.courses,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<SiteOption> courses;
+  final String? selected;
+  final ValueChanged<String>? onSelected;
+
+  @override
+  State<_CourseRow> createState() => _CourseRowState();
+}
+
+class _CourseRowState extends State<_CourseRow> {
+  final _scroll = ScrollController();
+  final _chosen = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _showChosen();
+  }
+
+  @override
+  void didUpdateWidget(_CourseRow oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selected != widget.selected) _showChosen();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _showChosen() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        final chip = _chosen.currentContext?.findRenderObject();
+        if (!mounted || chip == null || !_scroll.hasClients) return;
+        // Only this row; the page stays where it is.
+        _scroll.position.ensureVisible(
+          chip,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 200),
+        );
+      });
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+        controller: _scroll,
+        scrollDirection: Axis.horizontal,
+        // Chips run on to the edge of the screen.
+        clipBehavior: Clip.none,
+        child: Row(
+          spacing: 8,
+          children: [
+            for (final option in widget.courses)
+              ChoiceChip(
+                key: option.value == widget.selected ? _chosen : null,
+                label: Text(labCourseName(option.label)),
+                showCheckmark: false,
+                selected: option.value == widget.selected,
+                onSelected: widget.onSelected == null
+                    ? null
+                    : (_) {
+                        if (option.value != widget.selected) {
+                          widget.onSelected!(option.value);
+                        }
+                      },
+              ),
+          ],
+        ),
+      );
+}
+
+String _hoursOf(Iterable<String> hours) {
+  final total =
+      hours.fold<double>(0, (sum, text) => sum + (double.tryParse(text) ?? 0));
+  return total == total.roundToDouble() ? '${total.round()}' : '$total';
 }
 
 TextStyle? _mutedStyle(BuildContext context) {

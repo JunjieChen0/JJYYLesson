@@ -6,6 +6,7 @@ import 'njust_session.dart';
 import '../l10n/l10n.dart';
 
 /// Client for NJUST eHall Lost & Found portal (`https://ehall.njust.edu.cn/publicappnew/sys/swzlxt/`).
+/// Its session and requests also serve the other applications of the portal.
 class NjustEhallService {
   NjustEhallService(this.session);
 
@@ -208,7 +209,13 @@ class NjustEhallService {
 
   Future<void> _ensurePcSwzlSession() async {
     if (_pcSessionWarmed) return;
-    final pcRes = await _sendGet(swzlPcIndexUri);
+    await openApp(swzlPcIndexUri);
+    _pcSessionWarmed = true;
+  }
+
+  /// Opens the page of an application, which its requests need to be answered.
+  Future<void> openApp(Uri indexUri) async {
+    final pcRes = await _sendGet(indexUri);
     final pcResp = pcRes.response;
     final pcCt = (pcResp.headers['content-type'] ?? '').toLowerCase();
     final pcIsImg =
@@ -229,10 +236,11 @@ class NjustEhallService {
     if (pcResp.statusCode >= 400 || pcIsImg) {
       throw FormatException(appL10n.svcEhall5(pcResp.statusCode));
     }
-    _pcSessionWarmed = true;
   }
 
-  Future<dynamic> _postSwzlJson(
+  /// Asks an application of the portal for something; repeats the request when
+  /// it only led through the sign-in. See [postOnce] for sending something.
+  Future<dynamic> postJson(
     Uri uri,
     Map<String, String> fields, {
     required Uri refererUri,
@@ -359,7 +367,7 @@ class NjustEhallService {
 
     dynamic decoded;
     try {
-      decoded = await _postSwzlJson(
+      decoded = await postJson(
         swzlMobileListUri,
         params,
         refererUri: swzlMobileIndexUri,
@@ -380,7 +388,7 @@ class NjustEhallService {
     } catch (e) {
       session.log.warn('EHALL', '移动端列表接口失败，切换 PC 接口回退: $e');
       await _ensurePcSwzlSession();
-      decoded = await _postSwzlJson(
+      decoded = await postJson(
         swzlPcListUri,
         params,
         refererUri: swzlPcIndexUri,
@@ -519,7 +527,7 @@ class NjustEhallService {
     int pageSize = 15,
   }) async {
     await ensureSwzlSession();
-    final decoded = await _postSwzlJson(
+    final decoded = await postJson(
       _swzl('api/getMyItemPagination.do'),
       {
         // Unlike everywhere else, this list calls lost items “xw”.
@@ -567,10 +575,15 @@ class NjustEhallService {
     _pcSessionWarmed = false;
     await ensureSwzlSession(force: true);
     await _ensurePcSwzlSession();
-    final decoded = await _postSwzlJson(
+    return fetchUserName(refererUri: swzlPcIndexUri);
+  }
+
+  /// The name the school has for the user, empty if it does not say.
+  Future<String> fetchUserName({required Uri refererUri}) async {
+    final decoded = await postJson(
       _swzl('sys/itservicecommon/api/getUserDetails.do', isShared: true),
       const {},
-      refererUri: swzlPcIndexUri,
+      refererUri: refererUri,
     );
     return switch (decoded) {
       {'userName': final Object name} => '$name',
@@ -578,31 +591,50 @@ class NjustEhallService {
     };
   }
 
-  /// Sends [draft] once. True when the school confirms it, false when it
-  /// refuses, null when the answer says neither.
-  Future<bool?> publish(LostFoundDraft draft) async {
-    final isFound = draft.postType == LostFoundPostType.found;
+  /// Posts [fields] once, whatever happens. Null when the school may have it
+  /// although it did not say so.
+  Future<({int status, Object? json})?> postOnce(
+    Uri uri,
+    Map<String, String> fields, {
+    required Uri refererUri,
+  }) async {
     final result = await session.postEncodedFormResponse(
-      _swzl(
-        isFound
-            ? 'modelpage/swzlxxgl/zl_insert.do'
-            : 'modelpage/xwxxgl/xwxx_insert.do',
-      ),
-      Uri(queryParameters: draft.toFields()).query,
-      headers: _ajaxHeaders(swzlPcIndexUri),
+      uri,
+      Uri(queryParameters: fields).query,
+      headers: _ajaxHeaders(refererUri),
       bypassWebVpn: !_useWebVpnForEhall,
     );
     final status = result.response.statusCode;
     // After an error of the server the post may be there all the same.
     if (result.redirectCount > 0 || status >= 500) return null;
-    if (status != 200) return false;
-    return switch (_tryDecode(
-      NjustSession.decodeResponseBytes(
-        result.response.bodyBytes,
-        contentType: result.response.headers['content-type'],
+    return (
+      status: status,
+      json: _tryDecode(
+        NjustSession.decodeResponseBytes(
+          result.response.bodyBytes,
+          contentType: result.response.headers['content-type'],
+        ),
       ),
-    )) {
-      {'code': final Object code} => '$code' == '0',
+    );
+  }
+
+  /// Sends [draft] once. True when the school confirms it, false when it
+  /// refuses, null when the answer says neither.
+  Future<bool?> publish(LostFoundDraft draft) async {
+    final isFound = draft.postType == LostFoundPostType.found;
+    final answer = await postOnce(
+      _swzl(
+        isFound
+            ? 'modelpage/swzlxxgl/zl_insert.do'
+            : 'modelpage/xwxxgl/xwxx_insert.do',
+      ),
+      draft.toFields(),
+      refererUri: swzlPcIndexUri,
+    );
+    return switch (answer) {
+      null => null,
+      (status: != 200, json: _) => false,
+      (status: _, json: {'code': final Object code}) => '$code' == '0',
       _ => null,
     };
   }
@@ -628,7 +660,7 @@ class NjustEhallService {
 
     Map<String, dynamic>? detailMap;
     try {
-      final mobileDecoded = await _postSwzlJson(
+      final mobileDecoded = await postJson(
         swzlMobileDetailUri,
         {
           'WID': item.wid,
@@ -656,7 +688,7 @@ class NjustEhallService {
         final isFound = item.postType == LostFoundPostType.found;
         final uri = isFound ? swzlFoundDetailUri : swzlLostDetailUri;
         final key = isFound ? 'zl_select' : 'xwxx_select';
-        final pcDecoded = await _postSwzlJson(
+        final pcDecoded = await postJson(
           uri,
           {'WID': item.wid},
           refererUri: swzlPcIndexUri,
@@ -671,7 +703,7 @@ class NjustEhallService {
     }
 
     if (enriched.hasValidPhoto) {
-      final urls = await _fetchAttachmentUrls(enriched.photoToken);
+      final urls = await fetchAttachmentUrls(enriched.photoToken);
       if (urls.isNotEmpty) {
         enriched = enriched.copyWith(attachmentUrls: urls);
       }
@@ -773,14 +805,15 @@ class NjustEhallService {
     );
   }
 
-  Future<List<String>> _fetchAttachmentUrls(String photoToken) async {
+  /// Addresses of the pictures behind [photoToken], none if it fails.
+  Future<List<String>> fetchAttachmentUrls(String photoToken) async {
     final trimmed = photoToken.trim();
     if (trimmed.isEmpty || trimmed.toLowerCase() == 'null') return const [];
     final cached = _attachmentCache[trimmed];
     if (cached != null) return cached;
 
     try {
-      final decoded = await _postSwzlJson(
+      final decoded = await postJson(
         swzlAttachmentsUri(trimmed),
         const {},
         refererUri: swzlMobileIndexUri,
@@ -825,7 +858,7 @@ class NjustEhallService {
           : resolved;
       bytes = await _downloadVerifiedImage(httpsUri);
     } else {
-      final attachmentUrls = await _fetchAttachmentUrls(trimmed);
+      final attachmentUrls = await fetchAttachmentUrls(trimmed);
       for (final url in attachmentUrls) {
         bytes = await _downloadVerifiedImage(Uri.parse(url));
         if (bytes != null) break;

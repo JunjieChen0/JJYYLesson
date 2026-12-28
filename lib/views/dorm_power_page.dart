@@ -5,9 +5,11 @@ import '../l10n/l10n.dart';
 import '../models/dorm_power.dart';
 import '../repositories/dorm_power_repository.dart';
 import '../services/dorm_power_service.dart';
+import '../services/njust_session.dart';
 import '../utils/dorm_power_format.dart';
 import '../widgets/school_site_widgets.dart';
 import '../widgets/student_affairs_widgets.dart';
+import 'lost_found_publish_page.dart';
 import 'reminder_widget_settings_page.dart';
 
 /// Shown in demo mode, where nobody has a room.
@@ -16,7 +18,7 @@ DormPower demoDormPower() => DormPower(
       reading: DormPowerReading(left: 86.5, checkedAt: DateTime.now()),
     );
 
-/// What electricity is left in the user's room, and when to warn about it.
+/// What electricity is left in the user's rooms, and when to warn about it.
 class DormPowerPage extends StatefulWidget {
   const DormPowerPage({super.key, this.service});
 
@@ -33,15 +35,21 @@ class _DormPowerPageState extends State<DormPowerPage> {
   static const _roomDepth = 4;
 
   final _account = TextEditingController();
+  final _building = TextEditingController();
+  final _room = TextEditingController();
   late final DormPowerService _service =
       widget.service ?? DormPowerService(AppScope.of(context).session);
 
-  DormPower? _power;
+  List<DormPower> _rooms = const [];
   bool _loading = true;
   String? _error;
 
   bool _choosing = false;
   bool _jiangyin = false;
+  JiangyinDormKind _kind = JiangyinDormKind.student;
+
+  /// Whether the user types the whole number the school's system knows.
+  bool _typesAccount = false;
 
   /// The lists loaded so far and what was chosen in all but the last.
   List<List<DormOption>> _levels = const [];
@@ -62,23 +70,25 @@ class _DormPowerPageState extends State<DormPowerPage> {
   @override
   void dispose() {
     _account.dispose();
+    _building.dispose();
+    _room.dispose();
     super.dispose();
   }
 
   Future<void> _start() async {
     if (_isDemo) {
       return setState(() {
-        _power = demoDormPower();
+        _rooms = [demoDormPower()];
         _loading = false;
       });
     }
     final kept = await _repository.load(_studentId);
     if (!mounted) return;
     setState(() {
-      _power = kept;
+      _rooms = kept;
       _loading = false;
     });
-    await (kept == null ? _choose() : _refresh());
+    await (kept.isEmpty ? _choose() : _refresh());
   }
 
   /// Runs [action] unless another is running, and shows what went wrong.
@@ -98,20 +108,67 @@ class _DormPowerPageState extends State<DormPowerPage> {
   }
 
   Future<void> _refresh() async {
-    final power = _power;
-    if (power == null || _isDemo) return;
+    if (_rooms.isEmpty || _isDemo) return;
     await _run(() async {
-      final reading = await _service.read(power.room);
-      // The alert may have been changed in the meantime.
-      final current = _power;
-      if (current != null) await _keep(current.withReading(reading));
+      Object? failure;
+      IdsLoginException? signedOut;
+      for (final power in _rooms) {
+        if (signedOut != null && !power.room.isJiangyin) continue;
+        try {
+          final reading = await _service.read(power.room);
+          await _change(power.room, (kept) => kept.withReading(reading));
+        } on IdsLoginException catch (e) {
+          signedOut = e;
+        } catch (e) {
+          // The other rooms may still answer.
+          failure ??= e;
+        }
+      }
+      if (signedOut ?? failure case final e?) throw e;
     });
   }
 
-  Future<void> _keep(DormPower power) async {
+  /// Changes what is kept, which may be newer than what is shown.
+  Future<void> _edit(
+    List<DormPower> Function(List<DormPower> kept) change,
+  ) async {
     if (!mounted) return;
-    setState(() => _power = power);
-    if (!_isDemo) await _repository.save(_studentId, power);
+    if (_isDemo) return setState(() => _rooms = change(_rooms));
+    final studentId = _studentId;
+    await _repository.edit(studentId, change);
+    // Another change may have been faster.
+    final rooms = await _repository.load(studentId);
+    if (mounted) setState(() => _rooms = rooms);
+  }
+
+  /// Changes one room, if it is still kept.
+  Future<void> _change(
+    DormRoom room,
+    DormPower Function(DormPower kept) change,
+  ) =>
+      _edit(
+        (kept) => [
+          for (final power in kept)
+            power.room.isSameAs(room) ? change(power) : power,
+        ],
+      );
+
+  Future<void> _remove(DormPower power) async {
+    final l10n = context.l10n;
+    final isConfirmed = await confirmLostFound(
+      context,
+      title: l10n.dormPowerRemoveOf(power.room.label),
+      body: l10n.dormPowerRemoveHint,
+      action: l10n.dormPowerRemove,
+    );
+    if (!isConfirmed || !mounted) return;
+    await _edit(
+      (kept) => [
+        for (final other in kept)
+          if (!other.room.isSameAs(power.room)) other,
+      ],
+    );
+    if (mounted && _rooms.isEmpty) await _choose();
   }
 
   Future<void> _choose() async {
@@ -159,24 +216,28 @@ class _DormPowerPageState extends State<DormPowerPage> {
   /// A room is only kept once the school has answered for it.
   Future<void> _use(DormRoom room) => _run(() async {
         final reading = await _service.read(room);
-        final old = _power;
-        await _keep(
-          DormPower(
-            room: room,
-            reading: reading,
-            threshold: old?.threshold ?? DormPower.defaultThreshold,
-            alertEnabled: old?.alertEnabled ?? true,
-          ),
+        await _edit(
+          (kept) => [
+            for (final power in kept)
+              power.room.isSameAs(room) ? power.withReading(reading) : power,
+            if (!kept.any((power) => power.room.isSameAs(room)))
+              DormPower(room: room, reading: reading),
+          ],
         );
-        if (mounted) setState(() => _choosing = false);
+        if (!mounted) return;
+        setState(() {
+          _choosing = false;
+          _chosen = _chosen.take(1).toList();
+          _levels = _levels.take(2).toList();
+        });
       });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final power = _power;
     final error = _error;
+    final isFull = _rooms.length >= DormPowerRepository.maxRooms;
     return XgScaffold(
       title: l10n.dormPower,
       body: RefreshIndicator(
@@ -191,22 +252,30 @@ class _DormPowerPageState extends State<DormPowerPage> {
                 padding: const EdgeInsets.symmetric(vertical: 8),
                 child: Text(error, style: TextStyle(color: scheme.error)),
               ),
-            if (power != null) ...[
-              _buildReading(context, power),
-              const SizedBox(height: 12),
+            for (final power in _rooms) _buildRoom(context, power),
+            if (_rooms.any((power) => power.alertEnabled)) _buildSyncHint(),
+            if (_choosing)
+              _buildChooser(context)
+            else if (_rooms.isNotEmpty && !_isDemo) ...[
+              const SizedBox(height: 4),
+              OutlinedButton.icon(
+                key: const ValueKey('dorm_power_add'),
+                onPressed: isFull || _loading ? null : _choose,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  isFull
+                      ? l10n.dormPowerFull(DormPowerRepository.maxRooms)
+                      : l10n.dormPowerAdd,
+                ),
+              ),
             ],
-            if (_choosing) ...[
-              _buildChooser(context),
-              const SizedBox(height: 12),
-            ],
-            if (power != null) _buildAlert(context, power),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildReading(BuildContext context, DormPower power) {
+  Widget _buildRoom(BuildContext context, DormPower power) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
@@ -221,10 +290,11 @@ class _DormPowerPageState extends State<DormPowerPage> {
                 child: Text(power.room.label, style: textTheme.titleMedium),
               ),
               if (!_isDemo)
-                TextButton(
-                  key: const ValueKey('dorm_power_change'),
-                  onPressed: _choosing || _loading ? null : _choose,
-                  child: Text(l10n.dormPowerChange),
+                IconButton(
+                  key: ValueKey('dorm_power_remove_${power.room.label}'),
+                  tooltip: l10n.dormPowerRemove,
+                  onPressed: _loading ? null : () => _remove(power),
+                  icon: const Icon(Icons.delete_outline_rounded),
                 ),
             ],
           ),
@@ -244,6 +314,7 @@ class _DormPowerPageState extends State<DormPowerPage> {
                 style: textTheme.bodySmall,
               ),
           ],
+          ..._buildAlert(l10n, power),
         ],
       ),
     );
@@ -271,24 +342,9 @@ class _DormPowerPageState extends State<DormPowerPage> {
                   },
           ),
           const SizedBox(height: 12),
-          if (_jiangyin) ...[
-            TextField(
-              key: const ValueKey('dorm_power_account'),
-              controller: _account,
-              decoration: InputDecoration(
-                labelText: l10n.dormAccount,
-                helperText: l10n.dormAccountHint,
-                helperMaxLines: 3,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            FilledButton(
-              key: const ValueKey('dorm_power_query'),
-              onPressed: _loading ? null : _useAccount,
-              child: Text(l10n.dormPowerQuery),
-            ),
-          ] else if (_levels.isEmpty && !_loading)
+          if (_jiangyin)
+            ..._buildJiangyin(l10n)
+          else if (_levels.isEmpty && !_loading)
             OutlinedButton.icon(
               key: const ValueKey('dorm_power_retry'),
               onPressed: _choose,
@@ -327,65 +383,172 @@ class _DormPowerPageState extends State<DormPowerPage> {
     );
   }
 
-  void _useAccount() {
+  /// The number to ask with, or null as long as something is missing.
+  String? get _jiangyinAccount {
+    if (!_typesAccount) {
+      return _kind.accountOf(building: _building.text, room: _room.text);
+    }
     final account = _account.text.trim();
-    if (account.isEmpty) return;
+    return account.isEmpty ? null : account;
+  }
+
+  List<Widget> _buildJiangyin(AppLocalizations l10n) {
+    final account = _jiangyinAccount;
+    final isYouth = _kind == JiangyinDormKind.youth;
+    Widget field(
+      String key,
+      TextEditingController controller,
+      String label,
+      String example, {
+      bool isNumber = false,
+    }) =>
+        TextField(
+          key: ValueKey(key),
+          controller: controller,
+          keyboardType: isNumber ? TextInputType.number : null,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: label,
+            helperText: example,
+            helperMaxLines: 3,
+            border: const OutlineInputBorder(),
+          ),
+        );
+    return [
+      if (_typesAccount)
+        field(
+          'dorm_power_account',
+          _account,
+          l10n.dormAccount,
+          l10n.dormAccountHint,
+        )
+      else ...[
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final kind in JiangyinDormKind.values)
+              ChoiceChip(
+                label: Text(switch (kind) {
+                  JiangyinDormKind.student => l10n.dormKindStudent,
+                  JiangyinDormKind.teacher => l10n.dormKindTeacher,
+                  JiangyinDormKind.youth => l10n.dormKindYouth,
+                }),
+                showCheckmark: false,
+                selected: kind == _kind,
+                onSelected: (_) => setState(() {
+                  if (kind == _kind) return;
+                  _kind = kind;
+                  _building.clear();
+                  _room.clear();
+                }),
+              ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: field(
+                'dorm_power_building',
+                _building,
+                isYouth ? l10n.dormBuildingName : l10n.dormBuildingNumber,
+                l10n.dormExample(isYouth ? '诚意楼' : '10'),
+                isNumber: !isYouth,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: field(
+                'dorm_power_room',
+                _room,
+                l10n.dormAccount,
+                l10n.dormExample(isYouth ? 'A102' : '103'),
+                isNumber: !isYouth,
+              ),
+            ),
+          ],
+        ),
+      ],
+      SwitchListTile(
+        key: const ValueKey('dorm_power_whole'),
+        contentPadding: EdgeInsets.zero,
+        title: Text(l10n.dormWholeNumber),
+        value: _typesAccount,
+        onChanged: (value) => setState(() => _typesAccount = value),
+      ),
+      FilledButton(
+        key: const ValueKey('dorm_power_query'),
+        onPressed:
+            _loading || account == null ? null : () => _useAccount(account),
+        child: Text(
+          account == null || _typesAccount
+              ? l10n.dormPowerQuery
+              : l10n.dormPowerQueryOf(account),
+        ),
+      ),
+    ];
+  }
+
+  void _useAccount(String account) {
     FocusScope.of(context).unfocus();
     _use(DormRoom.jiangyin(account));
   }
 
-  Widget _buildAlert(BuildContext context, DormPower power) {
-    final l10n = context.l10n;
+  List<Widget> _buildAlert(AppLocalizations l10n, DormPower power) => [
+        SwitchListTile(
+          key: ValueKey('dorm_power_alert_${power.room.label}'),
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.dormPowerAlert),
+          subtitle: Text(
+            l10n.dormPowerAlertHint(
+              dormPowerAmount(l10n, power.room, power.threshold),
+            ),
+          ),
+          value: power.alertEnabled,
+          onChanged: (value) =>
+              _change(power.room, (kept) => kept.withAlert(isEnabled: value)),
+        ),
+        if (power.alertEnabled)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              spacing: 8,
+              children: [
+                for (final threshold in _thresholds)
+                  ChoiceChip(
+                    label: Text(dormPowerAmount(l10n, power.room, threshold)),
+                    showCheckmark: false,
+                    selected: threshold == power.threshold,
+                    onSelected: (_) => _change(
+                      power.room,
+                      (kept) => kept.withAlert(threshold: threshold),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+      ];
+
+  /// Only background sync looks at the meters by itself.
+  Widget _buildSyncHint() {
     final reminders = AppScope.of(context).systemIntegrationService;
-    return XgCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SwitchListTile(
-            key: const ValueKey('dorm_power_alert'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.dormPowerAlert),
-            subtitle: Text(
-              l10n.dormPowerAlertHint(
-                dormPowerAmount(l10n, power.room, power.threshold),
+    return ListenableBuilder(
+      listenable: reminders,
+      builder: (context, _) => reminders.reminderSettings.backgroundSyncEnabled
+          ? const SizedBox.shrink()
+          : ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.info_outline),
+              title: Text(context.l10n.dormPowerNeedsSync),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const ReminderWidgetSettingsPage(),
+                ),
               ),
             ),
-            value: power.alertEnabled,
-            onChanged: (value) => _keep(power.withAlert(isEnabled: value)),
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final threshold in _thresholds)
-                ChoiceChip(
-                  label: Text(dormPowerAmount(l10n, power.room, threshold)),
-                  selected: threshold == power.threshold,
-                  onSelected: power.alertEnabled
-                      ? (_) => _keep(power.withAlert(threshold: threshold))
-                      : null,
-                ),
-            ],
-          ),
-          ListenableBuilder(
-            listenable: reminders,
-            builder: (context, _) => power.alertEnabled &&
-                    !reminders.reminderSettings.backgroundSyncEnabled
-                ? ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.info_outline),
-                    title: Text(l10n.dormPowerNeedsSync),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ReminderWidgetSettingsPage(),
-                      ),
-                    ),
-                  )
-                : const SizedBox.shrink(),
-          ),
-        ],
-      ),
     );
   }
 }

@@ -8,6 +8,41 @@ class DormOption {
   final String value;
 }
 
+/// The kinds of dormitories in Jiangyin. The school's system there knows a
+/// room by one number, put together differently for each of them.
+enum JiangyinDormKind {
+  /// Two digits of the building and three of the room: 10103.
+  student,
+
+  /// The same after the name, the room with three or four digits: 教师公寓01103.
+  teacher,
+
+  /// The name of the building and four characters of the room: 诚意楼A102.
+  youth;
+
+  static const String _teacherPrefix = '教师公寓';
+  static final RegExp _buildingNumber = RegExp(r'^\d{1,2}$');
+
+  /// The number to ask with, or null when a part cannot be right.
+  String? accountOf({required String building, required String room}) {
+    final place = building.trim();
+    final door = room.trim().toUpperCase();
+    final isRight = switch (this) {
+      student =>
+        _buildingNumber.hasMatch(place) && RegExp(r'^\d{3}$').hasMatch(door),
+      teacher =>
+        _buildingNumber.hasMatch(place) && RegExp(r'^\d{3,4}$').hasMatch(door),
+      youth => place.isNotEmpty && RegExp(r'^[A-Z\d]{4}$').hasMatch(door),
+    };
+    if (!isRight) return null;
+    return switch (this) {
+      student => '${place.padLeft(2, '0')}$door',
+      teacher => '$_teacherPrefix${place.padLeft(2, '0')}$door',
+      youth => '$place$door',
+    };
+  }
+}
+
 /// The room whose electricity is watched.
 class DormRoom {
   /// [path] is the school's area, building, floor and room.
@@ -103,6 +138,9 @@ class DormPower {
         final reading? => reading.left < threshold,
         null => false,
       };
+
+  /// What a warning is about: once for a room and a limit.
+  String get warning => '${room.path.join('/')} < $threshold';
 
   DormPower withReading(DormPowerReading reading) => _copy(reading: reading);
 

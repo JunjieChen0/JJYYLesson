@@ -4643,13 +4643,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboard51.
   ///
   /// In zh, this message translates to:
-  /// **'校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。'**
+  /// **'校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领，余额卡能查宿舍电费。还能向学校各部门提问、看教务通知、搜索全校导师，以及查招聘会和宣讲会。'**
   String get onboard51;
 
   /// No description provided for @onboard50.
   ///
   /// In zh, this message translates to:
-  /// **'服务导航、失物招领与宿舍电费'**
+  /// **'校园服务、教务通知与导师信息'**
   String get onboard50;
 
   /// No description provided for @onboard49.
@@ -12179,12 +12179,6 @@ abstract class AppLocalizations {
   /// **'选择宿舍'**
   String get dormPowerChoose;
 
-  /// No description provided for @dormPowerChange.
-  ///
-  /// In zh, this message translates to:
-  /// **'更换宿舍'**
-  String get dormPowerChange;
-
   /// No description provided for @dormPowerKwh.
   ///
   /// In zh, this message translates to:
@@ -12272,7 +12266,7 @@ abstract class AppLocalizations {
   /// No description provided for @dormAccountHint.
   ///
   /// In zh, this message translates to:
-  /// **'与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致'**
+  /// **'与江阴校区缴费网站登录时填的一致，如 10103、教师公寓01103、诚意楼A102'**
   String get dormAccountHint;
 
   /// No description provided for @dormPowerQuery.
@@ -12448,6 +12442,690 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'删除失败，请稍后再试'**
   String get lostFoundDeleteFailed;
+
+  /// No description provided for @featureConsultingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'师生服务平台'**
+  String get featureConsultingTitle;
+
+  /// No description provided for @featureConsultingSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'向各部门咨询、建议、投诉'**
+  String get featureConsultingSubtitle;
+
+  /// No description provided for @featureConsultingBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'提问·查回复'**
+  String get featureConsultingBadge;
+
+  /// No description provided for @featureNoticesTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务通知'**
+  String get featureNoticesTitle;
+
+  /// No description provided for @featureNoticesSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务处的通知、新闻与附件'**
+  String get featureNoticesSubtitle;
+
+  /// No description provided for @featureNoticesBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'学生·教师·新闻'**
+  String get featureNoticesBadge;
+
+  /// No description provided for @featureTutorsTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'导师信息'**
+  String get featureTutorsTitle;
+
+  /// No description provided for @featureTutorsSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索全校导师，看研究方向'**
+  String get featureTutorsSubtitle;
+
+  /// No description provided for @featureTutorsBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'博导·硕导·统计'**
+  String get featureTutorsBadge;
+
+  /// No description provided for @consultingAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'咨询浏览'**
+  String get consultingAll;
+
+  /// No description provided for @consultingMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的咨询'**
+  String get consultingMine;
+
+  /// No description provided for @consultingAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'提问'**
+  String get consultingAsk;
+
+  /// No description provided for @consultingSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索标题或内容'**
+  String get consultingSearchHint;
+
+  /// No description provided for @consultingAnyOption.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get consultingAnyOption;
+
+  /// No description provided for @consultingZone.
+  ///
+  /// In zh, this message translates to:
+  /// **'咨询部门'**
+  String get consultingZone;
+
+  /// No description provided for @consultingType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get consultingType;
+
+  /// No description provided for @consultingState.
+  ///
+  /// In zh, this message translates to:
+  /// **'状态'**
+  String get consultingState;
+
+  /// No description provided for @consultingAnswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'已回复'**
+  String get consultingAnswered;
+
+  /// No description provided for @consultingUnanswered.
+  ///
+  /// In zh, this message translates to:
+  /// **'未回复'**
+  String get consultingUnanswered;
+
+  /// No description provided for @consultingTypeQuestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'咨询'**
+  String get consultingTypeQuestion;
+
+  /// No description provided for @consultingTypeSuggestion.
+  ///
+  /// In zh, this message translates to:
+  /// **'建议'**
+  String get consultingTypeSuggestion;
+
+  /// No description provided for @consultingTypePraise.
+  ///
+  /// In zh, this message translates to:
+  /// **'表扬'**
+  String get consultingTypePraise;
+
+  /// No description provided for @consultingTypeComplaint.
+  ///
+  /// In zh, this message translates to:
+  /// **'投诉'**
+  String get consultingTypeComplaint;
+
+  /// No description provided for @consultingTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 条'**
+  String consultingTotal(Object p0);
+
+  /// No description provided for @consultingNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合条件的咨询'**
+  String get consultingNone;
+
+  /// No description provided for @consultingMineNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'你还没有提过问题'**
+  String get consultingMineNone;
+
+  /// No description provided for @consultingNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可以查看师生服务平台'**
+  String get consultingNeedsLogin;
+
+  /// No description provided for @consultingReplyLine.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}回复：{p1}'**
+  String consultingReplyLine(Object p0, Object p1);
+
+  /// No description provided for @consultingDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'咨询详情'**
+  String get consultingDetail;
+
+  /// No description provided for @consultingText.
+  ///
+  /// In zh, this message translates to:
+  /// **'问题内容'**
+  String get consultingText;
+
+  /// No description provided for @consultingWish.
+  ///
+  /// In zh, this message translates to:
+  /// **'希望如何解决'**
+  String get consultingWish;
+
+  /// No description provided for @consultingFirstReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'预回复'**
+  String get consultingFirstReply;
+
+  /// No description provided for @consultingReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get consultingReply;
+
+  /// No description provided for @consultingNoReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校还没有回复'**
+  String get consultingNoReply;
+
+  /// No description provided for @consultingPicturesOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文里有图片，去网页查看'**
+  String get consultingPicturesOnSite;
+
+  /// No description provided for @consultingPhotosFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片没有取到，可以去网页查看'**
+  String get consultingPhotosFailed;
+
+  /// No description provided for @consultingRules.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理办法'**
+  String get consultingRules;
+
+  /// No description provided for @consultingAgree.
+  ///
+  /// In zh, this message translates to:
+  /// **'我已阅读并同意'**
+  String get consultingAgree;
+
+  /// No description provided for @consultingAgreeIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先阅读（{p0} 秒）'**
+  String consultingAgreeIn(Object p0);
+
+  /// No description provided for @consultingPublicTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'提问前请注意'**
+  String get consultingPublicTitle;
+
+  /// No description provided for @consultingPublicHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'提问用的是你的真实身份。问题和回复会出现在学校平台上，其他登录的师生也能看到；学校的网页还会显示提问人的姓名和学号。请不要在正文里写隐私内容。'**
+  String get consultingPublicHint;
+
+  /// No description provided for @consultingWarned.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校对你的账号有一条平台使用提醒，请先到学校网页上确认，再来提问'**
+  String get consultingWarned;
+
+  /// No description provided for @consultingZoneRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请选择咨询部门'**
+  String get consultingZoneRequired;
+
+  /// No description provided for @consultingFieldTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题'**
+  String get consultingFieldTitle;
+
+  /// No description provided for @consultingFieldPhone.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系电话'**
+  String get consultingFieldPhone;
+
+  /// No description provided for @consultingNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'有回复时由学校通知我'**
+  String get consultingNotice;
+
+  /// No description provided for @consultingAskHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要附图片时，请点右上角到学校网页上提问。'**
+  String get consultingAskHint;
+
+  /// No description provided for @consultingSend.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交'**
+  String get consultingSend;
+
+  /// No description provided for @consultingConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交给“{p0}”？'**
+  String consultingConfirm(Object p0);
+
+  /// No description provided for @consultingSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已提交'**
+  String get consultingSent;
+
+  /// No description provided for @consultingRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校没有接受这次提问，请稍后再试'**
+  String get consultingRefused;
+
+  /// No description provided for @consultingUnclear.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的确认，可能已经提交。请先到“我的咨询”看一下，不要重复提问。'**
+  String get consultingUnclear;
+
+  /// No description provided for @noticesStudents.
+  ///
+  /// In zh, this message translates to:
+  /// **'学生通知'**
+  String get noticesStudents;
+
+  /// No description provided for @noticesTeachers.
+  ///
+  /// In zh, this message translates to:
+  /// **'教师通知'**
+  String get noticesTeachers;
+
+  /// No description provided for @noticesNews.
+  ///
+  /// In zh, this message translates to:
+  /// **'新闻'**
+  String get noticesNews;
+
+  /// No description provided for @noticesColleges.
+  ///
+  /// In zh, this message translates to:
+  /// **'学院动态'**
+  String get noticesColleges;
+
+  /// No description provided for @noticesPrevious.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一页'**
+  String get noticesPrevious;
+
+  /// No description provided for @noticesNext.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一页'**
+  String get noticesNext;
+
+  /// No description provided for @noticesTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 条 · 第 {p1}/{p2} 页'**
+  String noticesTotal(Object p0, Object p1, Object p2);
+
+  /// No description provided for @noticesPublished.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布时间 {p0}'**
+  String noticesPublished(Object p0);
+
+  /// No description provided for @noticesPdf.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开 PDF 正文'**
+  String get noticesPdf;
+
+  /// No description provided for @noticesNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个栏目暂时没有内容'**
+  String get noticesNone;
+
+  /// No description provided for @tutorStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'导师统计'**
+  String get tutorStats;
+
+  /// No description provided for @tutorSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'姓名、学院、学科或研究方向'**
+  String get tutorSearchHint;
+
+  /// No description provided for @tutorKind.
+  ///
+  /// In zh, this message translates to:
+  /// **'范围'**
+  String get tutorKind;
+
+  /// No description provided for @tutorKindAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部导师'**
+  String get tutorKindAll;
+
+  /// No description provided for @tutorKindDoctoral.
+  ///
+  /// In zh, this message translates to:
+  /// **'博士生导师'**
+  String get tutorKindDoctoral;
+
+  /// No description provided for @tutorKindEveryone.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部教师'**
+  String get tutorKindEveryone;
+
+  /// No description provided for @tutorCollege.
+  ///
+  /// In zh, this message translates to:
+  /// **'学院'**
+  String get tutorCollege;
+
+  /// No description provided for @tutorCareer.
+  ///
+  /// In zh, this message translates to:
+  /// **'职称'**
+  String get tutorCareer;
+
+  /// No description provided for @tutorAnyOption.
+  ///
+  /// In zh, this message translates to:
+  /// **'不限'**
+  String get tutorAnyOption;
+
+  /// No description provided for @tutorDoctoral.
+  ///
+  /// In zh, this message translates to:
+  /// **'博导'**
+  String get tutorDoctoral;
+
+  /// No description provided for @tutorMaster.
+  ///
+  /// In zh, this message translates to:
+  /// **'硕导'**
+  String get tutorMaster;
+
+  /// No description provided for @tutorTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 人'**
+  String tutorTotal(Object p0);
+
+  /// No description provided for @tutorNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到符合条件的教师'**
+  String get tutorNone;
+
+  /// No description provided for @tutorNoProfile.
+  ///
+  /// In zh, this message translates to:
+  /// **'这位老师还没有填写个人主页'**
+  String get tutorNoProfile;
+
+  /// No description provided for @tutorCourses.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看本学期开课'**
+  String get tutorCourses;
+
+  /// No description provided for @tutorByCollege.
+  ///
+  /// In zh, this message translates to:
+  /// **'按学院'**
+  String get tutorByCollege;
+
+  /// No description provided for @tutorByCollegeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点学院查看名单'**
+  String get tutorByCollegeHint;
+
+  /// No description provided for @tutorByCareer.
+  ///
+  /// In zh, this message translates to:
+  /// **'按职称'**
+  String get tutorByCareer;
+
+  /// No description provided for @tutorCounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 人 · 博导 {p1}'**
+  String tutorCounts(Object p0, Object p1);
+
+  /// No description provided for @tutorOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'未填写'**
+  String get tutorOther;
+
+  /// No description provided for @tutorStatsSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'根据学校“教师个人主页”网站统计，由老师自己填写，可能不全。招生资格以研究生院当年公布的名单为准。'**
+  String get tutorStatsSource;
+
+  /// No description provided for @teacherQStats.
+  ///
+  /// In zh, this message translates to:
+  /// **'开课统计'**
+  String get teacherQStats;
+
+  /// No description provided for @teacherQStatCourses.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程'**
+  String get teacherQStatCourses;
+
+  /// No description provided for @teacherQStatTeachers.
+  ///
+  /// In zh, this message translates to:
+  /// **'任课教师'**
+  String get teacherQStatTeachers;
+
+  /// No description provided for @teacherQStatSections.
+  ///
+  /// In zh, this message translates to:
+  /// **'总节次'**
+  String get teacherQStatSections;
+
+  /// No description provided for @teacherQStatBusiest.
+  ///
+  /// In zh, this message translates to:
+  /// **'课最多的一天'**
+  String get teacherQStatBusiest;
+
+  /// No description provided for @teacherQStatSectionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 节'**
+  String teacherQStatSectionCount(Object p0);
+
+  /// No description provided for @labTaskSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 个实验 · 已完成 {p1} 个 · {p2} 学时'**
+  String labTaskSummary(Object p0, Object p1, Object p2);
+
+  /// No description provided for @labGradeSummary.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 个实验 · 已出成绩 {p1} 个 · {p2} 学时'**
+  String labGradeSummary(Object p0, Object p1, Object p2);
+
+  /// No description provided for @jobsOnSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'岗位·公告'**
+  String get jobsOnSite;
+
+  /// No description provided for @jobsSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索单位或活动名称'**
+  String get jobsSearchHint;
+
+  /// No description provided for @jobsNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后可以查看招聘会和宣讲会'**
+  String get jobsNeedsLogin;
+
+  /// No description provided for @jobsNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到招聘会或宣讲会'**
+  String get jobsNone;
+
+  /// No description provided for @jobsTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 场'**
+  String jobsTotal(Object p0);
+
+  /// No description provided for @jobsOver.
+  ///
+  /// In zh, this message translates to:
+  /// **'已结束'**
+  String get jobsOver;
+
+  /// No description provided for @jobsToday.
+  ///
+  /// In zh, this message translates to:
+  /// **'今天'**
+  String get jobsToday;
+
+  /// No description provided for @jobsInDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 天后'**
+  String jobsInDays(Object p0);
+
+  /// No description provided for @jobsAddToAgenda.
+  ///
+  /// In zh, this message translates to:
+  /// **'加入日程'**
+  String get jobsAddToAgenda;
+
+  /// No description provided for @jobsContact.
+  ///
+  /// In zh, this message translates to:
+  /// **'联系人 {p0}'**
+  String jobsContact(Object p0);
+
+  /// No description provided for @dormKindStudent.
+  ///
+  /// In zh, this message translates to:
+  /// **'学生宿舍'**
+  String get dormKindStudent;
+
+  /// No description provided for @dormKindTeacher.
+  ///
+  /// In zh, this message translates to:
+  /// **'教师公寓'**
+  String get dormKindTeacher;
+
+  /// No description provided for @dormKindYouth.
+  ///
+  /// In zh, this message translates to:
+  /// **'青年公寓'**
+  String get dormKindYouth;
+
+  /// No description provided for @dormBuildingNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'楼栋号'**
+  String get dormBuildingNumber;
+
+  /// No description provided for @dormBuildingName.
+  ///
+  /// In zh, this message translates to:
+  /// **'楼名'**
+  String get dormBuildingName;
+
+  /// No description provided for @dormExample.
+  ///
+  /// In zh, this message translates to:
+  /// **'如 {p0}'**
+  String dormExample(Object p0);
+
+  /// No description provided for @dormWholeNumber.
+  ///
+  /// In zh, this message translates to:
+  /// **'直接输入完整宿舍号'**
+  String get dormWholeNumber;
+
+  /// No description provided for @dormPowerQueryOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'查询 {p0}'**
+  String dormPowerQueryOf(Object p0);
+
+  /// No description provided for @dormPowerAdd.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加宿舍'**
+  String get dormPowerAdd;
+
+  /// No description provided for @dormPowerFull.
+  ///
+  /// In zh, this message translates to:
+  /// **'最多保留 {p0} 个宿舍'**
+  String dormPowerFull(Object p0);
+
+  /// No description provided for @dormPowerRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除'**
+  String get dormPowerRemove;
+
+  /// No description provided for @dormPowerRemoveOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'移除 {p0}？'**
+  String dormPowerRemoveOf(Object p0);
+
+  /// No description provided for @dormPowerRemoveHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只是不再在应用里显示和提醒，不影响宿舍的电费账户。'**
+  String get dormPowerRemoveHint;
 }
 
 class _AppLocalizationsDelegate

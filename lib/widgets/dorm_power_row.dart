@@ -5,10 +5,11 @@ import '../l10n/l10n.dart';
 import '../models/dorm_power.dart';
 import '../repositories/dorm_power_repository.dart';
 import '../services/dorm_power_service.dart';
+import '../services/njust_session.dart';
 import '../utils/dorm_power_format.dart';
 import '../views/dorm_power_page.dart';
 
-/// The line for the dormitory electricity in the balance card.
+/// The dormitory electricity in the balance card, a line for each room.
 class DormPowerRow extends StatefulWidget {
   const DormPowerRow({super.key, required this.studentId, required this.isDemo});
 
@@ -23,7 +24,7 @@ class _DormPowerRowState extends State<DormPowerRow> {
   static const _maxAge = Duration(hours: 1);
   static const _repository = DormPowerRepository();
 
-  DormPower? _power;
+  List<DormPower> _rooms = const [];
 
   @override
   void initState() {
@@ -35,7 +36,7 @@ class _DormPowerRowState extends State<DormPowerRow> {
   void didUpdateWidget(DormPowerRow oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.studentId == widget.studentId) return;
-    _power = null;
+    _rooms = const [];
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
   }
 
@@ -45,27 +46,34 @@ class _DormPowerRowState extends State<DormPowerRow> {
     final studentId = widget.studentId;
     final kept = await _repository.load(studentId);
     if (!mounted || widget.studentId != studentId) return;
-    setState(() => _power = kept);
-    if (kept == null) return;
-    final checkedAt = kept.reading?.checkedAt;
-    if (checkedAt != null && DateTime.now().difference(checkedAt) < _maxAge) {
-      return;
-    }
+    setState(() => _rooms = kept);
     final controller = AppScope.of(context);
-    try {
-      final reading = await controller.loginViewModel.runWithAutoRelogin(
-        () => DormPowerService(controller.session).read(kept.room),
-      );
-      final current = await _repository.load(studentId);
-      if (current == null || !current.room.isSameAs(kept.room)) return;
-      final next = current.withReading(reading);
-      await _repository.save(studentId, next);
-      if (mounted && widget.studentId == studentId) {
-        setState(() => _power = next);
+    final service = DormPowerService(controller.session);
+    // Trying again for each room could lock the account.
+    var needsLogin = false;
+    for (final power in kept) {
+      if (needsLogin && !power.room.isJiangyin) continue;
+      final checkedAt = power.reading?.checkedAt;
+      if (checkedAt != null && DateTime.now().difference(checkedAt) < _maxAge) {
+        continue;
       }
-    } catch (e) {
-      // The page behind this line says what is wrong.
-      controller.session.log.warn('POWER', '宿舍电费自动刷新失败 ${e.runtimeType}');
+      try {
+        final reading = await controller.loginViewModel.runWithAutoRelogin(
+          () => service.read(power.room),
+        );
+        await _repository.update(
+          studentId,
+          power.room,
+          (kept) => kept.withReading(reading),
+        );
+      } catch (e) {
+        needsLogin |= e is IdsLoginException;
+        // The page behind this line says what is wrong.
+        controller.session.log.warn('POWER', '宿舍电费自动刷新失败 ${e.runtimeType}');
+      }
+      final rooms = await _repository.load(studentId);
+      if (!mounted || widget.studentId != studentId) return;
+      setState(() => _rooms = rooms);
     }
   }
 
@@ -79,15 +87,25 @@ class _DormPowerRowState extends State<DormPowerRow> {
 
   @override
   Widget build(BuildContext context) {
+    final rooms = widget.isDemo ? [demoDormPower()] : _rooms;
+    return Column(
+      children: [
+        if (rooms.isEmpty) _buildLine(context, null, 0),
+        for (final (index, power) in rooms.indexed)
+          _buildLine(context, power, index),
+      ],
+    );
+  }
+
+  Widget _buildLine(BuildContext context, DormPower? power, int index) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final power = widget.isDemo ? demoDormPower() : _power;
     final reading = power?.reading;
     final color =
         (power?.isLow ?? false) ? scheme.error : scheme.onPrimaryContainer;
     return InkWell(
-      key: const ValueKey('dorm_power_row'),
+      key: ValueKey('dorm_power_row${index == 0 ? '' : '_$index'}'),
       borderRadius: BorderRadius.circular(12),
       onTap: _open,
       child: Padding(

@@ -2494,10 +2494,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboard51 =>
-      '校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。';
+      '校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领，余额卡能查宿舍电费。还能向学校各部门提问、看教务通知、搜索全校导师，以及查招聘会和宣讲会。';
 
   @override
-  String get onboard50 => '服务导航、失物招领与宿舍电费';
+  String get onboard50 => '校园服务、教务通知与导师信息';
 
   @override
   String get onboard49 => '生成分享口令（可隐藏课程名），导入多位好友后用热力图找出大家都有空的时间。';
@@ -6856,9 +6856,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dormPowerChoose => '选择宿舍';
 
   @override
-  String get dormPowerChange => '更换宿舍';
-
-  @override
   String dormPowerKwh(Object p0) {
     return '$p0 度';
   }
@@ -6909,7 +6906,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dormAccount => '宿舍号';
 
   @override
-  String get dormAccountHint => '与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致';
+  String get dormAccountHint => '与江阴校区缴费网站登录时填的一致，如 10103、教师公寓01103、诚意楼A102';
 
   @override
   String get dormPowerQuery => '查询';
@@ -7005,4 +7002,384 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lostFoundDeleteFailed => '删除失败，请稍后再试';
+
+  @override
+  String get featureConsultingTitle => '师生服务平台';
+
+  @override
+  String get featureConsultingSubtitle => '向各部门咨询、建议、投诉';
+
+  @override
+  String get featureConsultingBadge => '提问·查回复';
+
+  @override
+  String get featureNoticesTitle => '教务通知';
+
+  @override
+  String get featureNoticesSubtitle => '教务处的通知、新闻与附件';
+
+  @override
+  String get featureNoticesBadge => '学生·教师·新闻';
+
+  @override
+  String get featureTutorsTitle => '导师信息';
+
+  @override
+  String get featureTutorsSubtitle => '搜索全校导师，看研究方向';
+
+  @override
+  String get featureTutorsBadge => '博导·硕导·统计';
+
+  @override
+  String get consultingAll => '咨询浏览';
+
+  @override
+  String get consultingMine => '我的咨询';
+
+  @override
+  String get consultingAsk => '提问';
+
+  @override
+  String get consultingSearchHint => '搜索标题或内容';
+
+  @override
+  String get consultingAnyOption => '全部';
+
+  @override
+  String get consultingZone => '咨询部门';
+
+  @override
+  String get consultingType => '类型';
+
+  @override
+  String get consultingState => '状态';
+
+  @override
+  String get consultingAnswered => '已回复';
+
+  @override
+  String get consultingUnanswered => '未回复';
+
+  @override
+  String get consultingTypeQuestion => '咨询';
+
+  @override
+  String get consultingTypeSuggestion => '建议';
+
+  @override
+  String get consultingTypePraise => '表扬';
+
+  @override
+  String get consultingTypeComplaint => '投诉';
+
+  @override
+  String consultingTotal(Object p0) {
+    return '共 $p0 条';
+  }
+
+  @override
+  String get consultingNone => '没有符合条件的咨询';
+
+  @override
+  String get consultingMineNone => '你还没有提过问题';
+
+  @override
+  String get consultingNeedsLogin => '登录后可以查看师生服务平台';
+
+  @override
+  String consultingReplyLine(Object p0, Object p1) {
+    return '$p0回复：$p1';
+  }
+
+  @override
+  String get consultingDetail => '咨询详情';
+
+  @override
+  String get consultingText => '问题内容';
+
+  @override
+  String get consultingWish => '希望如何解决';
+
+  @override
+  String get consultingFirstReply => '预回复';
+
+  @override
+  String get consultingReply => '回复';
+
+  @override
+  String get consultingNoReply => '学校还没有回复';
+
+  @override
+  String get consultingPicturesOnSite => '正文里有图片，去网页查看';
+
+  @override
+  String get consultingPhotosFailed => '图片没有取到，可以去网页查看';
+
+  @override
+  String get consultingRules => '管理办法';
+
+  @override
+  String get consultingAgree => '我已阅读并同意';
+
+  @override
+  String consultingAgreeIn(Object p0) {
+    return '请先阅读（$p0 秒）';
+  }
+
+  @override
+  String get consultingPublicTitle => '提问前请注意';
+
+  @override
+  String get consultingPublicHint =>
+      '提问用的是你的真实身份。问题和回复会出现在学校平台上，其他登录的师生也能看到；学校的网页还会显示提问人的姓名和学号。请不要在正文里写隐私内容。';
+
+  @override
+  String get consultingWarned => '学校对你的账号有一条平台使用提醒，请先到学校网页上确认，再来提问';
+
+  @override
+  String get consultingZoneRequired => '请选择咨询部门';
+
+  @override
+  String get consultingFieldTitle => '标题';
+
+  @override
+  String get consultingFieldPhone => '联系电话';
+
+  @override
+  String get consultingNotice => '有回复时由学校通知我';
+
+  @override
+  String get consultingAskHint => '需要附图片时，请点右上角到学校网页上提问。';
+
+  @override
+  String get consultingSend => '提交';
+
+  @override
+  String consultingConfirm(Object p0) {
+    return '提交给“$p0”？';
+  }
+
+  @override
+  String get consultingSent => '已提交';
+
+  @override
+  String get consultingRefused => '学校没有接受这次提问，请稍后再试';
+
+  @override
+  String get consultingUnclear => '没有收到学校的确认，可能已经提交。请先到“我的咨询”看一下，不要重复提问。';
+
+  @override
+  String get noticesStudents => '学生通知';
+
+  @override
+  String get noticesTeachers => '教师通知';
+
+  @override
+  String get noticesNews => '新闻';
+
+  @override
+  String get noticesColleges => '学院动态';
+
+  @override
+  String get noticesPrevious => '上一页';
+
+  @override
+  String get noticesNext => '下一页';
+
+  @override
+  String noticesTotal(Object p0, Object p1, Object p2) {
+    return '共 $p0 条 · 第 $p1/$p2 页';
+  }
+
+  @override
+  String noticesPublished(Object p0) {
+    return '发布时间 $p0';
+  }
+
+  @override
+  String get noticesPdf => '打开 PDF 正文';
+
+  @override
+  String get noticesNone => '这个栏目暂时没有内容';
+
+  @override
+  String get tutorStats => '导师统计';
+
+  @override
+  String get tutorSearchHint => '姓名、学院、学科或研究方向';
+
+  @override
+  String get tutorKind => '范围';
+
+  @override
+  String get tutorKindAll => '全部导师';
+
+  @override
+  String get tutorKindDoctoral => '博士生导师';
+
+  @override
+  String get tutorKindEveryone => '全部教师';
+
+  @override
+  String get tutorCollege => '学院';
+
+  @override
+  String get tutorCareer => '职称';
+
+  @override
+  String get tutorAnyOption => '不限';
+
+  @override
+  String get tutorDoctoral => '博导';
+
+  @override
+  String get tutorMaster => '硕导';
+
+  @override
+  String tutorTotal(Object p0) {
+    return '共 $p0 人';
+  }
+
+  @override
+  String get tutorNone => '没有找到符合条件的教师';
+
+  @override
+  String get tutorNoProfile => '这位老师还没有填写个人主页';
+
+  @override
+  String get tutorCourses => '查看本学期开课';
+
+  @override
+  String get tutorByCollege => '按学院';
+
+  @override
+  String get tutorByCollegeHint => '点学院查看名单';
+
+  @override
+  String get tutorByCareer => '按职称';
+
+  @override
+  String tutorCounts(Object p0, Object p1) {
+    return '$p0 人 · 博导 $p1';
+  }
+
+  @override
+  String get tutorOther => '未填写';
+
+  @override
+  String get tutorStatsSource =>
+      '根据学校“教师个人主页”网站统计，由老师自己填写，可能不全。招生资格以研究生院当年公布的名单为准。';
+
+  @override
+  String get teacherQStats => '开课统计';
+
+  @override
+  String get teacherQStatCourses => '课程';
+
+  @override
+  String get teacherQStatTeachers => '任课教师';
+
+  @override
+  String get teacherQStatSections => '总节次';
+
+  @override
+  String get teacherQStatBusiest => '课最多的一天';
+
+  @override
+  String teacherQStatSectionCount(Object p0) {
+    return '$p0 节';
+  }
+
+  @override
+  String labTaskSummary(Object p0, Object p1, Object p2) {
+    return '共 $p0 个实验 · 已完成 $p1 个 · $p2 学时';
+  }
+
+  @override
+  String labGradeSummary(Object p0, Object p1, Object p2) {
+    return '共 $p0 个实验 · 已出成绩 $p1 个 · $p2 学时';
+  }
+
+  @override
+  String get jobsOnSite => '岗位·公告';
+
+  @override
+  String get jobsSearchHint => '搜索单位或活动名称';
+
+  @override
+  String get jobsNeedsLogin => '登录后可以查看招聘会和宣讲会';
+
+  @override
+  String get jobsNone => '没有找到招聘会或宣讲会';
+
+  @override
+  String jobsTotal(Object p0) {
+    return '共 $p0 场';
+  }
+
+  @override
+  String get jobsOver => '已结束';
+
+  @override
+  String get jobsToday => '今天';
+
+  @override
+  String jobsInDays(Object p0) {
+    return '$p0 天后';
+  }
+
+  @override
+  String get jobsAddToAgenda => '加入日程';
+
+  @override
+  String jobsContact(Object p0) {
+    return '联系人 $p0';
+  }
+
+  @override
+  String get dormKindStudent => '学生宿舍';
+
+  @override
+  String get dormKindTeacher => '教师公寓';
+
+  @override
+  String get dormKindYouth => '青年公寓';
+
+  @override
+  String get dormBuildingNumber => '楼栋号';
+
+  @override
+  String get dormBuildingName => '楼名';
+
+  @override
+  String dormExample(Object p0) {
+    return '如 $p0';
+  }
+
+  @override
+  String get dormWholeNumber => '直接输入完整宿舍号';
+
+  @override
+  String dormPowerQueryOf(Object p0) {
+    return '查询 $p0';
+  }
+
+  @override
+  String get dormPowerAdd => '添加宿舍';
+
+  @override
+  String dormPowerFull(Object p0) {
+    return '最多保留 $p0 个宿舍';
+  }
+
+  @override
+  String get dormPowerRemove => '移除';
+
+  @override
+  String dormPowerRemoveOf(Object p0) {
+    return '移除 $p0？';
+  }
+
+  @override
+  String get dormPowerRemoveHint => '只是不再在应用里显示和提醒，不影响宿舍的电费账户。';
 }

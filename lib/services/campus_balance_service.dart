@@ -212,6 +212,38 @@ class CampusBalanceService {
     }
   }
 
+  /// Asks the portal for something other than the balances.
+  Future<Object?> postPortalJson(String path, Map<String, Object?> body) async {
+    Future<Object?> send() async {
+      await _ensurePortalSiteCookie();
+      return _decodeJsonWithRaw(
+        await _sendPostJson(Uri.https(host, path), jsonEncode(body)),
+      ).json;
+    }
+
+    var hasSignedIn = false;
+    var hasOpenedPortal = false;
+    if (!_sessionReady && !_hasPersistedEhallCookie()) {
+      await _establishSessionViaCas();
+      hasSignedIn = true;
+    }
+    while (true) {
+      try {
+        return await send();
+      } on _PortalSiteCookieMissingException {
+        if (hasOpenedPortal) throw FormatException(appL10n.svcBal2);
+        hasOpenedPortal = true;
+        await _ensurePortalSiteCookie(force: true);
+      } catch (e) {
+        // Without a session its gateway answers with a picture.
+        final isSignedOut = e is IdsLoginException || e is FormatException;
+        if (hasSignedIn || !isSignedOut) rethrow;
+        hasSignedIn = true;
+        await _establishSessionViaCas();
+      }
+    }
+  }
+
   Future<CampusBalances> _fetchWithAuthRetry({
     Future<bool> Function()? onAuthExpired,
   }) async {

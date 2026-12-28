@@ -209,12 +209,20 @@ class SitePagedList<T> extends StatefulWidget {
     required this.itemBuilder,
     required this.emptyText,
     this.header,
+    this.bottomPadding = 32,
+    this.isPublic = false,
   });
 
   final SitePage<T> first;
   final Widget Function(BuildContext context, T item) itemBuilder;
   final String emptyText;
   final Widget? header;
+
+  /// Room for a floating button, if there is one.
+  final double bottomPadding;
+
+  /// Whether the next parts need no sign-in either.
+  final bool isPublic;
 
   @override
   State<SitePagedList<T>> createState() => _SitePagedListState<T>();
@@ -245,8 +253,9 @@ class _SitePagedListState<T> extends State<SitePagedList<T>> {
       _hasFailed = false;
     });
     try {
-      final page =
-          await AppScope.of(context).loginViewModel.runWithAutoRelogin(next);
+      final page = widget.isPublic
+          ? await next()
+          : await AppScope.of(context).loginViewModel.runWithAutoRelogin(next);
       if (!mounted || !identical(first, widget.first)) return;
       setState(() {
         _items = [..._items, ...page.items];
@@ -264,7 +273,7 @@ class _SitePagedListState<T> extends State<SitePagedList<T>> {
 
   @override
   Widget build(BuildContext context) => ListView.builder(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: EdgeInsets.fromLTRB(16, 4, 16, widget.bottomPadding),
         physics: const AlwaysScrollableScrollPhysics(),
         itemCount: _items.length + 2,
         itemBuilder: (context, index) {

@@ -96,17 +96,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(view.wentBack, 1);
     expect(find.text('web content'), findsOneWidget);
+    // The site is still on its way back.
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(view.wentBack, 1);
+    expect(find.text('web content'), findsOneWidget);
 
     view.delegate.urlChange(
       const UrlChange(
         url: 'https://njust.91job.org.cn/sub-station/recruitList?xxdm=10288',
       ),
     );
-    await tester.binding.handlePopRoute();
+    // Twice at once closes only this page.
+    await Future.wait([
+      tester.binding.handlePopRoute(),
+      tester.binding.handlePopRoute(),
+    ]);
     for (var i = 0; i < 4; i++) {
       await tester.pump(const Duration(milliseconds: 200));
     }
     expect(find.text('web content'), findsNothing);
+    expect(find.text('open'), findsOneWidget);
   });
 
   testWidgets('a failed page can be tried again', (tester) async {

@@ -226,21 +226,20 @@ void main() {
 
     /// As if the last look was a day ago.
     Future<void> age() async {
-      final kept = (await _repository.load(_student))!;
-      await _repository.save(
-        _student,
-        DormPower.fromJson({
-          ...kept.toJson(),
-          'reading': {
-            ...kept.reading!.toJson(),
-            'checkedAt': '2026-01-01T00:00:00',
-          },
-        })!,
-      );
+      await _repository.save(_student, [
+        for (final kept in await _repository.load(_student))
+          DormPower.fromJson({
+            ...kept.toJson(),
+            'reading': {
+              ...kept.reading!.toJson(),
+              'checkedAt': '2026-01-01T00:00:00',
+            },
+          })!,
+      ]);
     }
 
     test('warns once, and again after a top-up', () async {
-      await _repository.save(_student, _power());
+      await _repository.save(_student, [_power()]);
       school.left = 8;
       await check();
       expect(bridge.notices.single.route, 'dorm_power');
@@ -264,16 +263,41 @@ void main() {
       expect(school.signIns, 0);
 
       school.left = 8;
-      await _repository.save(_student, _power(age: const Duration(hours: 1)));
+      await _repository.save(_student, [_power(age: const Duration(hours: 1))]);
       await check();
-      await _repository.save(_student, _power().withAlert(isEnabled: false));
+      await _repository.save(_student, [_power().withAlert(isEnabled: false)]);
       await check();
       expect(school.signIns, 0);
 
-      await _repository.save(_student, _power());
+      await _repository.save(_student, [_power()]);
       await check(sameAccount: false);
       expect(bridge.notices, isEmpty);
-      expect((await _repository.load(_student))!.reading!.left, 50);
+      expect((await _repository.load(_student)).single.reading!.left, 50);
+    });
+
+    test('tells of all rooms that are low in one notice', () async {
+      await _repository.save(_student, [
+        _power(),
+        DormPower(room: DormRoom.jiangyin('nobody')),
+        DormPower(room: DormRoom.jiangyin('A101')),
+      ]);
+      school.left = 8;
+      await expectLater(check(), throwsA(isA<SchoolSiteException>()));
+      expect(bridge.notices.single.body, contains('8 度'));
+      expect(bridge.notices.single.body, contains('18.25 元'));
+      await _repository.save(_student, [
+        for (final kept in await _repository.load(_student))
+          kept.reading == null
+              ? kept
+              : kept.withReading(
+                  DormPowerReading(
+                    left: kept.reading!.left,
+                    checkedAt: DateTime(2026),
+                  ),
+                ),
+      ]);
+      await expectLater(check(), throwsA(isA<SchoolSiteException>()));
+      expect(bridge.notices, hasLength(1));
     });
   });
 
@@ -310,10 +334,10 @@ void main() {
       expect(find.byType(DropdownButtonFormField<DormOption>), findsNothing);
 
       final id = controller.loginViewModel.lastStudentId;
-      expect((await _repository.load(id))!.room.path, _room.path);
+      expect((await _repository.load(id)).single.room.path, _room.path);
       await tester.tap(find.text('50 度'));
       await tester.pumpAndSettle();
-      expect((await _repository.load(id))!.threshold, 50);
+      expect((await _repository.load(id)).single.threshold, 50);
       expect(find.text('电量不足，记得及时充值'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -344,17 +368,161 @@ void main() {
       await tester.pumpAndSettle();
       final field = find.byKey(const ValueKey('dorm_power_account'));
       final query = find.byKey(const ValueKey('dorm_power_query'));
+      await tester.tap(find.byKey(const ValueKey('dorm_power_whole')));
+      await tester.pumpAndSettle();
       await tester.enterText(field, 'wrong');
+      await tester.pump();
       await tester.tap(query);
       await tester.pumpAndSettle();
       expect(find.text('宿舍号不存在'), findsOneWidget);
       final id = controller.loginViewModel.lastStudentId;
-      expect(await _repository.load(id), isNull);
+      expect(await _repository.load(id), isEmpty);
 
       await tester.enterText(field, 'A101');
+      await tester.pump();
       await tester.tap(query);
       await tester.pumpAndSettle();
       expect(find.text('18.25 元'), findsOneWidget);
+    });
+
+    testWidgets('a building and a room make the number', (tester) async {
+      await open(tester, const DormPowerPage());
+      await tester.tap(find.text('江阴校区'));
+      await tester.pumpAndSettle();
+      final building = find.byKey(const ValueKey('dorm_power_building'));
+      final room = find.byKey(const ValueKey('dorm_power_room'));
+      final query = find.byKey(const ValueKey('dorm_power_query'));
+      await tester.enterText(building, '1');
+      await tester.pump();
+      expect(tester.widget<FilledButton>(query).onPressed, isNull);
+      await tester.enterText(room, '103');
+      await tester.pump();
+      expect(find.text('查询 01103'), findsOneWidget);
+
+      await tester.tap(find.text('青年公寓'));
+      await tester.pump();
+      await tester.enterText(building, '诚意楼');
+      await tester.enterText(room, 'a102');
+      await tester.pump();
+      expect(find.text('查询 诚意楼A102'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('keeps three rooms, and removes one after asking', (
+      tester,
+    ) async {
+      final controller = await open(tester, const DormPowerPage());
+      final id = controller.loginViewModel.lastStudentId;
+      Future<void> pick(String room) async {
+        for (final name in ['1舍', '第1层', room]) {
+          await tester.tap(
+            find.byType(DropdownButtonFormField<DormOption>).last,
+          );
+          await tester.pumpAndSettle();
+          await tester.tap(find.text(name).last);
+          await tester.pumpAndSettle();
+        }
+      }
+
+      final add = find.byKey(const ValueKey('dorm_power_add'));
+      Future<void> tapAdd() async {
+        await tester.scrollUntilVisible(
+          add,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+      }
+
+      await tester.binding.setSurfaceSize(const Size(400, 1600));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await pick('101');
+      await tapAdd();
+      await pick('102');
+      await tapAdd();
+      // The same room again is not kept twice.
+      await pick('101');
+      expect(await _repository.load(id), hasLength(2));
+      await tapAdd();
+      await tester.tap(find.text('江阴校区'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('dorm_power_whole')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('dorm_power_account')),
+        'A101',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('dorm_power_query')));
+      await tester.pumpAndSettle();
+      expect(await _repository.load(id), hasLength(3));
+      expect(find.text('最多保留 3 个宿舍'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('移除').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('lost_found_confirm')));
+      await tester.pumpAndSettle();
+      expect(
+        [for (final power in await _repository.load(id)) power.room.label],
+        ['1舍 第1层 102', 'A101'],
+      );
+      expect(find.text('添加宿舍'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    test('saving does not forget which rooms were warned about', () async {
+      final low = _power(left: 8);
+      await _repository.save(_student, [low]);
+      await _repository.saveWarning(_student, low);
+      await _repository.update(
+        _student,
+        _room,
+        (kept) => kept.withReading(_power(left: 7).reading!),
+      );
+      expect(await _repository.hasWarned(_student, low), isTrue);
+      await _repository.save(_student, [_power()]);
+      expect(await _repository.hasWarned(_student, low), isFalse);
+    });
+
+    testWidgets('signed out, rooms in Jiangyin are still read', (tester) async {
+      school.signedIn = false;
+      final controller = await open(tester, const SizedBox());
+      final id = controller.loginViewModel.lastStudentId;
+      await _repository.save(id, [
+        _power(),
+        DormPower(room: DormRoom.jiangyin('A101')),
+      ]);
+      await tester.pumpWidget(
+        AppScope(
+          controller: controller,
+          child: const MaterialApp(home: DormPowerPage()),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.textContaining('18.25'), findsWidgets);
+    });
+
+    test('the one room of earlier versions is kept', () async {
+      SharedPreferences.setMockInitialValues({
+        'njust_dorm_power_v1_$_student': jsonEncode(_power().toJson()),
+      });
+      final kept = (await _repository.load(_student)).single;
+      expect(kept.room.isSameAs(_room), isTrue);
+      expect(kept.reading!.left, 50);
+    });
+
+    test('numbers in Jiangyin follow the rules of the school', () {
+      String? of(JiangyinDormKind kind, String building, String room) =>
+          kind.accountOf(building: building, room: room);
+      expect(of(JiangyinDormKind.student, '10', '103'), '10103');
+      expect(of(JiangyinDormKind.student, '10', '1103'), isNull);
+      expect(of(JiangyinDormKind.student, '', '103'), isNull);
+      expect(of(JiangyinDormKind.teacher, '1', '103'), '教师公寓01103');
+      expect(of(JiangyinDormKind.teacher, '12', '1103'), '教师公寓121103');
+      expect(of(JiangyinDormKind.youth, '诚意楼', 'A10'), isNull);
     });
 
     testWidgets('the line in the balance card asks again when old', (
@@ -367,7 +535,10 @@ void main() {
       expect(find.text('选择宿舍'), findsOneWidget);
       expect(school.signIns, 0);
 
-      await _repository.save(_student, _power());
+      await _repository.save(_student, [
+        _power(),
+        DormPower(room: DormRoom.jiangyin('A101')),
+      ]);
       await tester.pumpWidget(const SizedBox());
       final controller = await AppController.create(
         loadAssets: false,
@@ -379,7 +550,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('42.50 度'), findsOneWidget);
-      expect((await _repository.load(_student))!.reading!.left, 42.5);
+      expect(find.text('18.25 元'), findsOneWidget);
+      expect((await _repository.load(_student)).first.reading!.left, 42.5);
     });
   });
 }

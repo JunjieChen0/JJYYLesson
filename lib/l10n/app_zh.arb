@@ -1326,8 +1326,8 @@
   "onboard54": "液态玻璃外观与快速更新",
   "onboard53": "第六步 · 个性与更新",
   "onboard52": "个性外观",
-  "onboard51": "校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领；余额卡能查宿舍电费，还有就业信息和研讨室预约。",
-  "onboard50": "服务导航、失物招领与宿舍电费",
+  "onboard51": "校内网址与 WebVPN 地址互转，12 个常用系统直达，双校区紧急电话一键拨打；可以浏览和发布失物招领，余额卡能查宿舍电费。还能向学校各部门提问、看教务通知、搜索全校导师，以及查招聘会和宣讲会。",
+  "onboard50": "校园服务、教务通知与导师信息",
   "onboard49": "生成分享口令（可隐藏课程名），导入多位好友后用热力图找出大家都有空的时间。",
   "onboard48": "好友共同空闲",
   "onboard47": "双校区矢量地图可无损缩放并定位上课教室；校历是带农历、节气和假期的万年历；空教室可按大节筛选，点开教室能看整周课表。",
@@ -4499,7 +4499,6 @@
     }
   },
   "dormPowerChoose": "选择宿舍",
-  "dormPowerChange": "更换宿舍",
   "dormPowerKwh": "{p0} 度",
   "@dormPowerKwh": {
     "placeholders": {
@@ -4535,7 +4534,7 @@
   "dormNanjing": "南京校区",
   "dormJiangyin": "江阴校区",
   "dormAccount": "宿舍号",
-  "dormAccountHint": "与江阴校区缴费网站 yff.njust.edu.cn 登录时填的一致",
+  "dormAccountHint": "与江阴校区缴费网站登录时填的一致，如 10103、教师公寓01103、诚意楼A102",
   "dormPowerQuery": "查询",
   "dormPowerAlert": "低电量提醒",
   "dormPowerAlertHint": "低于 {p0} 时通知一次，充值后重新计",
@@ -4585,5 +4584,217 @@
   },
   "lostFoundDeleteBody": "删除后无法恢复。",
   "lostFoundDeleted": "已删除",
-  "lostFoundDeleteFailed": "删除失败，请稍后再试"
+  "lostFoundDeleteFailed": "删除失败，请稍后再试",
+  "featureConsultingTitle": "师生服务平台",
+  "featureConsultingSubtitle": "向各部门咨询、建议、投诉",
+  "featureConsultingBadge": "提问·查回复",
+  "featureNoticesTitle": "教务通知",
+  "featureNoticesSubtitle": "教务处的通知、新闻与附件",
+  "featureNoticesBadge": "学生·教师·新闻",
+  "featureTutorsTitle": "导师信息",
+  "featureTutorsSubtitle": "搜索全校导师，看研究方向",
+  "featureTutorsBadge": "博导·硕导·统计",
+  "consultingAll": "咨询浏览",
+  "consultingMine": "我的咨询",
+  "consultingAsk": "提问",
+  "consultingSearchHint": "搜索标题或内容",
+  "consultingAnyOption": "全部",
+  "consultingZone": "咨询部门",
+  "consultingType": "类型",
+  "consultingState": "状态",
+  "consultingAnswered": "已回复",
+  "consultingUnanswered": "未回复",
+  "consultingTypeQuestion": "咨询",
+  "consultingTypeSuggestion": "建议",
+  "consultingTypePraise": "表扬",
+  "consultingTypeComplaint": "投诉",
+  "consultingTotal": "共 {p0} 条",
+  "@consultingTotal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "consultingNone": "没有符合条件的咨询",
+  "consultingMineNone": "你还没有提过问题",
+  "consultingNeedsLogin": "登录后可以查看师生服务平台",
+  "consultingReplyLine": "{p0}回复：{p1}",
+  "@consultingReplyLine": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "consultingDetail": "咨询详情",
+  "consultingText": "问题内容",
+  "consultingWish": "希望如何解决",
+  "consultingFirstReply": "预回复",
+  "consultingReply": "回复",
+  "consultingNoReply": "学校还没有回复",
+  "consultingPicturesOnSite": "正文里有图片，去网页查看",
+  "consultingPhotosFailed": "图片没有取到，可以去网页查看",
+  "consultingRules": "管理办法",
+  "consultingAgree": "我已阅读并同意",
+  "consultingAgreeIn": "请先阅读（{p0} 秒）",
+  "@consultingAgreeIn": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "consultingPublicTitle": "提问前请注意",
+  "consultingPublicHint": "提问用的是你的真实身份。问题和回复会出现在学校平台上，其他登录的师生也能看到；学校的网页还会显示提问人的姓名和学号。请不要在正文里写隐私内容。",
+  "consultingWarned": "学校对你的账号有一条平台使用提醒，请先到学校网页上确认，再来提问",
+  "consultingZoneRequired": "请选择咨询部门",
+  "consultingFieldTitle": "标题",
+  "consultingFieldPhone": "联系电话",
+  "consultingNotice": "有回复时由学校通知我",
+  "consultingAskHint": "需要附图片时，请点右上角到学校网页上提问。",
+  "consultingSend": "提交",
+  "consultingConfirm": "提交给“{p0}”？",
+  "@consultingConfirm": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "consultingSent": "已提交",
+  "consultingRefused": "学校没有接受这次提问，请稍后再试",
+  "consultingUnclear": "没有收到学校的确认，可能已经提交。请先到“我的咨询”看一下，不要重复提问。",
+  "noticesStudents": "学生通知",
+  "noticesTeachers": "教师通知",
+  "noticesNews": "新闻",
+  "noticesColleges": "学院动态",
+  "noticesPrevious": "上一页",
+  "noticesNext": "下一页",
+  "noticesTotal": "共 {p0} 条 · 第 {p1}/{p2} 页",
+  "@noticesTotal": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "noticesPublished": "发布时间 {p0}",
+  "@noticesPublished": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "noticesPdf": "打开 PDF 正文",
+  "noticesNone": "这个栏目暂时没有内容",
+  "tutorStats": "导师统计",
+  "tutorSearchHint": "姓名、学院、学科或研究方向",
+  "tutorKind": "范围",
+  "tutorKindAll": "全部导师",
+  "tutorKindDoctoral": "博士生导师",
+  "tutorKindEveryone": "全部教师",
+  "tutorCollege": "学院",
+  "tutorCareer": "职称",
+  "tutorAnyOption": "不限",
+  "tutorDoctoral": "博导",
+  "tutorMaster": "硕导",
+  "tutorTotal": "共 {p0} 人",
+  "@tutorTotal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "tutorNone": "没有找到符合条件的教师",
+  "tutorNoProfile": "这位老师还没有填写个人主页",
+  "tutorCourses": "查看本学期开课",
+  "tutorByCollege": "按学院",
+  "tutorByCollegeHint": "点学院查看名单",
+  "tutorByCareer": "按职称",
+  "tutorCounts": "{p0} 人 · 博导 {p1}",
+  "@tutorCounts": {
+    "placeholders": {
+      "p0": {},
+      "p1": {}
+    }
+  },
+  "tutorOther": "未填写",
+  "tutorStatsSource": "根据学校“教师个人主页”网站统计，由老师自己填写，可能不全。招生资格以研究生院当年公布的名单为准。",
+  "teacherQStats": "开课统计",
+  "teacherQStatCourses": "课程",
+  "teacherQStatTeachers": "任课教师",
+  "teacherQStatSections": "总节次",
+  "teacherQStatBusiest": "课最多的一天",
+  "teacherQStatSectionCount": "{p0} 节",
+  "@teacherQStatSectionCount": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "labTaskSummary": "共 {p0} 个实验 · 已完成 {p1} 个 · {p2} 学时",
+  "@labTaskSummary": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "labGradeSummary": "共 {p0} 个实验 · 已出成绩 {p1} 个 · {p2} 学时",
+  "@labGradeSummary": {
+    "placeholders": {
+      "p0": {},
+      "p1": {},
+      "p2": {}
+    }
+  },
+  "jobsOnSite": "岗位·公告",
+  "jobsSearchHint": "搜索单位或活动名称",
+  "jobsNeedsLogin": "登录后可以查看招聘会和宣讲会",
+  "jobsNone": "没有找到招聘会或宣讲会",
+  "jobsTotal": "共 {p0} 场",
+  "@jobsTotal": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "jobsOver": "已结束",
+  "jobsToday": "今天",
+  "jobsInDays": "{p0} 天后",
+  "@jobsInDays": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "jobsAddToAgenda": "加入日程",
+  "jobsContact": "联系人 {p0}",
+  "@jobsContact": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormKindStudent": "学生宿舍",
+  "dormKindTeacher": "教师公寓",
+  "dormKindYouth": "青年公寓",
+  "dormBuildingNumber": "楼栋号",
+  "dormBuildingName": "楼名",
+  "dormExample": "如 {p0}",
+  "@dormExample": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormWholeNumber": "直接输入完整宿舍号",
+  "dormPowerQueryOf": "查询 {p0}",
+  "@dormPowerQueryOf": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerAdd": "添加宿舍",
+  "dormPowerFull": "最多保留 {p0} 个宿舍",
+  "@dormPowerFull": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerRemove": "移除",
+  "dormPowerRemoveOf": "移除 {p0}？",
+  "@dormPowerRemoveOf": {
+    "placeholders": {
+      "p0": {}
+    }
+  },
+  "dormPowerRemoveHint": "只是不再在应用里显示和提醒，不影响宿舍的电费账户。"
 }

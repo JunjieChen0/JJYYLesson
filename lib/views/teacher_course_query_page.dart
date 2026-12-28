@@ -4,15 +4,21 @@ import '../app/app_scope.dart';
 import '../data/schedule_time_format.dart';
 import '../models/course_block_data.dart';
 import '../models/public_course_query.dart';
+import '../models/teaching_summary.dart';
 import '../services/njust_public_query_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
 import '../l10n/l10n.dart';
 import '../widgets/donate_action_button.dart';
+import '../widgets/stat_widgets.dart';
+import '../widgets/student_affairs_widgets.dart';
 
 /// Queries QiangZhi public teacher (`kbxx_teacher`) or course (`kbxx_kc`) schedules.
 class TeacherCourseQueryPage extends StatefulWidget {
-  const TeacherCourseQueryPage({super.key});
+  const TeacherCourseQueryPage({super.key, this.teacherName});
+
+  /// Looked up right away.
+  final String? teacherName;
 
   @override
   State<TeacherCourseQueryPage> createState() => _TeacherCourseQueryPageState();
@@ -31,6 +37,17 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
 
   List<String> get _dayLabels =>
       [for (var d = 1; d <= 7; d++) context.l10n.weekdayChip(d)];
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.teacherName case final name?) {
+      _keywordCtrl.text = name;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _search();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -322,6 +339,7 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
                   ],
                 ),
                 const SizedBox(height: 8),
+                _buildSummary(context, courses),
                 if (_gridView)
                   _buildWeeklyGrid(context, courses, scheme)
                 else
@@ -351,6 +369,39 @@ class _TeacherCourseQueryPageState extends State<TeacherCourseQueryPage> {
           ),
         ),
       ],
+    );
+  }
+
+  /// How many courses to show in the summary; the rest is in the list.
+  static const int _maxSummaryCourses = 6;
+
+  Widget _buildSummary(BuildContext context, List<CourseBlockData> courses) {
+    final l10n = context.l10n;
+    final summary = TeachingSummary.of(courses);
+    final most = summary.courses.first.sections;
+    return XgCard(
+      title: l10n.teacherQStats,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          StatNumbers([
+            (label: l10n.teacherQStatCourses, value: '${summary.courses.length}'),
+            if (_mode == PublicScheduleQueryMode.course)
+              (label: l10n.teacherQStatTeachers, value: '${summary.teachers}'),
+            (label: l10n.teacherQStatSections, value: '${summary.sections}'),
+            if (summary.busiestWeekday case final day?)
+              (label: l10n.teacherQStatBusiest, value: _dayLabels[day - 1]),
+          ]),
+          const SizedBox(height: 8),
+          for (final (:name, :sections)
+              in summary.courses.take(_maxSummaryCourses))
+            StatBar(
+              label: name,
+              note: l10n.teacherQStatSectionCount(sections),
+              share: most == 0 ? 0 : sections / most,
+            ),
+        ],
+      ),
     );
   }
 

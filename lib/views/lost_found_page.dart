@@ -4,10 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_scope.dart';
 import '../models/lost_found_item.dart';
-import '../services/gallery_saver_service.dart';
 import '../services/njust_ehall_service.dart';
 import '../services/njust_session.dart';
 import '../widgets/liquid_glass.dart';
+import '../widgets/school_photo_viewer.dart';
 import 'login_page.dart';
 import 'lost_found_publish_page.dart';
 import 'my_lost_found_page.dart';
@@ -702,61 +702,6 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
     }
   }
 
-  void _openFullScreenPhoto(BuildContext context, Uint8List bytes) {
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (dialogCtx) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            InteractiveViewer(
-              minScale: 1.0,
-              maxScale: 5.0,
-              child: Center(
-                child: Image.memory(bytes, fit: BoxFit.contain),
-              ),
-            ),
-            Positioned(
-              top: 12,
-              right: 12,
-              child: SafeArea(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton.filledTonal(
-                      tooltip: context.l10n.lostFound16,
-                      icon: const Icon(Icons.download_rounded),
-                      onPressed: () async {
-                        final res = await GallerySaverService.saveImage(
-                          bytes: bytes,
-                          fileName:
-                              'jjyy_swzl_${DateTime.now().millisecondsSinceEpoch}.jpg',
-                        );
-                        if (dialogCtx.mounted) {
-                          ScaffoldMessenger.of(dialogCtx).showSnackBar(
-                            SnackBar(content: Text(res.message)),
-                          );
-                        }
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    IconButton.filledTonal(
-                      tooltip: context.l10n.lostFound17,
-                      icon: const Icon(Icons.close_rounded),
-                      onPressed: () => Navigator.of(dialogCtx).pop(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -776,7 +721,7 @@ class _AuthItemThumbnailState extends State<_AuthItemThumbnail> {
                     final img = Image.memory(bytes, fit: BoxFit.cover);
                     if (!widget.enablePreviewOnTap) return img;
                     return GestureDetector(
-                      onTap: () => _openFullScreenPhoto(context, bytes),
+                      onTap: () => showSchoolPhoto(context, bytes),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [

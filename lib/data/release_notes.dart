@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.5.1',
+      versionCode: 20501,
+      title: '师生服务平台、教务通知和导师信息',
+      highlights: [
+        '师生服务平台：查学校各部门的公开回复，也可以直接提问',
+        '教务通知在应用内按手机排版显示；招聘会和宣讲会可以搜索、加入日程',
+        '全校导师可按姓名、学院、研究方向搜索，附导师统计和教师开课统计',
+        '宿舍电费最多保留三个宿舍，江阴校区改为分填楼栋和宿舍号；实验页的课程排成一行，左右滑动切换',
+      ],
+      titleEn: 'Questions to the school, notices and supervisors',
+      highlightsEn: [
+        'Read what the school offices answered, or ask them yourself',
+        'Academic notices laid out for your phone; search job fairs and talks and add them to the agenda',
+        'Search supervisors of all colleges by name, college or field, with statistics on them and on the courses of a teacher',
+        'Dorm electricity for up to three rooms, in Jiangyin by building and room; lab courses are in one row that you can swipe',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.4.9',
       versionCode: 20409,
       title: '日程、电费和更多校园功能',
