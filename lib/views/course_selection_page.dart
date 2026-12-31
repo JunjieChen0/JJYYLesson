@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,9 +11,10 @@ import '../services/njust_session.dart';
 import '../utils/live_clock.dart';
 import '../widgets/donate_action_button.dart';
 import '../widgets/liquid_glass.dart';
+import 'course_selection_courses_page.dart';
 import 'login_page.dart';
 
-/// Shows when course selection opens. Read-only: selecting is done on JWC.
+/// Shows when course selection opens and leads to the classes of a round.
 class CourseSelectionPage extends StatefulWidget {
   const CourseSelectionPage({super.key});
 
@@ -21,6 +24,7 @@ class CourseSelectionPage extends StatefulWidget {
 
 class _CourseSelectionPageState extends State<CourseSelectionPage> {
   SelectionOverview? _overview;
+  CourseSelectionService? _service;
   bool _loading = false;
   bool _needsLogin = false;
   String? _error;
@@ -41,17 +45,24 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
       _needsLogin = false;
       _error = null;
     });
+    // Signing in from here may have switched demo mode.
+    final previous = _service;
+    final service = _service = !loginVm.isDemoMode
+        ? CourseSelectionService(controller.session)
+        : previous is DemoCourseSelectionService
+            ? previous
+            : DemoCourseSelectionService(controller.session);
     try {
       final overview = loginVm.isDemoMode
-          ? await DemoCourseSelectionService(controller.session).fetchRounds()
-          : await loginVm.runWithAutoRelogin(
-              CourseSelectionService(controller.session).fetchRounds,
-            );
+          ? await service.fetchRounds()
+          : await loginVm.runWithAutoRelogin(service.fetchRounds);
       if (mounted) setState(() => _overview = overview);
     } on IdsLoginException catch (e) {
       _fail(e.message, needsLogin: true);
     } on FormatException catch (e) {
       _fail(e.message);
+    } on TimeoutException {
+      if (mounted) _fail(context.l10n.selectionBusy);
     } catch (e) {
       if (mounted) _fail(context.l10n.evalLoadFailed('$e'));
     } finally {
@@ -75,6 +86,21 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
       MaterialPageRoute<void>(builder: (_) => const LoginPage(isGate: false)),
     );
     if (mounted) await _load();
+  }
+
+  void _openRound(SelectionRound round, SelectionEntry entry) {
+    final service = _service;
+    if (service == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => CourseSelectionCoursesPage(
+          service: service,
+          round: round,
+          entry: entry,
+        ),
+      ),
+    );
   }
 
   @override
@@ -103,6 +129,14 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
           body: Column(
             children: [
               if (_loading) const LinearProgressIndicator(),
+              if (_loading && _overview == null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  child: Text(
+                    context.l10n.selectionSlow,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               Expanded(
                 child: ListenableBuilder(
                   listenable: liveClock,
@@ -201,42 +235,52 @@ class _CourseSelectionPageState extends State<CourseSelectionPage> {
       SelectionRoundStatus.ended => (l10n.selectionEnded, scheme.outline),
       SelectionRoundStatus.unknown => ('', scheme.outline),
     };
-    final details = [round.semester, round.category, round.stageType]
+    final entry = round.entry;
+    final details = [round.semester, round.category]
         .where((text) => text.isNotEmpty)
         .join(' · ');
     return LiquidGlassCard(
       enabled: liquidGlass,
       borderRadius: 16,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: entry == null ? null : () => _openRound(round, entry),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  round.stage,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      [round.stageType, round.stage]
+                          .where((text) => text.isNotEmpty)
+                          .join(' · '),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
-                ),
+                  Text(
+                    label,
+                    style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                  ),
+                  if (entry != null) const Icon(Icons.chevron_right_rounded),
+                ],
               ),
+              const SizedBox(height: 4),
+              Text(details),
+              const SizedBox(height: 4),
               Text(
-                label,
-                style: TextStyle(color: color, fontWeight: FontWeight.w600),
+                l10n.selectionPeriod(round.startText, round.endText),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(details),
-          const SizedBox(height: 4),
-          Text(
-            l10n.selectionPeriod(round.startText, round.endText),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -237,6 +237,7 @@ class XgLoader<T> extends StatefulWidget {
     this.onRefresh,
     this.onError,
     this.loginHint,
+    this.loadingHint,
     this.describeError = describeXgError,
     this.isPublic = false,
   });
@@ -256,6 +257,9 @@ class XgLoader<T> extends StatefulWidget {
 
   /// Shown when nobody is signed in; about the student affairs system if null.
   final String? loginHint;
+
+  /// Shown below the spinner, for pages that take long.
+  final String? loadingHint;
   final String Function(BuildContext context, Object error) describeError;
 
   /// Whether it can be seen without signing in.
@@ -362,7 +366,23 @@ class XgLoaderState<T> extends State<XgLoader<T>> {
       );
     }
     final data = _data;
-    if (data == null) return const Center(child: CircularProgressIndicator());
+    if (data == null) {
+      final hint = widget.loadingHint;
+      if (hint == null) return const Center(child: CircularProgressIndicator());
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 16,
+            children: [
+              const CircularProgressIndicator(),
+              Text(hint, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
+    }
     return RefreshIndicator(
       onRefresh: widget.onRefresh ?? reload,
       child: widget.builder(context, data),

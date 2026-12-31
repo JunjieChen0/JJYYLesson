@@ -11522,7 +11522,7 @@ abstract class AppLocalizations {
   /// No description provided for @featureSelectionSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'选课轮次和开放时间'**
+  /// **'看轮次和课程，选课、退选'**
   String get featureSelectionSubtitle;
 
   /// No description provided for @featureSelectionBadge.
@@ -11576,7 +11576,7 @@ abstract class AppLocalizations {
   /// No description provided for @selectionHint.
   ///
   /// In zh, this message translates to:
-  /// **'这里只查看轮次和时间，选课、退课请到教务处官网操作。'**
+  /// **'点开轮次可以查看课程、选课和退选。抽签、间听和免听请到教务处官网办理。'**
   String get selectionHint;
 
   /// No description provided for @selectionUnrecognized.
@@ -13132,6 +13132,204 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'出问题时可以复制给开发者'**
   String get settingsDiagnosticSubtitle;
+
+  /// No description provided for @selectionSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课'**
+  String get selectionSelect;
+
+  /// No description provided for @selectionDrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'退选'**
+  String get selectionDrop;
+
+  /// No description provided for @selectionSelectAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'选这门课？'**
+  String get selectionSelectAsk;
+
+  /// No description provided for @selectionDropAsk.
+  ///
+  /// In zh, this message translates to:
+  /// **'退选这门课？'**
+  String get selectionDropAsk;
+
+  /// No description provided for @selectionDropWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'退选后名额可能被别人选走，不一定能再选上。'**
+  String get selectionDropWarning;
+
+  /// No description provided for @selectionConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'和「{p0}」时间冲突'**
+  String selectionConflict(Object p0);
+
+  /// No description provided for @selectionTimeUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'没能识别上课时间，请自行核对是否冲突'**
+  String get selectionTimeUnknown;
+
+  /// No description provided for @selectionSameCourse.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选过这门课'**
+  String get selectionSameCourse;
+
+  /// No description provided for @selectionSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课成功'**
+  String get selectionSelected;
+
+  /// No description provided for @selectionDropped.
+  ///
+  /// In zh, this message translates to:
+  /// **'退选成功'**
+  String get selectionDropped;
+
+  /// No description provided for @selectionRefused.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校没有通过这次操作'**
+  String get selectionRefused;
+
+  /// No description provided for @selectionNotSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已过期，这次操作没有成功，请重试。'**
+  String get selectionNotSent;
+
+  /// No description provided for @selectionUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的答复，结果未知。请刷新后查看已选课程。'**
+  String get selectionUnknown;
+
+  /// No description provided for @selectionUnknownListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的答复。刚刚重新查询，这门课在已选课程里。'**
+  String get selectionUnknownListed;
+
+  /// No description provided for @selectionUnknownNotListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有收到学校的答复。刚刚重新查询，这门课不在已选课程里。'**
+  String get selectionUnknownNotListed;
+
+  /// No description provided for @selectionStale.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表可能不是最新的，请刷新后再操作。'**
+  String get selectionStale;
+
+  /// No description provided for @selectionNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录后才能查看可选课程'**
+  String get selectionNeedsLogin;
+
+  /// No description provided for @selectionNoneOffered.
+  ///
+  /// In zh, this message translates to:
+  /// **'这一轮目前没有你能选的课程'**
+  String get selectionNoneOffered;
+
+  /// No description provided for @selectionNoneSelected.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有已选课程'**
+  String get selectionNoneSelected;
+
+  /// No description provided for @selectionNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合条件的课程'**
+  String get selectionNoMatch;
+
+  /// No description provided for @selectionTabOffered.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选 {p0}'**
+  String selectionTabOffered(Object p0);
+
+  /// No description provided for @selectionTabMine.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {p0}'**
+  String selectionTabMine(Object p0);
+
+  /// No description provided for @selectionCredits.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选共 {p0} 学分'**
+  String selectionCredits(Object p0);
+
+  /// No description provided for @selectionCreditOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 学分'**
+  String selectionCreditOf(Object p0);
+
+  /// No description provided for @selectionSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程名、教师、开课单位或课程号'**
+  String get selectionSearchHint;
+
+  /// No description provided for @selectionNoConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看不冲突的'**
+  String get selectionNoConflict;
+
+  /// No description provided for @selectionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {p0} 个教学班'**
+  String selectionCount(Object p0);
+
+  /// No description provided for @selectionRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'余量 {p0}'**
+  String selectionRemaining(Object p0);
+
+  /// No description provided for @selectionCannotDrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校不允许退选'**
+  String get selectionCannotDrop;
+
+  /// No description provided for @selectionCannotSelect.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校暂不允许选'**
+  String get selectionCannotSelect;
+
+  /// No description provided for @selectionSlow.
+  ///
+  /// In zh, this message translates to:
+  /// **'选课期间学校服务器较慢，可能要等一分钟左右'**
+  String get selectionSlow;
+
+  /// No description provided for @selectionSending.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在处理，学校服务器较慢，请不要离开这个页面'**
+  String get selectionSending;
+
+  /// No description provided for @selectionBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'学校服务器太忙，没有及时答复，请稍后重试'**
+  String get selectionBusy;
 }
 
 class _AppLocalizationsDelegate

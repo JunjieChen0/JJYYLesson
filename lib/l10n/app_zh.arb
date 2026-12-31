@@ -4308,7 +4308,7 @@
   "wechatLoginIdRequired": "需要学号才能继续，请重新登录",
   "wechatLoginIdOk": "继续",
   "featureSelectionTitle": "选课中心",
-  "featureSelectionSubtitle": "选课轮次和开放时间",
+  "featureSelectionSubtitle": "看轮次和课程，选课、退选",
   "featureSelectionBadge": "选课时间",
   "selectionTitle": "选课中心",
   "selectionEmpty": "学校暂未公布选课轮次",
@@ -4327,7 +4327,7 @@
     }
   },
   "selectionOpenJwc": "去教务处官网选课",
-  "selectionHint": "这里只查看轮次和时间，选课、退课请到教务处官网操作。",
+  "selectionHint": "点开轮次可以查看课程、选课和退选。抽签、间听和免听请到教务处官网办理。",
   "selectionUnrecognized": "没能识别学校的选课页面，请到教务处官网查看",
   "exactAlarmPromptTitle": "提醒可能不准时",
   "exactAlarmPromptBody": "你开启了上课或考试提醒，但还没有允许「闹钟和提醒」权限，提醒可能晚几分钟甚至更久。允许后会准点提醒。",
@@ -4797,5 +4797,87 @@
     }
   },
   "dormPowerRemoveHint": "只是不再在应用里显示和提醒，不影响宿舍的电费账户。",
-  "settingsDiagnosticSubtitle": "出问题时可以复制给开发者"
+  "settingsDiagnosticSubtitle": "出问题时可以复制给开发者",
+  "selectionSelect": "选课",
+  "selectionDrop": "退选",
+  "selectionSelectAsk": "选这门课？",
+  "selectionDropAsk": "退选这门课？",
+  "selectionDropWarning": "退选后名额可能被别人选走，不一定能再选上。",
+  "selectionConflict": "和「{p0}」时间冲突",
+  "@selectionConflict": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionTimeUnknown": "没能识别上课时间，请自行核对是否冲突",
+  "selectionSameCourse": "已选过这门课",
+  "selectionSelected": "选课成功",
+  "selectionDropped": "退选成功",
+  "selectionRefused": "学校没有通过这次操作",
+  "selectionNotSent": "登录已过期，这次操作没有成功，请重试。",
+  "selectionUnknown": "没有收到学校的答复，结果未知。请刷新后查看已选课程。",
+  "selectionUnknownListed": "没有收到学校的答复。刚刚重新查询，这门课在已选课程里。",
+  "selectionUnknownNotListed": "没有收到学校的答复。刚刚重新查询，这门课不在已选课程里。",
+  "selectionStale": "列表可能不是最新的，请刷新后再操作。",
+  "selectionNeedsLogin": "登录后才能查看可选课程",
+  "selectionNoneOffered": "这一轮目前没有你能选的课程",
+  "selectionNoneSelected": "还没有已选课程",
+  "selectionNoMatch": "没有符合条件的课程",
+  "selectionTabOffered": "可选 {p0}",
+  "@selectionTabOffered": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionTabMine": "已选 {p0}",
+  "@selectionTabMine": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionCredits": "已选共 {p0} 学分",
+  "@selectionCredits": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionCreditOf": "{p0} 学分",
+  "@selectionCreditOf": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionSearchHint": "课程名、教师、开课单位或课程号",
+  "selectionNoConflict": "只看不冲突的",
+  "selectionCount": "共 {p0} 个教学班",
+  "@selectionCount": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionRemaining": "余量 {p0}",
+  "@selectionRemaining": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "selectionCannotDrop": "学校不允许退选",
+  "selectionCannotSelect": "学校暂不允许选",
+  "selectionSlow": "选课期间学校服务器较慢，可能要等一分钟左右",
+  "selectionSending": "正在处理，学校服务器较慢，请不要离开这个页面",
+  "selectionBusy": "学校服务器太忙，没有及时答复，请稍后重试"
 }

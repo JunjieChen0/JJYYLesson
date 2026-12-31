@@ -53,7 +53,11 @@ class _FakeSession extends NjustSession {
   }
 
   @override
-  Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async {
+  Future<String> getHtml(
+    Uri uri, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async {
     check();
     return '<html><select name="xnxqh"><option value="2026-2027-1" selected>'
         '</option></select><select name="jg0101id">'

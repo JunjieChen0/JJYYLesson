@@ -983,6 +983,7 @@ class NjustSession {
     String encodedBody, {
     Map<String, String>? headers,
     bool bypassWebVpn = false,
+    Duration timeout = _responseTimeout,
   }) =>
       _sendWithRedirectsDetailed(
         'POST',
@@ -991,6 +992,7 @@ class NjustSession {
             : resolveTargetUri(uri),
         rawBody: encodedBody,
         resendBodyOnRedirect: false,
+        timeout: timeout,
         allowWebVpnRewrite: !bypassWebVpn,
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
@@ -1018,10 +1020,18 @@ class NjustSession {
     );
   }
 
-  Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async {
-    final target = resolveTargetUri(uri);
-    final resp = await sendWithRedirects('GET', target, headers: headers);
-    return _decodeResponse(resp);
+  Future<String> getHtml(
+    Uri uri, {
+    Map<String, String>? headers,
+    Duration timeout = _responseTimeout,
+  }) async {
+    final result = await _sendWithRedirectsDetailed(
+      'GET',
+      resolveTargetUri(uri),
+      headers: headers,
+      timeout: timeout,
+    );
+    return _decodeResponse(result.response);
   }
 
   /// Fetches binary bytes (e.g., authenticated photos), rejecting HTML redirects or errors.
@@ -1092,6 +1102,7 @@ class NjustSession {
     int maxRedirects = 20,
     bool allowWebVpnRewrite = true,
     bool resendBodyOnRedirect = true,
+    Duration timeout = _responseTimeout,
   }) async {
     var currentUri = initialUri;
     var currentMethod = method.toUpperCase();
@@ -1136,8 +1147,8 @@ class NjustSession {
       }
 
       log.info('HTTP', '$currentMethod $currentUri');
-      final streamed = await _client.send(req).timeout(_responseTimeout);
-      final resp = await readResponse(streamed, _responseTimeout);
+      final streamed = await _client.send(req).timeout(timeout);
+      final resp = await readResponse(streamed, timeout);
       cookieJar.saveFromResponse(
         currentUri,
         resp.headers,

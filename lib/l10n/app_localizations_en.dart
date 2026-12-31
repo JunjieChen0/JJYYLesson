@@ -6736,7 +6736,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get featureSelectionTitle => 'Course selection';
 
   @override
-  String get featureSelectionSubtitle => 'See rounds and opening times';
+  String get featureSelectionSubtitle => 'Rounds, classes, select and drop';
 
   @override
   String get featureSelectionBadge => 'Rounds';
@@ -6767,7 +6767,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectionHint =>
-      'This page only shows rounds and times. Select or drop courses on the JWC website.';
+      'Open a round to see, select and drop classes. Lotteries and exemptions are handled on the JWC website.';
 
   @override
   String get selectionUnrecognized =>
@@ -7647,4 +7647,128 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDiagnosticSubtitle =>
       'Copy it for the developer when something goes wrong';
+
+  @override
+  String get selectionSelect => 'Select';
+
+  @override
+  String get selectionDrop => 'Drop';
+
+  @override
+  String get selectionSelectAsk => 'Select this class?';
+
+  @override
+  String get selectionDropAsk => 'Drop this class?';
+
+  @override
+  String get selectionDropWarning =>
+      'Someone else may take the place, so you may not get it back.';
+
+  @override
+  String selectionConflict(Object p0) {
+    return 'Clashes with $p0';
+  }
+
+  @override
+  String get selectionTimeUnknown =>
+      'The time could not be read. Please check for clashes yourself';
+
+  @override
+  String get selectionSameCourse => 'You already have this course';
+
+  @override
+  String get selectionSelected => 'Selected';
+
+  @override
+  String get selectionDropped => 'Dropped';
+
+  @override
+  String get selectionRefused => 'JWC did not accept this';
+
+  @override
+  String get selectionNotSent =>
+      'Your sign-in had expired, so nothing was changed. Please try again.';
+
+  @override
+  String get selectionUnknown =>
+      'No answer from JWC, so the result is unknown. Refresh and check your selected classes.';
+
+  @override
+  String get selectionUnknownListed =>
+      'No answer from JWC. A new check shows that you have this class.';
+
+  @override
+  String get selectionUnknownNotListed =>
+      'No answer from JWC. A new check shows that you do not have this class.';
+
+  @override
+  String get selectionStale =>
+      'The lists may be out of date. Refresh before you go on.';
+
+  @override
+  String get selectionNeedsLogin => 'Sign in to see the classes';
+
+  @override
+  String get selectionNoneOffered =>
+      'There is nothing for you to select in this round now';
+
+  @override
+  String get selectionNoneSelected => 'No classes selected yet';
+
+  @override
+  String get selectionNoMatch => 'No matching classes';
+
+  @override
+  String selectionTabOffered(Object p0) {
+    return 'Available $p0';
+  }
+
+  @override
+  String selectionTabMine(Object p0) {
+    return 'Selected $p0';
+  }
+
+  @override
+  String selectionCredits(Object p0) {
+    return '$p0 credits selected';
+  }
+
+  @override
+  String selectionCreditOf(Object p0) {
+    return '$p0 credits';
+  }
+
+  @override
+  String get selectionSearchHint => 'Course, teacher, department or code';
+
+  @override
+  String get selectionNoConflict => 'Hide clashes';
+
+  @override
+  String selectionCount(Object p0) {
+    return '$p0 classes';
+  }
+
+  @override
+  String selectionRemaining(Object p0) {
+    return '$p0 places left';
+  }
+
+  @override
+  String get selectionCannotDrop => 'Cannot be dropped';
+
+  @override
+  String get selectionCannotSelect => 'Cannot be selected';
+
+  @override
+  String get selectionSlow =>
+      'JWC is slow while selection is open. This can take about a minute';
+
+  @override
+  String get selectionSending =>
+      'Working on it. JWC is slow, so please stay on this page';
+
+  @override
+  String get selectionBusy =>
+      'JWC is too busy to answer. Please try again later';
 }

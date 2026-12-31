@@ -6495,7 +6495,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get featureSelectionTitle => '选课中心';
 
   @override
-  String get featureSelectionSubtitle => '选课轮次和开放时间';
+  String get featureSelectionSubtitle => '看轮次和课程，选课、退选';
 
   @override
   String get featureSelectionBadge => '选课时间';
@@ -6524,7 +6524,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectionOpenJwc => '去教务处官网选课';
 
   @override
-  String get selectionHint => '这里只查看轮次和时间，选课、退课请到教务处官网操作。';
+  String get selectionHint => '点开轮次可以查看课程、选课和退选。抽签、间听和免听请到教务处官网办理。';
 
   @override
   String get selectionUnrecognized => '没能识别学校的选课页面，请到教务处官网查看';
@@ -7385,4 +7385,117 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsDiagnosticSubtitle => '出问题时可以复制给开发者';
+
+  @override
+  String get selectionSelect => '选课';
+
+  @override
+  String get selectionDrop => '退选';
+
+  @override
+  String get selectionSelectAsk => '选这门课？';
+
+  @override
+  String get selectionDropAsk => '退选这门课？';
+
+  @override
+  String get selectionDropWarning => '退选后名额可能被别人选走，不一定能再选上。';
+
+  @override
+  String selectionConflict(Object p0) {
+    return '和「$p0」时间冲突';
+  }
+
+  @override
+  String get selectionTimeUnknown => '没能识别上课时间，请自行核对是否冲突';
+
+  @override
+  String get selectionSameCourse => '已选过这门课';
+
+  @override
+  String get selectionSelected => '选课成功';
+
+  @override
+  String get selectionDropped => '退选成功';
+
+  @override
+  String get selectionRefused => '学校没有通过这次操作';
+
+  @override
+  String get selectionNotSent => '登录已过期，这次操作没有成功，请重试。';
+
+  @override
+  String get selectionUnknown => '没有收到学校的答复，结果未知。请刷新后查看已选课程。';
+
+  @override
+  String get selectionUnknownListed => '没有收到学校的答复。刚刚重新查询，这门课在已选课程里。';
+
+  @override
+  String get selectionUnknownNotListed => '没有收到学校的答复。刚刚重新查询，这门课不在已选课程里。';
+
+  @override
+  String get selectionStale => '列表可能不是最新的，请刷新后再操作。';
+
+  @override
+  String get selectionNeedsLogin => '登录后才能查看可选课程';
+
+  @override
+  String get selectionNoneOffered => '这一轮目前没有你能选的课程';
+
+  @override
+  String get selectionNoneSelected => '还没有已选课程';
+
+  @override
+  String get selectionNoMatch => '没有符合条件的课程';
+
+  @override
+  String selectionTabOffered(Object p0) {
+    return '可选 $p0';
+  }
+
+  @override
+  String selectionTabMine(Object p0) {
+    return '已选 $p0';
+  }
+
+  @override
+  String selectionCredits(Object p0) {
+    return '已选共 $p0 学分';
+  }
+
+  @override
+  String selectionCreditOf(Object p0) {
+    return '$p0 学分';
+  }
+
+  @override
+  String get selectionSearchHint => '课程名、教师、开课单位或课程号';
+
+  @override
+  String get selectionNoConflict => '只看不冲突的';
+
+  @override
+  String selectionCount(Object p0) {
+    return '共 $p0 个教学班';
+  }
+
+  @override
+  String selectionRemaining(Object p0) {
+    return '余量 $p0';
+  }
+
+  @override
+  String get selectionCannotDrop => '学校不允许退选';
+
+  @override
+  String get selectionCannotSelect => '学校暂不允许选';
+
+  @override
+  String get selectionSlow => '选课期间学校服务器较慢，可能要等一分钟左右';
+
+  @override
+  String get selectionSending => '正在处理，学校服务器较慢，请不要离开这个页面';
+
+  @override
+  String get selectionBusy => '学校服务器太忙，没有及时答复，请稍后重试';
 }

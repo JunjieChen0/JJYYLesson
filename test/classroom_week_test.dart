@@ -38,7 +38,11 @@ class _Session extends NjustSession {
   final List<Map<String, String>> weekQueries = [];
 
   @override
-  Future<String> getHtml(Uri uri, {Map<String, String>? headers}) async =>
+  Future<String> getHtml(
+    Uri uri, {
+    Map<String, String>? headers,
+    Duration? timeout,
+  }) async =>
       '<select name="xnxqh"><option value="2026-2027-1" selected></option>'
       '</select>';
 

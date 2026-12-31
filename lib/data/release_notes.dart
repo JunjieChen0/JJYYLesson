@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.5.3',
+      versionCode: 20503,
+      title: '在应用里选课和退选',
+      highlights: [
+        '修复学校开放选课后，选课中心提示“没能识别学校的选课页面”的问题',
+        '点开选课轮次可以查看和搜索课程，看余量、已选课程和时间冲突',
+        '可以手动选课和退选，每次都要确认；操作后请到教务处官网核对结果',
+        '选课期间学校服务器较慢，打开课程可能要等一分钟左右',
+      ],
+      titleEn: 'Select and drop courses in the app',
+      highlightsEn: [
+        'Fixed the course selection page, which could not be read once selection had opened',
+        'Open a round to see and search its classes, with places left, your classes and time clashes',
+        'Select and drop classes by hand, each with a confirmation; please check the result on the JWC website',
+        'JWC is slow while selection is open, so opening a round can take about a minute',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.5.2',
       versionCode: 20502,
       title: '修复师生服务平台打不开',
