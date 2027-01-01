@@ -39,6 +39,30 @@ void main() {
     });
   });
 
+  group('an outage is no expired sign-in', () {
+    final isOutage = throwsA(
+      isA<SchoolSiteException>()
+          .having((e) => e.message, 'message', contains('502')),
+    );
+
+    test('when signing in', () async {
+      server.isDown = true;
+      await expectLater(LabClient(session).loadTasks(), isOutage);
+      await expectLater(
+        InnovationClient(session).loadTopics(),
+        isOutage,
+      );
+    });
+
+    test('while the site is in use', () async {
+      final client = LabClient(session);
+      await client.loadTasks();
+      server.isDown = true;
+      await expectLater(client.loadTasks(), isOutage);
+      expect(server.signIns, 1);
+    });
+  });
+
   group('lab courses', () {
     late LabClient client;
     setUp(() => client = LabClient(session));

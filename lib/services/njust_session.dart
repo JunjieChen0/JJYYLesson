@@ -98,6 +98,15 @@ class HttpFetchResult {
   final http.Response response;
   final Uri finalUri;
   final int redirectCount;
+
+  /// The status in the address of the school's error page, such as
+  /// errorTips502.html. Its gateway leads there when a site is down, and the
+  /// page itself answers with 200. Null for any other page.
+  int? get errorPageStatus {
+    if (finalUri.host != 'error.njust.edu.cn') return null;
+    final status = RegExp(r'errorTips(\d{3})\b').firstMatch(finalUri.path);
+    return status == null ? null : int.parse(status.group(1)!);
+  }
 }
 
 /// Manages authenticated HTTP sessions against NJUST IDS CAS & bkjw/WebVPN.

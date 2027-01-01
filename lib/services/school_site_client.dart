@@ -53,6 +53,7 @@ abstract class SchoolSiteClient {
   /// Passes CAS and returns the address of the first page.
   Future<Uri> signIn() async {
     final entered = await session.getResponse(site.casUri, bypassWebVpn: true);
+    _checkErrorPage(entered);
     checkStatus(entered.response.statusCode);
     if (entered.finalUri.host != site.root.host) {
       throw IdsLoginException(appL10n.panSignInExpired);
@@ -97,6 +98,7 @@ abstract class SchoolSiteClient {
     final result = form == null
         ? await session.getResponse(uri, bypassWebVpn: true)
         : await session.postFormResponse(uri, form, bypassWebVpn: true);
+    _checkErrorPage(result);
     if (isSignedOut(result)) return null;
     checkStatus(result.response.statusCode);
     return result;
@@ -105,6 +107,10 @@ abstract class SchoolSiteClient {
   /// What a web page needs to be signed in as well.
   Iterable<StoredCookie> get cookies => session.cookieJar.cookies
       .where((cookie) => cookie.matches(site.root.replace(path: cookie.path)));
+
+  static void _checkErrorPage(HttpFetchResult result) {
+    if (result.errorPageStatus case final status?) checkStatus(status);
+  }
 
   static void checkStatus(int status) {
     if (status != 200) {

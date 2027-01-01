@@ -6,6 +6,9 @@ import 'package:http/testing.dart';
 /// Answers like CAS and the two school systems, with made-up contents.
 class FakeSchoolSites {
   bool casSignedIn = true;
+
+  /// The school's gateway sends everything to its own error page.
+  bool isDown = false;
   bool labOpen = false;
 
   /// Whether the buttons of a lab lead to their pages.
@@ -55,6 +58,10 @@ class FakeSchoolSites {
     requests.add(request);
     final url = request.url;
     if (url.scheme != 'https') return http.Response('', 400);
+    if (url.host == 'error.njust.edu.cn') return _html('<title>出错啦</title>');
+    if (isDown && url.host != 'ids.njust.edu.cn') {
+      return _go('https://error.njust.edu.cn/errorpage/errorTips502.html');
+    }
     return switch (url.host) {
       'ids.njust.edu.cn' => _answerCas(url),
       'syjx.njust.edu.cn' => _answerLab(request),

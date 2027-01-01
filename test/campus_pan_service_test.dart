@@ -74,6 +74,9 @@ String _hmac(String text) => crypto.Hmac(
 class _FakePan {
   String version = '6.1.9';
   bool casSignedIn = true;
+
+  /// The school's gateway sends the sign-in to its own error page.
+  bool isDown = false;
   int logins = 0;
   int scriptLoads = 0;
   bool keysExpired = false;
@@ -126,6 +129,10 @@ class _FakePan {
       );
     }
     switch (url.path) {
+      case '/v3.php/Cassso/beautify' when isDown:
+        return http.Response('', 302, headers: {
+          'location': 'https://error.njust.edu.cn/errorpage/errorTips502.html',
+        });
       case '/v3.php/Cassso/beautify':
         return http.Response('', 302, headers: {
           'location': 'http://pan.njust.edu.cn/#/loginTransfer'
@@ -324,6 +331,18 @@ void main() {
     await expectLater(
       service.listFolder(0),
       throwsA(isA<IdsLoginException>()),
+    );
+    expect(pan.logins, 0);
+  });
+
+  test('an outage is no expired sign-in', () async {
+    pan.isDown = true;
+    await expectLater(
+      service.listFolder(0),
+      throwsA(
+        isA<PanApiException>()
+            .having((e) => e.message, 'message', contains('502')),
+      ),
     );
     expect(pan.logins, 0);
   });

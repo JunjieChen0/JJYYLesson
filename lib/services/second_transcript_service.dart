@@ -64,7 +64,7 @@ class SecondTranscriptService {
     final html = await _tryPage(uri, form);
     if (html != null) return html;
     final entry = await session.getResponse(siteUri, bypassWebVpn: true);
-    _checkErrorPage(entry.finalUri);
+    _checkErrorPage(entry);
     if (entry.finalUri.host == siteUri.host) {
       _checkStatus(entry.response.statusCode);
       final again = await _tryPage(uri, form);
@@ -79,21 +79,15 @@ class SecondTranscriptService {
     final result = form == null
         ? await session.getResponse(uri, bypassWebVpn: true)
         : await session.postFormResponse(uri, form, bypassWebVpn: true);
-    _checkErrorPage(result.finalUri);
+    _checkErrorPage(result);
     if (result.finalUri.host != siteUri.host) return null;
     _checkStatus(result.response.statusCode);
     final body = result.response.body;
     return body.length < 1000 && body.contains('/logout') ? null : body;
   }
 
-  /// When the site is down, the school leads to an error page that answers with
-  /// 200 and has the status in its name, such as errorTips502.html.
-  static void _checkErrorPage(Uri uri) {
-    if (uri.host != 'error.njust.edu.cn') return;
-    final status = RegExp(r'\d{3}').firstMatch(uri.path)?.group(0);
-    throw SecondTranscriptException(
-      status == null ? appL10n.stOpenFailed : appL10n.stHttpError(int.parse(status)),
-    );
+  static void _checkErrorPage(HttpFetchResult result) {
+    if (result.errorPageStatus case final status?) _checkStatus(status);
   }
 
   static void _checkStatus(int status) {

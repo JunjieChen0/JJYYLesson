@@ -179,6 +179,9 @@ class CampusPanService {
 
   Future<void> _signIn() async {
     final result = await session.getResponse(signInUri, bypassWebVpn: true);
+    if (result.errorPageStatus case final status?) {
+      throw PanApiException(status, appL10n.schoolSiteHttpError(status));
+    }
     final ticket = ticketFrom(result.finalUri);
     if (ticket == null) {
       if (result.finalUri.host == PanClientConfig.siteUri.host) {

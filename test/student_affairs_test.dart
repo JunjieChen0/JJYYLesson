@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:njust_schedule/app/app_scope.dart';
 import 'package:njust_schedule/services/njust_session.dart';
+import 'package:njust_schedule/services/student_affairs_client.dart';
 import 'package:njust_schedule/services/student_affairs_service.dart';
 import 'package:njust_schedule/views/student_affairs_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,7 @@ void main() {
   late FakeWebView view;
   late List<String> launched;
   late bool casSignedIn;
+  late bool isDown;
   late List<Uri> requested;
 
   setUp(() {
@@ -27,6 +29,7 @@ void main() {
     launched = [];
     requested = [];
     casSignedIn = true;
+    isDown = false;
     final messenger =
         TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
@@ -47,6 +50,12 @@ void main() {
   NjustSession createSession() => NjustSession(
         client: MockClient((request) async {
           requested.add(request.url);
+          if (isDown && request.url.host == 'xg.njust.edu.cn') {
+            return http.Response('', 302, headers: {
+              'location':
+                  'https://error.njust.edu.cn/errorpage/errorTips502.html',
+            });
+          }
           if (request.url.host != 'ids.njust.edu.cn') {
             return http.Response('<div id="app"></div>', 200);
           }
@@ -72,6 +81,17 @@ void main() {
       await expectLater(
         StudentAffairsService(createSession()).createSignedInUri(),
         throwsA(isA<IdsLoginException>()),
+      );
+    });
+
+    test('an outage is no expired sign-in', () async {
+      isDown = true;
+      await expectLater(
+        StudentAffairsService(createSession()).createSignedInUri(),
+        throwsA(
+          isA<XgApiException>()
+              .having((e) => e.message, 'message', contains('502')),
+        ),
       );
     });
 

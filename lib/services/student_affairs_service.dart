@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../l10n/l10n.dart';
 import 'njust_session.dart';
+import 'student_affairs_client.dart';
 
 /// What to do with an address the student affairs page wants to open.
 enum StudentAffairsNavigation {
@@ -58,6 +59,9 @@ class StudentAffairsService {
   /// so it must not be shown or logged.
   Future<Uri> createSignedInUri() async {
     final result = await session.getResponse(_casUri, bypassWebVpn: true);
+    if (result.errorPageStatus case final status?) {
+      throw XgApiException(appL10n.schoolSiteHttpError(status));
+    }
     final uri = result.finalUri;
     final ticket = uri.queryParameters['ticket'];
     if (uri.scheme != 'https' ||
