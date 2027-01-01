@@ -589,7 +589,7 @@
   "scoresTitle": "成绩与绩点",
   "scoresPosterTooltip": "生成学期总结海报",
   "scoresTabCourses": "课程成绩",
-  "scoresTabCet": "四六级 / 考级",
+  "scoresTabCet": "四六级",
   "scoresTabTranscript": "第二成绩单",
   "stNeedsLogin": "登录统一认证后即可查看第二成绩单",
   "stNetworkError": "连接第二成绩单系统失败，请检查网络后重试",
@@ -625,7 +625,7 @@
   "stDownload": "下载第二成绩单（PDF）",
   "stFileName": "第二成绩单.pdf",
   "stNote": "学校说明：同一成果获多个奖励时，按最高奖励折算学分。",
-  "scoresTabCetCount": "四六级 / 考级 ({count})",
+  "scoresTabCetCount": "四六级 ({count})",
   "@scoresTabCetCount": {
     "placeholders": {
       "count": {
@@ -4879,5 +4879,144 @@
   "selectionCannotSelect": "学校暂不允许选",
   "selectionSlow": "选课期间学校服务器较慢，可能要等一分钟左右",
   "selectionSending": "正在处理，学校服务器较慢，请不要离开这个页面",
-  "selectionBusy": "学校服务器太忙，没有及时答复，请稍后重试"
+  "selectionBusy": "学校服务器太忙，没有及时答复，请稍后重试",
+  "scoresTabPlan": "培养方案",
+  "planNeedsLogin": "登录统一认证后即可查看你的培养方案",
+  "planLoading": "正在读取你的培养方案，可能要等十几秒",
+  "planNetworkError": "连接教务系统失败，请检查网络后重试",
+  "planFailed": "培养方案读取失败，请稍后重试",
+  "planEmpty": "教务系统里暂时没有你的培养方案",
+  "planOverview": "学分进度",
+  "planEarned": "已获学分",
+  "planRequiredDone": "必修完成",
+  "planInProgress": "在修学分",
+  "planRequired": "必修",
+  "planTally": "{p0}/{p1} 门 · {p2}/{p3} 学分",
+  "@planTally": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "planRemaining": "在修 {p0} 门 {p1} 学分，还没修 {p2} 门 {p3} 学分",
+  "@planRemaining": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      },
+      "p3": {
+        "type": "Object"
+      }
+    }
+  },
+  "planNotPassed": "未通过 {p0} 门 {p1} 学分",
+  "@planNotPassed": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "planGpa": "学位课平均绩点 {p0}（教务数据）",
+  "@planGpa": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "planMismatch": "教务记录的已获学分是 {p0}，和按成绩算出的不同，请以教务为准",
+  "@planMismatch": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "planElectives": "选修",
+  "planGeneral": "通识选修（含方案外课程）",
+  "planMajor": "专业选修（含交叉融合）",
+  "planLimited": "限选",
+  "planCredits": "{p0} 学分",
+  "@planCredits": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      }
+    }
+  },
+  "planOfGoal": "{p0}/{p1} 学分 · 还差 {p2}",
+  "@planOfGoal": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "planGoalMet": "{p0}/{p1} 学分 · 已修满",
+  "@planGoalMet": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      }
+    }
+  },
+  "planLimitedInfo": "已修 {p0} 门 {p1} 学分，共 {p2} 门可选",
+  "@planLimitedInfo": {
+    "placeholders": {
+      "p0": {
+        "type": "Object"
+      },
+      "p1": {
+        "type": "Object"
+      },
+      "p2": {
+        "type": "Object"
+      }
+    }
+  },
+  "planSetGoals": "填写学分要求",
+  "planGoalsHint": "各专业的选修要求不同，教务系统没有提供。请按学院的培养计划填写，留空就不计算。",
+  "planGoalInvalid": "请填 0 到 200 之间的数",
+  "planByNature": "按课程性质",
+  "planByTerm": "按学期",
+  "planUnclassified": "未分类",
+  "planCourses": "课程清单",
+  "planSearchHint": "课程名或课程编号",
+  "planPassed": "已通过",
+  "planCurrent": "在修",
+  "planFailedStatus": "未通过",
+  "planOpen": "未修",
+  "planOptional": "可选",
+  "planNoMatch": "没有符合条件的课程",
+  "planNote": "课程和性质来自教务系统的执行计划。选修课列出的是可选范围，不用全修。能否毕业以学院审核为准。",
+  "planReload": "重新读取"
 }

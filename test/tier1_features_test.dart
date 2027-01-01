@@ -425,7 +425,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('课程成绩'), findsOneWidget);
-      expect(find.text('四六级 / 考级'), findsOneWidget);
+      expect(find.text('四六级'), findsOneWidget);
       expect(find.text('第二成绩单'), findsOneWidget);
 
       await tester.tap(find.text('第二成绩单'));

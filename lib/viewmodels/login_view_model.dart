@@ -14,6 +14,7 @@ import '../models/exam_entry.dart';
 import '../models/schedule_result.dart';
 import '../models/score_entry.dart';
 import '../models/sync_diff_models.dart';
+import '../repositories/degree_plan_repository.dart';
 import '../repositories/dorm_power_repository.dart';
 import '../repositories/json_list_store.dart';
 import '../repositories/feature_search_repository.dart';
@@ -480,6 +481,7 @@ class LoginViewModel extends ChangeNotifier {
     if (clearCachedData) {
       await _settingsRepository.clearCampusBalancesCache(_lastStudentId);
       await const DormPowerRepository().clear(_lastStudentId);
+      await const DegreePlanRepository().clear(_lastStudentId);
       await const FeatureSearchRepository().clearAll();
       _lastStudentId = '';
       await _settingsRepository.saveLastStudentId('');
@@ -754,6 +756,7 @@ class LoginViewModel extends ChangeNotifier {
         _sessionEpoch++;
         switchedCommitted = true;
         unawaited(const DormPowerRepository().clear(savedId));
+        unawaited(const DegreePlanRepository().clear(savedId));
       } catch (e) {
         Future<void> bestEffort(Future<void> Function() action) async {
           try {

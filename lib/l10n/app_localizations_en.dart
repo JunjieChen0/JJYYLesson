@@ -1381,7 +1381,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scoresTabCourses => 'Courses';
 
   @override
-  String get scoresTabCet => 'CET & tests';
+  String get scoresTabCet => 'CET';
 
   @override
   String get scoresTabTranscript => '2nd transcript';
@@ -1488,7 +1488,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scoresTabCetCount(int count) {
-    return 'CET & tests ($count)';
+    return 'CET ($count)';
   }
 
   @override
@@ -7771,4 +7771,147 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get selectionBusy =>
       'JWC is too busy to answer. Please try again later';
+
+  @override
+  String get scoresTabPlan => 'Degree plan';
+
+  @override
+  String get planNeedsLogin => 'Sign in to see your degree plan';
+
+  @override
+  String get planLoading =>
+      'Reading your degree plan. This can take some seconds';
+
+  @override
+  String get planNetworkError =>
+      'Could not reach JWC. Check your network and try again.';
+
+  @override
+  String get planFailed =>
+      'Could not read the degree plan. Please try again later.';
+
+  @override
+  String get planEmpty => 'JWC has no degree plan for you yet';
+
+  @override
+  String get planOverview => 'Credits';
+
+  @override
+  String get planEarned => 'Earned';
+
+  @override
+  String get planRequiredDone => 'Required done';
+
+  @override
+  String get planInProgress => 'In progress';
+
+  @override
+  String get planRequired => 'Required';
+
+  @override
+  String planTally(Object p0, Object p1, Object p2, Object p3) {
+    return '$p0/$p1 courses · $p2/$p3 credits';
+  }
+
+  @override
+  String planRemaining(Object p0, Object p1, Object p2, Object p3) {
+    return 'In progress: $p0 ($p1 credits), not taken: $p2 ($p3 credits)';
+  }
+
+  @override
+  String planNotPassed(Object p0, Object p1) {
+    return 'Not passed: $p0 ($p1 credits)';
+  }
+
+  @override
+  String planGpa(Object p0) {
+    return 'GPA of degree courses: $p0 (from JWC)';
+  }
+
+  @override
+  String planMismatch(Object p0) {
+    return 'JWC counts $p0 earned credits, which differs from your grades here. JWC decides.';
+  }
+
+  @override
+  String get planElectives => 'Electives';
+
+  @override
+  String get planGeneral => 'General electives (with courses outside the plan)';
+
+  @override
+  String get planMajor => 'Major electives';
+
+  @override
+  String get planLimited => 'Limited electives';
+
+  @override
+  String planCredits(Object p0) {
+    return '$p0 credits';
+  }
+
+  @override
+  String planOfGoal(Object p0, Object p1, Object p2) {
+    return '$p0/$p1 credits · $p2 to go';
+  }
+
+  @override
+  String planGoalMet(Object p0, Object p1) {
+    return '$p0/$p1 credits · complete';
+  }
+
+  @override
+  String planLimitedInfo(Object p0, Object p1, Object p2) {
+    return '$p0 taken ($p1 credits) of $p2 offered';
+  }
+
+  @override
+  String get planSetGoals => 'Set required credits';
+
+  @override
+  String get planGoalsHint =>
+      'Each major requires different credits, and JWC does not list them. Enter those of your degree programme, or leave them empty.';
+
+  @override
+  String get planGoalInvalid => 'Enter a number from 0 to 200';
+
+  @override
+  String get planByNature => 'By nature';
+
+  @override
+  String get planByTerm => 'By term';
+
+  @override
+  String get planUnclassified => 'No nature given';
+
+  @override
+  String get planCourses => 'Courses';
+
+  @override
+  String get planSearchHint => 'Course name or number';
+
+  @override
+  String get planPassed => 'Passed';
+
+  @override
+  String get planCurrent => 'In progress';
+
+  @override
+  String get planFailedStatus => 'Not passed';
+
+  @override
+  String get planOpen => 'Not taken';
+
+  @override
+  String get planOptional => 'Optional';
+
+  @override
+  String get planNoMatch => 'No courses match';
+
+  @override
+  String get planNote =>
+      'Courses and natures come from JWC. Electives are a choice, not all are needed. Your school decides on graduation.';
+
+  @override
+  String get planReload => 'Read again';
 }

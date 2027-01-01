@@ -650,6 +650,7 @@ class _FeaturesPageState extends State<FeaturesPage> {
     return [
       for (final (tab, icon, title, keywords) in [
         (0, Icons.analytics_outlined, l10n.scoresTabCourses, '成绩 绩点 均分 grades gpa'),
+        (3, Icons.account_tree_outlined, l10n.scoresTabPlan, '培养计划 执行计划 必修 选修 毕业 学分 课程性质 degree plan'),
         (1, Icons.translate_rounded, l10n.scoresTabCet, '英语 四级 六级 等级考试 cet english'),
         (2, Icons.workspace_premium_outlined, l10n.scoresTabTranscript, '二课 第二课堂 素质 transcript'),
       ])

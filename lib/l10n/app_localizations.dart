@@ -2555,7 +2555,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoresTabCet.
   ///
   /// In zh, this message translates to:
-  /// **'四六级 / 考级'**
+  /// **'四六级'**
   String get scoresTabCet;
 
   /// No description provided for @scoresTabTranscript.
@@ -2729,7 +2729,7 @@ abstract class AppLocalizations {
   /// No description provided for @scoresTabCetCount.
   ///
   /// In zh, this message translates to:
-  /// **'四六级 / 考级 ({count})'**
+  /// **'四六级 ({count})'**
   String scoresTabCetCount(int count);
 
   /// No description provided for @scoresListSummary.
@@ -13330,6 +13330,246 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'学校服务器太忙，没有及时答复，请稍后重试'**
   String get selectionBusy;
+
+  /// No description provided for @scoresTabPlan.
+  ///
+  /// In zh, this message translates to:
+  /// **'培养方案'**
+  String get scoresTabPlan;
+
+  /// No description provided for @planNeedsLogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录统一认证后即可查看你的培养方案'**
+  String get planNeedsLogin;
+
+  /// No description provided for @planLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取你的培养方案，可能要等十几秒'**
+  String get planLoading;
+
+  /// No description provided for @planNetworkError.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接教务系统失败，请检查网络后重试'**
+  String get planNetworkError;
+
+  /// No description provided for @planFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'培养方案读取失败，请稍后重试'**
+  String get planFailed;
+
+  /// No description provided for @planEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务系统里暂时没有你的培养方案'**
+  String get planEmpty;
+
+  /// No description provided for @planOverview.
+  ///
+  /// In zh, this message translates to:
+  /// **'学分进度'**
+  String get planOverview;
+
+  /// No description provided for @planEarned.
+  ///
+  /// In zh, this message translates to:
+  /// **'已获学分'**
+  String get planEarned;
+
+  /// No description provided for @planRequiredDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'必修完成'**
+  String get planRequiredDone;
+
+  /// No description provided for @planInProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'在修学分'**
+  String get planInProgress;
+
+  /// No description provided for @planRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'必修'**
+  String get planRequired;
+
+  /// No description provided for @planTally.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}/{p1} 门 · {p2}/{p3} 学分'**
+  String planTally(Object p0, Object p1, Object p2, Object p3);
+
+  /// No description provided for @planRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'在修 {p0} 门 {p1} 学分，还没修 {p2} 门 {p3} 学分'**
+  String planRemaining(Object p0, Object p1, Object p2, Object p3);
+
+  /// No description provided for @planNotPassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'未通过 {p0} 门 {p1} 学分'**
+  String planNotPassed(Object p0, Object p1);
+
+  /// No description provided for @planGpa.
+  ///
+  /// In zh, this message translates to:
+  /// **'学位课平均绩点 {p0}（教务数据）'**
+  String planGpa(Object p0);
+
+  /// No description provided for @planMismatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'教务记录的已获学分是 {p0}，和按成绩算出的不同，请以教务为准'**
+  String planMismatch(Object p0);
+
+  /// No description provided for @planElectives.
+  ///
+  /// In zh, this message translates to:
+  /// **'选修'**
+  String get planElectives;
+
+  /// No description provided for @planGeneral.
+  ///
+  /// In zh, this message translates to:
+  /// **'通识选修（含方案外课程）'**
+  String get planGeneral;
+
+  /// No description provided for @planMajor.
+  ///
+  /// In zh, this message translates to:
+  /// **'专业选修（含交叉融合）'**
+  String get planMajor;
+
+  /// No description provided for @planLimited.
+  ///
+  /// In zh, this message translates to:
+  /// **'限选'**
+  String get planLimited;
+
+  /// No description provided for @planCredits.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0} 学分'**
+  String planCredits(Object p0);
+
+  /// No description provided for @planOfGoal.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}/{p1} 学分 · 还差 {p2}'**
+  String planOfGoal(Object p0, Object p1, Object p2);
+
+  /// No description provided for @planGoalMet.
+  ///
+  /// In zh, this message translates to:
+  /// **'{p0}/{p1} 学分 · 已修满'**
+  String planGoalMet(Object p0, Object p1);
+
+  /// No description provided for @planLimitedInfo.
+  ///
+  /// In zh, this message translates to:
+  /// **'已修 {p0} 门 {p1} 学分，共 {p2} 门可选'**
+  String planLimitedInfo(Object p0, Object p1, Object p2);
+
+  /// No description provided for @planSetGoals.
+  ///
+  /// In zh, this message translates to:
+  /// **'填写学分要求'**
+  String get planSetGoals;
+
+  /// No description provided for @planGoalsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'各专业的选修要求不同，教务系统没有提供。请按学院的培养计划填写，留空就不计算。'**
+  String get planGoalsHint;
+
+  /// No description provided for @planGoalInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填 0 到 200 之间的数'**
+  String get planGoalInvalid;
+
+  /// No description provided for @planByNature.
+  ///
+  /// In zh, this message translates to:
+  /// **'按课程性质'**
+  String get planByNature;
+
+  /// No description provided for @planByTerm.
+  ///
+  /// In zh, this message translates to:
+  /// **'按学期'**
+  String get planByTerm;
+
+  /// No description provided for @planUnclassified.
+  ///
+  /// In zh, this message translates to:
+  /// **'未分类'**
+  String get planUnclassified;
+
+  /// No description provided for @planCourses.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程清单'**
+  String get planCourses;
+
+  /// No description provided for @planSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程名或课程编号'**
+  String get planSearchHint;
+
+  /// No description provided for @planPassed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已通过'**
+  String get planPassed;
+
+  /// No description provided for @planCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'在修'**
+  String get planCurrent;
+
+  /// No description provided for @planFailedStatus.
+  ///
+  /// In zh, this message translates to:
+  /// **'未通过'**
+  String get planFailedStatus;
+
+  /// No description provided for @planOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'未修'**
+  String get planOpen;
+
+  /// No description provided for @planOptional.
+  ///
+  /// In zh, this message translates to:
+  /// **'可选'**
+  String get planOptional;
+
+  /// No description provided for @planNoMatch.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有符合条件的课程'**
+  String get planNoMatch;
+
+  /// No description provided for @planNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'课程和性质来自教务系统的执行计划。选修课列出的是可选范围，不用全修。能否毕业以学院审核为准。'**
+  String get planNote;
+
+  /// No description provided for @planReload.
+  ///
+  /// In zh, this message translates to:
+  /// **'重新读取'**
+  String get planReload;
 }
 
 class _AppLocalizationsDelegate

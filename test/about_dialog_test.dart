@@ -101,7 +101,7 @@ void main() {
       );
 
       // Also stays visible on CET sub-tab.
-      await tester.tap(find.text('四六级 / 考级'));
+      await tester.tap(find.text('四六级'));
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('about_action_scores')), findsOneWidget);
 

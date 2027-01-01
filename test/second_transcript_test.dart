@@ -67,6 +67,9 @@ class _Site {
     ('整理图书', '劳动实践', '24', '2024'),
   ]);
   int status = 200;
+
+  /// The school's gateway sends everything to its own error page.
+  bool isDown = false;
   final requests = <http.Request>[];
 
   late final http.Client client = MockClient((request) async {
@@ -77,6 +80,12 @@ class _Site {
           status,
           headers: {'content-type': 'text/html;charset=utf-8'},
         );
+    if (url.host == 'error.njust.edu.cn') return html('<title>出错啦</title>');
+    if (isDown && url.host == 'szfz.njust.edu.cn') {
+      return http.Response('', 302, headers: {
+        'location': 'https://error.njust.edu.cn/errorpage/errorTips502.html',
+      });
+    }
     if (url.host == 'ids.njust.edu.cn') {
       if (!casSignedIn) return html('<form id="pwdFromId">');
       return http.Response('', 302, headers: {
@@ -190,6 +199,18 @@ void main() {
               .having((e) => e.message, 'message', contains('502')),
         ),
       );
+    });
+
+    test('the error page of the school is no expired sign-in', () async {
+      site.isDown = true;
+      await expectLater(
+        SecondTranscriptService(session).load(),
+        throwsA(
+          isA<SecondTranscriptException>()
+              .having((e) => e.message, 'message', contains('502')),
+        ),
+      );
+      expect(site.requests, hasLength(2), reason: 'no sign-in is attempted');
     });
 
     test('a new student has no credits and no rows yet', () {

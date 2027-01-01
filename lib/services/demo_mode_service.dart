@@ -3,6 +3,7 @@ import '../models/agenda_models.dart';
 import '../models/cet_score_entry.dart';
 import '../models/course_block_data.dart';
 import '../models/course_note.dart';
+import '../models/degree_plan.dart';
 import '../models/exam_entry.dart';
 import '../models/library_models.dart';
 import '../models/schedule_result.dart';
@@ -248,6 +249,175 @@ class DemoModeService {
           courseNature: '通识教育选修课',
         ),
       ];
+
+  /// Goes with [buildDemoScores] and [buildDemoSchedule].
+  static const DegreePlan demoPlan = DegreePlan(
+    courses: [
+      PlanCourse(
+        term: '2024-2025-1',
+        code: '0910001',
+        name: '高等数学A(上)',
+        credits: 5.5,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-1',
+        code: '0610002',
+        name: 'C++程序设计基础',
+        credits: 4,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-1',
+        code: '1410001',
+        name: '思想道德与法治',
+        credits: 3,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-2',
+        code: '0910002',
+        name: '高等数学A(下)',
+        credits: 5.5,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-2',
+        code: '0910010',
+        name: '线性代数',
+        credits: 3,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-2',
+        code: '1210002',
+        name: '大学英语(二)',
+        credits: 3.5,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2024-2025-2',
+        code: '0610015',
+        name: '数据结构与算法',
+        credits: 4.5,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-1',
+        code: '0610088',
+        name: '计算机组成原理',
+        credits: 4,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-1',
+        code: '0610099',
+        name: '计算机组成课程设计',
+        credits: 2,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-1',
+        code: '1510003',
+        name: '大学体育(三)',
+        credits: 1,
+        attribute: '必修',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '0610101',
+        name: '操作系统',
+        credits: 4,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '0610203',
+        name: '计算机网络',
+        credits: 3.5,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '0910018',
+        name: '概率论与数理统计',
+        credits: 3,
+        attribute: '必修',
+        nature: '学科教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '0910305',
+        name: '大学物理实验(二)',
+        credits: 1.5,
+        attribute: '必修',
+        nature: '学科教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '0610402',
+        name: '编译原理',
+        credits: 3.5,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2025-2026-2',
+        code: '1210109',
+        name: '学术英语写作与交流',
+        credits: 2,
+        attribute: '限选',
+        nature: '通识教育课',
+      ),
+      PlanCourse(
+        term: '2026-2027-1',
+        code: '0610501',
+        name: '软件工程',
+        credits: 2,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+      PlanCourse(
+        term: '2026-2027-1',
+        code: '0610601',
+        name: '云计算',
+        credits: 2,
+        attribute: '任选',
+        nature: '交叉融合课',
+      ),
+      PlanCourse(
+        term: '2026-2027-1',
+        code: '0610602',
+        name: '移动应用开发',
+        credits: 2,
+        attribute: '任选',
+        nature: '专业选修课',
+      ),
+      PlanCourse(
+        term: '2027-2028-2',
+        code: '0610900',
+        name: '毕业设计',
+        credits: 10,
+        attribute: '必修',
+        nature: '专业教育课',
+      ),
+    ],
+    degreeGpa: '3.92',
+  );
+
+  static const PlanGoals demoPlanGoals = PlanGoals(general: 10, major: 10);
 
   static List<CetScoreEntry> buildDemoCetScores() => const [
         CetScoreEntry(

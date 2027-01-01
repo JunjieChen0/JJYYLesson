@@ -129,8 +129,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('成绩与绩点'), findsOneWidget);
     expect(find.text('课程成绩'), findsOneWidget);
-    expect(find.text('四六级 / 考级 (2)'), findsOneWidget);
-    await tester.tap(find.text('四六级 / 考级 (2)'));
+    expect(find.text('四六级 (2)'), findsOneWidget);
+    await tester.tap(find.text('四六级 (2)'));
     await tester.pumpAndSettle();
     expect(find.text('四六级与等级考试'), findsOneWidget);
     expect(find.text('568'), findsWidgets);

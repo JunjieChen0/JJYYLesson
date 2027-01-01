@@ -6,6 +6,7 @@ import '../models/cet_score_entry.dart';
 import '../models/score_entry.dart';
 import '../viewmodels/scores_view_model.dart';
 import '../widgets/app_about_dialog.dart';
+import '../widgets/degree_plan_view.dart';
 import '../widgets/liquid_glass.dart';
 import '../widgets/second_transcript_view.dart';
 import '../views/semester_report_page.dart';
@@ -15,8 +16,8 @@ import '../widgets/donate_action_button.dart';
 class ScoresPage extends StatefulWidget {
   const ScoresPage({super.key, this.tab});
 
-  /// The part shown (0 courses, 1 CET, 2 second transcript), for callers that
-  /// open one from elsewhere.
+  /// The part shown (0 courses, 1 CET, 2 second transcript, 3 degree plan), for
+  /// callers that open one from elsewhere.
   final ValueNotifier<int>? tab;
 
   @override
@@ -83,6 +84,13 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
             ),
             ButtonSegment<int>(
+              value: 3,
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(context.l10n.scoresTabPlan),
+              ),
+            ),
+            ButtonSegment<int>(
               value: 1,
               label: FittedBox(
                 fit: BoxFit.scaleDown,
@@ -142,7 +150,10 @@ class _ScoresPageState extends State<ScoresPage> {
               ),
             ],
           ),
-          body: _tabIndex == 2 ? _buildTranscriptTab(tabs) : ListView(
+          body: switch (_tabIndex) {
+            2 => _buildFullTab(tabs, const SecondTranscriptView()),
+            3 => _buildFullTab(tabs, const DegreePlanView()),
+            _ => ListView(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
             children: [
               tabs,
@@ -259,15 +270,16 @@ class _ScoresPageState extends State<ScoresPage> {
               ],
             ],
           ),
+          },
         );
       },
     );
   }
 
-  Widget _buildTranscriptTab(Widget tabs) => Column(
+  Widget _buildFullTab(Widget tabs, Widget content) => Column(
         children: [
           Padding(padding: const EdgeInsets.fromLTRB(16, 12, 16, 12), child: tabs),
-          const Expanded(child: SecondTranscriptView()),
+          Expanded(child: content),
         ],
       );
 

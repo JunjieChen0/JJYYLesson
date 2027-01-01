@@ -1327,7 +1327,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get scoresTabCourses => '课程成绩';
 
   @override
-  String get scoresTabCet => '四六级 / 考级';
+  String get scoresTabCet => '四六级';
 
   @override
   String get scoresTabTranscript => '第二成绩单';
@@ -1429,7 +1429,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String scoresTabCetCount(int count) {
-    return '四六级 / 考级 ($count)';
+    return '四六级 ($count)';
   }
 
   @override
@@ -7498,4 +7498,142 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get selectionBusy => '学校服务器太忙，没有及时答复，请稍后重试';
+
+  @override
+  String get scoresTabPlan => '培养方案';
+
+  @override
+  String get planNeedsLogin => '登录统一认证后即可查看你的培养方案';
+
+  @override
+  String get planLoading => '正在读取你的培养方案，可能要等十几秒';
+
+  @override
+  String get planNetworkError => '连接教务系统失败，请检查网络后重试';
+
+  @override
+  String get planFailed => '培养方案读取失败，请稍后重试';
+
+  @override
+  String get planEmpty => '教务系统里暂时没有你的培养方案';
+
+  @override
+  String get planOverview => '学分进度';
+
+  @override
+  String get planEarned => '已获学分';
+
+  @override
+  String get planRequiredDone => '必修完成';
+
+  @override
+  String get planInProgress => '在修学分';
+
+  @override
+  String get planRequired => '必修';
+
+  @override
+  String planTally(Object p0, Object p1, Object p2, Object p3) {
+    return '$p0/$p1 门 · $p2/$p3 学分';
+  }
+
+  @override
+  String planRemaining(Object p0, Object p1, Object p2, Object p3) {
+    return '在修 $p0 门 $p1 学分，还没修 $p2 门 $p3 学分';
+  }
+
+  @override
+  String planNotPassed(Object p0, Object p1) {
+    return '未通过 $p0 门 $p1 学分';
+  }
+
+  @override
+  String planGpa(Object p0) {
+    return '学位课平均绩点 $p0（教务数据）';
+  }
+
+  @override
+  String planMismatch(Object p0) {
+    return '教务记录的已获学分是 $p0，和按成绩算出的不同，请以教务为准';
+  }
+
+  @override
+  String get planElectives => '选修';
+
+  @override
+  String get planGeneral => '通识选修（含方案外课程）';
+
+  @override
+  String get planMajor => '专业选修（含交叉融合）';
+
+  @override
+  String get planLimited => '限选';
+
+  @override
+  String planCredits(Object p0) {
+    return '$p0 学分';
+  }
+
+  @override
+  String planOfGoal(Object p0, Object p1, Object p2) {
+    return '$p0/$p1 学分 · 还差 $p2';
+  }
+
+  @override
+  String planGoalMet(Object p0, Object p1) {
+    return '$p0/$p1 学分 · 已修满';
+  }
+
+  @override
+  String planLimitedInfo(Object p0, Object p1, Object p2) {
+    return '已修 $p0 门 $p1 学分，共 $p2 门可选';
+  }
+
+  @override
+  String get planSetGoals => '填写学分要求';
+
+  @override
+  String get planGoalsHint => '各专业的选修要求不同，教务系统没有提供。请按学院的培养计划填写，留空就不计算。';
+
+  @override
+  String get planGoalInvalid => '请填 0 到 200 之间的数';
+
+  @override
+  String get planByNature => '按课程性质';
+
+  @override
+  String get planByTerm => '按学期';
+
+  @override
+  String get planUnclassified => '未分类';
+
+  @override
+  String get planCourses => '课程清单';
+
+  @override
+  String get planSearchHint => '课程名或课程编号';
+
+  @override
+  String get planPassed => '已通过';
+
+  @override
+  String get planCurrent => '在修';
+
+  @override
+  String get planFailedStatus => '未通过';
+
+  @override
+  String get planOpen => '未修';
+
+  @override
+  String get planOptional => '可选';
+
+  @override
+  String get planNoMatch => '没有符合条件的课程';
+
+  @override
+  String get planNote => '课程和性质来自教务系统的执行计划。选修课列出的是可选范围，不用全修。能否毕业以学院审核为准。';
+
+  @override
+  String get planReload => '重新读取';
 }

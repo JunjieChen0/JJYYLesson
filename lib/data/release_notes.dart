@@ -41,6 +41,24 @@ class ReleaseNotes {
   /// Reverse-chronological release entries; [current] must match `pubspec.yaml`.
   static const List<ReleaseNoteEntry> entries = [
     ReleaseNoteEntry(
+      versionName: '2.5.4',
+      versionCode: 20504,
+      title: '成绩页新增培养方案',
+      highlights: [
+        '成绩页顶部新增“培养方案”，读取教务系统里你自己的方案，各专业、各年级都适用',
+        '和成绩、本学期课表对照，显示必修进度、选修学分和每门课的课程性质',
+        '选修学分要求可以自己填写，显示还差多少；能否毕业请以学院审核为准',
+        '学校的第二成绩单系统出故障时会如实提示，不再误报“登录已过期”',
+      ],
+      titleEn: 'Your degree plan on the grades page',
+      highlightsEn: [
+        'The grades page has a new “Degree plan” tab, read from JWC for your own programme and year',
+        'It is compared with your grades and timetable: required courses done, elective credits and the nature of each course',
+        'Enter the elective credits you need to see how many are left; your school decides on graduation',
+        'When the school’s second transcript system is down, the app now says so instead of asking you to sign in',
+      ],
+    ),
+    ReleaseNoteEntry(
       versionName: '2.5.3',
       versionCode: 20503,
       title: '在应用里选课和退选',
